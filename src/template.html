@@ -577,6 +577,10 @@ a.btn{text-decoration:none;display:inline-block}
   .d-stats .n{font-size:12.5px;letter-spacing:-.01em}
   .d-stats small{font-size:9.5px}
 }
+.thr-n{display:block;margin-top:6px;font-size:11px}
+.mr-why{margin-top:8px;font-size:12px;color:var(--mist);line-height:1.5}
+.mr-why b{display:inline-block;margin-right:6px;padding:0 6px;border-radius:4px;font-size:11px;font-weight:700}
+.mr-why.w b{background:rgba(87,201,159,.16);color:var(--jade)}.mr-why.l b{background:rgba(229,101,78,.16);color:var(--ember)}
 /* 下拉更新 */
 #ptr{position:fixed;left:50%;top:-44px;z-index:80;transform:translate(-50%,0);display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;background:var(--stone2);border:1px solid var(--ridge2);color:var(--mist);font-size:13px;transition:transform .2s ease,color .2s;box-shadow:0 8px 20px rgba(0,0,0,.4);padding-top:calc(8px + env(safe-area-inset-top))}
 #ptr svg{transition:transform .2s}#ptr.ready{color:var(--gilt)}#ptr.ready svg{transform:rotate(180deg)}
@@ -1851,7 +1855,7 @@ function navHtml(F){
       ${sel("res", "胜负", [["", "胜负不限"], ["w", "只看胜场"], ["l", "只看负场"]])}
       ${sel("lane", MU() + "结果", [["", MU() + "结果不限"], ["good", MU() + "占优"], ["draw", MU() + "均势"], ["bad", MU() + "落后"]])}
       ${any ? '<button type="button" class="lnk" data-reset="1">清除筛选</button>' : ""}<span class="count">${F.length} 场</span><span class="sp"></span>
-      <details class="thr"><summary>判定阈值</summary><div class="in">优势 <input type="number" min="1" max="50" data-set="win" value="${S.win}" aria-label="优势阈值">% 碾压 <input type="number" min="2" max="80" data-set="stomp" value="${S.stomp}" aria-label="碾压阈值">%</div></details></div>`;
+      <details class="thr"><summary>判定阈值</summary><div class="in">优势 <input type="number" min="1" max="50" data-set="win" value="${S.win}" aria-label="优势阈值">% 碾压 <input type="number" min="2" max="80" data-set="stomp" value="${S.stomp}" aria-label="碾压阈值">%<small class="mist thr-n">经济和经验领先比例的平均值</small></div></details></div>`;
   }
   return h + "</div>";
 }
@@ -2007,6 +2011,25 @@ function matchesHtml(F){
   return `<div class="mtool"><span class="mist">${F.length} 场比赛${F.length < S.rows.length ? `（共 ${S.rows.length} 场，已筛选）` : ""}</span><button type="button" class="lnk" data-csv="1">导出表格（CSV）</button></div>` + withDays(F, n) + (rest > 0 ? `<button type="button" class="more" data-more="1">再显示 ${Math.min(30, rest)} 场<span>还有 ${rest} 场</span></button>` : "");
 }
 const CHEV = '<svg class="mr-arrow" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+/* 每场比赛一句话说明输赢的关键：哪一路在 10 分钟被打爆或打爆对面，哪个位置在 20 分钟领先最多 */
+function matchWhy(r){
+  const m = r.m, parts = [];
+  const lanes = LANES.map(L => ({k:roleKey(L.id, r.rad), c:laneCompare(m, r.rad, L.id, 10)}));
+  const bad = lanes.filter(x => x.c.verdict === "stomped").map(x => ROLE_CN[x.k]), good = lanes.filter(x => x.c.verdict === "stomp").map(x => ROLE_CN[x.k]);
+  if(!r.win && bad.length) parts.push(bad.join("、") + " 10 分钟被碾压");
+  if(r.win && good.length) parts.push(good.join("、") + " 10 分钟碾压对面");
+  const n = Math.min(TMAX, Math.max(...m.players.map(p => p.g.length)) - 1);
+  if(n >= 15){
+    const pc = posCompare(m, r.rad, Math.min(20, n)); let best = null;
+    [1, 2, 3, 4, 5].forEach(k => { const x = pc[k]; if(!x || x.diff == null) return; const v = r.win ? x.diff : -x.diff; if(v > 1000 && (!best || v > best.v)) best = {k, v}; });
+    if(best) parts.push(`${r.win ? "我方" : "对方"} ${best.k} 号位 ${Math.min(20, n)} 分钟领先对位 ${kf(best.v).replace("+", "")}${r.an.me.pos === best.k ? (r.win ? "（你）" : "（压的是你）") : ""}`);
+  }
+  return parts;
+}
+function whyHtml(r){
+  const p = matchWhy(r);
+  return p.length ? `<div class="mr-why ${r.win ? "w" : "l"}"><b>${r.win ? "赢在" : "输在"}</b>${p.map(esc).join("；")}</div>` : "";
+}
 function cardHtml(r){
   const an = r.an, me = an && an.me, T = S.T, open = S.open.has(r.id);
   let lane, map = "";
@@ -2034,7 +2057,7 @@ function cardHtml(r){
     <div class="mr-res"><div class="l1"><span class="res">${r.win ? "胜" : "负"}</span><span class="n">${dur(r.dur)}</span></div><div class="md">${esc(modeName(r))}</div><div class="l3">${sideB(r.rad)}<span>${ago(r.start)}</span></div>${tags ? `<div class="tags">${tags}</div>` : ""}</div>
     <div class="mr-kda">${an ? ring(an.score) : ""}<div><div class="k n">${r.k}<i>/</i><span class="d">${r.d}</span><i>/</i>${r.a}</div><small>KDA ${kdaR(r.k, r.d, r.a).toFixed(2)}</small>${an && an.mvp ? `<span class="mvp">${an.mvp}</span>` : ""}</div></div>
     <div class="mr-stats"><div><span>正补</span><b>${fmt(r.lh)}</b>${me && T !== ALL && atn(me.lht, T) != null ? `<i>${T}′ ${atn(me.lht, T)}</i>` : ""}</div><div><span>GPM</span><b>${fmt(r.gpm)}</b><i>XPM ${fmt(r.xpm)}</i></div><div><span>${kp ? "参战" : "伤害"}</span><b>${kp ? Math.round(an.kp * 100) + "%" : kAbs(r.hd)}</b>${kp ? `<i>伤害 ${kAbs(r.hd)}</i>` : ""}</div></div>
-    ${map}<div class="mr-lane">${lane}</div>
+    ${map}<div class="mr-lane">${lane}${an ? whyHtml(r) : ""}</div>
     <div class="mr-items">${(me ? me.items : r.items).map(i => iimg(i)).join("")}${me && me.nt ? iimg(me.nt, true) : ""}</div>
     ${an ? CHEV : ""}</article>`;
   if(open && an) h += `<div class="detail">${detailHtml(r)}</div>`;

@@ -99,6 +99,7 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
     check('对线占优筛选数量正确', p.$$('.mr').length === good, `${p.$$('.mr').length} vs ${good}`);
     await p.click('[data-reset]');
     check('比赛列表先显示 30 场', p.$$('.mr').length === 30, p.$$('.mr').length);
+    check('比赛卡片说明输赢关键', p.$$('.mr-why').length > 0 && p.$$('.mr-why').every(e => /^(赢在|输在)/.test(e.textContent) && !/undefined|NaN/.test(e.textContent)), p.$$('.mr-why').length);
     const days = p.w.eval('new Set(filtered().slice(0, 30).map(r => dayKey(r.start))).size');
     check('比赛按天分组并显示当天胜负', p.$$('.dayh').length === days && /\d+ 胜 \d+ 负/.test(p.text('.dayh')), p.$$('.dayh').length + ' / ' + days);
     await p.click('[data-more]');
