@@ -52,6 +52,7 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
       const wr = p.w.eval('(() => { const l = filtered().slice(0, 10); return Math.round(l.filter(r => r.win).length / l.length * 100); })()');
       check('走势里的最近 10 场胜率正确', pane && pane.querySelector('.tchip b').textContent === wr + '%', wr);
     }
+    check('概览有要点（1 到 4 条）', p.$$('.ins-i').length >= 1 && p.$$('.ins-i').length <= 4 && !/undefined|NaN/.test(p.text('.ins')), p.text('.ins').slice(0, 80));
     check('时间点按钮为 10 分钟 / 20 分钟 / 全局', p.$$('.seg button').map(b => b.textContent).join('|') === '10 分钟|20 分钟|全局');
     for (const T of ['10', '20', '99']) {
       await p.click(`[data-t="${T}"]`);
