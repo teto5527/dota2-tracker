@@ -404,7 +404,7 @@ button{font:inherit;cursor:pointer;border:0;border-radius:6px}
 .dgrid h4{margin:0 0 6px;font-size:13.5px}
 .ins-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px 22px}
 .ins-i{display:flex;gap:12px;align-items:flex-start;padding:4px 0 4px 14px;border-left:3px solid var(--slate,#71838e)}
-.ins-i.good{border-left-color:var(--jade)}.ins-i.bad{border-left-color:var(--ember)}
+.ins-i{border-left-color:#71838e}.ins-i.good{border-left-color:var(--jade)}.ins-i.bad{border-left-color:var(--ember)}
 .ins-h{display:block;font-size:14px;margin-bottom:3px}
 .ins-i p{margin:0;font-size:12.5px;color:var(--mist);line-height:1.55}.ins-i p b{color:var(--bone);font-size:13.5px}
 .mtool{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 2px 10px;font-size:12.5px}
@@ -459,6 +459,12 @@ i.ring{background-image:radial-gradient(circle,transparent 7.6px,var(--gilt) 8px
 .fbar .tr{flex:1;height:10px;background:var(--well);border-radius:5px;position:relative;overflow:hidden}
 .fbar .tr i{position:absolute;top:0;bottom:0}
 .fbar.l .tr i{right:0;background:var(--jade);border-radius:5px 0 0 5px}
+.fly .fbar.lead .tr i{background:linear-gradient(270deg,#2e9c74,#62d8ab)}.fly .fbar.lose .tr i{background:linear-gradient(90deg,#b9402c,#f07a63)}
+.fly .fbar.trail .tr i{background:#4a6577}.fly .fbar.even .tr i{background:#8ea3ae}
+.fbar.trail .n{color:var(--mist)}
+.fly .c small{display:block;font-size:10.5px;margin-top:1px}
+.fly-key{display:flex;gap:16px;justify-content:center;font-size:12px;color:var(--mist);margin:12px 0 0}.fly-key span{display:inline-flex;align-items:center;gap:6px}
+.fly-key i{width:14px;height:6px;border-radius:3px;display:inline-block}.k-lead{background:var(--jade)}.k-lose{background:var(--ember)}.k-trail{background:#4a6577}
 .fbar.r .tr i{left:0;background:var(--ember);border-radius:0 5px 5px 0}
 .fbar .n{width:26px;font-size:15px;font-weight:600}
 .fbar.l .n{text-align:right}
@@ -709,7 +715,7 @@ body.nav-hide .nav{transform:translateY(-100%)}
     <p><b>STRATZ</b>：在「设置」里填入 STRATZ 的 API Token（在 stratz.com/api 用 Steam 登录后获取）后，OpenDota 没解析的比赛会先去 STRATZ 找。STRATZ 的每分钟数据是身价（当前持有的金钱加物品），OpenDota 和录像用的是累计获得的金钱，所以不同来源的比赛之间数值会有些出入，同一场比赛里的双方对比不受影响。STRATZ 没有同英雄百分位，这些比赛没有表现评分。STRATZ 要求一个特殊的请求头，Chrome 发不出来，如果「测试连接」失败，可以换 Firefox 打开这个页面再试。</p>
     <p><b>导入录像</b>：Dota 2 客户端看过或下载过的录像保存在 Steam 目录下的 steamapps\common\dota 2 beta\game\dota\replays，文件名就是比赛编号。把 .dem 文件拖到页面上就能在浏览器里解析，不会上传到任何地方。分路由前 10 分钟英雄所在的位置推算。解析器目前支持到 7.42a 版本的录像，更新的版本可能读不出来。</p>
     <p><b>小地图</b>：一律以我方基地在左下角来画，所以下方那条路始终是我方优势路、上方那条是我方劣势路。颜色表示对线结果，最粗的那条是我所在的路。</p>
-    <p><b>对线结果</b>：比较同一路双方在所选时间点（10 分钟、20 分钟或全局）的经济。人数相同比总和，人数不同（如 2 打 1）比人均。领先比例等于经济差除以较高一方的经济；默认领先 8% 以上为优势、20% 以上为碾压，落后同理为劣势、被碾压，其余为均势。阈值可以在筛选栏的「判定阈值」里调整。经验差会一并显示，但不参与判定。</p>
+    <p><b>对线结果</b>：比较同一路双方在所选时间点（10 分钟、20 分钟或全局）的经济和经验。人数相同比总和，人数不同（如 2 打 1）比人均。经济领先比例等于经济差除以较高一方的经济，经验同理，两者取平均作为综合领先比例；默认综合领先 8% 以上为优势、20% 以上为碾压，落后同理为劣势、被碾压，其余为均势。所以经济领先、经验却落后差不多时会判为均势。阈值可以在筛选栏的「判定阈值」里调整。经验差会一并显示，但不参与判定。</p>
     <p><b>拔河条</b>：左边是我（我方），右边是对手，条往哪边伸，哪边领先。</p>
     <p><b>对位</b>：选 10 分钟时看的是对线，按分路比较：比如我方优势路的 1、5 号位对对方劣势路的 3、4 号位，中路 2 号位对 2 号位；同一路里再按 10 分钟经济从高到低一一对应，2 打 1 时两人都和那名对手比较。选 20 分钟或全局时按位置比较：1 号位对 1 号位，2 号位对 2 号位，依此类推。全局用的是比赛结束时的数据。</p>
     <p><b>位置（估算）</b>：每队按 10 分钟经济取前三为核心、后二为辅助，再结合所在分路：核心在优势路为 1 号位、中路为 2 号位、劣势路为 3 号位；辅助在劣势路为 4 号位、优势路为 5 号位，游走或打野的按剩余位置补齐。</p>
@@ -906,6 +912,19 @@ function normId(raw){
   return s;
 }
 
+/* 网址里记下玩家、页签和时间点，例如 #123456789/lane/20，分享或收藏后打开就是同一个画面 */
+const TABS = ["overview", "matches", "heroes", "pos", "lane", "peers"];
+function syncHash(){
+  if(!S.acc) return;
+  const h = "#" + S.acc + (S.tab !== "overview" ? "/" + S.tab : "") + (S.T !== 10 ? "/" + (S.T === ALL ? "all" : S.T) : "");
+  if(location.hash !== h) try{ history.replaceState(null, "", h); }catch(e){}
+}
+function readHash(){
+  const parts = (location.hash || "").slice(1).split("/").filter(Boolean);
+  if(!parts.length || !/^\d+$/.test(parts[0])) return null;
+  parts.slice(1).forEach(x => { if(TABS.includes(x)) S.tab = x; else if(x === "all") S.T = ALL; else if(+x === 10 || +x === 20) S.T = +x; });
+  return parts[0];
+}
 /* 最近查看的玩家：方便切换，不用再输入 ID */
 function rememberPlayer(id, prof){
   const p = prof && prof.profile, list = load(K.recent, []).filter(x => x.acc !== id);
@@ -983,6 +1002,8 @@ function deathsAt(m, p, t){
   return n;
 }
 const kd = (m, p, t) => { const d = deathsAt(m, p, t); return killsAt(p, t) + " / " + (d == null ? "?" : d); };
+/* 对线结果综合经济和经验：两项领先比例取平均。经济领先但经验落后差不多时就是均势；没有经验数据时只看经济 */
+const mixPct = (gp, xp, xsum) => xsum > 0 && !bad(xp) ? (gp + xp) / 2 : gp;
 function verdict(pct){ const w = S.win / 100, s = S.stomp / 100; return pct >= s ? "stomp" : pct >= w ? "win" : pct <= -s ? "stomped" : pct <= -w ? "lose" : "draw"; }
 /* 10 分钟按分路比（对线对位）；20 分钟和全局按位置比（1 号位对 1 号位） */
 const laneMode = () => S.T === 10;
@@ -1000,7 +1021,8 @@ function posCompare(m, myRad, T){
   for(let k = 1; k <= 5; k++){
     const a = m.players.find(p => p.rad === myRad && p.pos === k), b = m.players.find(p => p.rad !== myRad && p.pos === k);
     const c = {k, a:a || null, b:b || null, verdict:null, diff:null, xdiff:null, pct:null};
-    if(a && b){ const ga = vG(m, a, T) || 0, gb = vG(m, b, T) || 0; c.diff = ga - gb; c.pct = (ga - gb) / Math.max(ga, gb, 1); c.xdiff = (vX(m, a, T) || 0) - (vX(m, b, T) || 0); c.verdict = verdict(c.pct); }
+    if(a && b){ const ga = vG(m, a, T) || 0, gb = vG(m, b, T) || 0, xa = vX(m, a, T) || 0, xb = vX(m, b, T) || 0;
+      c.diff = ga - gb; c.pct = (ga - gb) / Math.max(ga, gb, 1); c.xdiff = xa - xb; c.xpct = (xa - xb) / Math.max(xa, xb, 1); c.mix = mixPct(c.pct, c.xpct, xa + xb); c.verdict = verdict(c.mix); }
     out[k] = c;
   }
   return out;
@@ -1020,7 +1042,9 @@ function laneCompare(m, myRad, laneId, t){
   const a = c.perHead ? c.sumA / A.length : c.sumA, b = c.perHead ? c.sumB / B.length : c.sumB;
   c.diff = a - b; c.pct = (a - b) / Math.max(a, b, 1);
   c.xdiff = c.perHead ? c.xA / A.length - c.xB / B.length : c.xA - c.xB;
-  c.verdict = verdict(c.pct);
+  const xa = c.perHead ? c.xA / A.length : c.xA, xb = c.perHead ? c.xB / B.length : c.xB;
+  c.xpct = (xa - xb) / Math.max(xa, xb, 1); c.mix = mixPct(c.pct, c.xpct, xa + xb);
+  c.verdict = verdict(c.mix);
   return c;
 }
 /* 我方视角：下路=天辉优势路/夜魇劣势路，上路相反 */
@@ -1064,7 +1088,7 @@ async function run(){
   const tok = ++S.run; S.auto = $("autoparse").checked; if(pollT){ clearTimeout(pollT); pollT = null; }
   Object.assign(S, {acc:id, profile:null, wl:null, peers:null, rows:[], f:{hero:"", pos:"", res:"", lane:""}, offline:0});
   S.open.clear(); saveForm();
-  try{ history.replaceState(null, "", "#" + id); }catch(e){}
+  syncHash();
   $("go").disabled = true; setBar(0); S.loading = true; render();
   try{
     setStatus("正在读取玩家资料和比赛列表…");
@@ -1759,6 +1783,7 @@ function render(){
   if(!F.length && S.tab !== "peers") h += '<div class="empty">没有符合筛选条件的比赛。<button type="button" class="lnk" data-reset="1">清除筛选</button></div>';
   else h += views[S.tab](F);
   out.innerHTML = h;
+  syncHash();
   if(S.cu !== S.acc && S.rows.length && S.profile){ S.cu = S.acc; countUp(out); }
 }
 function parseBanner(){
@@ -1860,9 +1885,36 @@ function overviewHtml(F){
   return insightsHtml(F) + `<section class="band">${left}${right}</section>` + recordRow(A, F) + trendPane(F) +
     `<section class="pane stackp"><header class="ph"><h3>${laneMode() ? "我所在路的经济差" : "我和对位的经济差"}</h3><span class="aside">${tl(T)}，从旧到新排列</span></header>${trendSvg(F.slice().reverse())}</section>`;
 }
+/* 最近的输赢是怎么来的：哪一路在 10 分钟被打爆，哪个位置在 20 分钟掌握了节奏 */
+function recentCauses(F){
+  const out = [], R = F.filter(r => r.an).slice(0, 15), Ls = R.filter(r => !r.win), Ws = R.filter(r => r.win);
+  const b = v => `<b class="n">${v}</b>`, head = rs => `最近 ${R.length} 场有详细数据的比赛里，${rs === Ls ? "输" : "赢"}了 ${rs.length} 场，`;
+  if(Ls.length >= 3){
+    const cnt = {off:0, mid:0, safe:0}, mine = {off:0, mid:0, safe:0};
+    Ls.forEach(r => LANES.forEach(L => { const c = laneCompare(r.m, r.rad, L.id, 10); if(c.verdict === "stomped"){ const k = roleKey(L.id, r.rad); cnt[k]++; if(r.an.me.lane === L.id) mine[k]++; } }));
+    const top = ROLES.slice().sort((x, y) => cnt[y] - cnt[x])[0], tot = ROLES.reduce((s, k) => s + cnt[k], 0);
+    if(cnt[top] >= 2 && cnt[top] >= Ls.length * .4)
+      out.push({t:"bad", h:`输的比赛常从${ROLE_CN[top]}崩开`, d:`${head(Ls)}其中 ${b(cnt[top])} 场${ROLE_CN[top]}在 10 分钟被碾压${mine[top] ? `，${b(mine[top])} 场是你走的这一路` : "，都不是你走的路"}`});
+    else if(tot <= Ls.length * .3)
+      out.push({t:"", h:"输的比赛多半不是输在对线", d:`${head(Ls)}10 分钟被碾压的路一共只有 ${b(tot)} 次，差距主要是中后期拉开的`});
+  }
+  // 节奏：每场比赛里 20 分钟经济领先对位最多的那个位置
+  const tempo = (rs, win) => { const c = {}, me = {};
+    rs.forEach(r => { const pc = posCompare(r.m, r.rad, 20); let best = null;
+      [1, 2, 3, 4, 5].forEach(k => { const x = pc[k]; if(!x || x.diff == null) return; const v = win ? x.diff : -x.diff; if(v > 300 && (!best || v > best.v)) best = {k, v}; });
+      if(best){ c[best.k] = (c[best.k] || 0) + 1; if(r.an.me.pos === best.k) me[best.k] = (me[best.k] || 0) + 1; } });
+    const k = Object.keys(c).sort((x, y) => c[y] - c[x])[0]; return k ? {k:+k, n:c[k], me:me[k] || 0} : null; };
+  if(Ws.length >= 3){ const t = tempo(Ws, true);
+    if(t && t.n >= 2 && t.n >= Ws.length * .35) out.push({t:"good", h:t.me * 2 >= t.n ? `赢的比赛常是你在带节奏` : `赢的比赛靠我方 ${t.k} 号位带节奏`,
+      d:`${head(Ws)}其中 ${b(t.n)} 场是我方 ${t.k} 号位在 20 分钟领先对位最多${t.me ? `，${b(t.me)} 场就是你` : ""}`}); }
+  if(Ls.length >= 3){ const t = tempo(Ls, false);
+    if(t && t.n >= 2 && t.n >= Ls.length * .35) out.push({t:"bad", h:`输的比赛常被对方 ${t.k} 号位带走节奏`,
+      d:`${head(Ls)}其中 ${b(t.n)} 场是对方 ${t.k} 号位在 20 分钟领先对位最多${t.me ? `，${b(t.me)} 场他压的正是你` : ""}`}); }
+  return out;
+}
 /* 要点：从数据里挑出最值得注意的几条 */
 function insights(F){
-  const T = S.T, P = F.filter(r => r.an), out = [], MIN = 3;
+  const T = S.T, P = F.filter(r => r.an), out = recentCauses(F), MIN = 3;
   if(P.length < 6) return out;
   const b = v => `<b class="n">${v}</b>`, pc = v => Math.round(v * 100) + "%";
   // 1. 最稳和最难的路 / 位置
@@ -1891,12 +1943,12 @@ function insights(F){
   // 4. 对线最稳的英雄
   const hs = [...groupBy(P.filter(r => r.an.v), r => r.hero)].map(([id, rs]) => ({id, n:rs.length, lg:rs.filter(r => GOODV(r.an.v)).length / rs.length})).filter(o => o.n >= MIN && o.lg >= .6).sort((a, b) => b.lg - a.lg || b.n - a.n)[0];
   if(hs) out.push({t:"good", h:`${MU()}最稳的英雄：${esc(hname(hs.id))}`, d:`${hs.n} 场里占优 ${b(pc(hs.lg))}`, hero:hs.id});
-  return out.slice(0, 4);
+  return out.slice(0, 6);
 }
 function insightsHtml(F){
   const L = insights(F);
   if(!L.length) return "";
-  return `<section class="pane stackp ins"><header class="ph"><h3>要点</h3><span class="aside">从这 ${F.filter(r => r.an).length} 场有详细数据的比赛里，按 ${tl(S.T)}统计</span></header>
+  return `<section class="pane stackp ins"><header class="ph"><h3>要点</h3><span class="aside">从这 ${F.filter(r => r.an).length} 场有详细数据的比赛里统计，输赢原因看最近 15 场</span></header>
     <div class="ins-g">${L.map(o => `<div class="ins-i ${o.t}">${o.hero ? himg(o.hero) : ""}<div><b class="ins-h">${o.h}</b><p>${o.d}</p></div></div>`).join("")}</div></section>`;
 }
 function recordRow(A, F){
@@ -2368,11 +2420,16 @@ function perfDetail(r){
   const me = r.an.me, op = r.an.opp;
   if(!me.bm) return `<p class="mist">这场比赛没有同英雄百分位数据，所以没有表现评分。</p>`;
   const ob = op && op.bm;
-  const bar = (v, inv, side) => { if(v == null) return `<div class="fbar ${side}"><span class="tr"></span><span class="n mist">—</span></div>`; const x = inv ? 1 - v : v;
-    return `<div class="fbar ${side}"><span class="tr"><i style="width:${(x * 100).toFixed(1)}%"></i></span><span class="n">${Math.round(x * 100)}</span></div>`; };
+  // 每一行谁更高谁的条就上色：我高为绿、对位高为红，较低的一方为灰；相差不到 5 视为持平
+  const val = (v, inv) => v == null ? null : inv ? 1 - v : v;
+  const bar = (v, inv, side, other) => { if(v == null) return `<div class="fbar ${side}"><span class="tr"></span><span class="n mist">—</span></div>`; const x = val(v, inv), o = val(other, inv);
+    const st = o == null ? (x >= .5 ? (side === "l" ? "lead" : "lose") : "trail") : x - o >= .05 ? (side === "l" ? "lead" : "lose") : o - x >= .05 ? "trail" : "even";
+    return `<div class="fbar ${side} ${st}"><span class="tr"><i style="width:${(x * 100).toFixed(1)}%"></i></span><span class="n">${Math.round(x * 100)}</span></div>`; };
   return `<p class="fly-note">每项数据超过了多少同英雄玩家（0–100，越高越好）。表现评分：我 ${scB(me.score)}${op ? `，对位 ${esc(hname(op.hero))} ${scB(op.score)}` : ""}</p>
     <div class="fly"><div class="h l">我 ${esc(hname(me.hero))}</div><div></div><div class="h">${ob ? "对位 " + esc(hname(op.hero)) : '<span class="mist">没有对位数据</span>'}</div>
-    ${BM.map(([k, l]) => { const inv = k === "deaths_per_min"; return `${bar(me.bm[k], inv, "l")}<div class="c">${l.replace("（少为好）", "少")}</div>${ob ? bar(op.bm[k], inv, "r") : "<div></div>"}`; }).join("")}</div>`;
+    ${BM.map(([k, l]) => { const inv = k === "deaths_per_min", a = val(me.bm[k], inv), b = ob ? val(op.bm[k], inv) : null, d = a != null && b != null ? Math.round((a - b) * 100) : null;
+      return `${bar(me.bm[k], inv, "l", ob ? op.bm[k] : null)}<div class="c">${l.replace("（少为好）", "少")}${d != null && Math.abs(d) >= 5 ? `<small class="${d > 0 ? "up" : "down"}">${d > 0 ? "我高 " + d : "对位高 " + (-d)}</small>` : d != null ? '<small class="mist">持平</small>' : ""}</div>${ob ? bar(op.bm[k], inv, "r", me.bm[k]) : "<div></div>"}`; }).join("")}</div>
+    <p class="fly-key"><span><i class="k-lead"></i>我更高</span><span><i class="k-lose"></i>对位更高</span><span><i class="k-trail"></i>较低的一方</span></p>`;
 }
 
 /* 英雄 */
@@ -2668,8 +2725,8 @@ if(f0){ $("acc").value = f0.acc || ""; $("limit").value = f0.limit || "50"; $("m
 render();
 cacheReady = initCache();
 cacheReady.then(() => {
-  const h0 = (location.hash || "").slice(1);
-  if(/^\d+$/.test(h0)){ $("acc").value = h0; run(); }
+  const h0 = readHash();
+  if(h0){ $("acc").value = h0; run(); }
 });
 </script>
 </body>

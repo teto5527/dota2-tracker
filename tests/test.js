@@ -54,7 +54,11 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
     }
     check('概览小地图有沿路流动的能量和开场动画', p.$$('.mapwrap .map.big .flow').length >= 2 && !!p.$('.mapwrap .map.big .pulse'));
     check('大数字滚动结束后显示实际值', /^\d+%$/.test(p.text('.pf-stat b')) && p.text('.pf-stat b') === Math.round(p.w.eval('S.rows.filter(r => r.win).length / S.rows.length * 100')) + '%', p.text('.pf-stat b'));
-    check('概览有要点（1 到 4 条）', p.$$('.ins-i').length >= 1 && p.$$('.ins-i').length <= 4 && !/undefined|NaN/.test(p.text('.ins')), p.text('.ins').slice(0, 80));
+    check('经济领先 600、经验落后 620 判为均势', p.w.eval('verdict(mixPct(600 / 4600, -620 / 5200, 9800))') === 'draw' && p.w.eval('verdict(mixPct(1200 / 5000, 400 / 5000, 1))') === 'win');
+    check('没有经验数据时只看经济', p.w.eval('verdict(mixPct(0.12, NaN, 0))') === 'win');
+    p.w.__ins = p.w.eval('recentCauses(filtered()).map(o => o.h + "｜" + o.d.replace(/<[^>]+>/g, ""))');
+    console.log('    （输赢原因：' + p.w.__ins.join(' ／ ') + '）');
+    check('概览有要点（1 到 6 条）', p.$$('.ins-i').length >= 1 && p.$$('.ins-i').length <= 6 && !/undefined|NaN/.test(p.text('.ins')), p.text('.ins').slice(0, 80));
     check('时间点按钮为 10 分钟 / 20 分钟 / 全局', p.$$('.seg button').map(b => b.textContent).join('|') === '10 分钟|20 分钟|全局');
     for (const T of ['10', '20', '99']) {
       await p.click(`[data-t="${T}"]`);
@@ -67,6 +71,12 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
       for (const t of ['lane', 'board', 'curve', 'perf']) {
         await p.click(`[data-dtab$="|${t}"]`);
         const b = p.broken(); check(`T=${T} 详情 ${t} 没有异常数值`, !b, b);
+        if (t === 'perf' && p.$('.fly')) {
+          const rows = p.$$('.fly .fbar.l').map((l, i) => [l, p.$$('.fly .fbar.r')[i]]).filter(x => x[1]);
+          const ok = rows.every(([l, r]) => { const a = +l.querySelector('.n').textContent, b = +r.querySelector('.n').textContent;
+            return a - b >= 5 ? l.classList.contains('lead') && r.classList.contains('trail') : b - a >= 5 ? l.classList.contains('trail') && r.classList.contains('lose') : l.classList.contains('even'); });
+          check(`T=${T} 表现条按谁更高上色`, rows.length > 0 && ok);
+        }
         if (t === 'curve') {
           check(`T=${T} 曲线页有我和对位`, !!p.$('.duo') && p.$$('.duo svg.chart').length >= 1, p.text('.duo').slice(0, 60));
           const want = p.w.eval(`(() => { let tot = [0, 0]; S.rows.filter(r => r.m && r.an && r.an.opp).forEach(r => { const me = r.an.me, n = Math.min(TMAX, Math.min(me.g.length, r.an.opp.g.length) - 1); tot[0] += killsAt(me, n); tot[1] += deathsAt(r.m, me, n) || 0; }); return tot; })()`);
@@ -116,6 +126,17 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
     check('被拒绝的请求标为失败', p.w.eval('S.rows.some(r => parseState(r) === "refused")'));
     check('过期比赛不自动提交', p.w.eval('S.rows.some(r => parseState(r) === "expired")'));
     check('没有脚本错误', p.errs.length === 0, p.errs.join('; '));
+  }
+
+  console.log('网址');
+  {
+    const p = open({ hash: '#123456789/lane/20' });
+    await wait(2500);
+    check('网址里的页签和时间点会被打开', p.w.eval('S.tab') === 'lane' && p.w.eval('S.T') === 20 && p.$('[data-tab="lane"]').className.includes('on'), p.w.eval('S.tab + " " + S.T'));
+    await p.click('[data-tab="heroes"]'); await p.click('[data-t="99"]');
+    check('切换后网址同步更新', p.w.location.hash === '#123456789/heroes/all', p.w.location.hash);
+    await p.click('[data-tab="overview"]'); await p.click('[data-t="10"]');
+    check('默认画面的网址只有好友 ID', p.w.location.hash === '#123456789', p.w.location.hash);
   }
 
   console.log('按名字搜索');
