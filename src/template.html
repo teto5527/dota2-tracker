@@ -350,7 +350,8 @@ button{font:inherit;cursor:pointer;border:0;border-radius:6px}
 .mr-lane{grid-area:lane;font-size:12.5px;min-width:0}
 .mr-lane .top{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
 .mr-lane .top .n{font-size:16px;font-weight:700}
-.mr-lane .vsl{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;color:var(--mist)}
+.mr-lane .vsl{display:grid;grid-template-columns:auto auto 1fr auto;gap:8px;align-items:center;color:var(--mist)}
+.mr-lane .vl{font-size:11.5px}
 .mr-lane .vsl .n{color:var(--bone);font-size:14px}
 .mr-items{grid-area:items;display:grid;grid-template-columns:repeat(3,34px) 26px;gap:3px;align-items:center}
 .mr-items .it.nt{grid-column:4;grid-row:1/3;align-self:center}
@@ -604,7 +605,8 @@ body.dragging #dropov{display:grid}
 .pf-stat b{font-size:44px}
 .ribbon{height:44px;padding-bottom:2px;border-bottom:1px solid var(--ridge)}
 .ribbon i{width:6px}
-.nav{background:rgba(15,27,35,.86)}
+.nav{background:rgba(15,27,35,.86);transition:transform .25s ease}
+body.nav-hide .nav{transform:translateY(-100%)}
 .mr{background:linear-gradient(180deg,#172833,#14232d);border-color:rgba(52,80,95,.5);border-radius:12px;margin-bottom:10px;min-height:88px;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.03)}
 .mr:hover{background:linear-gradient(180deg,#1b2f3c,#172833);border-color:rgba(70,104,122,.7)}
@@ -1858,12 +1860,12 @@ function cardHtml(r){
     map = `<div class="mr-map">${posGlyph(an.pc, me.pos, {label:"本场五个位置的对位结果"})}</div>`;
     const c = me.pos ? an.pc[me.pos] : null;
     lane = `<div class="top"><b>${me.pos ? me.pos + "号位对位" : "位置未知"}</b>${c && c.verdict ? vPill(c.verdict) + `<span class="mist">经验</span><span class="n ${cls(Math.round(c.xdiff))}" style="font-size:15px">${sign(c.xdiff)}</span>` : ""}</div>` +
-      (an.opp && c && c.verdict ? `<div class="vsl"><span title="对位：${esc(hname(an.opp.hero))}">${himg(an.opp.hero, "hs")}</span>${tug(c.pct, .35, "", "与对位的经济差")}<span class="n ${cls(Math.round(an.oppG))}">${sign(an.oppG)}</span></div>` : '<div class="mist">没有找到同位置的对手</div>');
+      (an.opp && c && c.verdict ? `<div class="vsl"><span class="vl">对位</span><span title="对位：${esc(hname(an.opp.hero))}">${himg(an.opp.hero, "hs")}</span>${tug(c.pct, .35, "", "与对位的经济差")}<span class="n ${cls(Math.round(an.oppG))}">${sign(an.oppG)}</span></div>` : '<div class="mist">没有找到同位置的对手</div>');
   }else if(an){
     map = `<div class="mr-map">${matchMap(r)}</div>`;
     const k = me.lane ? roleKey(me.lane, r.rad) : null;
     lane = `<div class="top">${k && me.lane <= 3 ? `<b>${ROLE_CN[k]}</b>` : '<b class="mist">野区或游走</b>'}${an.myL ? vPill(an.v) : ""}${an.v ? `<span class="n ${cls(Math.round(an.myL.diff))}">${sign(an.myL.diff)}</span>` : ""}</div>` +
-      (an.opp ? `<div class="vsl"><span title="对位：${esc(hname(an.opp.hero))}">${himg(an.opp.hero, "hs")}</span>${tug(rel(at(me.g, T), at(an.opp.g, T)), .35, "", "与对位的经济差")}<span class="n ${cls(Math.round(an.oppG))}">${sign(an.oppG)}</span></div>` : '<div class="mist">这一路没有对位</div>');
+      (an.opp ? `<div class="vsl"><span class="vl">对位</span><span title="对位：${esc(hname(an.opp.hero))}">${himg(an.opp.hero, "hs")}</span>${tug(rel(at(me.g, T), at(an.opp.g, T)), .35, "", "与对位的经济差")}<span class="n ${cls(Math.round(an.oppG))}">${sign(an.oppG)}</span></div>` : '<div class="mist">这一路没有对位</div>');
   }else{ map = `<div class="mr-map ghost">${mapSvg({}, {label:"这场还没有对线数据"})}</div>`; const imp = '<button type="button" class="lnk" data-import="1">导入录像</button>', ps = parseState(r), q = PQ[r.id], btn = t => `<button type="button" class="lnk" data-parse="${r.id}">${t}</button>`;
     lane = `<div class="mr-pending ps-${ps}">${ps === "wait" ? `<b><i class="pdot"></i>等待 OpenDota 解析</b><span>${Math.max(1, Math.round((nowS() - q.t) / 60))} 分钟前已提交，完成后自动刷新</span>` :
       ps === "expired" ? `<b>录像大概率已过期</b><span>超过 ${REPLAY_DAYS} 天的比赛通常无法再解析${btn("仍然尝试")}${imp}</span>` :
@@ -2445,8 +2447,18 @@ $("editForm").addEventListener("click", () => { document.body.classList.add("edi
 $("refresh").addEventListener("click", () => run());
 $("form").addEventListener("submit", () => document.body.classList.remove("edit-form"));
 $("totop").addEventListener("click", () => window.scrollTo({top:0, behavior:"smooth"}));
-let totopOn = false;
-window.addEventListener("scroll", () => { const on = window.scrollY > 1200; if(on !== totopOn){ totopOn = on; $("totop").classList.toggle("show", on); } }, {passive:true});
+let totopOn = false, lastY = 0, navHid = false;
+window.addEventListener("scroll", () => {
+  const y = window.scrollY, on = y > 1200;
+  if(on !== totopOn){ totopOn = on; $("totop").classList.toggle("show", on); }
+  // 手机上往下划时收起导航栏，往上划时再出现，给内容多留空间
+  const nav = document.querySelector(".nav"), dy = y - lastY;
+  if(nav && narrow() && Math.abs(dy) > 8){
+    const hide = dy > 0 && y > $("out").offsetTop + 500 && !document.querySelector(".filters.open");
+    if(hide !== navHid){ navHid = hide; document.body.classList.toggle("nav-hide", hide); }
+    lastY = y;
+  }else if(!narrow() && navHid){ navHid = false; document.body.classList.remove("nav-hide"); }
+}, {passive:true});
 $("sztoken").addEventListener("change", saveSz); $("szuse").addEventListener("change", saveSz);
 $("demfile").addEventListener("change", e => { importFiles(e.target.files); e.target.value = ""; });
 let dragN = 0;

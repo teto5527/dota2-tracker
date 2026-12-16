@@ -33,4 +33,4 @@
 - 页面源码在 `src/template.html`，英雄和物品常量在 `src/consts.json`。
 - 构建：`python3 tools/build.py`，生成根目录的 `index.html` 和离线缓存脚本 `sw.js`（GitHub Pages 直接使用这两个文件，源码是 `src/sw.js`）。
 - 测试：`cd tests && npm install && node test.js`；录像解析测试：`node tests/replay.js 录像.dem`。
-- 发布新版本：修改 `VERSION`，在 `CHANGELOG.md` 写明改动，构建、测试后推送到 `main`。
+- 发布新版本：修改 `VERSION`，在 `CHANGELOG.md` 写明改动，然后运行 `tools/release.sh "改动说明"`：它会构建、跑完整测试，全部通过才提交并推送到 `main`。
