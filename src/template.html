@@ -104,6 +104,7 @@ button{font:inherit;cursor:pointer;border:0;border-radius:6px}
         <input type="file" id="demfile" accept=".dem,.bz2" multiple hidden>
       </form>
     </div>
+    <div class="whobar"><span id="whoName"></span><button type="button" class="lnk" id="editForm">更换玩家或设置</button><button type="button" class="btn sm" id="refresh">更新</button></div>
     <div class="statusline"><span id="status"></span><span class="bar" id="bar"><i></i></span></div>
   </div>
 </header>
@@ -159,7 +160,17 @@ button{font:inherit;cursor:pointer;border:0;border-radius:6px}
 .thr summary{cursor:pointer;color:var(--mist);font-size:12.5px}
 .thr .in{display:flex;gap:8px;align-items:center;margin-top:6px;font-size:12.5px;color:var(--mist)}
 .thr input{width:56px;padding:4px 6px}
-@media (max-width:640px){.nav{position:static}.nav-in{flex-wrap:wrap;gap:0}.nav-in .sp{display:none}.seg{margin:0 0 8px}}
+.fbtn{display:none;background:var(--well);border:1px solid var(--ridge);color:var(--bone);border-radius:7px;padding:5px 12px;font-size:13px;margin-right:8px}
+.fbtn b{display:inline-block;margin-left:6px;min-width:18px;line-height:18px;border-radius:9px;background:var(--gilt);color:#1b1406;font-size:11px;text-align:center}
+.fbtn.on{border-color:var(--gilt);color:var(--gilt)}
+@media (max-width:640px){
+  .nav{margin:0 -20px 14px}.nav-in{flex-wrap:wrap;gap:0}.nav-in .sp{flex:1;display:block}
+  .tabs{width:100%;justify-content:space-between}.tabs button{padding:12px 6px 10px;font-size:15px}
+  .seg{margin:0 0 8px}.seg button{padding:6px 12px}
+  .fbtn{display:inline-block;margin:0 8px 8px 0}
+  .filters{display:none;padding-bottom:12px}.filters.open{display:flex}
+  .filters select{flex:1 1 40%}
+}
 </style>
 
 <style>
@@ -424,6 +435,29 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}
 .d-mid .vp{margin-bottom:6px}
 .verline{margin:-24px 0 40px;font-size:11.5px;color:#5d7383;font-family:var(--num);letter-spacing:.03em}
 .help .ver{margin-top:14px}
+/* 手机：查询栏收起、回到顶部、分批加载 */
+.whobar{display:none;align-items:center;gap:10px;margin-top:10px;font-size:13px}
+.whobar #whoName{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--bone);font-weight:600}
+.btn.sm{padding:6px 14px;font-size:13px}
+@media (max-width:640px){
+  .mast{padding:16px 0 8px}
+  body.has-data:not(.edit-form) #form{display:none}
+  body.has-data:not(.edit-form) .whobar{display:flex}
+  .brand svg{width:34px;height:34px}.brand h1{font-size:18px}
+  .prof{gap:14px;padding:6px 0 14px}.pf-stat b{font-size:36px}
+  .imp .path,.imp > p{display:none}
+  @media (pointer:coarse){.imp.idle{display:none}}
+  .pbn{padding:12px 14px 10px}
+}
+.why{margin-top:8px;font-size:12px;color:var(--mist)}
+.why summary{cursor:pointer;color:var(--mist)}.why summary:hover{color:var(--bone)}
+.why p{margin:6px 0 0;max-width:62em}
+.more{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;margin:4px 0 18px;padding:12px;border:1px dashed var(--ridge2);border-radius:12px;background:rgba(255,255,255,.02);color:var(--bone);font-size:14px;font-weight:600}
+.more span{font-size:12px;color:var(--mist);font-weight:400}
+.more:hover{border-color:var(--river)}
+#totop{position:fixed;right:18px;bottom:22px;z-index:30;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--stone2);border:1px solid var(--ridge2);color:var(--bone);box-shadow:0 8px 20px rgba(0,0,0,.4);opacity:0;pointer-events:none;transform:translateY(10px);transition:opacity .2s,transform .2s}
+#totop.show{opacity:1;pointer-events:auto;transform:none}
+@media (max-width:640px){#totop{right:14px;bottom:calc(18px + env(safe-area-inset-bottom))}}
 /* 导入与 STRATZ */
 .pop h5{margin:2px 0 -4px;font-size:12px;color:var(--bone);font-weight:700}
 .pop h5 + label{margin-top:0}
@@ -511,6 +545,7 @@ body.dragging #dropov{display:grid}
 @media (max-width:760px){.mr{grid-template-columns:96px 1fr 58px}.mr-stats div{display:inline-grid;grid-template-columns:auto auto;margin-right:12px}.mr-stats i{display:none}.welcome{grid-template-columns:1fr}.welcome h2{font-size:28px}}
 </style>
 
+<button type="button" id="totop" aria-label="回到顶部"><svg viewBox="0 0 12 12" width="14" height="14" aria-hidden="true"><path d="M2.5 7.5 6 4l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <div id="dropov" aria-hidden="true"><div>松开即可导入录像</div></div>
 <main class="wrap">
   <div id="out"></div>
@@ -559,7 +594,7 @@ const W_CORE = {gold_per_min:.2, last_hits_per_min:.15, xp_per_min:.1, kills_per
 const W_SUP = {xp_per_min:.15, gold_per_min:.1, kills_per_min:.1, deaths_per_min:.2, assists_per_min:.3, hero_damage_per_min:.15};
 
 const S = {acc:null, profile:null, wl:null, peers:null, rows:[], T:10, tab:"overview", f:{hero:"", pos:"", res:"", lane:""},
-  open:new Set(), dtab:{}, sort:{}, win:8, stomp:20, run:0, loading:false, intro:false, auto:true, szUse:false, szErr:null, szMiss:new Set(), imp:[]};
+  open:new Set(), dtab:{}, sort:{}, win:8, stomp:20, run:0, loading:false, intro:false, auto:true, showN:30, fOpen:false, szUse:false, szErr:null, szMiss:new Set(), imp:[]};
 let cache = {}, EXTRA = {};
 
 /* ---------- 工具 ---------- */
@@ -1369,6 +1404,9 @@ const wbar = (w, n) => `<span class="wbar" title="${n ? Math.round(w / n * 100) 
 /* ---------- 渲染 ---------- */
 function render(){
   const out = $("out");
+  document.body.classList.toggle("has-data", S.rows.length > 0);
+  const pf = S.profile && S.profile.profile;
+  $("whoName").textContent = S.acc ? (pf && pf.personaname ? pf.personaname : "玩家") + "（" + S.acc + "）" : "";
   if(!S.rows.length){ out.innerHTML = S.acc ? loadingHtml() : welcomeHtml(); return; }
   S.rows.forEach(r => r.an = analyse(r));
   const F = filtered();
@@ -1390,11 +1428,11 @@ function parseBanner(){
     <div class="pbn-bar">${seg.map(([k, , col]) => c[k] ? `<i class="${k === "wait" ? "run" : ""}" style="width:${(c[k] / n * 100).toFixed(2)}%;background:${col}"></i>` : "").join("")}</div>
     <div class="vkey">${seg.map(([k, l, col]) => c[k] ? `<span><i style="background:${col}"></i>${l} ${c[k]}</span>` : "").join("")}</div>
     ${S.szErr ? `<p class="szerr">STRATZ 没能补充数据：${esc(S.szErr)}</p>` : ""}
-    <p>每分钟经济、对线这些数据要等 OpenDota 解析录像后才有。它不会主动解析大多数比赛，需要有人提交请求；解析排队通常要几分钟到一小时，录像大约两周后从 Valve 服务器删除，之后就无法再解析。也可以在「设置」里填 STRATZ token，或者直接导入你电脑上的录像。</p></section>`;
+    <details class="why"><summary>为什么有些比赛没有详细数据</summary><p>每分钟经济、对线这些数据要等 OpenDota 解析录像后才有。它不会主动解析大多数比赛，需要有人提交请求；解析排队通常要几分钟到一小时，录像大约两周后从 Valve 服务器删除，之后就无法再解析。也可以在「设置」里填 STRATZ token，或者在电脑上导入录像。</p></details></section>`;
 }
 function importHtml(){
   const jobs = S.imp;
-  return `<section class="imp"><div class="imp-h"><b>导入录像</b><span>把 .dem 文件拖到页面上，或<button type="button" class="lnk" data-import="1">选择录像文件</button></span><span class="path">Steam\\steamapps\\common\\dota 2 beta\\game\\dota\\replays</span></div>
+  return `<section class="imp${jobs.length ? "" : " idle"}"><div class="imp-h"><b>导入录像</b><span>把 .dem 文件拖到页面上，或<button type="button" class="lnk" data-import="1">选择录像文件</button></span><span class="path">Steam\\steamapps\\common\\dota 2 beta\\game\\dota\\replays</span></div>
     ${jobs.length ? `<div class="jobs">${jobs.map(j => `<div class="job st-${j.st}" data-imp="${j.id}"><span class="nm">${esc(j.name)}</span>${j.st === "run" || j.st === "wait" ? `<span class="pb"><i style="width:${j.pct}%"></i></span><span class="pc">${j.st === "wait" ? "排队中" : j.pct + "%"}</span>` : `<span class="msg">${esc(j.msg)}</span>`}</div>`).join("")}${jobs.some(j => j.st === "ok" || j.st === "err") ? '<button type="button" class="lnk" data-impclear="1">清除已完成</button>' : ""}</div>` : ""}
     <p>录像只在你的浏览器里解析，不会上传。一场大约需要几秒到半分钟。</p></section>`;
 }
@@ -1424,13 +1462,15 @@ function profileHtml(){
 function navHtml(F){
   const t = [["overview","概览"],["matches","比赛"],["heroes","英雄"],["pos","位置"],["lane",MU()],["peers","队友"]];
   let h = `<div class="nav"><div class="nav-in"><div class="tabs" role="tablist">${t.map(x => `<button type="button" role="tab" aria-selected="${S.tab === x[0]}" data-tab="${x[0]}" class="${S.tab === x[0] ? "on" : ""}">${x[1]}</button>`).join("")}</div><span class="sp"></span>`;
+  if(S.tab !== "peers"){ const nf = ["hero", "pos", "res", "lane"].filter(k => S.f[k]).length;
+    h += `<button type="button" class="fbtn${S.fOpen ? " on" : ""}" data-ftoggle="1" aria-expanded="${S.fOpen}">筛选${nf ? `<b>${nf}</b>` : ""}</button>`; }
   if(S.tab !== "peers") h += `<div class="seg" role="group" aria-label="对比的时间点">${TS.map(x => `<button type="button" data-t="${x}" aria-pressed="${S.T === x}" class="${S.T === x ? "on" : ""}" title="${x === 10 ? "对线期，按分路比较" : x === ALL ? "整场比赛结束时，按位置比较" : "前期，按位置比较"}">${tlb(x)}</button>`).join("")}</div>`;
   h += "</div>";
   if(S.tab !== "peers"){
     const hs = [...groupBy(S.rows, r => r.hero)].sort((a, b) => b[1].length - a[1].length);
     const sel = (k, label, opts) => `<select data-f="${k}" aria-label="${label}">${opts.map(o => `<option value="${o[0]}"${String(S.f[k]) === String(o[0]) ? " selected" : ""}>${o[1]}</option>`).join("")}</select>`;
     const any = S.f.hero || S.f.pos || S.f.res || S.f.lane;
-    h += `<div class="filters">${sel("hero", "英雄", [["", "所有英雄"]].concat(hs.map(([id, rs]) => [id, hname(id) + "（" + rs.length + "）"])))}
+    h += `<div class="filters${S.fOpen ? " open" : ""}">${sel("hero", "英雄", [["", "所有英雄"]].concat(hs.map(([id, rs]) => [id, hname(id) + "（" + rs.length + "）"])))}
       ${sel("pos", "位置", [["", "所有位置"], [1, "1号位"], [2, "2号位"], [3, "3号位"], [4, "4号位"], [5, "5号位"]])}
       ${sel("res", "胜负", [["", "胜负不限"], ["w", "只看胜场"], ["l", "只看负场"]])}
       ${sel("lane", MU() + "结果", [["", MU() + "结果不限"], ["good", MU() + "占优"], ["draw", MU() + "均势"], ["bad", MU() + "落后"]])}
@@ -1502,7 +1542,10 @@ function recordRow(A, F){
 }
 
 /* 比赛 */
-function matchesHtml(F){ return F.map(cardHtml).join(""); }
+function matchesHtml(F){
+  const n = Math.min(F.length, S.showN), rest = F.length - n;
+  return F.slice(0, n).map(cardHtml).join("") + (rest > 0 ? `<button type="button" class="more" data-more="1">再显示 ${Math.min(30, rest)} 场<span>还有 ${rest} 场</span></button>` : "");
+}
 const CHEV = '<svg class="mr-arrow" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function cardHtml(r){
   const an = r.an, me = an && an.me, T = S.T, open = S.open.has(r.id);
@@ -1731,9 +1774,11 @@ $("form").addEventListener("submit", e => { e.preventDefault(); S.intro = false;
 function act(t){
   const q = s => t.closest(s);
   let el;
-  if((el = q("[data-tab]"))){ S.tab = el.dataset.tab; render(); return true; }
+  if((el = q("[data-tab]"))){ if(S.tab !== el.dataset.tab) S.showN = 30; S.tab = el.dataset.tab; render(); if(window.scrollY > $("out").offsetTop) window.scrollTo(0, $("out").offsetTop); return true; }
   if((el = q("[data-t]"))){ S.T = +el.dataset.t; saveForm(); render(); return true; }
-  if((el = q("[data-reset]"))){ S.f = {hero:"", pos:"", res:"", lane:""}; render(); return true; }
+  if((el = q("[data-reset]"))){ S.f = {hero:"", pos:"", res:"", lane:""}; S.showN = 30; render(); return true; }
+  if((el = q("[data-more]"))){ S.showN += 30; render(); return true; }
+  if((el = q("[data-ftoggle]"))){ S.fOpen = !S.fOpen; render(); return true; }
   if((el = q("[data-parse]"))){ requestParse(+el.dataset.parse, el); return true; }
   if((el = q("[data-import]"))){ $("demfile").click(); return true; }
   if((el = q("[data-impclear]"))){ S.imp = S.imp.filter(j => j.st === "wait" || j.st === "run"); render(); return true; }
@@ -1754,7 +1799,7 @@ $("out").addEventListener("keydown", e => {
 });
 $("out").addEventListener("change", e => {
   const t = e.target;
-  if(t.dataset.f != null){ S.f[t.dataset.f] = t.value; render(); }
+  if(t.dataset.f != null){ S.f[t.dataset.f] = t.value; S.showN = 30; render(); }
   else if(t.dataset.set){ const v = Math.max(1, Math.min(80, +t.value || 0)); S[t.dataset.set] = v; if(S.stomp <= S.win) S.stomp = S.win + 1; saveForm(); render(); }
 });
 
@@ -1762,6 +1807,12 @@ $("out").addEventListener("change", e => {
 cache = load(K.cache, {}); EXTRA = load(K.extra, {}); PQ = load(K.pq, {}); cleanPQ();
 const sz0 = load(K.sz, null); if(sz0){ $("sztoken").value = sz0.token || ""; $("szuse").checked = sz0.use !== false; }
 $("sztest").addEventListener("click", stratzTest);
+$("editForm").addEventListener("click", () => { document.body.classList.add("edit-form"); $("acc").focus(); });
+$("refresh").addEventListener("click", () => run());
+$("form").addEventListener("submit", () => document.body.classList.remove("edit-form"));
+$("totop").addEventListener("click", () => window.scrollTo({top:0, behavior:"smooth"}));
+let totopOn = false;
+window.addEventListener("scroll", () => { const on = window.scrollY > 1200; if(on !== totopOn){ totopOn = on; $("totop").classList.toggle("show", on); } }, {passive:true});
 $("sztoken").addEventListener("change", saveSz); $("szuse").addEventListener("change", saveSz);
 $("demfile").addEventListener("change", e => { importFiles(e.target.files); e.target.value = ""; });
 let dragN = 0;

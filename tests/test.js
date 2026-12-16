@@ -67,6 +67,12 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '' } 
     const good = p.w.eval('S.rows.filter(r => r.an && (r.an.v === "stomp" || r.an.v === "win")).length');
     check('对线占优筛选数量正确', p.$$('.mr').length === good, `${p.$$('.mr').length} vs ${good}`);
     await p.click('[data-reset]');
+    check('比赛列表先显示 30 场', p.$$('.mr').length === 30, p.$$('.mr').length);
+    await p.click('[data-more]');
+    check('点「再显示」后显示全部 40 场', p.$$('.mr').length === 40 && !p.$('[data-more]'), p.$$('.mr').length);
+    await p.click('[data-ftoggle]');
+    check('筛选按钮可以展开筛选栏', p.$('.filters').classList.contains('open'));
+    await p.click('[data-ftoggle]');
     await p.click('[data-tab="heroes"]');
     const before = p.text('table.t tbody tr');
     await p.click('[data-sort="heroes|w"]');
