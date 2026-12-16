@@ -16,3 +16,10 @@
 
 - [@deademx/dota2](https://github.com/Igor-Losev/deadem)（MIT）：浏览器内录像解析
 - [dotaconstants](https://github.com/odota/dotaconstants)（MIT）：英雄与物品数据
+
+## 开发
+
+- 页面源码在 `src/template.html`，英雄和物品常量在 `src/consts.json`。
+- 构建：`python3 tools/build.py`，生成根目录的 `index.html`（GitHub Pages 直接使用这个文件）。
+- 测试：`cd tests && npm install && node test.js`；录像解析测试：`node tests/replay.js 录像.dem`。
+- 发布新版本：修改 `VERSION`，在 `CHANGELOG.md` 写明改动，构建、测试后推送到 `main`。

@@ -1,0 +1,116 @@
+// 自动测试：用模拟的 OpenDota / STRATZ 接口跑一遍主要功能。
+// 用法：cd tests && npm install && node test.js
+const { JSDOM } = require('jsdom');
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.join(__dirname, '..');
+const PAGE = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const MOCK = fs.readFileSync(path.join(__dirname, 'mock.js'), 'utf8');
+const HEROES = JSON.parse(PAGE.match(/const HEROES = (\{.*?\});/)[1]);
+const SHORT = {}; for (const k in HEROES) SHORT[k] = HEROES[k][2];
+const ANCHOR = '<script>\n"use strict";';
+
+let failed = 0, passed = 0;
+function check(name, ok, detail) {
+  if (ok) { passed++; console.log('  ✓ ' + name); }
+  else { failed++; console.log('  ✗ ' + name + (detail ? '：' + detail : '')); }
+}
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '' } = {}) {
+  if (!PAGE.includes(ANCHOR)) throw new Error('找不到主脚本的位置');
+  const html = PAGE.replace(ANCHOR, '<script>window.__HN=' + JSON.stringify(SHORT) + ';' + extra + MOCK + '</script>' + ANCHOR);
+  const dom = new JSDOM(html, { runScripts: 'dangerously', url: 'https://x.test/' + hash, pretendToBeVisual: true,
+    beforeParse(w) {
+      w.__szMode = szMode; w.scrollTo = () => {};
+      if (stratz) w.localStorage.setItem('d2t_stratz_v1', JSON.stringify({ token: stratz, use: true }));
+    } });
+  const w = dom.window, errs = [];
+  w.addEventListener('error', e => errs.push(e.message));
+  const d = w.document;
+  return { w, d, errs,
+    $: s => d.querySelector(s), $$: s => [...d.querySelectorAll(s)],
+    text: s => (d.querySelector(s) || { textContent: '' }).textContent.replace(/\s+/g, ' ').trim(),
+    click: async (s, ms = 20) => { const el = d.querySelector(s); if (!el) throw new Error('找不到 ' + s); el.click(); await wait(ms); },
+    broken: () => { const t = d.getElementById('out').textContent; const i = t.search(/NaN|undefined|\bnull\b|Infinity|\[object/); return i < 0 ? '' : t.slice(Math.max(0, i - 60), i + 20); } };
+}
+
+(async () => {
+  console.log('基本流程');
+  {
+    const p = open();
+    await wait(2500);
+    check('读取比赛列表', /共 40 场/.test(p.text('#status')), p.text('#status'));
+    check('页面显示版本号', p.text('.verline').includes('v' + fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8').trim()));
+    check('时间点按钮为 10 分钟 / 20 分钟 / 全局', p.$$('.seg button').map(b => b.textContent).join('|') === '10 分钟|20 分钟|全局');
+    for (const T of ['10', '20', '99']) {
+      await p.click(`[data-t="${T}"]`);
+      for (const tab of ['overview', 'matches', 'heroes', 'pos', 'lane', 'peers']) {
+        await p.click(`[data-tab="${tab}"]`);
+        const b = p.broken(); check(`T=${T} ${tab} 页没有异常数值`, !b, b);
+      }
+      await p.click('[data-tab="matches"]');
+      await p.click('.mr[tabindex]');
+      for (const t of ['lane', 'board', 'curve', 'perf']) {
+        await p.click(`[data-dtab$="|${t}"]`);
+        const b = p.broken(); check(`T=${T} 详情 ${t} 没有异常数值`, !b, b);
+      }
+      const pairs = p.w.eval('S.rows.filter(r => r.an && r.an.opp).map(r => [r.an.me.lane, r.an.opp.lane, r.an.me.pos, r.an.opp.pos])');
+      if (T === '10') check('10 分钟：对位都在同一路', pairs.length > 0 && pairs.every(x => x[0] === x[1]));
+      else check(`T=${T}：对位都是同一号位`, pairs.length > 0 && pairs.every(x => x[2] === x[3]));
+      const open_ = p.$('.mr.open'); if (open_) open_.click();
+    }
+    await p.click('[data-t="10"]');
+    await p.click('[data-tab="matches"]');
+    const sel = p.$('[data-f="lane"]'); sel.value = 'good'; sel.dispatchEvent(new p.w.Event('change', { bubbles: true })); await wait(20);
+    const good = p.w.eval('S.rows.filter(r => r.an && (r.an.v === "stomp" || r.an.v === "win")).length');
+    check('对线占优筛选数量正确', p.$$('.mr').length === good, `${p.$$('.mr').length} vs ${good}`);
+    await p.click('[data-reset]');
+    await p.click('[data-tab="heroes"]');
+    const before = p.text('table.t tbody tr');
+    await p.click('[data-sort="heroes|w"]');
+    check('英雄表可以排序', p.text('table.t tbody tr') !== before);
+    check('没有脚本错误', p.errs.length === 0, p.errs.join('; '));
+  }
+
+  console.log('解析队列');
+  {
+    const p = open();
+    await wait(2500);
+    const posts = p.w.__calls.filter(c => c.startsWith('POST')).length;
+    check('自动提交解析请求', posts > 0, posts);
+    const before = p.w.eval('S.rows.filter(r => r.m).length');
+    for (let i = 0; i < 3; i++) { p.w.eval('Object.values(PQ).forEach(q => { if(!q.st) q.next = 0 }); pollParses()'); await wait(300); }
+    const after = p.w.eval('S.rows.filter(r => r.m).length');
+    check('解析完成后自动补上数据', after > before, `${before} → ${after}`);
+    check('被拒绝的请求标为失败', p.w.eval('S.rows.some(r => parseState(r) === "refused")'));
+    check('过期比赛不自动提交', p.w.eval('S.rows.some(r => parseState(r) === "expired")'));
+    check('没有脚本错误', p.errs.length === 0, p.errs.join('; '));
+  }
+
+  console.log('STRATZ');
+  {
+    const p = open({ stratz: 'TOKEN' });
+    await wait(300);
+    await p.click('#sztest', 100);
+    check('测试连接成功', p.$('#szres').className === 'ok', p.text('#szres'));
+    await wait(2500);
+    check('补充了 STRATZ 数据', p.w.eval('S.rows.filter(r => r.m && r.m.src === "stratz").length') > 0);
+    await p.click('[data-tab="matches"]');
+    check('比赛行标出 STRATZ 来源', p.$$('.tag.src').some(e => e.textContent === 'STRATZ'));
+    check('不支持的字段会自动退回', p.w.__sz.lhErr === 1, p.w.__sz.lhErr);
+    const card = p.$$('.mr').find(c => c.querySelector('.tag.src'));
+    card.click(); await wait(30);
+    check('STRATZ 比赛详情没有异常数值', !p.broken(), p.broken());
+    check('没有脚本错误', p.errs.length === 0, p.errs.join('; '));
+  }
+  {
+    const p = open({ stratz: 'TOKEN', szMode: '403' });
+    await wait(2800);
+    check('STRATZ 拒绝时在进度条里说明原因', /STRATZ 没能补充数据/.test(p.text('.pbn')));
+  }
+
+  console.log(`\n${passed} 项通过，${failed} 项失败`);
+  process.exit(failed ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });
