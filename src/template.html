@@ -105,6 +105,7 @@ button{font:inherit;cursor:pointer;border:0;border-radius:6px}
           <div class="szrow"><button type="button" class="lnk" id="dexp">导出备份</button><button type="button" class="lnk" id="dimp">导入备份</button><button type="button" class="lnk warn" id="dclr">清除缓存</button></div>
           <p class="note">备份里有已缓存的比赛详情（包括导入录像得到的数据）和最近一次的比赛列表，可以在另一台设备上导入，比如把电脑上解析的录像带到手机上。备份不包含 STRATZ token。</p>
           <input type="file" id="datafile" accept=".json,application/json" hidden>
+          <button type="button" class="btn sm popdone" id="popdone">完成</button>
         </div></details>
         <button type="submit" class="btn" id="go">查询</button>
         <input type="file" id="demfile" accept=".dem,.bz2" multiple hidden>
@@ -545,6 +546,22 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}
 a.btn{text-decoration:none;display:inline-block}
 @keyframes fadeIn{from{opacity:0}}@keyframes posterIn{from{opacity:0;transform:translateY(16px) scale(.97)}}
 /* 手机细节 */
+.popdone{display:none}
+@media (max-width:640px){
+  /* 手机上的设置改成从底部弹出的面板，不会跑出屏幕 */
+  #form .pop{position:fixed;left:10px;right:10px;top:auto;bottom:calc(10px + env(safe-area-inset-bottom));width:auto;max-height:78vh;overflow:auto;z-index:70;font-size:13px;padding:16px 16px 14px;
+    box-shadow:0 -10px 40px rgba(0,0,0,.55),0 0 0 100vmax rgba(5,10,14,.55);animation:sheetUp .25s cubic-bezier(.2,.9,.25,1)}
+  .popdone{display:block;align-self:stretch;padding:11px;font-size:15px;position:sticky;bottom:-14px}
+}
+@keyframes sheetUp{from{transform:translateY(30px);opacity:0}}
+html{-webkit-tap-highlight-color:transparent}
+@media (pointer:coarse){
+  /* 输入框 16px，iPhone 聚焦时不会自动放大页面 */
+  input[type=text],input[type=number],input[type=password],select,.pop input[type=password]{font-size:16px}
+  /* 按下时的轻微反馈 */
+  .mr[tabindex]:active,.li.click:active,.tabs button:active,.seg button:active,.btn:active,.fbtn:active,.more:active{transform:scale(.985);transition:transform .08s}
+  .tabs button,.seg button,.fbtn,.lnk{touch-action:manipulation}
+}
 .ext [data-card]{margin-left:12px;padding:2px 10px;border:1px solid rgba(220,170,74,.45);border-radius:999px;font-size:12px}
 @media (max-width:640px){
   /* 非概览页签把资料卡收成一行，内容更快出现 */
@@ -2520,6 +2537,7 @@ function usageInfo(){
   $("usageinfo").textContent = `今天已向 OpenDota 发出 ${u.n} 次请求${u.remDay != null ? `，服务器显示今天还剩 ${u.remDay.toLocaleString("en-US")} 次` : ""}。${key ? "已填 API Key，按付费额度限速。" : "页面会自动把请求控制在每分钟 55 次以内。"}`;
 }
 document.querySelector("#form details").addEventListener("toggle", e => { if(e.target.open){ cacheInfo(); usageInfo(); } });
+$("popdone").addEventListener("click", () => { document.querySelector("#form details").open = false; });
 let wasNarrow = narrow(), rzT = null;
 window.addEventListener("resize", () => { clearTimeout(rzT); rzT = setTimeout(() => { if(narrow() !== wasNarrow){ wasNarrow = narrow(); if(S.rows.length) render(); } }, 250); });
 window.addEventListener("online", () => { if(S.offline && S.acc && !S.loading) run(); });
