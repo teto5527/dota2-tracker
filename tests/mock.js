@@ -74,7 +74,7 @@
       return {ok: true, status: 200, json: async () => JSON.parse(JSON.stringify(b))};
     }
     if(/\/players\/\d+\/matches/.test(url) && window.__listDelay) await new Promise(r => st(r, window.__listDelay));
-    if(/\/players\/\d+\/matches/.test(url)) b = list;
+    if(/\/players\/\d+\/matches/.test(url)){ const cd = window.__cd || {}; Object.keys(cd).forEach(mid => { if(--cd[mid] <= 0){ window.__pf[mid] = true; delete cd[mid]; } }); b = list; }
     else if(/\/players\/\d+\/wl/.test(url)) b = {win: 812, lose: 790};
     else if(/\/players\/\d+\/peers/.test(url)) b = peers;
     else if(/\/players\/\d+$/.test(url.split("?")[0])) b = {rank_tier: 54, leaderboard_rank: null, profile: {personaname: "测试玩家<i>", avatarfull: ""}};
@@ -83,7 +83,9 @@
       if(cd[mid] != null){ cd[mid]--; if(cd[mid] <= 0){ window.__pf[mid] = true; delete cd[mid]; } }
       b = JSON.parse(JSON.stringify(matches[mid])); if(!window.__pf[mid]) b.players.forEach(p => { delete p.gold_t; delete p.xp_t; delete p.lh_t; delete p.dn_t; delete p.kills_log; }); }
     else if(/\/heroes/.test(url)) b = [];
-    return {ok: true, status: 200, json: async () => JSON.parse(JSON.stringify(b))};
+    window.__left = window.__left == null ? 1999 : window.__left - 1;
+    const hdr = {"x-rate-limit-remaining-minute": String(window.__remMin == null ? 50 : window.__remMin), "x-rate-limit-remaining-day": String(window.__left)};
+    return {ok: true, status: 200, headers: {get: k => hdr[k.toLowerCase()] == null ? null : hdr[k.toLowerCase()]}, json: async () => JSON.parse(JSON.stringify(b))};
   };
   // 等待一律缩短到 5 毫秒，让测试跑得快；4001 毫秒是 IndexedDB 打开超时，保持原样
   const st = window.setTimeout; window.setTimeout = (f, ms) => st(f, ms === 4001 ? ms : Math.min(ms || 0, 5));

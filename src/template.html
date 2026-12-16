@@ -94,6 +94,7 @@ button{font:inherit;cursor:pointer;border:0;border-radius:6px}
           <h5>OpenDota</h5>
           <label>API Key（可选，留空即可）<input type="text" id="key"></label>
           <label class="chk"><input type="checkbox" id="autoparse" checked><span>自动请求解析最近两周内还没解析的比赛，并在后台等待结果</span></label>
+          <p class="note" id="usageinfo"></p>
           <h5>STRATZ（可选的第二数据源）</h5>
           <label>API Token<input type="password" id="sztoken" placeholder="在 stratz.com/api 用 Steam 登录后获取"></label>
           <div class="szrow"><button type="button" class="lnk" id="sztest">测试连接</button><span id="szres"></span></div>
@@ -632,7 +633,7 @@ const API = "https://api.opendota.com/api";
 const CDN = "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/";
 const HEROES = /*@HEROES@*/{};
 const ITEMS = /*@ITEMS@*/{};
-const K = {cache:"d2t_matches_v3", form:"d2t_form_v3", extra:"d2t_heroes_extra", pq:"d2t_parse_queue_v1", sz:"d2t_stratz_v1", snap:"d2t_last_list_v1"};
+const K = {cache:"d2t_matches_v3", form:"d2t_form_v3", extra:"d2t_heroes_extra", pq:"d2t_parse_queue_v1", sz:"d2t_stratz_v1", snap:"d2t_last_list_v1", usage:"d2t_usage_v1", peers:"d2t_peers_v1"};
 const LANES = [{id:3, name:"上路"}, {id:2, name:"中路"}, {id:1, name:"下路"}];
 const TMAX = 20, PAIR_T = 10, ALL = 99, TS = [10, 20, ALL];
 const RANKS = ["未定级","先锋","卫士","中军","统帅","传奇","万古流芳","超凡入圣","冠绝一世"];
@@ -756,16 +757,44 @@ function iimg(id, nt){
 const itemsHtml = (items, nt) => (items || []).map(i => iimg(i)).join("") + (nt ? iimg(nt, true) : "");
 
 /* ---------- 接口 ---------- */
+/* ---------- OpenDota 限速：所有请求排成一队，每分钟不超过上限，并参考服务器返回的剩余次数 ---------- */
+const RL = {next:0, stamps:[], chain:Promise.resolve()};
+const today = () => { const d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); };
+let USAGE = null;
+function usage(){ if(!USAGE || USAGE.d !== today()){ const u = load(K.usage, null); USAGE = u && u.d === today() ? u : {d:today(), n:0, remMin:null, remDay:null}; } return USAGE; }
+function rlSlot(){
+  const run = async () => {
+    const keyed = !!$("key").value.trim(), gap = keyed ? 120 : 1050, budget = keyed ? 1000 : 55;
+    let at = Math.max(Date.now(), RL.next);
+    RL.stamps = RL.stamps.filter(t => t > at - 60000);
+    if(RL.stamps.length >= budget) at = Math.max(at, RL.stamps[RL.stamps.length - budget] + 60000);
+    const u = usage();
+    if(u.remMin != null && u.remMin <= 2 && RL.stamps.length) at = Math.max(at, RL.stamps[0] + 60000);
+    RL.stamps.push(at); RL.next = at + gap;
+    const wait = at - Date.now();
+    if(wait > 8000) setStatus(`为了不触发 OpenDota 限流，自动放慢，${Math.ceil(wait / 1000)} 秒后继续…`);
+    if(wait > 0) await sleep(wait);
+  };
+  return (RL.chain = RL.chain.then(run, run));
+}
 async function api(path, opts, tries){
   tries = tries || 0;
   const key = $("key").value.trim();
   const url = API + path + (key ? (path.includes("?") ? "&" : "?") + "api_key=" + encodeURIComponent(key) : "");
+  if(usage().remDay != null && usage().remDay <= 0 && !key) throw new Error("今天的 OpenDota 免费请求次数已经用完，明天再来，或在「设置」里填 API Key");
+  await rlSlot();
   let r;
   try{ r = await fetch(url, opts); }catch(e){ throw new Error("无法连接 OpenDota，请检查网络"); }
+  const u = usage(); u.n++;
+  const hv = k => { const v = r.headers && r.headers.get ? r.headers.get(k) : null; return v == null || v === "" || isNaN(+v) ? null : +v; };
+  const rm = hv("x-rate-limit-remaining-minute"), rd = hv("x-rate-limit-remaining-day");
+  if(rm != null) u.remMin = rm; if(rd != null) u.remDay = rd;
+  u.t = Date.now(); save(K.usage, u);
   if(r.status === 429){
     if(tries >= 3) throw new Error("请求过于频繁（OpenDota 限流），请稍后再试");
-    setStatus("触发 OpenDota 限流，60 秒后自动继续…");
-    await sleep(60000);
+    const ra = hv("retry-after");
+    RL.next = Math.max(RL.next, Date.now() + (ra ? ra * 1000 : 60000));
+    setStatus(`触发 OpenDota 限流，${ra || 60} 秒后自动继续…`);
     return api(path, opts, tries + 1);
   }
   if(!r.ok) throw new Error("OpenDota 返回错误 " + r.status);
@@ -917,7 +946,12 @@ async function run(){
       setStatus("正在更新比赛列表…（先显示上次查到的结果）");
     }
     let prof, wl, list, snapT = 0;
-    try{ [prof, wl, list] = await Promise.all([api("/players/" + id).catch(() => null), api("/players/" + id + "/wl").catch(() => null), api(q)]); }
+    try{
+      list = await api(q);
+      const fresh = sn0 && sn0.acc === id && sn0.prof && sn0.wl && Date.now() - sn0.t < 30 * 60000 && Array.isArray(list) && sn0.list && sn0.list[0] && list[0] && sn0.list[0].match_id === list[0].match_id;
+      if(fresh){ prof = sn0.prof; wl = sn0.wl; }   // 半小时内查过、也没有新比赛，资料和胜负就不再请求
+      else [prof, wl] = await Promise.all([api("/players/" + id).catch(() => null), api("/players/" + id + "/wl").catch(() => null)]);
+    }
     catch(e){
       const sn = load(K.snap, null);
       if(!/连接/.test(e.message) || !sn || sn.acc !== id || !Array.isArray(sn.list)) throw e;
@@ -936,7 +970,9 @@ async function run(){
       (await api("/heroes")).forEach(h => { if(!HEROES[h.id]) EXTRA[h.id] = [h.localized_name, h.localized_name, (h.name || "").replace("npc_dota_hero_", "")]; });
       save(K.extra, EXTRA); }catch(e){}
     render();
-    api("/players/" + id + "/peers").then(p => { if(tok === S.run){ S.peers = Array.isArray(p) ? p : []; if(S.tab === "peers") render(); } })
+    const pc0 = load(K.peers, null);
+    if(pc0 && pc0.acc === id && Date.now() - pc0.t < 6 * 3600000 && Array.isArray(pc0.data)) S.peers = pc0.data;   // 队友数据 6 小时内不重复请求
+    else api("/players/" + id + "/peers").then(p => { if(tok === S.run){ S.peers = Array.isArray(p) ? p : []; save(K.peers, {acc:id, t:Date.now(), data:S.peers.slice(0, 80)}); if(S.tab === "peers") render(); } })
       .catch(() => { if(tok === S.run){ S.peers = []; if(S.tab === "peers") render(); } });
     const todo = S.rows.filter(r => !r.m && r.parsed !== false);
     for(let i = 0; i < todo.length; i++){
@@ -945,7 +981,6 @@ async function run(){
       setStatus("正在获取比赛详情 " + (i + 1) + " / " + todo.length + (todo.length - i > 30 ? `，大约还要 ${left} 分钟` : "") + " …"); setBar(i / todo.length);
       try{ await fetchMatch(todo[i]); }catch(e){ if(/限流|连接/.test(e.message)) throw e; }
       if(i % 5 === 4 || i === todo.length - 1){ saveCache(); render(); }
-      if(i < todo.length - 1) await sleep(1100);
     }
     S.rows.forEach(r => { if(r.m && PQ[r.id]) delete PQ[r.id]; });
     S.szUse = $("szuse").checked && !!szToken(); S.szErr = null;
@@ -964,7 +999,7 @@ async function fetchMatch(r){
   return m.parsed;
 }
 /* ---------- 解析队列：自动向 OpenDota 请求解析，并在后台轮询结果 ---------- */
-const REPLAY_DAYS = 14, PARSE_WAIT_MIN = 90, AUTO_MAX = 40;
+const REPLAY_DAYS = 14, PARSE_WAIT_MIN = 90, AUTO_MAX = 25;
 let PQ = {};   // 比赛编号 -> {t: 提交时间(秒), n: 已轮询次数, next: 下次检查时间(秒), st: 未定义=等待中 | "timeout" | "refused"}
 let pollT = null;
 const nowS = () => Date.now() / 1000;
@@ -1004,27 +1039,39 @@ async function autoParse(tok){
     setStatus(`正在向 OpenDota 提交解析请求 ${i + 1} / ${todo.length} …`); setBar(i / todo.length);
     try{ await submitParse(todo[i]); }catch(e){ setStatus(e.message, true); return i; }
     if(i % 5 === 4 || i === todo.length - 1) render();
-    if(i < todo.length - 1) await sleep(1100);
   }
   return todo.length;
 }
 function schedulePoll(ms){ if(pollT) clearTimeout(pollT); pollT = setTimeout(pollParses, ms == null ? 20000 : ms); }
+let polling = false;
 async function pollParses(){
-  pollT = null;
+  if(pollT){ clearTimeout(pollT); pollT = null; }
+  if(polling) return;
   if(S.loading){ schedulePoll(); return; }
-  const tok = S.run, due = S.rows.filter(r => !r.m && PQ[r.id] && !PQ[r.id].st && PQ[r.id].next <= nowS());
+  polling = true;
+  try{ await pollOnce(); }finally{ polling = false; }
+}
+async function pollOnce(){
+  const tok = S.run, waiting = S.rows.filter(r => !r.m && PQ[r.id] && !PQ[r.id].st);
+  if(!waiting.some(r => PQ[r.id].next <= nowS())){ if(waiting.length) schedulePoll(); return; }
+  // 用一次比赛列表请求检查所有等待中的比赛，只为已经解析好的比赛再取详情
+  let done = new Set();
+  try{
+    const list = await api("/players/" + S.acc + "/matches?limit=" + $("limit").value + modeQuery() + "&project=match_id&project=version");
+    if(Array.isArray(list)) list.forEach(x => { if(x.version != null) done.add(x.match_id); });
+  }catch(e){ if(tok === S.run) schedulePoll(60000); return; }
+  if(tok !== S.run) return;
   let got = 0;
-  for(const r of due){
+  for(const r of waiting){
     if(tok !== S.run || S.loading) break;
     const q = PQ[r.id];
-    try{ if(await fetchMatch(r)){ delete PQ[r.id]; got++; continue; } }catch(e){ break; }
+    if(done.has(r.id)){ try{ if(await fetchMatch(r)){ delete PQ[r.id]; got++; continue; } }catch(e){ break; } }
     q.n++;
     if(nowS() - q.t > PARSE_WAIT_MIN * 60) q.st = "timeout";
     else q.next = nowS() + Math.min(600, 45 * Math.pow(1.5, q.n));
-    await sleep(1100);
   }
   if(tok !== S.run) return;
-  if(due.length){ savePQ(); if(got) saveCache(); render(); setStatus(parseSummary()); }
+  savePQ(); if(got) saveCache(); render(); setStatus(parseSummary());
   if(S.rows.some(r => !r.m && PQ[r.id] && !PQ[r.id].st)) schedulePoll();
 }
 async function requestParse(id, btn){
@@ -2175,7 +2222,11 @@ $("dexp").addEventListener("click", exportData);
 $("dimp").addEventListener("click", () => $("datafile").click());
 $("datafile").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; if(f) importData(f); });
 $("dclr").addEventListener("click", clearData);
-document.querySelector("#form details").addEventListener("toggle", e => { if(e.target.open) cacheInfo(); });
+function usageInfo(){
+  const u = usage(), key = !!$("key").value.trim();
+  $("usageinfo").textContent = `今天已向 OpenDota 发出 ${u.n} 次请求${u.remDay != null ? `，服务器显示今天还剩 ${u.remDay.toLocaleString("en-US")} 次` : ""}。${key ? "已填 API Key，按付费额度限速。" : "页面会自动把请求控制在每分钟 55 次以内。"}`;
+}
+document.querySelector("#form details").addEventListener("toggle", e => { if(e.target.open){ cacheInfo(); usageInfo(); } });
 let wasNarrow = narrow(), rzT = null;
 window.addEventListener("resize", () => { clearTimeout(rzT); rzT = setTimeout(() => { if(narrow() !== wasNarrow){ wasNarrow = narrow(); if(S.rows.length) render(); } }, 250); });
 window.addEventListener("online", () => { if(S.offline && S.acc && !S.loading) run(); });

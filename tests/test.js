@@ -114,6 +114,38 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
     check('没有脚本错误', p.errs.length === 0, p.errs.join('; '));
   }
 
+  console.log('少触发限流');
+  {
+    const p = open();
+    await wait(2800);
+    const st = p.w.eval('RL.stamps.slice()');
+    let gapOk = true, winOk = true;
+    for (let i = 1; i < st.length; i++) if (st[i] - st[i - 1] < 1049) gapOk = false;
+    for (let i = 0; i < st.length; i++) if (st.filter(t => t >= st[i] && t < st[i] + 60000).length > 55) winOk = false;
+    check('请求间隔不少于 1 秒', st.length > 20 && gapOk, st.length);
+    check('任意一分钟内不超过 55 次', winOk);
+    const calls0 = p.w.__calls.length;
+    p.w.eval('Object.values(PQ).forEach(q => { if(!q.st) q.next = 0 }); pollParses()'); await wait(300);
+    const pc = p.w.__calls.slice(calls0);
+    check('等待解析的比赛用一次列表请求检查', pc.filter(c => /\/players\/\d+\/matches/.test(c)).length === 1 && pc.filter(c => /\/matches\/\d+$/.test(c)).length <= p.w.eval('Object.keys(PQ).length'), pc.join(' | '));
+    p.w.__remMin = 1;
+    await p.w.eval('api("/heroes")'); await p.w.eval('api("/heroes")');
+    const s2 = p.w.eval('RL.stamps.slice(-2)'), first = p.w.eval('RL.stamps[0]');
+    check('服务器提示本分钟快用完时自动等到下一分钟', s2[1] >= first + 60000, JSON.stringify([s2, first]));
+    await p.click('#form details summary');
+    check('设置里显示今天的请求次数和剩余次数', /今天已向 OpenDota 发出 \d+ 次请求，服务器显示今天还剩 [\d,]+ 次/.test(p.text('#usageinfo')), p.text('#usageinfo'));
+    const snap = p.w.localStorage.getItem('d2t_last_list_v1'), peers = p.w.localStorage.getItem('d2t_peers_v1');
+    const q = open({ ls: { d2t_last_list_v1: snap, d2t_peers_v1: peers } });
+    await wait(1500);
+    const qc = q.w.__calls.filter(c => c.startsWith('GET'));
+    check('半小时内再次打开不重复请求资料、胜负和队友', !qc.some(c => /\/players\/123456789(\/wl|\/peers)?(\?|$)/.test(c)) && qc.some(c => /\/players\/123456789\/matches/.test(c)), qc.slice(0, 4).join(' | '));
+    check('使用缓存的资料也能正常显示', q.text('.prof').includes('测试玩家') && /812 胜/.test(q.text('.prof')));
+    const z = open({ ls: { d2t_usage_v1: JSON.stringify({ d: p.w.eval('today()'), n: 2000, remDay: 0 }) } });
+    await wait(300);
+    check('今天额度用完时给出明确提示', /用完/.test(z.text('#status')), z.text('#status'));
+    check('没有脚本错误', [p, q, z].every(x => !x.errs.length), [p, q, z].flatMap(x => x.errs).join('; '));
+  }
+
   console.log('STRATZ');
   {
     const p = open({ stratz: 'TOKEN' });
