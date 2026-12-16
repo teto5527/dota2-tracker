@@ -211,12 +211,18 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
     const p3 = open({ hash: '', ls: { d2t_matches_v3: dump } });
     await wait(300);
     check('旧版本 localStorage 缓存自动搬到 IndexedDB', p3.w.eval('Object.keys(cache).length') === n && p3.w.eval('idbSaved.size') === n && !p3.w.localStorage.getItem('d2t_matches_v3'));
+    const snap = p.w.localStorage.getItem('d2t_last_list_v1');
+    const p5 = open({ idb: f, ls: { d2t_last_list_v1: snap }, extra: 'window.__listDelay = 400;' });
+    await wait(150);
+    check('再次打开时先显示上次的列表', p5.w.eval('S.rows.length') === 40 && /先显示上次/.test(p5.text('#status')), p5.text('#status'));
+    await wait(2800);
+    check('联网结果回来后正常更新', /共 40 场/.test(p5.text('#status')) && !p5.broken(), p5.text('#status'));
     const p4 = open({ idb: false });
     await wait(2800);
     check('没有 IndexedDB 时退回 localStorage', !p4.w.eval('idb') && !!p4.w.localStorage.getItem('d2t_matches_v3') && /共 40 场/.test(p4.text('#status')));
     await p4.click('#form details summary');
     check('退回时设置里说明容量较小', /最多保留 400 场/.test(p4.text('#cacheinfo')), p4.text('#cacheinfo'));
-    check('没有脚本错误', [p, p2, p3, p4].every(x => !x.errs.length), [p, p2, p3, p4].flatMap(x => x.errs).join('; '));
+    check('没有脚本错误', [p, p2, p3, p4, p5].every(x => !x.errs.length), [p, p2, p3, p4, p5].flatMap(x => x.errs).join('; '));
   }
 
   console.log('备份与换设备');

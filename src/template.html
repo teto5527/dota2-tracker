@@ -911,6 +911,11 @@ async function run(){
   try{
     setStatus("正在读取玩家资料和比赛列表…");
     const q = "/players/" + id + "/matches?limit=" + $("limit").value + modeQuery() + PROJECT.map(p => "&project=" + p).join("");
+    const sn0 = load(K.snap, null);
+    if(sn0 && sn0.acc === id && sn0.q === q && Array.isArray(sn0.list) && sn0.list.length){   // 先显示上次的列表，联网结果回来后再替换
+      S.profile = sn0.prof; S.wl = sn0.wl; S.rows = sn0.list.map(rowFrom); render();
+      setStatus("正在更新比赛列表…（先显示上次查到的结果）");
+    }
     let prof, wl, list, snapT = 0;
     try{ [prof, wl, list] = await Promise.all([api("/players/" + id).catch(() => null), api("/players/" + id + "/wl").catch(() => null), api(q)]); }
     catch(e){
@@ -921,7 +926,7 @@ async function run(){
     if(tok !== S.run) return;
     S.profile = prof; S.wl = wl; S.offline = snapT;
     if(!Array.isArray(list) || !list.length) throw new Error("没有查到比赛。请确认 ID 正确，并已在游戏设置中打开「公开比赛数据」");
-    if(!snapT) save(K.snap, {acc:id, t:Date.now(), prof, wl, list});
+    if(!snapT) save(K.snap, {acc:id, t:Date.now(), q, prof, wl, list});
     S.rows = list.map(rowFrom);
     if(snapT){
       const d = new Date(snapT), dd = `${d.getMonth() + 1} 月 ${d.getDate()} 日 ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
@@ -936,7 +941,8 @@ async function run(){
     const todo = S.rows.filter(r => !r.m && r.parsed !== false);
     for(let i = 0; i < todo.length; i++){
       if(tok !== S.run) return;
-      setStatus("正在获取比赛详情 " + (i + 1) + " / " + todo.length + " …"); setBar(i / todo.length);
+      const left = Math.ceil((todo.length - i) * 1.25 / 60);
+      setStatus("正在获取比赛详情 " + (i + 1) + " / " + todo.length + (todo.length - i > 30 ? `，大约还要 ${left} 分钟` : "") + " …"); setBar(i / todo.length);
       try{ await fetchMatch(todo[i]); }catch(e){ if(/限流|连接/.test(e.message)) throw e; }
       if(i % 5 === 4 || i === todo.length - 1){ saveCache(); render(); }
       if(i < todo.length - 1) await sleep(1100);

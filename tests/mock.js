@@ -73,6 +73,7 @@
       else { const d = {}; Object.keys(body.variables).forEach((k, i) => d["m" + i] = szMatch(body.variables[k])); b = {data: d}; }
       return {ok: true, status: 200, json: async () => JSON.parse(JSON.stringify(b))};
     }
+    if(/\/players\/\d+\/matches/.test(url) && window.__listDelay) await new Promise(r => st(r, window.__listDelay));
     if(/\/players\/\d+\/matches/.test(url)) b = list;
     else if(/\/players\/\d+\/wl/.test(url)) b = {win: 812, lose: 790};
     else if(/\/players\/\d+\/peers/.test(url)) b = peers;
