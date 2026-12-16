@@ -535,6 +535,14 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}
 #upd a{color:var(--mist);white-space:nowrap}#upd a:hover{color:var(--bone)}
 #upd .x{margin-left:auto;background:none;border:0;color:var(--mist);font-size:20px;line-height:1;padding:2px 6px}
 @media (max-width:640px){#upd{left:14px;right:14px;transform:none;max-width:none;bottom:calc(14px + env(safe-area-inset-bottom));flex-wrap:wrap;gap:8px 12px}#upd span{flex:1 1 100%}}
+#poster{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(5,10,14,.78);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:18px;animation:fadeIn .2s ease}
+.pst-in{display:flex;flex-direction:column;gap:12px;max-height:100%;max-width:min(560px,100%)}
+.pst-in img{display:block;max-width:100%;max-height:calc(100vh - 120px);object-fit:contain;border-radius:14px;box-shadow:0 30px 80px rgba(0,0,0,.6);animation:posterIn .45s cubic-bezier(.2,.9,.25,1.1)}
+.pst-bar{display:flex;align-items:center;gap:10px;justify-content:flex-end;flex-wrap:wrap}.pst-bar .mist{margin-right:auto;font-size:12px}
+.pst-bar .x{background:none;border:0;color:var(--mist);font-size:24px;line-height:1;padding:2px 8px}
+.btn.ghost{background:transparent;color:var(--bone);border:1px solid var(--ridge2)}
+a.btn{text-decoration:none;display:inline-block}
+@keyframes fadeIn{from{opacity:0}}@keyframes posterIn{from{opacity:0;transform:translateY(16px) scale(.97)}}
 /* 导入与 STRATZ */
 .pop h5{margin:2px 0 -4px;font-size:12px;color:var(--bone);font-weight:700}
 .pop h5 + label{margin-top:0}
@@ -1859,7 +1867,7 @@ function detailHtml(r){
   const tabs = [["lane", MU()],["board","计分板"],["curve","曲线"],["perf","表现"]], cur = S.dtab[r.id] || "lane";
   const body = {lane:laneMode() ? laneDetail : posDetail, board:boardDetail, curve:curveDetail, perf:perfDetail}[cur](r);
   return `<div class="dtabs">${tabs.map(t => `<button type="button" data-dtab="${r.id}|${t[0]}" class="${cur === t[0] ? "on" : ""}">${t[1]}</button>`).join("")}
-    <span class="sp"></span><span class="mist" style="font-size:12px">数据来源 ${({stratz:"STRATZ", replay:"本地录像"})[r.m.src] || "OpenDota"}，比赛编号 ${r.id}</span><a href="https://www.opendota.com/matches/${r.id}" target="_blank" rel="noopener">OpenDota</a><a href="https://stratz.com/matches/${r.id}" target="_blank" rel="noopener">STRATZ</a><button type="button" class="lnk cpy" data-copy="${r.id}">${S.copied === r.id ? "已复制" : canShare() ? "分享战报" : "复制战报"}</button></div>${body}`;
+    <span class="sp"></span><span class="mist" style="font-size:12px">数据来源 ${({stratz:"STRATZ", replay:"本地录像"})[r.m.src] || "OpenDota"}，比赛编号 ${r.id}</span><a href="https://www.opendota.com/matches/${r.id}" target="_blank" rel="noopener">OpenDota</a><a href="https://stratz.com/matches/${r.id}" target="_blank" rel="noopener">STRATZ</a><button type="button" class="lnk cpy" data-poster="${r.id}">生成海报</button><button type="button" class="lnk cpy" data-copy="${r.id}">${S.copied === r.id ? "已复制" : canShare() ? "分享战报" : "复制战报"}</button></div>${body}`;
 }
 function duelSide(r, p, right){
   if(!p) return `<div class="d-side ${right ? "r" : "l"} mist">无人</div>`;
@@ -1970,6 +1978,124 @@ function csvExport(F){
   a.download = `dota2-matches-${S.acc || "export"}-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}.csv`;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   setStatus(`已导出 ${F.length} 场比赛（${tl(T)}的数据）。`);
+}
+/* ---------- 战报海报：用 canvas 画一张 1080×1440 的竖图，可保存或分享 ---------- */
+const PF = {num:'"Saira Condensed","Bahnschrift SemiCondensed","Arial Narrow",sans-serif', cn:'-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif'};
+function loadImg(src){ return new Promise(ok => { const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => ok(im); im.onerror = () => ok(null); setTimeout(() => ok(null), 3000); im.src = src; }); }
+function rrect(c, x, y, w, h, r){ c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+function ptext(c, t, x, y, size, o){ o = o || {}; c.font = `${o.w || 400} ${size}px ${o.num ? PF.num : PF.cn}`; c.fillStyle = o.c || "#e9e4d6"; c.textAlign = o.a || "left"; c.textBaseline = o.b || "alphabetic"; c.fillText(t, x, y); return c.measureText(t).width; }
+function pmap(c, x, y, size, st){
+  c.save(); c.translate(x, y); c.scale(size / 108, size / 108); c.translate(4, 4);
+  rrect(c, 1, 1, 98, 98, 12); c.fillStyle = "#163040"; c.fill(); c.lineWidth = .6; c.strokeStyle = "#2e4d5e"; c.stroke();
+  [[0, 100, "87,201,159", .26], [100, 0, "229,101,78", .22]].forEach(([gx, gy, col, a]) => { const g = c.createRadialGradient(gx, gy, 0, gx, gy, 95); g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(1, `rgba(${col},0)`); c.save(); rrect(c, 1, 1, 98, 98, 12); c.clip(); c.fillStyle = g; c.fillRect(0, 0, 100, 100); c.restore(); });
+  c.lineCap = "round"; c.lineJoin = "round";
+  const river = new Path2D("M8,19 C28,32 38,44 50,50 S72,68 92,81"); c.globalAlpha = .7; c.strokeStyle = "#234d66"; c.lineWidth = 8; c.stroke(river); c.globalAlpha = 1;
+  ROLES.forEach(k => { c.strokeStyle = "#0d1a22"; c.lineWidth = 9; c.stroke(new Path2D(MAPP[k])); });
+  ROLES.forEach(k => { const v = st[k] || {}; c.save(); c.strokeStyle = v.c || "#3a5466"; c.lineWidth = v.me ? 7.5 : 5; if(v.c){ c.shadowColor = v.c; c.shadowBlur = 6; } c.stroke(new Path2D(MAPP[k])); c.restore(); });
+  ROLES.forEach(k => TOWERS[k].forEach((p, i) => { c.save(); c.translate(p[0], p[1]); c.rotate(Math.PI / 4); c.fillStyle = i < 3 ? "#3aa883" : "#c9533f"; c.strokeStyle = "#0c161d"; c.lineWidth = .8; rrect(c, -1.7, -1.7, 3.4, 3.4, .5); c.fill(); c.stroke(); c.restore(); }));
+  [[14, 86, "#2e9c74"], [86, 14, "#b9402c"]].forEach(([bx, by, col]) => { c.save(); c.translate(bx, by); c.rotate(Math.PI / 4); c.fillStyle = col; c.strokeStyle = "#0c161d"; c.lineWidth = 1.2; rrect(c, -6.5, -6.5, 13, 13, 2.4); c.fill(); c.stroke(); c.fillStyle = "rgba(12,22,29,.45)"; rrect(c, -2.6, -2.6, 5.2, 5.2, 1); c.fill(); c.restore(); });
+  ROLES.forEach(k => { const v = st[k]; if(!v || !v.t) return; c.font = `700 7px ${PF.num}`; c.textAlign = "center"; c.lineWidth = 2.6; c.strokeStyle = "#0d1a22"; c.strokeText(v.t, MAPT[k][0], MAPT[k][1]); c.fillStyle = "#e9e4d6"; c.fillText(v.t, MAPT[k][0], MAPT[k][1]); });
+  c.restore();
+}
+async function drawPoster(r){
+  const cv = document.createElement("canvas"), W = 1080, H = 1440; cv.width = W; cv.height = H;
+  const c = cv.getContext && cv.getContext("2d"); if(!c) throw new Error("这个浏览器不支持生成图片");
+  try{ if(document.fonts && document.fonts.ready) await Promise.race([document.fonts.ready, sleep(1500)]); }catch(e){}
+  const an = r.an, m = r.m, me = an.me, op = an.opp, T = S.T, P = 72, win = r.win, acc = win ? "87,201,159" : "229,101,78", accH = win ? "#57c99f" : "#e5654e";
+  // 背景
+  const bg = c.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#14252f"); bg.addColorStop(1, "#0b151c"); c.fillStyle = bg; c.fillRect(0, 0, W, H);
+  const glow = c.createRadialGradient(170, 250, 0, 170, 250, 760); glow.addColorStop(0, `rgba(${acc},.22)`); glow.addColorStop(1, `rgba(${acc},0)`); c.fillStyle = glow; c.fillRect(0, 0, W, H);
+  c.fillStyle = "rgba(255,255,255,.035)"; for(let yy = 12; yy < H; yy += 22) for(let xx = (yy / 22 % 2) * 11 + 6; xx < W; xx += 22){ c.beginPath(); c.arc(xx, yy, 1.3, 0, 7); c.fill(); }
+  // 页眉
+  pmap(c, P, 58, 46, {off:{c:"#8fcdb2"}, mid:{c:"#e5654e"}, safe:{c:"#57c99f"}});
+  ptext(c, "Dota 2 战绩追踪", P + 60, 90, 26, {w:600}); ptext(c, `${dateCN(r.start)}，比赛 ${r.id}`, W - P, 90, 24, {a:"right", c:"#8ea3ae"});
+  // 胜负 + 英雄
+  ptext(c, win ? "胜" : "负", P - 8, 380, 230, {w:800, c:accH});
+  const hx = P + 270, hero_ = hero(me.hero), img = hero_[2] ? await loadImg(CDN + "heroes/" + hero_[2] + ".png") : null;
+  c.save(); rrect(c, hx, 196, 192, 108, 14); c.clip();
+  if(img){ c.drawImage(img, hx, 196, 192, 108); } else { c.fillStyle = "#1c303d"; c.fillRect(hx, 196, 192, 108); ptext(c, hname(me.hero).slice(0, 1), hx + 96, 266, 56, {w:700, a:"center", c:"#dcaa4a"}); }
+  c.restore(); c.strokeStyle = "rgba(233,228,214,.18)"; c.lineWidth = 2; rrect(c, hx, 196, 192, 108, 14); c.stroke();
+  ptext(c, hname(me.hero), hx + 216, 246, 56, {w:700});
+  const lane = me.lane >= 1 && me.lane <= 3 ? ROLE_CN[roleKey(me.lane, r.rad)] : "";
+  ptext(c, [me.pos ? me.pos + " 号位" : "", lane, (r.rad ? "天辉" : "夜魇")].filter(Boolean).join("，"), hx + 218, 292, 26, {c:"#8ea3ae"});
+  let kx = hx; c.textBaseline = "alphabetic";
+  [[me.k, "#e9e4d6"], [" / ", "#5d7381"], [me.d, "#e5654e"], [" / ", "#5d7381"], [me.a, "#e9e4d6"]].forEach(([t, col]) => kx += ptext(c, String(t), kx, 400, 84, {w:700, num:1, c:col}));
+  ptext(c, `时长 ${dur(r.dur)}，${modeName(r)}${an.score != null ? `，评分 ${an.score.toFixed(1)}` : ""}`, kx + 26, 392, 26, {c:"#8ea3ae"});
+  // 小地图 + 三路 / 五个位置
+  const my = 452, ms = 400;
+  const st = {}; LANES.forEach(L => { const cc = an.lanes[L.id], k = roleKey(L.id, r.rad); st[k] = {c:cc.verdict ? VCOL[cc.verdict] : null, me:me.lane === L.id, t:cc.verdict ? sign(cc.diff) : ""}; });
+  c.save(); c.shadowColor = "rgba(0,0,0,.5)"; c.shadowBlur = 40; c.shadowOffsetY = 18; c.fillStyle = "#163040"; rrect(c, P + 12, my + 12, ms - 24, ms - 24, 40); c.fill(); c.restore();
+  pmap(c, P, my, ms, st);
+  const rx = P + ms + 50, rw = W - P - rx;
+  ptext(c, laneMode() ? `三路对线，${T} 分钟` : `五个位置对位，${tl(T)}`, rx, my + 34, 28, {w:600, c:"#8ea3ae"});
+  const rows = laneMode() ? ROLES.map(k => { const cc = an.lanes[LANE_OF(k, r.rad)]; return {l:ROLE_CN[k], v:cc && cc.verdict, d:cc ? cc.diff : null, me:me.lane === LANE_OF(k, r.rad)}; }).reverse()
+    : [1, 2, 3, 4, 5].map(k => { const cc = an.pc[k]; return {l:k + " 号位", v:cc && cc.verdict, d:cc ? cc.diff : null, me:me.pos === k}; });
+  const lm = laneMode(), rh = lm ? 108 : 64;
+  rows.forEach((o, i) => {
+    const yy = my + 62 + i * rh, col = o.v ? VCOL[o.v] : "#71838e";
+    if(o.me){ c.fillStyle = "rgba(220,170,74,.10)"; rrect(c, rx - 18, yy - 6, rw + 18, rh - 8, 14); c.fill(); }
+    const nw = ptext(c, o.l + (o.me ? "（我）" : ""), rx, yy + 36, lm ? 30 : 28, {w:600, c:o.me ? "#dcaa4a" : "#e9e4d6"});
+    if(o.v){ c.font = `700 21px ${PF.cn}`; const pw = c.measureText(V[o.v][0]).width + 26, px = lm ? rx : rx + nw + 14, py = lm ? yy + 50 : yy + 11;
+      c.fillStyle = col; rrect(c, px, py, pw, 34, 17); c.fill(); ptext(c, V[o.v][0], px + pw / 2, py + 24, 21, {w:700, a:"center", c:"#0d1a22"}); }
+    ptext(c, o.d == null || !o.v ? "—" : sign(o.d), W - P, lm ? yy + 76 : yy + 40, lm ? 60 : 44, {w:700, num:1, a:"right", c:col});
+  });
+  // 我和对位
+  let y2 = my + ms + 62;
+  if(op){
+    ptext(c, `我和对位 ${hname(op.hero)}（${op.pos ? op.pos + " 号位" : "位置未知"}），${tl(T)}`, P, y2, 30, {w:600});
+    const items = [["经济", vG(m, me, T), vG(m, op, T)], ["经验", vX(m, me, T), vX(m, op, T)], ["正补", vLH(m, me, T), vLH(m, op, T)]];
+    items.forEach(([l, a, b], i) => {
+      const yy = y2 + 30 + i * 58, cx = W / 2, bw = 230;
+      ptext(c, l, cx, yy + 30, 24, {a:"center", c:"#8ea3ae"});
+      ptext(c, a == null ? "—" : fmt(a), P, yy + 34, 40, {w:700, num:1});
+      ptext(c, b == null ? "—" : fmt(b), W - P, yy + 34, 40, {w:700, num:1, a:"right", c:"#8ea3ae"});
+      if(a != null && b != null){ const mx = Math.max(1, a, b), la = Math.max(12, bw * a / mx), lb = Math.max(12, bw * b / mx);
+        c.fillStyle = "#22394a"; rrect(c, cx - 60 - bw, yy + 14, bw, 12, 6); c.fill(); rrect(c, cx + 60, yy + 14, bw, 12, 6); c.fill();
+        c.fillStyle = a >= b ? "#57c99f" : "#8ea3ae"; rrect(c, cx - 60 - la, yy + 14, la, 12, 6); c.fill();
+        c.fillStyle = b > a ? "#e5654e" : "#5d7381"; rrect(c, cx + 60, yy + 14, lb, 12, 6); c.fill(); }
+    });
+    y2 += 30 + 3 * 58 + 58;
+    // 经济差曲线
+    const n = Math.min(TMAX, Math.min(me.g.length, op.g.length) - 1);
+    if(n >= 2){
+      const gd = []; for(let t = 0; t <= n; t++) gd.push(at(me.g, t) - at(op.g, t));
+      const ch = 130, mx = Math.max(500, ...gd.map(Math.abs)), X = t => P + t / n * (W - 2 * P - 150), Y = v => y2 + ch / 2 - v / mx * (ch / 2 - 8);
+      ptext(c, `前 ${n} 分钟经济差（我减对位）`, P, y2 - 10, 22, {c:"#8ea3ae"});
+      c.strokeStyle = "#2a4252"; c.lineWidth = 2; c.beginPath(); c.moveTo(P, Y(0)); c.lineTo(X(n), Y(0)); c.stroke();
+      const grad = c.createLinearGradient(0, y2, 0, y2 + ch); grad.addColorStop(0, "rgba(87,201,159,.45)"); grad.addColorStop(.5, "rgba(87,201,159,.03)"); grad.addColorStop(.5, "rgba(229,101,78,.03)"); grad.addColorStop(1, "rgba(229,101,78,.45)");
+      c.beginPath(); c.moveTo(X(0), Y(0)); gd.forEach((v, t) => c.lineTo(X(t), Y(v))); c.lineTo(X(n), Y(0)); c.closePath(); c.fillStyle = grad; c.fill();
+      c.beginPath(); gd.forEach((v, t) => t ? c.lineTo(X(t), Y(v)) : c.moveTo(X(t), Y(v))); c.strokeStyle = "#e9e4d6"; c.lineWidth = 3.5; c.lineJoin = "round"; c.stroke();
+      c.fillStyle = gd[n] >= 0 ? "#57c99f" : "#e5654e"; c.beginPath(); c.arc(X(n), Y(gd[n]), 8, 0, 7); c.fill();
+      ptext(c, sign(gd[n]), W - P, Y(gd[n]) + 13, 40, {w:700, num:1, a:"right", c:gd[n] >= 0 ? "#57c99f" : "#e5654e"});
+    }
+  }
+  // 页脚
+  c.fillStyle = "rgba(255,255,255,.08)"; c.fillRect(P, H - 96, W - 2 * P, 2);
+  ptext(c, `数据来自 ${({stratz:"STRATZ", replay:"本地录像"})[m.src] || "OpenDota"}`, P, H - 50, 24, {c:"#8ea3ae"});
+  ptext(c, "teto5527.github.io/dota2-tracker", W - P, H - 50, 24, {a:"right", c:"#8ea3ae"});
+  return cv;
+}
+async function showPoster(btn){
+  const r = S.rows.find(x => String(x.id) === btn.dataset.poster); if(!r || !r.an) return;
+  const old = btn.textContent; btn.textContent = "正在生成…"; btn.disabled = true;
+  let cv;
+  try{ cv = await drawPoster(r); }catch(e){ setStatus(e.message || "生成海报失败", true); btn.textContent = old; btn.disabled = false; return; }
+  btn.textContent = old; btn.disabled = false;
+  let url; try{ url = cv.toDataURL("image/png"); }catch(e){ setStatus("生成海报失败：图片被浏览器拦截", true); return; }
+  const name = `dota2-${r.id}.png`;
+  const ov = document.createElement("div"); ov.id = "poster"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "战报海报");
+  ov.innerHTML = `<div class="pst-in"><img src="${url}" alt="比赛 ${r.id} 的战报海报"><div class="pst-bar"><span class="mist">手机上也可以长按图片保存</span><a class="btn sm" href="${url}" download="${name}">保存图片</a>${navigator.share ? '<button type="button" class="btn sm ghost" id="pstshare">分享</button>' : ""}<button type="button" class="x" id="pstx" aria-label="关闭">×</button></div></div>`;
+  document.body.appendChild(ov);
+  const close = () => { ov.remove(); document.removeEventListener("keydown", esc_); };
+  const esc_ = e => { if(e.key === "Escape") close(); };
+  document.addEventListener("keydown", esc_);
+  ov.addEventListener("click", e => { if(e.target === ov) close(); });
+  $("pstx").onclick = close;
+  if($("pstshare")) $("pstshare").onclick = async () => {
+    try{ const blob = await (await fetch(url)).blob(), f = new File([blob], name, {type:"image/png"});
+      if(navigator.canShare && navigator.canShare({files:[f]})) await navigator.share({files:[f], title:"Dota 2 比赛 " + r.id});
+      else await navigator.share({title:"Dota 2 比赛 " + r.id, text:reportText(r)}); }catch(e){}
+  };
 }
 /* 我和对位：前 20 分钟的差距曲线与击杀时间轴 */
 let KEY2H = null;
@@ -2183,6 +2309,7 @@ function act(t){
   if((el = q("[data-acc]"))){ $("acc").value = el.dataset.acc; S.tab = "overview"; S.intro = false; window.scrollTo(0, 0); run(); return true; }
   if((el = q("[data-sort]"))){ const [k, c] = el.dataset.sort.split("|"), st = S.sort[k]; S.sort[k] = {k:c, d:st && st.k === c ? -st.d : -1}; render(); return true; }
   if((el = q("[data-copy]"))){ shareReport(el); return true; }
+  if((el = q("[data-poster]"))){ showPoster(el); return true; }
   if((el = q("[data-csv]"))){ csvExport(filtered()); return true; }
   if((el = q("[data-tip]"))){ const box = el.closest(".duo"), cap = box && box.querySelector(".kcap");
     if(cap){ box.querySelectorAll("[data-tip].on").forEach(e => e.classList.remove("on")); el.classList.add("on"); cap.textContent = el.dataset.tip; } return true; }

@@ -218,6 +218,9 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
     await wait(1900);
     await p.click('[data-copy]', 30);
     check('20 分钟的战报按位置比较', clip.includes('五个位置 20 分钟') && !/undefined|NaN|null/.test(clip), clip);
+    p.w.HTMLCanvasElement.prototype.getContext = () => null;
+    await p.click('[data-poster]', 60);
+    check('不支持画布时说明无法生成海报', /不支持生成图片/.test(p.text('#status')) && p.text('[data-poster]') === '生成海报' && !p.$('#poster'), p.text('#status'));
     await p.click('[data-csv]');
     const lines = blob.replace(/^\uFEFF/, '').split('\r\n'), cols = lines[0].split(',').length;
     check('导出 CSV：表头加 40 场', blob.startsWith('\uFEFF') && lines.length === 41, lines.length);
