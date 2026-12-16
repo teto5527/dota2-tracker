@@ -375,6 +375,8 @@ button{font:inherit;cursor:pointer;border:0;border-radius:6px}
   .duel{grid-template-columns:120px 1fr;gap:6px 10px}.d-mid{grid-column:1/3;order:-1}.d-stats.l{order:1}.d-stats.r{order:3;direction:ltr}.d-side.l{order:0}.d-side.r{order:2;align-items:flex-start;text-align:left}.d-side{border-left:2px solid var(--jade);padding-left:7px}.d-side.r{border-left-color:var(--ember)}}
 .dgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .dgrid h4{margin:0 0 6px;font-size:13.5px}
+.mtool{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 2px 10px;font-size:12.5px}
+.dtabs .cpy{margin-left:4px;font-weight:600;color:var(--gilt)}
 .tchips{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,max-content));gap:12px 32px;margin:2px 0 12px}
 @media (max-width:640px){.tchips{grid-template-columns:1fr 1fr;gap:12px 16px}.tchips .tchip:nth-child(3){grid-column:1/-1}.tchip{min-width:0}}
 .tchip{display:grid;grid-template-columns:auto auto;align-items:baseline;column-gap:10px;min-width:150px}
@@ -1632,7 +1634,7 @@ function recordRow(A, F){
 /* 比赛 */
 function matchesHtml(F){
   const n = Math.min(F.length, S.showN), rest = F.length - n;
-  return F.slice(0, n).map(cardHtml).join("") + (rest > 0 ? `<button type="button" class="more" data-more="1">再显示 ${Math.min(30, rest)} 场<span>还有 ${rest} 场</span></button>` : "");
+  return `<div class="mtool"><span class="mist">${F.length} 场比赛${F.length < S.rows.length ? `（共 ${S.rows.length} 场，已筛选）` : ""}</span><button type="button" class="lnk" data-csv="1">导出表格（CSV）</button></div>` + F.slice(0, n).map(cardHtml).join("") + (rest > 0 ? `<button type="button" class="more" data-more="1">再显示 ${Math.min(30, rest)} 场<span>还有 ${rest} 场</span></button>` : "");
 }
 const CHEV = '<svg class="mr-arrow" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function cardHtml(r){
@@ -1672,7 +1674,7 @@ function detailHtml(r){
   const tabs = [["lane", MU()],["board","计分板"],["curve","曲线"],["perf","表现"]], cur = S.dtab[r.id] || "lane";
   const body = {lane:laneMode() ? laneDetail : posDetail, board:boardDetail, curve:curveDetail, perf:perfDetail}[cur](r);
   return `<div class="dtabs">${tabs.map(t => `<button type="button" data-dtab="${r.id}|${t[0]}" class="${cur === t[0] ? "on" : ""}">${t[1]}</button>`).join("")}
-    <span class="sp"></span><span class="mist" style="font-size:12px">数据来源 ${({stratz:"STRATZ", replay:"本地录像"})[r.m.src] || "OpenDota"}，比赛编号 ${r.id}</span><a href="https://www.opendota.com/matches/${r.id}" target="_blank" rel="noopener">OpenDota</a><a href="https://stratz.com/matches/${r.id}" target="_blank" rel="noopener">STRATZ</a></div>${body}`;
+    <span class="sp"></span><span class="mist" style="font-size:12px">数据来源 ${({stratz:"STRATZ", replay:"本地录像"})[r.m.src] || "OpenDota"}，比赛编号 ${r.id}</span><a href="https://www.opendota.com/matches/${r.id}" target="_blank" rel="noopener">OpenDota</a><a href="https://stratz.com/matches/${r.id}" target="_blank" rel="noopener">STRATZ</a><button type="button" class="lnk cpy" data-copy="${r.id}">${S.copied === r.id ? "已复制" : canShare() ? "分享战报" : "复制战报"}</button></div>${body}`;
 }
 function duelSide(r, p, right){
   if(!p) return `<div class="d-side ${right ? "r" : "l"} mist">无人</div>`;
@@ -1734,6 +1736,55 @@ function boardDetail(r){
       {k:"sc", l:"评分", num:1, f:p => `${scB(p.score)}${p.mvp ? `<div><span class="mvp">${p.mvp}</span></div>` : ""}`}], ps, p => p.slot === r.slot ? ' class="me"' : "");
   });
   return h + "</div>";
+}
+/* 分享：单场战报文字、比赛列表 CSV */
+const canShare = () => !!navigator.share && window.matchMedia && matchMedia("(pointer:coarse)").matches;
+const dateCN = t => { const d = new Date(t * 1000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const nz = v => v == null || isNaN(v) ? "—" : fmt(v);
+function reportText(r){
+  const an = r.an, m = r.m, me = an.me, op = an.opp, T = S.T, L = [];
+  L.push(`Dota 2 比赛 ${r.id}：${r.win ? "胜" : "负"}，${dur(r.dur)}，${modeName(r)}，${dateCN(r.start)}`);
+  const lane = me.lane >= 1 && me.lane <= 3 ? "，" + ROLE_CN[roleKey(me.lane, r.rad)] : "";
+  L.push(`我：${hname(me.hero)}，${me.pos ? me.pos + " 号位" : "位置未知"}${lane}，${me.k}/${me.d}/${me.a}，GPM ${nz(me.gpm)}，XPM ${nz(me.xpm)}${an.score != null ? "，表现评分 " + an.score.toFixed(1) : ""}`);
+  if(an.u) L.push(`${tl(T)}${MU()}：${V[an.v][0]}，经济差 ${sign(an.u.diff)}，经验差 ${sign(an.u.xdiff)}`);
+  if(op) L.push(`对位 ${hname(op.hero)}（${op.pos ? op.pos + " 号位" : "位置未知"}）：${tl(T)}经济 ${nz(vG(m, me, T))} 对 ${nz(vG(m, op, T))}，经验 ${nz(vX(m, me, T))} 对 ${nz(vX(m, op, T))}，正补 ${nz(vLH(m, me, T))} 对 ${nz(vLH(m, op, T))}`);
+  if(laneMode()) L.push(`三路 ${T} 分钟：` + ROLES.map(k => { const c = an.lanes[LANE_OF(k, r.rad)]; return ROLE_CN[k] + " " + (c && c.verdict ? V[c.verdict][0] + " " + sign(c.diff) : "—"); }).join("；"));
+  else L.push(`五个位置 ${tl(T)}：` + [1, 2, 3, 4, 5].map(k => { const c = an.pc[k]; return k + " 号位 " + (c && c.verdict ? V[c.verdict][0] + " " + sign(c.diff) : "—"); }).join("；"));
+  L.push(`全队${T === ALL ? "" : " "}${tl(T)}经济差 ${sign(an.teamG)}，参战率 ${an.kp == null ? "—" : Math.round(an.kp * 100) + "%"}`);
+  L.push(`https://www.opendota.com/matches/${r.id}`);
+  return L.join("\n");
+}
+async function copyText(t){
+  try{ await navigator.clipboard.writeText(t); return true; }catch(e){}
+  try{ const a = document.createElement("textarea"); a.value = t; a.setAttribute("readonly", ""); a.style.cssText = "position:fixed;opacity:0;top:0";
+    document.body.appendChild(a); a.select(); const ok = document.execCommand("copy"); a.remove(); return ok; }catch(e){ return false; }
+}
+async function shareReport(btn){
+  const r = S.rows.find(x => String(x.id) === btn.dataset.copy); if(!r || !r.an) return;
+  const t = reportText(r);
+  if(canShare()){ try{ await navigator.share({title:"Dota 2 比赛 " + r.id, text:t}); return; }catch(e){ if(e && e.name === "AbortError") return; } }
+  const ok = await copyText(t), sel = `[data-copy="${r.id}"]`;
+  if(!ok){ setStatus("浏览器不允许复制，请换个浏览器再试", true); return; }
+  S.copied = r.id; document.querySelectorAll(sel).forEach(b => b.textContent = "已复制");
+  clearTimeout(shareReport.t);
+  shareReport.t = setTimeout(() => { S.copied = null; document.querySelectorAll(sel).forEach(b => b.textContent = canShare() ? "分享战报" : "复制战报"); }, 1800);
+}
+function csvExport(F){
+  const T = S.T, q = v => { const x = v == null || (typeof v === "number" && isNaN(v)) ? "" : String(v); return /[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
+  const head = ["比赛编号", "日期", "英雄", "结果", "时长（分钟）", "模式", "击杀", "死亡", "助攻", "GPM", "XPM", "正补", "反补", "位置", "分路",
+    `${tlb(T)}经济`, `${tlb(T)}经验`, `${tlb(T)}正补`, `${MU()}结果`, `${MU()}经济差`, "对位英雄", "对位经济差", "对位经验差", "表现评分", "数据来源"];
+  const rows = F.map(r => { const an = r.an, m = r.m, me = an && an.me, op = an && an.opp;
+    return [r.id, dateCN(r.start), hname(r.hero), r.win ? "胜" : "负", Math.round(r.dur / 6) / 10, modeName(r), r.k, r.d, r.a, r.gpm, r.xpm, r.lh, r.dn,
+      me && me.pos ? me.pos : "", me && me.lane >= 1 && me.lane <= 3 ? ROLE_CN[roleKey(me.lane, r.rad)] : "",
+      me ? vG(m, me, T) : "", me ? vX(m, me, T) : "", me ? vLH(m, me, T) : "", an && an.v ? V[an.v][0] : "", an && an.u ? Math.round(an.u.diff) : "",
+      op ? hname(op.hero) : "", an && an.oppG != null ? Math.round(an.oppG) : "", an && an.oppX != null ? Math.round(an.oppX) : "",
+      an && an.score != null ? an.score : "", m ? ({stratz:"STRATZ", replay:"本地录像"})[m.src] || "OpenDota" : "未解析"]; });
+  const text = "\uFEFF" + [head].concat(rows).map(x => x.map(q).join(",")).join("\r\n");
+  const a = document.createElement("a"), d = new Date();
+  a.href = URL.createObjectURL(new Blob([text], {type:"text/csv;charset=utf-8"}));
+  a.download = `dota2-matches-${S.acc || "export"}-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}.csv`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  setStatus(`已导出 ${F.length} 场比赛（${tl(T)}的数据）。`);
 }
 /* 我和对位：前 20 分钟的差距曲线与击杀时间轴 */
 let KEY2H = null;
@@ -1929,6 +1980,8 @@ function act(t){
   if((el = q("[data-impclear]"))){ S.imp = S.imp.filter(j => j.st === "wait" || j.st === "run"); render(); return true; }
   if((el = q("[data-acc]"))){ $("acc").value = el.dataset.acc; S.tab = "overview"; S.intro = false; window.scrollTo(0, 0); run(); return true; }
   if((el = q("[data-sort]"))){ const [k, c] = el.dataset.sort.split("|"), st = S.sort[k]; S.sort[k] = {k:c, d:st && st.k === c ? -st.d : -1}; render(); return true; }
+  if((el = q("[data-copy]"))){ shareReport(el); return true; }
+  if((el = q("[data-csv]"))){ csvExport(filtered()); return true; }
   if((el = q("[data-tip]"))){ const box = el.closest(".duo"), cap = box && box.querySelector(".kcap");
     if(cap){ box.querySelectorAll("[data-tip].on").forEach(e => e.classList.remove("on")); el.classList.add("on"); cap.textContent = el.dataset.tip; } return true; }
   if((el = q("[data-dtab]"))){ const [id, n] = el.dataset.dtab.split("|"); S.dtab[id] = n; render(); return true; }

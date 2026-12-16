@@ -158,6 +158,40 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '' } 
     check('没有脚本错误', p.errs.length === 0, p.errs.join('; '));
   }
 
+  console.log('分享');
+  {
+    const p = open();
+    await wait(2800);
+    let clip = '', blob = '', name = '';
+    Object.defineProperty(p.w.navigator, 'clipboard', { value: { writeText: async t => { clip = t; } }, configurable: true });
+    p.w.Blob = class { constructor(parts) { blob = parts.join(''); } };
+    p.w.URL.createObjectURL = () => 'blob:x'; p.w.URL.revokeObjectURL = () => {};
+    p.w.HTMLAnchorElement.prototype.click = function () { name = this.download; };
+    await p.click('[data-tab="matches"]');
+    await p.click('.mr[tabindex]');
+    let label = '';
+    const obs = new p.w.MutationObserver(() => { const b = p.$('[data-copy]'); if (b && b.textContent === '已复制') label = '已复制'; });
+    obs.observe(p.d.getElementById('out'), { subtree: true, childList: true, characterData: true });
+    await p.click('[data-copy]', 30); obs.disconnect();
+    const id = p.$('[data-copy]').dataset.copy;
+    check('复制战报', clip.includes('比赛 ' + id) && clip.includes('我：') && clip.includes('三路 10 分钟') && !/undefined|NaN|null/.test(clip), clip.split('\n')[0]);
+    check('复制后按钮提示「已复制」', label === '已复制');
+    await p.click('[data-t="20"]');
+    await wait(1900);
+    await p.click('[data-copy]', 30);
+    check('20 分钟的战报按位置比较', clip.includes('五个位置 20 分钟') && !/undefined|NaN|null/.test(clip), clip);
+    await p.click('[data-csv]');
+    const lines = blob.replace(/^\uFEFF/, '').split('\r\n'), cols = lines[0].split(',').length;
+    check('导出 CSV：表头加 40 场', blob.startsWith('\uFEFF') && lines.length === 41, lines.length);
+    check('CSV 每行列数一致、没有异常值', lines.every(l => l.split(',').length === cols) && !/undefined|NaN|null/.test(blob), cols);
+    check('CSV 文件名合规', /^dota2-matches-123456789-\d{8}\.csv$/.test(name), name);
+    await p.click('[data-f="res"]').catch(() => {});
+    const sel = p.$('[data-f="res"]'); sel.value = sel.options[1].value; sel.dispatchEvent(new p.w.Event('change', { bubbles: true })); await wait(20);
+    await p.click('[data-csv]');
+    check('CSV 只导出筛选后的比赛', blob.split('\r\n').length - 1 === p.w.eval('filtered().length') && p.w.eval('filtered().length') < 40, blob.split('\r\n').length - 1);
+    check('没有脚本错误', p.errs.length === 0, p.errs.join('; '));
+  }
+
   console.log('备份与换设备');
   {
     const p = open({ stratz: 'SECRET-TOKEN' });
