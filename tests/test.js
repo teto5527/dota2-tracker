@@ -89,6 +89,8 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
     check('对线占优筛选数量正确', p.$$('.mr').length === good, `${p.$$('.mr').length} vs ${good}`);
     await p.click('[data-reset]');
     check('比赛列表先显示 30 场', p.$$('.mr').length === 30, p.$$('.mr').length);
+    const days = p.w.eval('new Set(filtered().slice(0, 30).map(r => dayKey(r.start))).size');
+    check('比赛按天分组并显示当天胜负', p.$$('.dayh').length === days && /\d+ 胜 \d+ 负/.test(p.text('.dayh')), p.$$('.dayh').length + ' / ' + days);
     await p.click('[data-more]');
     check('点「再显示」后显示全部 40 场', p.$$('.mr').length === 40 && !p.$('[data-more]'), p.$$('.mr').length);
     await p.click('[data-ftoggle]');

@@ -557,6 +557,12 @@ a.btn{text-decoration:none;display:inline-block}
 .rc img{width:22px;height:22px;border-radius:50%;object-fit:cover}
 .rc span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rc:hover,.rc.on{border-color:var(--gilt)}.rcx{font-size:12px;color:var(--mist)}
+/* 比赛列表按天分组 */
+.dayh{display:flex;align-items:center;gap:12px;margin:18px 2px 8px;font-size:13px}
+.mtool + .dayh{margin-top:4px}
+.dayh b{font-weight:700;letter-spacing:.02em}
+.dayh .n{font-size:12.5px}
+.dayh i{flex:1;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--jade) var(--w),rgba(229,101,78,.55) var(--w));opacity:.55}
 /* 下拉更新 */
 #ptr{position:fixed;left:50%;top:-44px;z-index:80;transform:translate(-50%,0);display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;background:var(--stone2);border:1px solid var(--ridge2);color:var(--mist);font-size:13px;transition:transform .2s ease,color .2s;box-shadow:0 8px 20px rgba(0,0,0,.4);padding-top:calc(8px + env(safe-area-inset-top))}
 #ptr svg{transition:transform .2s}#ptr.ready{color:var(--gilt)}#ptr.ready svg{transform:rotate(180deg)}
@@ -1918,9 +1924,27 @@ function recordRow(A, F){
 }
 
 /* 比赛 */
+/* 按天分组：每天一个小标题，带当天的胜负 */
+const dayKey = t => { const d = new Date(t * 1000); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); };
+function dayLabel(t){
+  const d = new Date(t * 1000), now = new Date(), k = dayKey(t);
+  if(k === dayKey(now / 1000)) return "今天";
+  if(k === dayKey(now / 1000 - 86400)) return "昨天";
+  const wd = "日一二三四五六"[d.getDay()];
+  return (d.getFullYear() !== now.getFullYear() ? d.getFullYear() + " 年 " : "") + `${d.getMonth() + 1} 月 ${d.getDate()} 日，星期${wd}`;
+}
+function withDays(F, n){
+  const tally = new Map(); F.forEach(r => { const k = dayKey(r.start), o = tally.get(k) || {w:0, l:0}; r.win ? o.w++ : o.l++; tally.set(k, o); });
+  let last = null, h = "";
+  F.slice(0, n).forEach(r => { const k = dayKey(r.start);
+    if(k !== last){ last = k; const o = tally.get(k);
+      h += `<div class="dayh"><b>${dayLabel(r.start)}</b><span class="n"><span class="up">${o.w} 胜</span> <span class="down">${o.l} 负</span></span><i style="--w:${(o.w / (o.w + o.l) * 100).toFixed(0)}%"></i></div>`; }
+    h += cardHtml(r); });
+  return h;
+}
 function matchesHtml(F){
   const n = Math.min(F.length, S.showN), rest = F.length - n;
-  return `<div class="mtool"><span class="mist">${F.length} 场比赛${F.length < S.rows.length ? `（共 ${S.rows.length} 场，已筛选）` : ""}</span><button type="button" class="lnk" data-csv="1">导出表格（CSV）</button></div>` + F.slice(0, n).map(cardHtml).join("") + (rest > 0 ? `<button type="button" class="more" data-more="1">再显示 ${Math.min(30, rest)} 场<span>还有 ${rest} 场</span></button>` : "");
+  return `<div class="mtool"><span class="mist">${F.length} 场比赛${F.length < S.rows.length ? `（共 ${S.rows.length} 场，已筛选）` : ""}</span><button type="button" class="lnk" data-csv="1">导出表格（CSV）</button></div>` + withDays(F, n) + (rest > 0 ? `<button type="button" class="more" data-more="1">再显示 ${Math.min(30, rest)} 场<span>还有 ${rest} 场</span></button>` : "");
 }
 const CHEV = '<svg class="mr-arrow" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function cardHtml(r){
