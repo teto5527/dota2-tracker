@@ -583,6 +583,8 @@ a.btn{text-decoration:none;display:inline-block}
 .mr-why.w b{background:rgba(87,201,159,.16);color:var(--jade)}.mr-why.l b{background:rgba(229,101,78,.16);color:var(--ember)}
 .swing{margin:8px 0 0;font-size:12.5px;color:var(--mist);line-height:1.6}
 .swing b{margin-right:8px;font-weight:700}.swing.w b{color:var(--jade)}.swing.l b{color:var(--ember)}
+.insmore{display:none;margin-top:10px;font-size:13px}
+@media (max-width:640px){.ins.clip .ins-i:nth-child(n+4){display:none}.ins.clip .insmore{display:inline-block}}
 /* 下拉更新 */
 #ptr{position:fixed;left:50%;top:-44px;z-index:80;transform:translate(-50%,0);display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;background:var(--stone2);border:1px solid var(--ridge2);color:var(--mist);font-size:13px;transition:transform .2s ease,color .2s;box-shadow:0 8px 20px rgba(0,0,0,.4);padding-top:calc(8px + env(safe-area-inset-top))}
 #ptr svg{transition:transform .2s}#ptr.ready{color:var(--gilt)}#ptr.ready svg{transform:rotate(180deg)}
@@ -1973,8 +1975,8 @@ function insights(F){
 function insightsHtml(F){
   const L = insights(F);
   if(!L.length) return "";
-  return `<section class="pane stackp ins"><header class="ph"><h3>要点</h3><span class="aside">从这 ${F.filter(r => r.an).length} 场有详细数据的比赛里统计，输赢原因看最近 15 场</span></header>
-    <div class="ins-g">${L.map(o => `<div class="ins-i ${o.t}">${o.hero ? himg(o.hero) : ""}<div><b class="ins-h">${o.h}</b><p>${o.d}</p></div></div>`).join("")}</div></section>`;
+  return `<section class="pane stackp ins${L.length > 3 && !S.insAll ? " clip" : ""}"><header class="ph"><h3>要点</h3><span class="aside">从这 ${F.filter(r => r.an).length} 场有详细数据的比赛里统计，输赢原因看最近 15 场</span></header>
+    <div class="ins-g">${L.map(o => `<div class="ins-i ${o.t}">${o.hero ? himg(o.hero) : ""}<div><b class="ins-h">${o.h}</b><p>${o.d}</p></div></div>`).join("")}</div>${L.length > 3 && !S.insAll ? `<button type="button" class="lnk insmore" data-insmore="1">再看 ${L.length - 3} 条</button>` : ""}</section>`;
 }
 function recordRow(A, F){
   const T = S.T, P = A.P;
@@ -2625,6 +2627,7 @@ function act(t){
   if((el = q("[data-acc]"))){ $("acc").value = el.dataset.acc; S.tab = "overview"; S.intro = false; document.body.classList.remove("edit-form"); window.scrollTo(0, 0); run(); return true; }
   if((el = q("[data-rcclear]"))){ save(K.recent, []); recentBar(); return true; }
   if((el = q("[data-sort]"))){ const [k, c] = el.dataset.sort.split("|"), st = S.sort[k]; S.sort[k] = {k:c, d:st && st.k === c ? -st.d : -1}; render(); return true; }
+  if((el = q("[data-insmore]"))){ S.insAll = true; render(); return true; }
   if((el = q("[data-copy]"))){ shareReport(el); return true; }
   if((el = q("[data-poster]"))){ showPoster(el); return true; }
   if((el = q("[data-card]"))){ openPoster(el, drawCard, `dota2-${S.acc}-card.png`, "Dota 2 战绩 " + S.acc, () => `Dota 2 战绩：最近 ${S.rows.length} 场`); return true; }
