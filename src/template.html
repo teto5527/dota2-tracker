@@ -569,6 +569,14 @@ a.btn{text-decoration:none;display:inline-block}
 .dayh b{font-weight:700;letter-spacing:.02em}
 .dayh .n{font-size:12.5px}
 .dayh i{flex:1;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--jade) var(--w),rgba(229,101,78,.55) var(--w));opacity:.55}
+/* 手机上对线对位的数据行：名字栏收窄，四项数据缩小字号，保证一行放得下 */
+@media (max-width:480px){
+  .duel{grid-template-columns:96px minmax(0,1fr);gap:4px 8px;padding:6px 4px}
+  .d-side .who{font-size:11px}.d-side .hero{min-width:0;max-width:100%}.d-side .hero > span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .d-stats{gap:2px;min-width:0}
+  .d-stats .n{font-size:12.5px;letter-spacing:-.01em}
+  .d-stats small{font-size:9.5px}
+}
 /* 下拉更新 */
 #ptr{position:fixed;left:50%;top:-44px;z-index:80;transform:translate(-50%,0);display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;background:var(--stone2);border:1px solid var(--ridge2);color:var(--mist);font-size:13px;transition:transform .2s ease,color .2s;box-shadow:0 8px 20px rgba(0,0,0,.4);padding-top:calc(8px + env(safe-area-inset-top))}
 #ptr svg{transition:transform .2s}#ptr.ready{color:var(--gilt)}#ptr.ready svg{transform:rotate(180deg)}
@@ -1757,7 +1765,7 @@ function posAgg(P){
     cs.forEach(c => vc[c.verdict] = (vc[c.verdict] || 0) + 1);
     const g = cs.filter(c => GOODV(c.verdict)).length, b = cs.filter(c => BADV(c.verdict)).length, myV = my.filter(r => r.an.v);
     o[k] = {k, cs, vc, n:cs.length, net:cs.length ? (g - b) / cs.length : null, good:cs.length ? g / cs.length : null,
-      d:avg(cs.map(c => c.diff)), x:avg(cs.map(c => c.xdiff)), pct:avg(cs.map(c => c.pct)),
+      d:avg(cs.map(c => c.diff)), x:avg(cs.map(c => c.xdiff)), pct:avg(cs.map(c => c.mix != null ? c.mix : c.pct)),
       my, lg:myV.length ? myV.filter(r => GOODV(r.an.v)).length / myV.length : null, og:avg(my.map(r => r.an.oppG)), ox:avg(my.map(r => r.an.oppX)), w:my.filter(r => r.win).length};
   }
   return o;
