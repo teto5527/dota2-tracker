@@ -408,6 +408,13 @@ i.ring{background-image:radial-gradient(circle,transparent 7.6px,var(--gilt) 8px
 .kkey span{display:inline-flex;align-items:center;gap:4px}.kkey i{position:relative;display:inline-block;width:22px;height:22px;border-radius:50%}
 @media (max-width:900px){.dgrid{grid-template-columns:1fr}}
 .board h4{margin:6px 0 8px;font-size:13.5px;display:flex;gap:10px;align-items:center}
+.board .swipe{display:none;margin:0 0 6px;font-size:12px;color:var(--mist)}
+@media (max-width:700px){
+  .board .swipe{display:block}
+  .board .t th:first-child,.board .t td:first-child{position:sticky;left:0;z-index:1;background:var(--stone);box-shadow:6px 0 8px -6px rgba(0,0,0,.6)}
+  .board .t tr.me td:first-child{background:linear-gradient(rgba(220,170,74,.07),rgba(220,170,74,.07)),var(--stone)}
+  .board .rank{display:none}
+}
 .board h4 + .scroll{margin-bottom:14px}
 .board .rank{font-size:10.5px;padding:0 5px}
 .itd{display:flex;gap:2px;align-items:center}
@@ -1379,7 +1386,7 @@ function posGlyph(pc, mine, o){
 let svgId = 0;
 function lineSvg(series, o){
   o = o || {};
-  const W = o.W || 560, H = o.H || 200, pl = 42, pr = 8, pt = 10, pb = 22;
+  const W = o.W || (narrow() ? 400 : 560), H = o.H || 200, pl = 42, pr = 8, pt = 10, pb = 22;
   const n = Math.max(...series.map(s => s.d.length)) - 1;
   if(n < 1) return '<p class="mist">数据不足</p>';
   const mx = Math.max(o.min || 500, ...series.flatMap(s => s.d.map(v => Math.abs(v || 0))));
@@ -1432,7 +1439,8 @@ function stackBar(counts, tall){
 }
 const vKey = counts => `<div class="vkey">${VORD.map(v => `<span><i style="background:${VCOL[v]}"></i>${V[v][0]} ${counts ? counts[v] || 0 : ""}</span>`).join("")}</div>`;
 /* 走势：最近 N 场的滚动胜率和对线占优率 */
-const wideW = () => (window.innerWidth || 1200) < 700 ? 560 : 1100;
+const narrow = () => (window.innerWidth || 1200) < 700;
+const wideW = () => narrow() ? 440 : 1100;
 const rate = (rs, f) => rs.length ? rs.filter(f).length / rs.length : null;
 const laneRs = rs => rs.filter(r => r.an && r.an.v);
 function trendPane(F){
@@ -1449,7 +1457,7 @@ function trendPane(F){
   return `<section class="pane stackp"><header class="ph"><h3>走势</h3><span class="aside">从旧到新，每个点是截至这一场的最近 ${N} 场</span></header><div class="tchips">${chips}</div>${rollSvg(list, N)}</section>`;
 }
 function rollSvg(list, N){
-  const W = wideW(), H = W < 700 ? 230 : 160, pl = 42, pr = 10, pt = 10, pb = 22, n = list.length;
+  const W = wideW(), H = narrow() ? 210 : 160, pl = 42, pr = 10, pt = 10, pb = 22, n = list.length;
   const x = i => pl + (n > 1 ? i / (n - 1) : .5) * (W - pl - pr), y = v => pt + (1 - v) * (H - pt - pb);
   const series = [{n:"胜率", c:"#dcaa4a", f:rs => rate(rs, r => r.win)}, {n:MU() + "占优率", c:"#62a8dc", f:rs => { const l = laneRs(rs); return l.length >= Math.min(3, N) ? rate(l, r => GOODV(r.an.v)) : null; }}];
   let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" class="chart" role="img" aria-label="滚动胜率和${MU()}占优率">`;
@@ -1767,7 +1775,7 @@ function laneDetail(r){
   return h + "</div></div>";
 }
 function boardDetail(r){
-  const m = r.m; let h = '<div class="board">';
+  const m = r.m; let h = '<div class="board"><p class="swipe">左右滑动查看更多数据</p>';
   [r.rad, !r.rad].forEach(rad => {
     const ps = m.players.filter(p => p.rad === rad).sort((a, b) => (a.pos || 9) - (b.pos || 9)), tk = rad ? m.tkR : m.tkD;
     h += `<h4>${rad === r.rad ? "我方" : "对方"}${sideB(rad)}${rad === m.rw ? '<span class="up">胜利</span>' : '<span class="down">失败</span>'}<span class="mist" style="font-weight:400">击杀 ${tk}</span></h4>`;
@@ -2118,6 +2126,8 @@ $("dimp").addEventListener("click", () => $("datafile").click());
 $("datafile").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; if(f) importData(f); });
 $("dclr").addEventListener("click", clearData);
 document.querySelector("#form details").addEventListener("toggle", e => { if(e.target.open) cacheInfo(); });
+let wasNarrow = narrow(), rzT = null;
+window.addEventListener("resize", () => { clearTimeout(rzT); rzT = setTimeout(() => { if(narrow() !== wasNarrow){ wasNarrow = narrow(); if(S.rows.length) render(); } }, 250); });
 window.addEventListener("online", () => { if(S.offline && S.acc && !S.loading) run(); });
 /* ---------- 新版本提示与离线缓存 ---------- */
 const onWeb = /^https?:$/.test(location.protocol);

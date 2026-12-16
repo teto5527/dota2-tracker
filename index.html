@@ -408,6 +408,13 @@ i.ring{background-image:radial-gradient(circle,transparent 7.6px,var(--gilt) 8px
 .kkey span{display:inline-flex;align-items:center;gap:4px}.kkey i{position:relative;display:inline-block;width:22px;height:22px;border-radius:50%}
 @media (max-width:900px){.dgrid{grid-template-columns:1fr}}
 .board h4{margin:6px 0 8px;font-size:13.5px;display:flex;gap:10px;align-items:center}
+.board .swipe{display:none;margin:0 0 6px;font-size:12px;color:var(--mist)}
+@media (max-width:700px){
+  .board .swipe{display:block}
+  .board .t th:first-child,.board .t td:first-child{position:sticky;left:0;z-index:1;background:var(--stone);box-shadow:6px 0 8px -6px rgba(0,0,0,.6)}
+  .board .t tr.me td:first-child{background:linear-gradient(rgba(220,170,74,.07),rgba(220,170,74,.07)),var(--stone)}
+  .board .rank{display:none}
+}
 .board h4 + .scroll{margin-bottom:14px}
 .board .rank{font-size:10.5px;padding:0 5px}
 .itd{display:flex;gap:2px;align-items:center}
@@ -607,9 +614,9 @@ body.dragging #dropov{display:grid}
     <p><b>缓存与限流</b>：已解析的比赛缓存在本浏览器里，再次查询不会重复请求。免费接口大约每分钟 60 次，首次加载 100 场需要一两分钟；触发限流时会自动等待后继续。网址末尾加 #好友ID 可以直接打开某人的战绩。</p>
     <p><b>备份与换设备</b>：「设置 → 本机数据」可以导出备份文件，在另一台设备上导入，比如把电脑上解析的录像数据带到手机上。导入只会补充本机没有的比赛，不会覆盖已有数据。</p>
     <p><b>离线</b>：通过网址打开过一次之后，没有网络时也能打开页面，显示上次查到的比赛列表和已缓存的详细数据。有新版本时页面底部会提示，点「刷新」即可更新。</p>
-    <p class="ver">版本 1.8.0。<a href="https://github.com/teto5527/dota2-tracker/blob/main/CHANGELOG.md" target="_blank" rel="noopener">更新记录</a>，<a href="https://github.com/teto5527/dota2-tracker" target="_blank" rel="noopener">源代码</a></p>
+    <p class="ver">版本 1.9.0。<a href="https://github.com/teto5527/dota2-tracker/blob/main/CHANGELOG.md" target="_blank" rel="noopener">更新记录</a>，<a href="https://github.com/teto5527/dota2-tracker" target="_blank" rel="noopener">源代码</a></p>
   </details>
-  <p class="verline">Dota 2 战绩追踪 v1.8.0</p>
+  <p class="verline">Dota 2 战绩追踪 v1.9.0</p>
 </main>
 
 <script type="text/plain" id="deadem-src">/* @deademx/dota2, MIT License, https://github.com/Igor-Losev/deadem */
@@ -618,7 +625,7 @@ body.dragging #dropov{display:grid}
 </script>
 <script>
 "use strict";
-const VERSION = "1.8.0";
+const VERSION = "1.9.0";
 const API = "https://api.opendota.com/api";
 const CDN = "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/";
 const HEROES = {"1":["敌法师","Anti-Mage","antimage"],"2":["斧王","Axe","axe"],"3":["祸乱之源","Bane","bane"],"4":["血魔","Bloodseeker","bloodseeker"],"5":["水晶室女","Crystal Maiden","crystal_maiden"],"6":["卓尔游侠","Drow Ranger","drow_ranger"],"7":["撼地者","Earthshaker","earthshaker"],"8":["主宰","Juggernaut","juggernaut"],"9":["米拉娜","Mirana","mirana"],"10":["变体精灵","Morphling","morphling"],"11":["影魔","Shadow Fiend","nevermore"],"12":["幻影长矛手","Phantom Lancer","phantom_lancer"],"13":["帕克","Puck","puck"],"14":["帕吉","Pudge","pudge"],"15":["雷泽","Razor","razor"],"16":["沙王","Sand King","sand_king"],"17":["风暴之灵","Storm Spirit","storm_spirit"],"18":["斯温","Sven","sven"],"19":["小小","Tiny","tiny"],"20":["复仇之魂","Vengeful Spirit","vengefulspirit"],"21":["风行者","Windranger","windrunner"],"22":["宙斯","Zeus","zuus"],"23":["昆卡","Kunkka","kunkka"],"25":["莉娜","Lina","lina"],"26":["莱恩","Lion","lion"],"27":["暗影萨满","Shadow Shaman","shadow_shaman"],"28":["斯拉达","Slardar","slardar"],"29":["潮汐猎人","Tidehunter","tidehunter"],"30":["巫医","Witch Doctor","witch_doctor"],"31":["巫妖","Lich","lich"],"32":["力丸","Riki","riki"],"33":["谜团","Enigma","enigma"],"34":["修补匠","Tinker","tinker"],"35":["狙击手","Sniper","sniper"],"36":["瘟疫法师","Necrophos","necrolyte"],"37":["术士","Warlock","warlock"],"38":["兽王","Beastmaster","beastmaster"],"39":["痛苦女王","Queen of Pain","queenofpain"],"40":["剧毒术士","Venomancer","venomancer"],"41":["虚空假面","Faceless Void","faceless_void"],"42":["冥魂大帝","Wraith King","skeleton_king"],"43":["死亡先知","Death Prophet","death_prophet"],"44":["幻影刺客","Phantom Assassin","phantom_assassin"],"45":["帕格纳","Pugna","pugna"],"46":["圣堂刺客","Templar Assassin","templar_assassin"],"47":["冥界亚龙","Viper","viper"],"48":["露娜","Luna","luna"],"49":["龙骑士","Dragon Knight","dragon_knight"],"50":["戴泽","Dazzle","dazzle"],"51":["发条技师","Clockwerk","rattletrap"],"52":["拉席克","Leshrac","leshrac"],"53":["自然先知","Nature's Prophet","furion"],"54":["噬魂鬼","Lifestealer","life_stealer"],"55":["黑暗贤者","Dark Seer","dark_seer"],"56":["克林克兹","Clinkz","clinkz"],"57":["全能骑士","Omniknight","omniknight"],"58":["魅惑魔女","Enchantress","enchantress"],"59":["哈斯卡","Huskar","huskar"],"60":["暗夜魔王","Night Stalker","night_stalker"],"61":["育母蜘蛛","Broodmother","broodmother"],"62":["赏金猎人","Bounty Hunter","bounty_hunter"],"63":["编织者","Weaver","weaver"],"64":["杰奇洛","Jakiro","jakiro"],"65":["蝙蝠骑士","Batrider","batrider"],"66":["陈","Chen","chen"],"67":["幽鬼","Spectre","spectre"],"68":["远古冰魄","Ancient Apparition","ancient_apparition"],"69":["末日使者","Doom","doom_bringer"],"70":["熊战士","Ursa","ursa"],"71":["裂魂人","Spirit Breaker","spirit_breaker"],"72":["矮人直升机","Gyrocopter","gyrocopter"],"73":["炼金术士","Alchemist","alchemist"],"74":["祈求者","Invoker","invoker"],"75":["沉默术士","Silencer","silencer"],"76":["殁境神蚀者","Outworld Devourer","obsidian_destroyer"],"77":["狼人","Lycan","lycan"],"78":["酒仙","Brewmaster","brewmaster"],"79":["暗影恶魔","Shadow Demon","shadow_demon"],"80":["独行德鲁伊","Lone Druid","lone_druid"],"81":["混沌骑士","Chaos Knight","chaos_knight"],"82":["米波","Meepo","meepo"],"83":["树精卫士","Treant Protector","treant"],"84":["食人魔魔法师","Ogre Magi","ogre_magi"],"85":["不朽尸王","Undying","undying"],"86":["拉比克","Rubick","rubick"],"87":["干扰者","Disruptor","disruptor"],"88":["司夜刺客","Nyx Assassin","nyx_assassin"],"89":["娜迦海妖","Naga Siren","naga_siren"],"90":["光之守卫","Keeper of the Light","keeper_of_the_light"],"91":["艾欧","Io","wisp"],"92":["维萨吉","Visage","visage"],"93":["斯拉克","Slark","slark"],"94":["美杜莎","Medusa","medusa"],"95":["巨魔战将","Troll Warlord","troll_warlord"],"96":["半人马战行者","Centaur Warrunner","centaur"],"97":["马格纳斯","Magnus","magnataur"],"98":["伐木机","Timbersaw","shredder"],"99":["钢背兽","Bristleback","bristleback"],"100":["巨牙海民","Tusk","tusk"],"101":["天怒法师","Skywrath Mage","skywrath_mage"],"102":["亚巴顿","Abaddon","abaddon"],"103":["上古巨神","Elder Titan","elder_titan"],"104":["军团指挥官","Legion Commander","legion_commander"],"105":["工程师","Techies","techies"],"106":["灰烬之灵","Ember Spirit","ember_spirit"],"107":["大地之灵","Earth Spirit","earth_spirit"],"108":["孽主","Underlord","abyssal_underlord"],"109":["恐怖利刃","Terrorblade","terrorblade"],"110":["凤凰","Phoenix","phoenix"],"111":["神谕者","Oracle","oracle"],"112":["寒冬飞龙","Winter Wyvern","winter_wyvern"],"113":["天穹守望者","Arc Warden","arc_warden"],"114":["齐天大圣","Monkey King","monkey_king"],"119":["邪影芳灵","Dark Willow","dark_willow"],"120":["石鳞剑士","Pangolier","pangolier"],"121":["天涯墨客","Grimstroke","grimstroke"],"123":["森海飞霞","Hoodwink","hoodwink"],"126":["虚无之灵","Void Spirit","void_spirit"],"128":["电炎绝手","Snapfire","snapfire"],"129":["玛尔斯","Mars","mars"],"131":["百戏大王","Ring Master","ringmaster"],"135":["破晓辰星","Dawnbreaker","dawnbreaker"],"136":["玛西","Marci","marci"],"137":["兽","Primal Beast","primal_beast"],"138":["琼英碧灵","Muerta","muerta"],"145":["凯","Kez","kez"],"150":["贝格至友","Bex","bex"],"155":["朗戈","Largo","largo"]};
@@ -1382,7 +1389,7 @@ function posGlyph(pc, mine, o){
 let svgId = 0;
 function lineSvg(series, o){
   o = o || {};
-  const W = o.W || 560, H = o.H || 200, pl = 42, pr = 8, pt = 10, pb = 22;
+  const W = o.W || (narrow() ? 400 : 560), H = o.H || 200, pl = 42, pr = 8, pt = 10, pb = 22;
   const n = Math.max(...series.map(s => s.d.length)) - 1;
   if(n < 1) return '<p class="mist">数据不足</p>';
   const mx = Math.max(o.min || 500, ...series.flatMap(s => s.d.map(v => Math.abs(v || 0))));
@@ -1435,7 +1442,8 @@ function stackBar(counts, tall){
 }
 const vKey = counts => `<div class="vkey">${VORD.map(v => `<span><i style="background:${VCOL[v]}"></i>${V[v][0]} ${counts ? counts[v] || 0 : ""}</span>`).join("")}</div>`;
 /* 走势：最近 N 场的滚动胜率和对线占优率 */
-const wideW = () => (window.innerWidth || 1200) < 700 ? 560 : 1100;
+const narrow = () => (window.innerWidth || 1200) < 700;
+const wideW = () => narrow() ? 440 : 1100;
 const rate = (rs, f) => rs.length ? rs.filter(f).length / rs.length : null;
 const laneRs = rs => rs.filter(r => r.an && r.an.v);
 function trendPane(F){
@@ -1452,7 +1460,7 @@ function trendPane(F){
   return `<section class="pane stackp"><header class="ph"><h3>走势</h3><span class="aside">从旧到新，每个点是截至这一场的最近 ${N} 场</span></header><div class="tchips">${chips}</div>${rollSvg(list, N)}</section>`;
 }
 function rollSvg(list, N){
-  const W = wideW(), H = W < 700 ? 230 : 160, pl = 42, pr = 10, pt = 10, pb = 22, n = list.length;
+  const W = wideW(), H = narrow() ? 210 : 160, pl = 42, pr = 10, pt = 10, pb = 22, n = list.length;
   const x = i => pl + (n > 1 ? i / (n - 1) : .5) * (W - pl - pr), y = v => pt + (1 - v) * (H - pt - pb);
   const series = [{n:"胜率", c:"#dcaa4a", f:rs => rate(rs, r => r.win)}, {n:MU() + "占优率", c:"#62a8dc", f:rs => { const l = laneRs(rs); return l.length >= Math.min(3, N) ? rate(l, r => GOODV(r.an.v)) : null; }}];
   let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" class="chart" role="img" aria-label="滚动胜率和${MU()}占优率">`;
@@ -1770,7 +1778,7 @@ function laneDetail(r){
   return h + "</div></div>";
 }
 function boardDetail(r){
-  const m = r.m; let h = '<div class="board">';
+  const m = r.m; let h = '<div class="board"><p class="swipe">左右滑动查看更多数据</p>';
   [r.rad, !r.rad].forEach(rad => {
     const ps = m.players.filter(p => p.rad === rad).sort((a, b) => (a.pos || 9) - (b.pos || 9)), tk = rad ? m.tkR : m.tkD;
     h += `<h4>${rad === r.rad ? "我方" : "对方"}${sideB(rad)}${rad === m.rw ? '<span class="up">胜利</span>' : '<span class="down">失败</span>'}<span class="mist" style="font-weight:400">击杀 ${tk}</span></h4>`;
@@ -2121,6 +2129,8 @@ $("dimp").addEventListener("click", () => $("datafile").click());
 $("datafile").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; if(f) importData(f); });
 $("dclr").addEventListener("click", clearData);
 document.querySelector("#form details").addEventListener("toggle", e => { if(e.target.open) cacheInfo(); });
+let wasNarrow = narrow(), rzT = null;
+window.addEventListener("resize", () => { clearTimeout(rzT); rzT = setTimeout(() => { if(narrow() !== wasNarrow){ wasNarrow = narrow(); if(S.rows.length) render(); } }, 250); });
 window.addEventListener("online", () => { if(S.offline && S.acc && !S.loading) run(); });
 /* ---------- 新版本提示与离线缓存 ---------- */
 const onWeb = /^https?:$/.test(location.protocol);
