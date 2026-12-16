@@ -18,12 +18,15 @@ function check(name, ok, detail) {
 }
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
-function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '' } = {}) {
+const { IDBFactory } = require('fake-indexeddb');
+function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', idb = true, ls = null } = {}) {
   if (!PAGE.includes(ANCHOR)) throw new Error('找不到主脚本的位置');
   const html = PAGE.replace(ANCHOR, '<script>window.__HN=' + JSON.stringify(SHORT) + ';' + extra + MOCK + '</script>' + ANCHOR);
   const dom = new JSDOM(html, { runScripts: 'dangerously', url: 'https://x.test/' + hash, pretendToBeVisual: true,
     beforeParse(w) {
       w.__szMode = szMode; w.scrollTo = () => {};
+      if (idb) w.indexedDB = idb === true ? new IDBFactory() : idb;
+      if (ls) for (const k in ls) w.localStorage.setItem(k, ls[k]);
       if (stratz) w.localStorage.setItem('d2t_stratz_v1', JSON.stringify({ token: stratz, use: true }));
     } });
   const w = dom.window, errs = [];
@@ -190,6 +193,29 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '' } 
     await p.click('[data-csv]');
     check('CSV 只导出筛选后的比赛', blob.split('\r\n').length - 1 === p.w.eval('filtered().length') && p.w.eval('filtered().length') < 40, blob.split('\r\n').length - 1);
     check('没有脚本错误', p.errs.length === 0, p.errs.join('; '));
+  }
+
+  console.log('本机存储');
+  {
+    const f = new IDBFactory();
+    const p = open({ idb: f });
+    await wait(2800); await p.w.eval('saveCache()');
+    const n = p.w.eval('Object.keys(cache).length');
+    check('比赛缓存存进 IndexedDB', p.w.eval('!!idb') && p.w.eval('idbSaved.size') === n && n > 0, n);
+    check('IndexedDB 模式下不再占用 localStorage', !p.w.localStorage.getItem('d2t_matches_v3'));
+    const dump = p.w.eval('JSON.stringify(cache)');
+    const p2 = open({ idb: f, hash: '' });
+    await wait(300);
+    check('重新打开页面后缓存还在', p2.w.eval('Object.keys(cache).length') === n, p2.w.eval('Object.keys(cache).length'));
+    const p3 = open({ hash: '', ls: { d2t_matches_v3: dump } });
+    await wait(300);
+    check('旧版本 localStorage 缓存自动搬到 IndexedDB', p3.w.eval('Object.keys(cache).length') === n && p3.w.eval('idbSaved.size') === n && !p3.w.localStorage.getItem('d2t_matches_v3'));
+    const p4 = open({ idb: false });
+    await wait(2800);
+    check('没有 IndexedDB 时退回 localStorage', !p4.w.eval('idb') && !!p4.w.localStorage.getItem('d2t_matches_v3') && /共 40 场/.test(p4.text('#status')));
+    await p4.click('#form details summary');
+    check('退回时设置里说明容量较小', /最多保留 400 场/.test(p4.text('#cacheinfo')), p4.text('#cacheinfo'));
+    check('没有脚本错误', [p, p2, p3, p4].every(x => !x.errs.length), [p, p2, p3, p4].flatMap(x => x.errs).join('; '));
   }
 
   console.log('备份与换设备');

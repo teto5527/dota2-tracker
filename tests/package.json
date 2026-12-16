@@ -1,1 +1,1 @@
-{ "name": "dota2-tracker-tests", "private": true, "scripts": { "test": "node test.js" }, "devDependencies": { "jsdom": "^26.0.0" } }
+{"name":"dota2-tracker-tests","private":true,"scripts":{"test":"node test.js"},"devDependencies":{"fake-indexeddb":"^6.2.9","jsdom":"^26.0.0"}}

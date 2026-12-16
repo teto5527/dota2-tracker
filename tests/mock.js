@@ -84,5 +84,6 @@
     else if(/\/heroes/.test(url)) b = [];
     return {ok: true, status: 200, json: async () => JSON.parse(JSON.stringify(b))};
   };
-  const st = window.setTimeout; window.setTimeout = (f, ms) => st(f, Math.min(ms || 0, 5));
+  // 等待一律缩短到 5 毫秒，让测试跑得快；4001 毫秒是 IndexedDB 打开超时，保持原样
+  const st = window.setTimeout; window.setTimeout = (f, ms) => st(f, ms === 4001 ? ms : Math.min(ms || 0, 5));
 })();

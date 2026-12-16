@@ -668,14 +668,61 @@ function ago(ts){
 }
 function load(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
 function save(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch(e){ return false; } }
+/* ---------- 比赛缓存：优先用 IndexedDB（容量大、不会因为写满被清），不可用时退回 localStorage ---------- */
+const CACHE_MAX = 3000, CACHE_MAX_LS = 400, IDB_WAIT = 4001;
+let idb = null, idbSaved = new Map(), cacheReady = null;   // 已写入 IndexedDB 的比赛：编号 -> 写入时的对象
+function idbOpen(){
+  return new Promise(ok => {
+    try{
+      if(!window.indexedDB) return ok(null);
+      const rq = indexedDB.open("d2t", 1);
+      rq.onupgradeneeded = () => rq.result.createObjectStore("matches");
+      rq.onsuccess = () => ok(rq.result); rq.onerror = () => ok(null); rq.onblocked = () => ok(null);
+      setTimeout(() => ok(null), IDB_WAIT);   // 个别 Safari 版本 open 不回调，超时就退回 localStorage
+    }catch(e){ ok(null); }
+  });
+}
+const idbReq = rq => new Promise((ok, no) => { rq.onsuccess = () => ok(rq.result); rq.onerror = () => no(rq.error); });
+async function initCache(){
+  idb = await idbOpen();
+  if(!idb){ cache = load(K.cache, {}); return; }
+  try{
+    const st = idb.transaction("matches").objectStore("matches");
+    const [keys, vals] = await Promise.all([idbReq(st.getAllKeys()), idbReq(st.getAll())]);
+    cache = {}; keys.forEach((k, i) => { cache[k] = vals[i]; idbSaved.set(String(k), vals[i]); });
+    const old = load(K.cache, null);   // 旧版本存在 localStorage 里的缓存，搬过来
+    if(old){ for(const id in old) if(!cache[id]) cache[id] = old[id]; await saveCache(); try{ localStorage.removeItem(K.cache); }catch(e){} }
+  }catch(e){ idb = null; cache = load(K.cache, {}); }
+}
+function trimCache(max){
+  const ids = Object.keys(cache);
+  if(ids.length <= max) return [];
+  const drop = ids.sort((a, b) => (cache[a].start || 0) - (cache[b].start || 0)).slice(0, ids.length - max);
+  drop.forEach(i => delete cache[i]); return drop;
+}
 function saveCache(){
-  const byAge = () => Object.keys(cache).sort((a, b) => (cache[a].start || 0) - (cache[b].start || 0));
-  let ids = byAge(); if(ids.length > 400) ids.slice(0, ids.length - 400).forEach(i => delete cache[i]);
-  for(let i = 0; i < 4; i++){
-    if(save(K.cache, cache)) return;
-    ids = byAge(); if(ids.length < 10) return;
-    ids.slice(0, ids.length >> 1).forEach(i => delete cache[i]);
+  if(idb){
+    trimCache(CACHE_MAX);
+    const put = [], del = [];
+    for(const id in cache) if(idbSaved.get(id) !== cache[id]) put.push(id);
+    for(const id of idbSaved.keys()) if(!cache[id]) del.push(id);
+    if(!put.length && !del.length) return Promise.resolve();
+    return new Promise(ok => {
+      try{
+        const tx = idb.transaction("matches", "readwrite"), st = tx.objectStore("matches");
+        put.forEach(id => st.put(cache[id], id)); del.forEach(id => st.delete(id));
+        tx.oncomplete = () => { put.forEach(id => idbSaved.set(id, cache[id])); del.forEach(id => idbSaved.delete(id)); ok(); };
+        tx.onerror = tx.onabort = () => ok();
+      }catch(e){ ok(); }
+    });
   }
+  trimCache(CACHE_MAX_LS);
+  for(let i = 0; i < 4; i++){
+    if(save(K.cache, cache)) break;
+    const n = Object.keys(cache).length; if(n < 10) break;
+    trimCache(n >> 1);
+  }
+  return Promise.resolve();
 }
 function setStatus(msg, err){ const s = $("status"); s.textContent = msg || ""; s.className = err ? "err" : ""; }
 function setBar(p){ const b = $("bar"); if(p == null){ b.style.display = "none"; return; } b.style.display = "block"; b.firstElementChild.style.width = Math.round(p * 100) + "%"; }
@@ -843,6 +890,7 @@ function modeQuery(){ const m = $("mode").value; return m === "ranked" ? "&lobby
 async function run(){
   const id = normId($("acc").value);
   if(!id){ setStatus("请输入纯数字的 Steam 好友 ID（自定义 Steam 个人主页网址无法识别）", true); return; }
+  if(cacheReady) await cacheReady;
   const tok = ++S.run; S.auto = $("autoparse").checked; if(pollT){ clearTimeout(pollT); pollT = null; }
   Object.assign(S, {acc:id, profile:null, wl:null, peers:null, rows:[], f:{hero:"", pos:"", res:"", lane:""}, offline:0});
   S.open.clear(); saveForm();
@@ -2004,7 +2052,7 @@ $("out").addEventListener("change", e => {
 });
 
 /* ---------- 启动 ---------- */
-cache = load(K.cache, {}); EXTRA = load(K.extra, {}); PQ = load(K.pq, {}); cleanPQ();
+EXTRA = load(K.extra, {}); PQ = load(K.pq, {}); cleanPQ();
 const sz0 = load(K.sz, null); if(sz0){ $("sztoken").value = sz0.token || ""; $("szuse").checked = sz0.use !== false; }
 $("sztest").addEventListener("click", stratzTest);
 $("editForm").addEventListener("click", () => { document.body.classList.add("edit-form"); $("acc").focus(); });
@@ -2024,7 +2072,8 @@ document.addEventListener("drop", e => { if(!e.dataTransfer || !e.dataTransfer.f
 function cacheInfo(){
   const ids = Object.keys(cache), rp = ids.filter(i => cache[i] && cache[i].src === "replay").length;
   let n = 0; try{ for(let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if(k && k.startsWith("d2t_")) n += k.length + (localStorage.getItem(k) || "").length; } }catch(e){}
-  $("cacheinfo").textContent = `已缓存 ${ids.length} 场比赛的详细数据${rp ? `（其中 ${rp} 场来自录像）` : ""}，约占 ${Math.max(1, Math.round(n * 2 / 1024)).toLocaleString("en-US")} KB。`;
+  if(idb) try{ n += JSON.stringify(cache).length; }catch(e){}
+  $("cacheinfo").textContent = `已缓存 ${ids.length} 场比赛的详细数据${rp ? `（其中 ${rp} 场来自录像）` : ""}，约占 ${Math.max(1, Math.round(n * 2 / 1024)).toLocaleString("en-US")} KB。${idb ? `最多保留 ${CACHE_MAX.toLocaleString("en-US")} 场。` : `这个浏览器只能用小容量存储，最多保留 ${CACHE_MAX_LS} 场。`}`;
 }
 function exportData(){
   const data = {app:"dota2-tracker", format:1, version:VERSION, exported:new Date().toISOString(),
@@ -2060,6 +2109,7 @@ function clearData(){
   if(!confirm("清除本机缓存的比赛数据？\n导入录像得到的数据也会一起删除，需要的话先导出备份。查询设置和 STRATZ token 会保留。")) return;
   try{ [K.cache, K.snap, K.pq, K.extra].forEach(k => localStorage.removeItem(k)); }catch(e){}
   cache = {}; PQ = {}; EXTRA = {}; S.rows.forEach(r => { r.m = null; r.parsed = undefined; });
+  if(idb) try{ idb.transaction("matches", "readwrite").objectStore("matches").clear(); idbSaved.clear(); }catch(e){}
   cacheInfo(); setStatus("已清除缓存。");
   if(S.acc && !S.loading) run(); else render();
 }
@@ -2104,8 +2154,11 @@ const f0 = load(K.form, null);
 if(f0){ $("acc").value = f0.acc || ""; $("limit").value = f0.limit || "50"; $("mode").value = f0.mode || "all";
   if(TS.includes(f0.T)) S.T = f0.T; if(f0.win) S.win = f0.win; if(f0.stomp) S.stomp = f0.stomp; $("autoparse").checked = f0.auto !== false; }
 render();
-const h0 = (location.hash || "").slice(1);
-if(/^\d+$/.test(h0)){ $("acc").value = h0; run(); }
+cacheReady = initCache();
+cacheReady.then(() => {
+  const h0 = (location.hash || "").slice(1);
+  if(/^\d+$/.test(h0)){ $("acc").value = h0; run(); }
+});
 </script>
 </body>
 </html>
