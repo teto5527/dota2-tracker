@@ -63,6 +63,10 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
     check('没有经验数据时只看经济', p.w.eval('verdict(mixPct(0.12, NaN, 0))') === 'win');
     p.w.__ins = p.w.eval('recentCauses(filtered()).map(o => o.h + "｜" + o.d.replace(/<[^>]+>/g, ""))');
     console.log('    （输赢原因：' + p.w.__ins.join(' ／ ') + '）');
+    {
+      const bars = p.$$('.ribbon i'), oldest = p.w.eval('S.rows.slice(0, 30).pop()'), newest = p.w.eval('S.rows[0]');
+      check('最近 30 场从左到右，右边最新', bars.length === 30 && bars[29].title.startsWith(p.w.eval('hname(S.rows[0].hero)')) && bars[0].title.startsWith(p.w.eval('hname(S.rows[29].hero)')), bars.length && bars[29].title);
+    }
     check('概览有要点（1 到 6 条）', p.$$('.ins-i').length >= 1 && p.$$('.ins-i').length <= 6 && !/undefined|NaN/.test(p.text('.ins')), p.text('.ins').slice(0, 80));
     check('时间点按钮为 10 分钟 / 20 分钟 / 全局', p.$$('.seg button').map(b => b.textContent).join('|') === '10 分钟|20 分钟|全局');
     for (const T of ['10', '20', '99']) {
@@ -105,6 +109,11 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
     await p.click('[data-reset]');
     check('比赛列表先显示 30 场', p.$$('.mr').length === 30, p.$$('.mr').length);
     check('比赛卡片说明输赢关键', p.$$('.mr-why').length > 0 && p.$$('.mr-why').every(e => /^(赢在|输在)/.test(e.textContent) && !/undefined|NaN/.test(e.textContent)), p.$$('.mr-why').length);
+    {
+      const rows = p.$$('.vsl').filter(v => v.querySelector('.tug i') && v.querySelector('.vn b'));
+      const ok = rows.every(v => { const t = v.querySelector('.vn b').textContent.trim(), c = v.querySelector('.tug i').className; return t.startsWith('+') ? c === 'pos' : t.startsWith('−') || t.startsWith('-') ? c === 'neg' : true; });
+      check('对位条：正数向右（领先），负数向左（落后）', rows.length > 5 && ok, rows.length);
+    }
     const days = p.w.eval('new Set(filtered().slice(0, 30).map(r => dayKey(r.start))).size');
     check('比赛按天分组并显示当天胜负', p.$$('.dayh').length === days && /\d+ 胜 \d+ 负/.test(p.text('.dayh')), p.$$('.dayh').length + ' / ' + days);
     await p.click('[data-more]');

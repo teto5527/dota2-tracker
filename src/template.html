@@ -263,12 +263,12 @@ button{font:inherit;cursor:pointer;border:0;border-radius:6px}
 .tug{position:relative;display:block;height:6px;background:rgba(12,22,29,.8);border-radius:3px;min-width:60px;box-shadow:inset 0 1px 1px rgba(0,0,0,.4)}
 .tug::after{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:#4a6577;border-radius:1px}
 .tug i{position:absolute;top:0;bottom:0}
-.tug i.l{right:50%;background:linear-gradient(270deg,#2e9c74,#62d8ab);border-radius:3px 0 0 3px;box-shadow:0 0 10px rgba(87,201,159,.35)}
-.tug i.r{left:50%;background:linear-gradient(90deg,#b9402c,#f07a63);border-radius:0 3px 3px 0;box-shadow:0 0 10px rgba(229,101,78,.35)}
+.tug i.pos{left:50%;background:linear-gradient(90deg,#2e9c74,#62d8ab);border-radius:0 3px 3px 0;box-shadow:0 0 10px rgba(87,201,159,.35)}
+.tug i.neg{right:50%;background:linear-gradient(270deg,#b9402c,#f07a63);border-radius:3px 0 0 3px;box-shadow:0 0 10px rgba(229,101,78,.35)}
 .tug.lg{height:10px;border-radius:5px}
 .mini{position:relative;display:inline-block;width:56px;height:5px;background:var(--well);border-radius:3px;vertical-align:middle;margin-left:10px}
 .mini::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--ridge2)}
-.mini i{position:absolute;top:0;bottom:0}.mini i.l{right:50%;background:var(--jade);border-radius:3px 0 0 3px}.mini i.r{left:50%;background:var(--ember);border-radius:0 3px 3px 0}
+.mini i{position:absolute;top:0;bottom:0}.mini i.pos{left:50%;background:var(--jade);border-radius:0 3px 3px 0}.mini i.neg{right:50%;background:var(--ember);border-radius:3px 0 0 3px}
 
 /* 我和对位 */
 .vs-head,.vsr{display:grid;grid-template-columns:48px 76px 1fr 76px;gap:14px;align-items:center}
@@ -614,15 +614,20 @@ a.btn{text-decoration:none;display:inline-block}
 @media (max-width:1100px){.mr.has-why{grid-template-areas:"art res kda stats map lane" "art why why why why why"}}
 @media (max-width:760px){.mr.has-why{grid-template-areas:"art res map" "art kda map" "lane lane lane" "stats stats stats" "why why why"}.mr-why{margin:2px 0 4px}}
 /* 点击区域：文字链接看起来不变，但可点的范围至少 24px；触屏和手机上约 40px */
-.ext a,.ext .lnk,.pbn .why summary,.help summary,.help .ver a,.whobar .lnk,.mtool .lnk,.mr-pending .lnk,.oncebtn,.insmore,.rcx,.thr summary,.imp .lnk,.dtabs a{display:inline-block;padding-top:4px;padding-bottom:4px}
+.ext a,.ext .lnk,.pbn .why summary,.help summary,.help .ver a,.whobar .lnk,.mtool .lnk,.mr-pending .lnk,.oncebtn,.rcx,.thr summary,.imp .lnk,.dtabs a{display:inline-block;padding-top:4px;padding-bottom:4px}
+.insmore{padding-top:4px;padding-bottom:4px}
 @media (max-width:640px),(pointer:coarse){
   .ext a,.ext .lnk,.help .ver a,.whobar .lnk,.mtool .lnk,.mr-pending .lnk,.oncebtn,.insmore,.rcx,.dtabs a,.dtabs .lnk{padding:11px 6px;margin:-11px -6px}
-  .ext{gap:4px 18px}.ext .lnk[data-card]{margin:0;padding:6px 12px}
+  .ext{gap:4px 14px}.ext .lnk[data-card]{margin:0;padding:8px 14px}.ext .lg{display:none}
   .pbn .why summary,.help summary{padding:10px 0;margin:-10px 0}
   .whobar #refresh{min-height:40px}
 }
 /* 手机欢迎页：地图居中、放大 */
 @media (max-width:640px){.welcome .map{width:220px;justify-self:center}.welcome{padding:24px 0 40px}}
+.wl.wl-h{padding:0 0 2px;border:0}.wl.wl-h span{font-size:11.5px;color:var(--mist);text-align:right}
+.foot .gbox{display:inline-block;width:10px;height:10px;border:1.5px solid var(--gilt);border-radius:2px;margin-right:6px;vertical-align:-1px}
+.legend .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}.legend .dot.w{background:var(--jade)}.legend .dot.l{background:var(--ember)}
+.kcap:empty::before{content:"点标记看详情";color:var(--mist)}
 /* 下拉更新 */
 #ptr{position:fixed;left:50%;top:-44px;z-index:80;transform:translate(-50%,0);display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;background:var(--stone2);border:1px solid var(--ridge2);color:var(--mist);font-size:13px;transition:transform .2s ease,color .2s;box-shadow:0 8px 20px rgba(0,0,0,.4);padding-top:calc(8px + env(safe-area-inset-top))}
 #ptr svg{transition:transform .2s}#ptr.ready{color:var(--gilt)}#ptr.ready svg{transform:rotate(180deg)}
@@ -786,7 +791,7 @@ body.nav-hide .nav{transform:translateY(-100%)}
     <p><b>导入录像</b>：Dota 2 客户端看过或下载过的录像保存在 Steam 目录下的 steamapps\common\dota 2 beta\game\dota\replays，文件名就是比赛编号。把 .dem 文件拖到页面上就能在浏览器里解析，不会上传到任何地方。分路由前 10 分钟英雄所在的位置推算。解析器目前支持到 7.42a 版本的录像，更新的版本可能读不出来。</p>
     <p><b>小地图</b>：一律以我方基地在左下角来画，所以下方那条路始终是我方优势路、上方那条是我方劣势路。颜色表示对线结果，最粗的那条是我所在的路。</p>
     <p><b>对线结果</b>：比较同一路双方在所选时间点（10 分钟、20 分钟或全局）的经济和经验。人数相同比总和，人数不同（如 2 打 1）比人均。经济领先比例等于经济差除以较高一方的经济，经验同理，两者取平均作为综合领先比例；默认综合领先 8% 以上为优势、20% 以上为碾压，落后同理为劣势、被碾压，其余为均势。所以经济领先、经验却落后差不多时会判为均势。阈值可以在筛选栏的「判定阈值」里调整。经验差会一并显示，但不参与判定。</p>
-    <p><b>拔河条</b>：左边是我（我方），右边是对手，条往哪边伸，哪边领先。</p>
+    <p><b>领先条</b>：从中线向右伸表示我（我方）领先，向左伸表示落后，越长差距越大。</p>
     <p><b>对位</b>：选 10 分钟时看的是对线，按分路比较：比如我方优势路的 1、5 号位对对方劣势路的 3、4 号位，中路 2 号位对 2 号位；同一路里再按 10 分钟经济从高到低一一对应，2 打 1 时两人都和那名对手比较。选 20 分钟或全局时按位置比较：1 号位对 1 号位，2 号位对 2 号位，依此类推。全局用的是比赛结束时的数据。</p>
     <p><b>位置（估算）</b>：每队按 10 分钟经济取前三为核心、后二为辅助，再结合所在分路：核心在优势路为 1 号位、中路为 2 号位、劣势路为 3 号位；辅助在劣势路为 4 号位、优势路为 5 号位，游走或打野的按剩余位置补齐。</p>
     <p><b>表现评分（0–10）</b>：基于 OpenDota 提供的同英雄百分位（这局的 GPM、XPM、正补、击杀、死亡、助攻、英雄伤害、建筑伤害分别超过了多少同英雄玩家），核心位和辅助位使用不同权重加权平均，死亡越少分越高。每队评分最高的人标为 MVP 或败方 MVP。能力雷达使用同样的百分位。</p>
@@ -1023,7 +1028,7 @@ async function searchPlayers(q){
   $("go").disabled = false;
   list = (Array.isArray(list) ? list : []).filter(p => p && p.account_id).sort((a, b) => (b.last_match_time ? Date.parse(b.last_match_time) : 0) - (a.last_match_time ? Date.parse(a.last_match_time) : 0)).slice(0, 30);
   setStatus(list.length ? `找到 ${list.length} 个玩家，点一下查看战绩。名字可能重复，可以按头像和最近一场的时间分辨。` : `没有找到名字里有「${q}」的玩家，换个写法，或者直接输入好友 ID。`, !list.length);
-  $("out").innerHTML = `<section class="pane srch"><header class="ph"><h3>名字里有「${esc(q)}」的玩家</h3><span class="aside">来自 OpenDota，只包含公开了比赛数据的玩家</span></header>
+  $("out").innerHTML = `<section class="pane srch"><header class="ph"><h3>名字里有「${esc(q)}」的玩家</h3><span class="aside">公开了比赛数据的玩家</span></header>
     ${list.length ? `<div class="srch-g">${list.map(p => `<button type="button" class="srch-i" data-acc="${p.account_id}">${p.avatarfull ? `<img src="${esc(p.avatarfull)}" alt="" loading="lazy" ${HIDE}>` : '<span class="ph0"></span>'}<span class="nm">${esc(p.personaname || "匿名")}</span><span class="mist">ID ${p.account_id}${p.last_match_time ? "，最近一场 " + ago(Date.parse(p.last_match_time) / 1000) : ""}</span></button>`).join("")}</div>` : `<p class="mist">没有结果。</p>`}</section>`;
 }
 const loadingSearchHtml = q => `<div class="loading">${mapSvg({}, {big:1})}<p>正在搜索「${esc(q)}」</p></div>`;
@@ -1598,13 +1603,13 @@ function ring(v, size){
     `<circle cx="18" cy="18" r="${r}" fill="none" stroke="${col}" stroke-width="3" stroke-linecap="round" stroke-dasharray="${(c * v / 10).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 18 18)"/>` +
     `<text x="18" y="22.5" text-anchor="middle" style="font-family:var(--num);font-size:12px;font-weight:700;fill:${col}">${v.toFixed(1)}</text></svg>`;
 }
-/* 拔河条：v > 0 我领先（向左），v < 0 对方领先（向右）；scale 为满格对应的值 */
+/* 领先条：v > 0 我领先，从中线向右伸；v < 0 落后，向左伸；scale 为满格对应的值 */
 function tug(v, scale, cls, title){
   if(bad(v)) return `<span class="tug ${cls || ""}"></span>`;
   const w = Math.min(1, Math.abs(v) / scale) * 50;
-  return `<span class="tug ${cls || ""}"${title ? ` title="${esc(title)}"` : ""}><i class="${v >= 0 ? "l" : "r"}" style="width:${w.toFixed(1)}%"></i></span>`;
+  return `<span class="tug ${cls || ""}"${title ? ` title="${esc(title)}"` : ""}><i class="${v >= 0 ? "pos" : "neg"}" style="width:${w.toFixed(1)}%"></i></span>`;
 }
-const mini = (v, scale) => bad(v) ? "" : `<span class="mini"><i class="${v >= 0 ? "l" : "r"}" style="width:${(Math.min(1, Math.abs(v) / scale) * 50).toFixed(1)}%"></i></span>`;
+const mini = (v, scale) => bad(v) ? "" : `<span class="mini"><i class="${v >= 0 ? "pos" : "neg"}" style="width:${(Math.min(1, Math.abs(v) / scale) * 50).toFixed(1)}%"></i></span>`;
 const rel = (a, b) => bad(a) || bad(b) ? null : (a - b) / Math.max(Math.abs(a), Math.abs(b), 1);
 
 /* 小地图：一律以我方基地在左下角来画 */
@@ -1746,7 +1751,7 @@ function trendPane(F){
   const chips = chip(`最近 ${N} 场胜率`, rate(recent, r => r.win), rate(before, r => r.win), `之前 ${before.length} 场 ${pct100(rate(before, r => r.win))}`) +
     (L.length >= 5 ? chip(`最近 ${N} 场${MU()}占优`, rate(laneRs(recent), r => GOODV(r.an.v)), rate(laneRs(before), r => GOODV(r.an.v)), `之前 ${pct100(rate(laneRs(before), r => GOODV(r.an.v)))}，按 ${tl(S.T)}`) : "") +
     (false ? `<div class="tchip"><span class="l">${MU()}占优时胜率</span><b class="n up">${pct100(lw)}</b><small>${good.length} 场；${MU()}劣势时 <b class="n down">${pct100(lb)}</b>（${badL.length} 场）</small></div>` : "");
-  return `<section class="pane stackp"><header class="ph"><h3>走势</h3><span class="aside">从旧到新，每个点是截至这一场的最近 ${N} 场</span></header><div class="tchips">${chips}</div>${rollSvg(list, N)}</section>`;
+  return `<section class="pane stackp"><header class="ph"><h3>走势</h3><span class="aside">最近 ${N} 场滚动</span></header><div class="tchips">${chips}</div>${rollSvg(list, N)}</section>`;
 }
 function rollSvg(list, N){
   const W = wideW(), H = narrow() ? 210 : 160, pl = 42, pr = 10, pt = 10, pb = 22, n = list.length;
@@ -1780,7 +1785,7 @@ function trendSvg(list){
     s += `<rect x="${(pl + i * bw + bw * .18).toFixed(1)}" y="${top.toFixed(1)}" width="${Math.max(1.5, bw * .64).toFixed(1)}" height="${hh.toFixed(1)}" rx="2" fill="${VCOL[r.an.v]}"><title>${esc(hname(r.hero))}：${sign(v)}，${V[r.an.v][0]}，${r.win ? "赢" : "输"}了比赛</title></rect>`;
     s += `<circle cx="${(pl + i * bw + bw / 2).toFixed(1)}" cy="${(v >= 0 ? top - 6 : top + hh + 6).toFixed(1)}" r="2.2" fill="${r.win ? "#57c99f" : "#e5654e"}" opacity=".8"/>`;
   });
-  return s + `</svg>${vKey()}<div class="legend"><span>柱子上方或下方的小圆点表示这场比赛的胜负</span></div>`;
+  return s + `</svg>${vKey()}<div class="legend"><span><i class="dot w"></i>胜</span><span><i class="dot l"></i>负</span></div>`;
 }
 
 /* ---------- 表格（可排序） ---------- */
@@ -1876,7 +1881,7 @@ function parseBanner(){
   const fromSz = S.rows.filter(r => r.m && r.m.src === "stratz").length, fromRp = S.rows.filter(r => r.m && r.m.src === "replay").length;
   const srcLine = fromSz || fromRp ? `，其中 ${[fromSz ? fromSz + " 场来自 STRATZ" : "", fromRp ? fromRp + " 场来自本地录像" : ""].filter(Boolean).join("、")}` : "";
   const seg = [["done", "有详细数据", "#57c99f"], ["wait", "等待解析", "#62a8dc"], ["none", "未请求", "#4a6577"], ["expired", "录像过期", "#34505f"], ["bad", "解析失败", "#e5654e"]];
-  return `<section class="pbn"><div class="pbn-h"><b>${c.done} / ${n} 场有详细数据${srcLine}</b>${c.wait ? `<span class="pbn-s">${c.wait} 场等待解析</span>` : ""}<span class="mist">${c.wait ? `${c.wait} 场已提交给 OpenDota，这个页面开着就会自动检查结果` : S.auto ? "" : "可以在「设置」里打开自动请求解析"}</span></div>
+  return `<section class="pbn"><div class="pbn-h"><b>${c.done} / ${n} 场有详细数据${srcLine}</b>${c.wait ? `<span class="pbn-s">${c.wait} 场等待解析</span>` : ""}<span class="mist">${c.wait ? `${c.wait} 场等待 OpenDota 解析，完成后自动更新` : S.auto ? "" : "可在「设置」里打开自动请求解析"}</span></div>
     <div class="pbn-bar">${seg.map(([k, , col]) => c[k] ? `<i class="${k === "wait" ? "run" : ""}" style="width:${(c[k] / n * 100).toFixed(2)}%;background:${col}"></i>` : "").join("")}</div>
     <div class="vkey">${seg.map(([k, l, col]) => c[k] ? `<span><i style="background:${col}"></i>${l} ${c[k]}</span>` : "").join("")}</div>
     ${S.szErr ? `<p class="szerr">STRATZ 没能补充数据：${esc(S.szErr)}</p>` : ""}
@@ -1886,7 +1891,7 @@ function importHtml(){
   const jobs = S.imp;
   return `<section class="imp${jobs.length ? "" : " idle"}"><div class="imp-h"><b>导入录像</b><span>把 .dem 文件拖到页面上，或<button type="button" class="lnk" data-import="1">选择录像文件</button></span><span class="path">Steam\\steamapps\\common\\dota 2 beta\\game\\dota\\replays</span></div>
     ${jobs.length ? `<div class="jobs">${jobs.map(j => `<div class="job st-${j.st}" data-imp="${j.id}"><span class="nm">${esc(j.name)}</span>${j.st === "run" || j.st === "wait" ? `<span class="pb"><i style="width:${j.pct}%"></i></span><span class="pc">${j.st === "wait" ? "排队中" : j.pct + "%"}</span>` : `<span class="msg">${esc(j.msg)}</span>`}</div>`).join("")}${jobs.some(j => j.st === "ok" || j.st === "err") ? '<button type="button" class="lnk" data-impclear="1">清除已完成</button>' : ""}</div>` : ""}
-    <p>录像只在你的浏览器里解析，不会上传。一场大约需要几秒到半分钟。</p></section>`;
+    <p>只在本机解析，不上传。</p></section>`;
 }
 function welcomeHtml(){
   return `<section class="welcome">${mapSvg({off:{c:VCOL.win, dir:1}, mid:{c:VCOL.draw, me:1}, safe:{c:VCOL.stomped, dir:-1}}, {big:1, intro:1, label:"示意图"})}
@@ -1901,13 +1906,13 @@ function profileHtml(){
   const pr = S.profile || {}, p = pr.profile, name = p && p.personaname ? p.personaname : "玩家 " + S.acc;
   const all = S.rows, n = all.length, w = all.filter(r => r.win).length;
   const career = S.wl && (S.wl.win || S.wl.lose) ? `<div class="pf-stat"><b class="n">${Math.round(S.wl.win / (S.wl.win + S.wl.lose) * 100)}<small>%</small></b><span>生涯胜率，${fmt(S.wl.win)} 胜 ${fmt(S.wl.lose)} 负</span></div>` : "";
-  const rib = all.slice(0, 30).map(r => { const k = Math.min(8, kdaR(r.k, r.d, r.a));
+  const rib = all.slice(0, 30).reverse().map(r => { const k = Math.min(8, kdaR(r.k, r.d, r.a));
     return `<i class="${r.win ? "w" : "l"}" style="height:${(18 + 82 * k / 8).toFixed(0)}%" title="${esc(hname(r.hero))}，${r.win ? "胜" : "负"}，KDA ${kdaR(r.k, r.d, r.a).toFixed(1)}"></i>`; }).join("");
   return `<section class="prof">
     <div class="pf-id">${p && p.avatarfull ? `<img class="av" src="${esc(p.avatarfull)}" alt="" ${HIDE}>` : `<div class="av mono" aria-hidden="true">${esc([...String(name).trim()][0] || "?")}</div>`}
       <div><h2>${esc(name)}</h2><div class="pf-meta">${rankHtml(pr.rank_tier, pr.leaderboard_rank)}<span class="mist">好友 ID ${esc(S.acc)}</span>
-      <span class="ext"><a href="https://www.opendota.com/players/${S.acc}" target="_blank" rel="noopener">OpenDota</a><a href="https://stratz.com/players/${S.acc}" target="_blank" rel="noopener">STRATZ</a><a href="https://www.dotabuff.com/players/${S.acc}" target="_blank" rel="noopener">Dotabuff</a><button type="button" class="lnk cpy" data-card="1">生成战绩海报</button></span></div></div></div>
-    <div class="pf-form"><div class="ribbon" role="img" aria-label="最近 ${Math.min(30, n)} 场胜负">${rib}</div><span class="mist">最近 ${Math.min(30, n)} 场<span class="rib-x">，左边最新</span>，柱高代表 KDA</span></div>
+      <span class="ext"><a href="https://www.opendota.com/players/${S.acc}" target="_blank" rel="noopener">OpenDota</a><a href="https://stratz.com/players/${S.acc}" target="_blank" rel="noopener">STRATZ</a><a href="https://www.dotabuff.com/players/${S.acc}" target="_blank" rel="noopener">Dotabuff</a><button type="button" class="lnk cpy" data-card="1" aria-label="生成战绩海报"><span class="lg">生成战绩</span>海报</button></span></div></div></div>
+    <div class="pf-form"><div class="ribbon" role="img" aria-label="最近 ${Math.min(30, n)} 场胜负，右边最新，柱高为 KDA" title="右边最新，柱高为 KDA">${rib}</div><span class="mist">最近 ${Math.min(30, n)} 场</span></div>
     <div class="pf-stats"><div class="pf-stat"><b class="n">${n ? Math.round(w / n * 100) : 0}<small>%</small></b><span>最近 ${n} 场，${w} 胜 ${n - w} 负</span></div>${career}</div>
   </section>`;
 }
@@ -1942,32 +1947,32 @@ function overviewHtml(F){
     const intro = !S.intro; if(intro) S.intro = true;
     const most = Math.max(...ROLES.map(j => R[j].my.length));
     const st = {}; ROLES.forEach(k => { const x = R[k]; st[k] = {c:netColor(x.net), me:x.my.length > 0 && x.my.length === most, t:bad(x.d) ? "" : sign(x.d), dir:x.net == null ? 0 : x.net >= .12 ? 1 : x.net <= -.12 ? -1 : 0}; });
-    left = `<div><header class="ph"><h3 class="big">我方三路</h3><span class="aside">${T} 分钟，${P.length} 场比赛叠在一起</span></header>
+    left = `<div><header class="ph"><h3 class="big">我方三路</h3><span class="aside">${T} 分钟，${P.length} 场</span></header>
     <div class="mapwrap">${mapSvg(st, {big:1, intro, label:`我方三路 ${T} 分钟对线结果汇总`})}<div>${ROLES.map(k => { const x = R[k];
       return `<div class="lrow"><div class="lr-h"><b>${ROLE_CN[k]}</b><span class="mist">${x.n} 场</span><span class="n ${cls(Math.round(x.d || 0))}" title="平均经济差">${sign(x.d)}</span></div>${stackBar(x.vc)}
         <div class="lr-f"><span>占优 <b>${pct100(x.good)}</b></span><span>经验 <b>${sign(x.x)}</b></span><span>我走这路 <b>${x.my.length}</b> 场${x.my.length ? `，占优 <b>${pct100(x.lg)}</b>` : ""}</span></div></div>`; }).join("")}</div></div>
-    <div class="foot">${vKey()}<span>我方基地在左下，最粗的是我最常走的路</span></div></div>`;
+    <div class="foot">${vKey()}</div></div>`;
   }else{
     const R = posAgg(P), most = Math.max(...[1, 2, 3, 4, 5].map(k => R[k].my.length));
     const mine = most ? [1, 2, 3, 4, 5].find(k => R[k].my.length === most) : null;
     const pcA = {}; [1, 2, 3, 4, 5].forEach(k => pcA[k] = {pct:R[k].pct, diff:R[k].d, col:netColor(R[k].net)});
-    left = `<div><header class="ph"><h3 class="big">五个位置对位</h3><span class="aside">${tl(T)}，${P.length} 场比赛</span></header>
+    left = `<div><header class="ph"><h3 class="big">五个位置对位</h3><span class="aside">${tl(T)}，${P.length} 场</span></header>
     <div class="mapwrap">${posGlyph(pcA, mine, {big:1, tall:1, scale:Math.max(.06, ...[1, 2, 3, 4, 5].map(k => Math.abs(pcA[k].pct || 0))), label:`五个位置 ${tl(T)} 对位结果汇总`})}<div class="lrows5">${[1, 2, 3, 4, 5].map(k => { const x = R[k];
       return `<div class="lrow"><div class="lr-h">${posB(k)}<span class="mist">${x.n} 场</span><span class="n ${cls(Math.round(x.d || 0))}" title="平均经济差">${sign(x.d)}</span></div>${stackBar(x.vc)}
         <div class="lr-f"><span>占优 <b>${pct100(x.good)}</b></span><span>经验 <b>${sign(x.x)}</b></span><span>我打这个位置 <b>${x.my.length}</b> 场${x.my.length ? `，占优 <b>${pct100(x.lg)}</b>` : ""}</span></div></div>`; }).join("")}</div></div>
-    <div class="foot">${vKey()}<span>柱高和数字是经济差，颜色是综合经济和经验的结果，金框是我最常打的位置</span></div></div>`;
+    <div class="foot">${vKey()}<span><i class="gbox"></i>我最常打的位置</span></div></div>`;
   }
   const opp = P.filter(r => r.an.opp);
   const mA = f => avg(opp.map(r => f(r.an.me, r))), oA = f => avg(opp.map(r => f(r.an.opp, r)));
   const mets = [["经济", (p, r) => vG(r.m, p, T)], ["经验", (p, r) => vX(r.m, p, T)], ["正补", (p, r) => vLH(r.m, p, T)], ["反补", (p, r) => vDN(r.m, p, T)],
     ["击杀", (p, r) => vK(r.m, p, T), 1], ["死亡", (p, r) => vD(r.m, p, T), 1, 1]].concat(T === ALL ? [["助攻", p => p.a, 1]] : []);
-  const right = `<div><header class="ph"><h3 class="big">我和对位</h3><span class="aside">${T === ALL ? "全场" : "前 " + T + " 分钟"}，${laneMode() ? "对线对手" : "同位置对手"}，${opp.length} 场的场均</span></header>
+  const right = `<div><header class="ph"><h3 class="big">我和对位</h3><span class="aside">${tl(T)}，${opp.length} 场平均</span></header>
     ${opp.length ? `<div class="vs-head"><span></span><span>我</span><span></span><span>对位</span></div>${mets.map(([l, f, dec, inv]) => { const a = mA(f), b = oA(f), v = rel(a, b);
       const fm = x => bad(x) ? "—" : dec ? x.toFixed(1) : fmt(x), same = fm(a) === fm(b);
       return `<div class="vsr"><label>${l}</label><span class="n a">${fm(a)}</span>${tug(same ? 0 : inv ? (v == null ? null : -v) : v, .2, "", l + (inv ? "，越少越好" : ""))}<span class="n mist">${fm(b)}</span></div>`; }).join("")}
     <div class="vs-sum"><div><b class="n ${A.laneGood >= .5 ? "up" : "down"}">${pct100(A.laneGood)}</b><span>${MU()}占优</span></div><div><b class="n ${cls(Math.round(A.oppG || 0))}">${sign(A.oppG)}</b><span>经济差（我减对位）</span></div><div><b class="n ${cls(Math.round(A.oppX || 0))}">${sign(A.oppX)}</b><span>经验差（我减对位）</span></div></div>` : '<p class="mist">没有找到对位</p>'}</div>`;
   return insightsHtml(F) + `<section class="band">${left}${right}</section>` + recordRow(A, F) + trendPane(F) +
-    `<section class="pane stackp"><header class="ph"><h3>${laneMode() ? "我所在路的经济差" : "我和对位的经济差"}</h3><span class="aside">${tl(T)}，从旧到新排列</span></header>${trendSvg(F.slice().reverse())}</section>`;
+    `<section class="pane stackp"><header class="ph"><h3>${laneMode() ? "我所在路的经济差" : "我和对位的经济差"}</h3><span class="aside">${tl(T)}</span></header>${trendSvg(F.slice().reverse())}</section>`;
 }
 /* 最近的输赢是怎么来的：哪一路在 10 分钟被打爆，哪个位置在 20 分钟掌握了节奏 */
 function recentCauses(F){
@@ -2066,14 +2071,14 @@ function recordRow(A, F){
   <section class="pane"><header class="ph"><h3>战绩</h3><span class="aside">${A.n} 场</span></header><div class="rec">${donut(A.w / A.n)}<div><div class="kda n">${fmt1(A.k)}<span class="mist"> / </span><span class="d">${fmt1(A.d)}</span><span class="mist"> / </span>${fmt1(A.a)}</div><div class="cap">场均击杀、死亡、助攻</div><div class="cap">${A.w} 胜 ${A.n - A.w} 负</div></div></div>
     <div class="rec-f"><span>KDA</span><b class="${A.kda >= 3 ? "up" : A.kda < 2 ? "down" : ""}">${A.kda.toFixed(2)}</b><span>参战率</span><b>${pct100(A.kp)}</b><span>GPM / XPM</span><b>${fmt(A.gpm)} / ${fmt(A.xpm)}</b><span>${tl(T)}正补</span><b>${fmt(A.lhT)}</b><span>表现评分</span><b>${A.score == null ? "—" : A.score.toFixed(1)}</b></div></section>
   <section class="pane"><header class="ph"><h3>能力</h3><span class="aside">同英雄百分位，虚线为 50</span></header>${P.some(r => r.an.me.bm) ? radarSvg(radar) : '<p class="mist">需要已解析的比赛</p>'}</section>
-  <section class="pane"><header class="ph"><h3>${MU()}和胜负</h3><span class="aside">${laneMode() ? T + " 分钟，我所在的路" : tl(T) + "，我和同位置的对手"}</span></header>${stackBar(A.vc, 1)}${vKey(A.vc)}
-    <div style="margin-top:16px">${groups.map(([l, fn]) => { const rs = A.lanes.filter(fn), w = rs.filter(r => r.win).length;
+  <section class="pane"><header class="ph"><h3>${MU()}和胜负</h3><span class="aside">${tl(T)}</span></header>${stackBar(A.vc, 1)}${vKey(A.vc)}
+    <div style="margin-top:14px"><div class="wl wl-h"><span></span><span></span><span>胜率</span></div>${groups.map(([l, fn]) => { const rs = A.lanes.filter(fn), w = rs.filter(r => r.win).length;
       return `<div class="wl"><span>${l} <span class="mist n">${rs.length}</span></span>${wbar(w, rs.length)}<span class="n" style="text-align:right;font-size:16px">${wr(w, rs.length)}</span></div>`; }).join("")}</div>
-    <p class="mist" style="font-size:12px;margin:10px 0 0">右边是这类比赛最后的胜率</p></section></div>`;
+    </section></div>`;
   h += `<div class="g2">
-  <section class="pane"><header class="ph"><h3>常用英雄</h3><span class="aside">点击查看比赛</span></header>${top.map(([id, rs]) => { const w = rs.filter(r => r.win).length, k = rs.reduce((s, r) => s + r.k, 0), d = rs.reduce((s, r) => s + r.d, 0), a = rs.reduce((s, r) => s + r.a, 0);
+  <section class="pane"><header class="ph"><h3>常用英雄</h3></header>${top.map(([id, rs]) => { const w = rs.filter(r => r.win).length, k = rs.reduce((s, r) => s + r.k, 0), d = rs.reduce((s, r) => s + r.d, 0), a = rs.reduce((s, r) => s + r.a, 0);
     return `<div class="li click" data-hero="${id}" tabindex="0">${himg(id)}<span class="nm">${esc(hname(id))}</span><span class="n mist">${rs.length} 场</span>${wbar(w, rs.length)}<span class="n">${wr(w, rs.length)}<span class="mist" style="margin-left:8px">KDA ${kdaR(k, d, a).toFixed(1)}</span></span></div>`; }).join("")}</section>
-  <section class="pane"><header class="ph"><h3>位置</h3><span class="aside">估算，点击查看比赛</span></header>${P.length ? [1, 2, 3, 4, 5].map(p => { const rs = posG.get(p) || [], w = rs.filter(r => r.win).length;
+  <section class="pane"><header class="ph"><h3>位置</h3><span class="aside">估算</span></header>${P.length ? [1, 2, 3, 4, 5].map(p => { const rs = posG.get(p) || [], w = rs.filter(r => r.win).length;
     return `<div class="pl li click" data-posf="${p}" tabindex="0" style="grid-template-columns:58px 1fr 48px 46px">${posB(p)}<span class="track"><i style="width:${(rs.length / P.length * 100).toFixed(1)}%"></i></span><span class="n mist">${rs.length} 场</span><span class="n">${rs.length ? wr(w, rs.length) : "—"}</span></div>`; }).join("") : '<p class="mist">需要已解析的比赛</p>'}</section></div>`;
   return h;
 }
@@ -2177,7 +2182,7 @@ function duelStats(r, p, right){
 }
 function posDetail(r){
   const an = r.an, T = S.T;
-  let h = `<div class="ld"><div class="ld-map">${posGlyph(an.pc, an.me.pos, {big:1})}<p>${tl(T)}，柱子朝上表示我方经济领先，柱高和数字是经济差，颜色是综合经济和经验的对位结果</p></div><div><section class="lane"><header><b>五个位置对位</b><span class="mist">${tl(T)}，我方每个位置和对方同位置比较</span></header>`;
+  let h = `<div class="ld"><div class="ld-map">${posGlyph(an.pc, an.me.pos, {big:1})}<p>${tl(T)}经济差</p></div><div><section class="lane"><header><b>五个位置对位</b><span class="mist">${tl(T)}，我方每个位置和对方同位置比较</span></header>`;
   for(let k = 1; k <= 5; k++){
     const c = an.pc[k], p = c.a, q = c.b;
     const mid = p && q ? `<div class="d-mid">${vPill(c.verdict)}${tug(c.pct, .4)}<span class="n"><span class="mist">经济</span> <span class="${cls(Math.round(c.diff))}">${sign(c.diff)}</span>　<span class="mist">经验</span> <span class="${cls(Math.round(c.xdiff))}">${sign(c.xdiff)}</span></span></div>` : '<div class="d-mid mist">—</div>';
@@ -2187,7 +2192,7 @@ function posDetail(r){
 }
 function laneDetail(r){
   const an = r.an, T = S.T;
-  let h = `<div class="ld"><div class="ld-map">${matchMap(r, true)}<p>我方基地在左下，数字为 ${T} 分钟经济差</p></div><div>`;
+  let h = `<div class="ld"><div class="ld-map">${matchMap(r, true)}<p>${T} 分钟经济差</p></div><div>`;
   ROLES.forEach(k => {
     const L = LANES.find(l => l.id === LANE_OF(k, r.rad)), c = an.lanes[L.id];
     h += `<section class="lane"><header><b>${ROLE_CN[k]}</b><span class="mist">${L.name}</span>${vPill(c.verdict)}<span class="sp"></span>` +
@@ -2385,10 +2390,10 @@ async function showPoster(btn){
   openPoster(btn, () => drawPoster(r), `dota2-${r.id}.png`, "Dota 2 比赛 " + r.id, () => reportText(r));
 }
 async function openPoster(btn, draw, name, title, textFn){
-  const old = btn.textContent; btn.textContent = "正在生成…"; btn.disabled = true;
+  const old = btn.innerHTML; btn.textContent = "正在生成…"; btn.disabled = true;
   let cv;
-  try{ cv = await draw(); }catch(e){ setStatus(e.message || "生成海报失败", true); btn.textContent = old; btn.disabled = false; return; }
-  btn.textContent = old; btn.disabled = false;
+  try{ cv = await draw(); }catch(e){ setStatus(e.message || "生成海报失败", true); btn.innerHTML = old; btn.disabled = false; return; }
+  btn.innerHTML = old; btn.disabled = false;
   let url; try{ url = cv.toDataURL("image/png"); }catch(e){ setStatus("生成海报失败：图片被浏览器拦截", true); return; }
   const r = {id:title};
   const ov = document.createElement("div"); ov.id = "poster"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "战报海报");
@@ -2434,8 +2439,8 @@ async function drawCard(){
   const bw = (W - P * 2) / 4;
   big.forEach(([v, l, col], i) => { const x = P + i * bw; ptext(c, v, x, 440, 92, {w:700, num:1, c:col}); ptext(c, l, x + 4, 482, 26, {c:"#8ea3ae"}); });
   // 最近 30 场
-  const rib = F.slice(0, 30), rx0 = P, rbw = (W - P * 2) / 30;
-  ptext(c, "最近 30 场，左边最新，柱高代表 KDA", P, 548, 24, {c:"#8ea3ae"});
+  const rib = F.slice(0, 30).reverse(), rx0 = P, rbw = (W - P * 2) / 30;
+  ptext(c, "最近 30 场", P, 548, 24, {c:"#8ea3ae"});
   rib.forEach((r, i) => { const k = Math.min(8, kdaR(r.k, r.d, r.a)), h = 14 + k / 8 * 66; c.fillStyle = r.win ? "#57c99f" : "#e5654e"; c.globalAlpha = r.win ? 1 : .85; rrect(c, rx0 + i * rbw + 3, 656 - h, rbw - 6, h, 4); c.fill(); });
   c.globalAlpha = 1; c.fillStyle = "rgba(255,255,255,.1)"; c.fillRect(P, 658, W - 2 * P, 2);
   // 三路地图 + 常用英雄
@@ -2507,7 +2512,7 @@ function kdTimeline(rows, n){
   });
   h += '<div class="kr ax"><span class="kl"></span><div class="kt">';
   for(let t = 0; t <= n; t += 5) h += `<b style="left:${x(t * 60)}">${t}′</b>`;
-  return h + `</div></div></div><div class="kkey"><span><i class="kd g"></i>击杀</span><span><i class="kx b"></i>阵亡</span><span><i class="kd g ring"></i>击杀对位或被对位击杀</span><span>绿色对我有利，红色对我不利</span><span class="kcap">点图上的标记可以看时间和对象</span></div>`;
+  return h + `</div></div></div><div class="kkey"><span><i class="kd g"></i>击杀</span><span><i class="kx b"></i>阵亡</span><span><i class="kd g ring"></i>击杀对位或被对位击杀</span><span class="kcap"></span></div>`;
 }
 function duoCurves(r){
   const m = r.m, me = r.an.me, op = r.an.opp;
@@ -2527,7 +2532,7 @@ function duoCurves(r){
   if(gd[lo] < 0) parts.push(`最多落后 <b class="down n">${sign(gd[lo])}</b>（${lo}′）`);
   const kdLine = m.src === "stratz" ? "" : `我击杀对位 <b class="n">${iKill}</b> 次，被对位击杀 <b class="n">${iDie}</b> 次`;
   return `<div class="duo">
-    <div class="duo-h"><h4>我 ${esc(hname(me.hero))} 对 ${posB(op.pos)} ${esc(hname(op.hero))}</h4><span class="mist">${who}，前 ${n} 分钟，曲线在上方表示我领先</span></div>
+    <div class="duo-h"><h4>我 ${esc(hname(me.hero))} 对 ${posB(op.pos)} ${esc(hname(op.hero))}</h4><span class="mist">前 ${n} 分钟，向上为我领先</span></div>
     ${parts.length || kdLine ? `<p class="duo-sum">${parts.join("，")}${parts.length && kdLine ? "；" : ""}${kdLine}。</p>` : ""}
     <div class="dgrid">
       <div>${lineSvg([{n:"经济差", c:"#dcaa4a", d:gd}, {n:"经验差", c:"#7cb6f2", d:xd}], {v:S.T === ALL ? null : S.T, label:"我和对位的经济差、经验差", H:180})}</div>
@@ -2551,7 +2556,7 @@ function curveDetail(r){
   const laneS = f => ROLES.map(k => { const id = LANE_OF(k, r.rad), d = []; for(let t = 0; t <= n; t++){ const c = laneCompare(m, r.rad, id, t); d.push(f === "g" ? c.sumA - c.sumB : c.xA - c.xB); } return {n:ROLE_CN[k], c:cols[k], d}; });
   const swing = keySwing(m.ga.map(v => v * s), r.win);
   const tl = (arr, nm, band) => arr.length ? lineSvg([{n:nm, c:"#e9e4d6", d:arr.map(v => v * s)}], {fill:1, label:"全队" + nm + "优势", v:S.T === ALL ? null : S.T, band}) : '<p class="mist">没有数据</p>';
-  const swingP = swing ? `<p class="swing ${r.win ? "w" : "l"}"><b>${r.win ? "赢在" : "输在"}第 ${swing.a}–${swing.b} 分钟</b>这 ${swing.b - swing.a} 分钟里全队经济从 ${sign(swing.va)} 变成 ${sign(swing.vb)}，${r.win ? "拉开" : "被拉开"}了 ${fmt(Math.abs(swing.vb - swing.va))}，是整场变化最大的一段。${swing.flips ? `整场领先方换了 ${swing.flips} 次。` : ""}</p>` : "";
+  const swingP = swing ? `<p class="swing ${r.win ? "w" : "l"}"><b>${r.win ? "赢在" : "输在"}第 ${swing.a}–${swing.b} 分钟</b>全队经济 ${sign(swing.va)} → ${sign(swing.vb)}，${r.win ? "拉开" : "被拉开"} ${fmt(Math.abs(swing.vb - swing.va))}</p>` : "";
   return duoCurves(r) + `<div class="dgrid">
     <div><h4>全队经济优势，整场</h4>${tl(m.ga, "经济", swing ? [swing.a, swing.b, r.win ? "#57c99f" : "#e5654e"] : null)}${swingP}</div><div><h4>全队经验优势，整场</h4>${tl(m.xa, "经验")}</div>
     <div><h4>三路经济差，前 ${n} 分钟</h4>${lineSvg(laneS("g"), {v:S.T === ALL ? null : S.T, label:"三路经济差", note:"上方为我方领先"})}</div>
@@ -2566,7 +2571,7 @@ function perfDetail(r){
   const bar = (v, inv, side, other) => { if(v == null) return `<div class="fbar ${side}"><span class="tr"></span><span class="n mist">—</span></div>`; const x = val(v, inv), o = val(other, inv);
     const st = o == null ? (x >= .5 ? (side === "l" ? "lead" : "lose") : "trail") : x - o >= .05 ? (side === "l" ? "lead" : "lose") : o - x >= .05 ? "trail" : "even";
     return `<div class="fbar ${side} ${st}"><span class="tr"><i style="width:${(x * 100).toFixed(1)}%"></i></span><span class="n">${Math.round(x * 100)}</span></div>`; };
-  return `<p class="fly-note">每项数据超过了多少同英雄玩家（0–100，越高越好）。表现评分：我 ${scB(me.score)}${op ? `，对位 ${esc(hname(op.hero))} ${scB(op.score)}` : ""}</p>
+  return `<p class="fly-note">同英雄百分位，越高越好　评分：我 ${scB(me.score)}${op ? `　对位 ${scB(op.score)}` : ""}</p>
     <div class="fly"><div class="fr fh"><div class="h l">我 ${esc(hname(me.hero))}</div><div class="c"></div><div class="h r">${ob ? "对位 " + esc(hname(op.hero)) : '<span class="mist">没有对位数据</span>'}</div></div>
     ${BM.map(([k, l]) => { const inv = k === "deaths_per_min", a = val(me.bm[k], inv), b = ob ? val(op.bm[k], inv) : null, d = a != null && b != null ? Math.round((a - b) * 100) : null;
       return `<div class="fr">${bar(me.bm[k], inv, "l", ob ? op.bm[k] : null)}<div class="c">${l.replace("（少为好）", "少")}${d != null && Math.abs(d) >= 5 ? `<small class="${d > 0 ? "up" : "down"}">${d > 0 ? "我高 " + d : "对位高 " + (-d)}</small>` : d != null ? '<small class="mist">持平</small>' : ""}</div>${ob ? bar(op.bm[k], inv, "r", me.bm[k]) : "<div></div>"}</div>`; }).join("")}</div>
@@ -2579,7 +2584,7 @@ function heroesHtml(F){
   const data = [...groupBy(F, r => r.hero)].map(([id, rs]) => Object.assign(agg(rs), {id, last:Math.max(...rs.map(r => r.start))}));
   if(!S.sort.heroes) data.sort((a, b) => b.n - a.n);
   const hr = onceRows("heroes", data);
-  return `<section class="pane"><header class="ph"><h3>英雄</h3><span class="aside">点击表头排序，点击一行查看这个英雄的比赛</span></header>${table("heroes", [
+  return `<section class="pane"><header class="ph"><h3>英雄</h3><span class="aside">${data.length} 个英雄</span></header>${table("heroes", [
     {k:"h", l:"英雄", f:d => hcell(d.id), v:d => hname(d.id)},
     {k:"n", l:"场次", num:1, f:d => d.n, v:d => d.n},
     {k:"w", l:"胜率", num:1, f:d => `${wr(d.w, d.n)} <span class="mist">${d.w}-${d.n - d.w}</span>`, v:d => d.w / d.n},
@@ -2597,7 +2602,7 @@ function posHtml(F){
   const T = S.T, P = F.filter(r => r.an);
   if(!P.length) return '<div class="empty">需要已解析的比赛</div>';
   const data = [1, 2, 3, 4, 5].map(p => Object.assign(agg(P.filter(r => r.an.pos === p)), {p})).filter(d => d.n);
-  return `<section class="pane"><header class="ph"><h3>位置</h3><span class="aside">按 10 分钟经济和分路估算，点击一行查看这个位置的比赛</span></header>${table("pos", [
+  return `<section class="pane"><header class="ph"><h3>位置</h3><span class="aside">按经济和分路估算</span></header>${table("pos", [
     {k:"p", l:"位置", f:d => posB(d.p) + ` <span class="mist">${POSN[d.p]}</span>`, v:d => d.p},
     {k:"n", l:"场次", num:1, f:d => d.n, v:d => d.n},
     {k:"w", l:"胜率", num:1, f:d => wr(d.w, d.n), v:d => d.w / d.n},
@@ -2618,7 +2623,7 @@ function laneHtml(F){
   let h;
   if(!laneMode()){
     const R = posAgg(P), rows5 = [1, 2, 3, 4, 5].map(k => R[k]);
-    h = `<section class="pane" style="margin-bottom:18px"><header class="ph"><h3>五个位置对位，${tl(T)}</h3><span class="aside">${P.length} 场比赛，我方每个位置和对方同位置比较</span></header>${table("posmu", [
+    h = `<section class="pane" style="margin-bottom:18px"><header class="ph"><h3>五个位置对位，${tl(T)}</h3><span class="aside">${P.length} 场</span></header>${table("posmu", [
       {k:"p", l:"位置", f:d => posB(d.k) + ` <span class="mist">${POSN[d.k]}</span>`, v:d => d.k},
       {k:"v", l:"对位结果分布", f:d => `<div style="width:180px">${stackBar(d.vc)}</div>`},
       {k:"g", l:"占优", num:1, f:d => pct100(d.good), v:d => d.good},
@@ -2630,7 +2635,7 @@ function laneHtml(F){
       {k:"w", l:"我打这个位置的胜率", num:1, f:d => wr(d.w, d.my.length), v:d => d.my.length ? d.w / d.my.length : null}], rows5)}${vKey()}</section>`;
   }else{
   const R = roleAgg(P), roles = ROLES.map(k => Object.assign({k}, R[k]));
-  h = `<section class="pane" style="margin-bottom:18px"><header class="ph"><h3>我方三路，${T} 分钟</h3><span class="aside">${P.length} 场比赛，从我方视角统计每一路的对线结果</span></header>${table("roles", [
+  h = `<section class="pane" style="margin-bottom:18px"><header class="ph"><h3>我方三路，${T} 分钟</h3><span class="aside">${P.length} 场</span></header>${table("roles", [
     {k:"r", l:"分路", f:d => `<b>${ROLE_CN[d.k]}</b>`},
     {k:"v", l:"对线结果分布", f:d => `<div style="width:180px">${stackBar(d.vc)}</div>`},
     {k:"g", l:"占优", num:1, f:d => pct100(d.good), v:d => d.good},
@@ -2648,7 +2653,7 @@ function laneHtml(F){
   });
   if(!S.sort.mu) mu.sort((a, b) => b.n - a.n || a.og - b.og);
   const muR = onceRows("mu", mu);
-  h += `<section class="pane" style="margin-bottom:18px"><header class="ph"><h3>遇到的对位英雄</h3><span class="aside">${tl(T)}时我和这个${laneMode() ? "对线对手" : "同位置对手"}的差距</span></header>${table("mu", [
+  h += `<section class="pane" style="margin-bottom:18px"><header class="ph"><h3>遇到的对位英雄</h3><span class="aside">${tl(T)}</span></header>${table("mu", [
     {k:"h", l:"对位英雄", f:d => hcell(d.id), v:d => hname(d.id)},
     {k:"n", l:"遇到", num:1, f:d => d.n, v:d => d.n},
     {k:"og", l:"平均经济差", num:1, f:d => dv(d.og) + mini(d.og, 1500), v:d => d.og},
@@ -2656,7 +2661,7 @@ function laneHtml(F){
     {k:"lg", l:MU() + "占优", num:1, f:d => pct100(d.lg), v:d => d.lg},
     {k:"w", l:"比赛胜率", num:1, f:d => wr(d.w, d.n), v:d => d.w / d.n},
     {k:"m", l:"我用的英雄", f:d => `<span class="mist">${d.mine.slice(0, 4).map(id => esc(hname(id))).join("、")}</span>`}], muR.rows)}${muR.btn}</section>`;
-  h += `<section class="pane" style="margin-bottom:18px"><header class="ph"><h3>${laneMode() ? "我所在路" : "我和对位"}的${tl(T)}经济差，按时间排列</h3><span class="aside">左边是较早的比赛，右边是最近的比赛。</span></header>${trendSvg(F.slice().reverse())}</section>`;
+  h += `<section class="pane" style="margin-bottom:18px"><header class="ph"><h3>${laneMode() ? "我所在路" : "我和对位"}的${tl(T)}经济差，按时间排列</h3><span class="aside">${tl(T)}</span></header>${trendSvg(F.slice().reverse())}</section>`;
   return h;
 }
 /* 队友 */
@@ -2665,7 +2670,7 @@ function peersHtml(){
   const data = S.peers.filter(p => p.with_games > 0).slice(0, 60);
   if(!data.length) return '<div class="empty">没有找到一起玩过的玩家</div>';
   if(!S.sort.peers) data.sort((a, b) => b.with_games - a.with_games);
-  return `<section class="pane"><header class="ph"><h3>常一起玩的人</h3><span class="aside">生涯数据，来自 OpenDota</span></header>${table("peers", [
+  return `<section class="pane"><header class="ph"><h3>常一起玩的人</h3><span class="aside">生涯数据</span></header>${table("peers", [
     {k:"n", l:"玩家", f:p => `<span class="hero">${p.avatar ? `<img class="hi" style="width:26px;height:26px;border-radius:5px" src="${esc(p.avatar)}" alt="" ${HIDE}>` : '<span class="hi" style="width:26px;height:26px;border-radius:5px"></span>'}${esc(p.personaname || "匿名")}</span>`, v:p => (p.personaname || "").toLowerCase()},
     {k:"wg", l:"一起玩", num:1, f:p => p.with_games, v:p => p.with_games},
     {k:"ww", l:"一起的胜率", num:1, f:p => wr(p.with_win, p.with_games), v:p => p.with_win / p.with_games},
