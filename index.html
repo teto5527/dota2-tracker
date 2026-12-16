@@ -263,12 +263,12 @@ button{font:inherit;cursor:pointer;border:0;border-radius:6px}
 .tug{position:relative;display:block;height:6px;background:rgba(12,22,29,.8);border-radius:3px;min-width:60px;box-shadow:inset 0 1px 1px rgba(0,0,0,.4)}
 .tug::after{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:#4a6577;border-radius:1px}
 .tug i{position:absolute;top:0;bottom:0}
-.tug i.pos{left:50%;background:linear-gradient(90deg,#2e9c74,#62d8ab);border-radius:0 3px 3px 0;box-shadow:0 0 10px rgba(87,201,159,.35)}
-.tug i.neg{right:50%;background:linear-gradient(270deg,#b9402c,#f07a63);border-radius:3px 0 0 3px;box-shadow:0 0 10px rgba(229,101,78,.35)}
+.tug i.pos{right:50%;background:linear-gradient(270deg,#2e9c74,#62d8ab);border-radius:3px 0 0 3px;box-shadow:0 0 10px rgba(87,201,159,.35)}
+.tug i.neg{left:50%;background:linear-gradient(90deg,#b9402c,#f07a63);border-radius:0 3px 3px 0;box-shadow:0 0 10px rgba(229,101,78,.35)}
 .tug.lg{height:10px;border-radius:5px}
 .mini{position:relative;display:inline-block;width:56px;height:5px;background:var(--well);border-radius:3px;vertical-align:middle;margin-left:10px}
 .mini::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--ridge2)}
-.mini i{position:absolute;top:0;bottom:0}.mini i.pos{left:50%;background:var(--jade);border-radius:0 3px 3px 0}.mini i.neg{right:50%;background:var(--ember);border-radius:3px 0 0 3px}
+.mini i{position:absolute;top:0;bottom:0}.mini i.pos{right:50%;background:var(--jade);border-radius:3px 0 0 3px}.mini i.neg{left:50%;background:var(--ember);border-radius:0 3px 3px 0}
 
 /* 我和对位 */
 .vs-head,.vsr{display:grid;grid-template-columns:48px 76px 1fr 76px;gap:14px;align-items:center}
@@ -617,7 +617,9 @@ a.btn{text-decoration:none;display:inline-block}
 .ext a,.ext .lnk,.pbn .why summary,.help summary,.help .ver a,.whobar .lnk,.mtool .lnk,.mr-pending .lnk,.oncebtn,.rcx,.thr summary,.imp .lnk,.dtabs a{display:inline-block;padding-top:4px;padding-bottom:4px}
 .insmore{padding-top:4px;padding-bottom:4px}
 @media (max-width:640px),(pointer:coarse){
-  .ext a,.ext .lnk,.help .ver a,.whobar .lnk,.mtool .lnk,.mr-pending .lnk,.oncebtn,.insmore,.rcx,.dtabs a,.dtabs .lnk{padding:11px 6px;margin:-11px -6px}
+  .ext a,.ext .lnk,.help .ver a,.whobar .lnk,.mtool .lnk,.mr-pending .lnk,.oncebtn,.insmore,.rcx{padding:11px 6px;margin:-11px -6px}
+  .pf-meta .ext a{margin:-11px -6px}
+  .dtabs a,.dtabs .lnk{padding:11px 8px;margin:-11px 0}
   .ext{gap:4px 14px}.ext .lnk[data-card]{margin:0;padding:8px 14px}.ext .lg{display:none}
   .pbn .why summary,.help summary{padding:10px 0;margin:-10px 0}
   .whobar #refresh{min-height:40px}
@@ -791,7 +793,7 @@ body.nav-hide .nav{transform:translateY(-100%)}
     <p><b>导入录像</b>：Dota 2 客户端看过或下载过的录像保存在 Steam 目录下的 steamapps\common\dota 2 beta\game\dota\replays，文件名就是比赛编号。把 .dem 文件拖到页面上就能在浏览器里解析，不会上传到任何地方。分路由前 10 分钟英雄所在的位置推算。解析器目前支持到 7.42a 版本的录像，更新的版本可能读不出来。</p>
     <p><b>小地图</b>：一律以我方基地在左下角来画，所以下方那条路始终是我方优势路、上方那条是我方劣势路。颜色表示对线结果，最粗的那条是我所在的路。</p>
     <p><b>对线结果</b>：比较同一路双方在所选时间点（10 分钟、20 分钟或全局）的经济和经验。人数相同比总和，人数不同（如 2 打 1）比人均。经济领先比例等于经济差除以较高一方的经济，经验同理，两者取平均作为综合领先比例；默认综合领先 8% 以上为优势、20% 以上为碾压，落后同理为劣势、被碾压，其余为均势。所以经济领先、经验却落后差不多时会判为均势。阈值可以在筛选栏的「判定阈值」里调整。经验差会一并显示，但不参与判定。</p>
-    <p><b>领先条</b>：从中线向右伸表示我（我方）领先，向左伸表示落后，越长差距越大。</p>
+    <p><b>领先条</b>：我（我方）在左、对手在右，条从中线往左伸（绿色）表示我领先，往右伸（红色）表示对手领先，越长差距越大。</p>
     <p><b>对位</b>：选 10 分钟时看的是对线，按分路比较：比如我方优势路的 1、5 号位对对方劣势路的 3、4 号位，中路 2 号位对 2 号位；同一路里再按 10 分钟经济从高到低一一对应，2 打 1 时两人都和那名对手比较。选 20 分钟或全局时按位置比较：1 号位对 1 号位，2 号位对 2 号位，依此类推。全局用的是比赛结束时的数据。</p>
     <p><b>位置（估算）</b>：每队按 10 分钟经济取前三为核心、后二为辅助，再结合所在分路：核心在优势路为 1 号位、中路为 2 号位、劣势路为 3 号位；辅助在劣势路为 4 号位、优势路为 5 号位，游走或打野的按剩余位置补齐。</p>
     <p><b>表现评分（0–10）</b>：基于 OpenDota 提供的同英雄百分位（这局的 GPM、XPM、正补、击杀、死亡、助攻、英雄伤害、建筑伤害分别超过了多少同英雄玩家），核心位和辅助位使用不同权重加权平均，死亡越少分越高。每队评分最高的人标为 MVP 或败方 MVP。能力雷达使用同样的百分位。</p>
@@ -799,9 +801,9 @@ body.nav-hide .nav{transform:translateY(-100%)}
     <p><b>缓存与限流</b>：已解析的比赛缓存在本浏览器里，再次查询不会重复请求。免费接口大约每分钟 60 次，首次加载 100 场需要一两分钟；触发限流时会自动等待后继续。网址末尾加 #好友ID 可以直接打开某人的战绩。</p>
     <p><b>备份与换设备</b>：「设置 → 本机数据」可以导出备份文件，在另一台设备上导入，比如把电脑上解析的录像数据带到手机上。导入只会补充本机没有的比赛，不会覆盖已有数据。</p>
     <p><b>离线</b>：通过网址打开过一次之后，没有网络时也能打开页面，显示上次查到的比赛列表和已缓存的详细数据。有新版本时页面底部会提示，点「刷新」即可更新。</p>
-    <p class="ver">版本 1.32.0。<a href="https://github.com/teto5527/dota2-tracker/blob/main/CHANGELOG.md" target="_blank" rel="noopener">更新记录</a>，<a href="https://github.com/teto5527/dota2-tracker" target="_blank" rel="noopener">源代码</a></p>
+    <p class="ver">版本 1.32.1。<a href="https://github.com/teto5527/dota2-tracker/blob/main/CHANGELOG.md" target="_blank" rel="noopener">更新记录</a>，<a href="https://github.com/teto5527/dota2-tracker" target="_blank" rel="noopener">源代码</a></p>
   </details>
-  <p class="verline">Dota 2 战绩追踪 v1.32.0</p>
+  <p class="verline">Dota 2 战绩追踪 v1.32.1</p>
 </main>
 
 <script type="text/plain" id="deadem-src">/* @deademx/dota2, MIT License, https://github.com/Igor-Losev/deadem */
@@ -810,7 +812,7 @@ body.nav-hide .nav{transform:translateY(-100%)}
 </script>
 <script>
 "use strict";
-const VERSION = "1.32.0";
+const VERSION = "1.32.1";
 const API = "https://api.opendota.com/api";
 const CDN = "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/";
 const HEROES = {"1":["敌法师","Anti-Mage","antimage"],"2":["斧王","Axe","axe"],"3":["祸乱之源","Bane","bane"],"4":["血魔","Bloodseeker","bloodseeker"],"5":["水晶室女","Crystal Maiden","crystal_maiden"],"6":["卓尔游侠","Drow Ranger","drow_ranger"],"7":["撼地者","Earthshaker","earthshaker"],"8":["主宰","Juggernaut","juggernaut"],"9":["米拉娜","Mirana","mirana"],"10":["变体精灵","Morphling","morphling"],"11":["影魔","Shadow Fiend","nevermore"],"12":["幻影长矛手","Phantom Lancer","phantom_lancer"],"13":["帕克","Puck","puck"],"14":["帕吉","Pudge","pudge"],"15":["雷泽","Razor","razor"],"16":["沙王","Sand King","sand_king"],"17":["风暴之灵","Storm Spirit","storm_spirit"],"18":["斯温","Sven","sven"],"19":["小小","Tiny","tiny"],"20":["复仇之魂","Vengeful Spirit","vengefulspirit"],"21":["风行者","Windranger","windrunner"],"22":["宙斯","Zeus","zuus"],"23":["昆卡","Kunkka","kunkka"],"25":["莉娜","Lina","lina"],"26":["莱恩","Lion","lion"],"27":["暗影萨满","Shadow Shaman","shadow_shaman"],"28":["斯拉达","Slardar","slardar"],"29":["潮汐猎人","Tidehunter","tidehunter"],"30":["巫医","Witch Doctor","witch_doctor"],"31":["巫妖","Lich","lich"],"32":["力丸","Riki","riki"],"33":["谜团","Enigma","enigma"],"34":["修补匠","Tinker","tinker"],"35":["狙击手","Sniper","sniper"],"36":["瘟疫法师","Necrophos","necrolyte"],"37":["术士","Warlock","warlock"],"38":["兽王","Beastmaster","beastmaster"],"39":["痛苦女王","Queen of Pain","queenofpain"],"40":["剧毒术士","Venomancer","venomancer"],"41":["虚空假面","Faceless Void","faceless_void"],"42":["冥魂大帝","Wraith King","skeleton_king"],"43":["死亡先知","Death Prophet","death_prophet"],"44":["幻影刺客","Phantom Assassin","phantom_assassin"],"45":["帕格纳","Pugna","pugna"],"46":["圣堂刺客","Templar Assassin","templar_assassin"],"47":["冥界亚龙","Viper","viper"],"48":["露娜","Luna","luna"],"49":["龙骑士","Dragon Knight","dragon_knight"],"50":["戴泽","Dazzle","dazzle"],"51":["发条技师","Clockwerk","rattletrap"],"52":["拉席克","Leshrac","leshrac"],"53":["自然先知","Nature's Prophet","furion"],"54":["噬魂鬼","Lifestealer","life_stealer"],"55":["黑暗贤者","Dark Seer","dark_seer"],"56":["克林克兹","Clinkz","clinkz"],"57":["全能骑士","Omniknight","omniknight"],"58":["魅惑魔女","Enchantress","enchantress"],"59":["哈斯卡","Huskar","huskar"],"60":["暗夜魔王","Night Stalker","night_stalker"],"61":["育母蜘蛛","Broodmother","broodmother"],"62":["赏金猎人","Bounty Hunter","bounty_hunter"],"63":["编织者","Weaver","weaver"],"64":["杰奇洛","Jakiro","jakiro"],"65":["蝙蝠骑士","Batrider","batrider"],"66":["陈","Chen","chen"],"67":["幽鬼","Spectre","spectre"],"68":["远古冰魄","Ancient Apparition","ancient_apparition"],"69":["末日使者","Doom","doom_bringer"],"70":["熊战士","Ursa","ursa"],"71":["裂魂人","Spirit Breaker","spirit_breaker"],"72":["矮人直升机","Gyrocopter","gyrocopter"],"73":["炼金术士","Alchemist","alchemist"],"74":["祈求者","Invoker","invoker"],"75":["沉默术士","Silencer","silencer"],"76":["殁境神蚀者","Outworld Devourer","obsidian_destroyer"],"77":["狼人","Lycan","lycan"],"78":["酒仙","Brewmaster","brewmaster"],"79":["暗影恶魔","Shadow Demon","shadow_demon"],"80":["独行德鲁伊","Lone Druid","lone_druid"],"81":["混沌骑士","Chaos Knight","chaos_knight"],"82":["米波","Meepo","meepo"],"83":["树精卫士","Treant Protector","treant"],"84":["食人魔魔法师","Ogre Magi","ogre_magi"],"85":["不朽尸王","Undying","undying"],"86":["拉比克","Rubick","rubick"],"87":["干扰者","Disruptor","disruptor"],"88":["司夜刺客","Nyx Assassin","nyx_assassin"],"89":["娜迦海妖","Naga Siren","naga_siren"],"90":["光之守卫","Keeper of the Light","keeper_of_the_light"],"91":["艾欧","Io","wisp"],"92":["维萨吉","Visage","visage"],"93":["斯拉克","Slark","slark"],"94":["美杜莎","Medusa","medusa"],"95":["巨魔战将","Troll Warlord","troll_warlord"],"96":["半人马战行者","Centaur Warrunner","centaur"],"97":["马格纳斯","Magnus","magnataur"],"98":["伐木机","Timbersaw","shredder"],"99":["钢背兽","Bristleback","bristleback"],"100":["巨牙海民","Tusk","tusk"],"101":["天怒法师","Skywrath Mage","skywrath_mage"],"102":["亚巴顿","Abaddon","abaddon"],"103":["上古巨神","Elder Titan","elder_titan"],"104":["军团指挥官","Legion Commander","legion_commander"],"105":["工程师","Techies","techies"],"106":["灰烬之灵","Ember Spirit","ember_spirit"],"107":["大地之灵","Earth Spirit","earth_spirit"],"108":["孽主","Underlord","abyssal_underlord"],"109":["恐怖利刃","Terrorblade","terrorblade"],"110":["凤凰","Phoenix","phoenix"],"111":["神谕者","Oracle","oracle"],"112":["寒冬飞龙","Winter Wyvern","winter_wyvern"],"113":["天穹守望者","Arc Warden","arc_warden"],"114":["齐天大圣","Monkey King","monkey_king"],"119":["邪影芳灵","Dark Willow","dark_willow"],"120":["石鳞剑士","Pangolier","pangolier"],"121":["天涯墨客","Grimstroke","grimstroke"],"123":["森海飞霞","Hoodwink","hoodwink"],"126":["虚无之灵","Void Spirit","void_spirit"],"128":["电炎绝手","Snapfire","snapfire"],"129":["玛尔斯","Mars","mars"],"131":["百戏大王","Ring Master","ringmaster"],"135":["破晓辰星","Dawnbreaker","dawnbreaker"],"136":["玛西","Marci","marci"],"137":["兽","Primal Beast","primal_beast"],"138":["琼英碧灵","Muerta","muerta"],"145":["凯","Kez","kez"],"150":["贝格至友","Bex","bex"],"155":["朗戈","Largo","largo"]};
@@ -1606,7 +1608,7 @@ function ring(v, size){
     `<circle cx="18" cy="18" r="${r}" fill="none" stroke="${col}" stroke-width="3" stroke-linecap="round" stroke-dasharray="${(c * v / 10).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 18 18)"/>` +
     `<text x="18" y="22.5" text-anchor="middle" style="font-family:var(--num);font-size:12px;font-weight:700;fill:${col}">${v.toFixed(1)}</text></svg>`;
 }
-/* 领先条：v > 0 我领先，从中线向右伸；v < 0 落后，向左伸；scale 为满格对应的值 */
+/* 领先条：我在左、对手在右。v > 0 我领先，从中线向左伸（绿）；v < 0 对手领先，向右伸（红）；scale 为满格对应的值 */
 function tug(v, scale, cls, title){
   if(bad(v)) return `<span class="tug ${cls || ""}"></span>`;
   const w = Math.min(1, Math.abs(v) / scale) * 50;

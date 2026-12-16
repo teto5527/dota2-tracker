@@ -112,7 +112,7 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
     {
       const rows = p.$$('.vsl').filter(v => v.querySelector('.tug i') && v.querySelector('.vn b'));
       const ok = rows.every(v => { const t = v.querySelector('.vn b').textContent.trim(), c = v.querySelector('.tug i').className; return t.startsWith('+') ? c === 'pos' : t.startsWith('−') || t.startsWith('-') ? c === 'neg' : true; });
-      check('对位条：正数向右（领先），负数向左（落后）', rows.length > 5 && ok, rows.length);
+      check('对位条：领先为绿色向左，落后为红色向右，和数字正负一致', rows.length > 5 && ok, rows.length);
     }
     const days = p.w.eval('new Set(filtered().slice(0, 30).map(r => dayKey(r.start))).size');
     check('比赛按天分组并显示当天胜负', p.$$('.dayh').length === days && /\d+ 胜 \d+ 负/.test(p.text('.dayh')), p.$$('.dayh').length + ' / ' + days);

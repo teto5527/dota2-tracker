@@ -263,12 +263,12 @@ button{font:inherit;cursor:pointer;border:0;border-radius:6px}
 .tug{position:relative;display:block;height:6px;background:rgba(12,22,29,.8);border-radius:3px;min-width:60px;box-shadow:inset 0 1px 1px rgba(0,0,0,.4)}
 .tug::after{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:#4a6577;border-radius:1px}
 .tug i{position:absolute;top:0;bottom:0}
-.tug i.pos{left:50%;background:linear-gradient(90deg,#2e9c74,#62d8ab);border-radius:0 3px 3px 0;box-shadow:0 0 10px rgba(87,201,159,.35)}
-.tug i.neg{right:50%;background:linear-gradient(270deg,#b9402c,#f07a63);border-radius:3px 0 0 3px;box-shadow:0 0 10px rgba(229,101,78,.35)}
+.tug i.pos{right:50%;background:linear-gradient(270deg,#2e9c74,#62d8ab);border-radius:3px 0 0 3px;box-shadow:0 0 10px rgba(87,201,159,.35)}
+.tug i.neg{left:50%;background:linear-gradient(90deg,#b9402c,#f07a63);border-radius:0 3px 3px 0;box-shadow:0 0 10px rgba(229,101,78,.35)}
 .tug.lg{height:10px;border-radius:5px}
 .mini{position:relative;display:inline-block;width:56px;height:5px;background:var(--well);border-radius:3px;vertical-align:middle;margin-left:10px}
 .mini::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--ridge2)}
-.mini i{position:absolute;top:0;bottom:0}.mini i.pos{left:50%;background:var(--jade);border-radius:0 3px 3px 0}.mini i.neg{right:50%;background:var(--ember);border-radius:3px 0 0 3px}
+.mini i{position:absolute;top:0;bottom:0}.mini i.pos{right:50%;background:var(--jade);border-radius:3px 0 0 3px}.mini i.neg{left:50%;background:var(--ember);border-radius:0 3px 3px 0}
 
 /* 我和对位 */
 .vs-head,.vsr{display:grid;grid-template-columns:48px 76px 1fr 76px;gap:14px;align-items:center}
@@ -617,7 +617,9 @@ a.btn{text-decoration:none;display:inline-block}
 .ext a,.ext .lnk,.pbn .why summary,.help summary,.help .ver a,.whobar .lnk,.mtool .lnk,.mr-pending .lnk,.oncebtn,.rcx,.thr summary,.imp .lnk,.dtabs a{display:inline-block;padding-top:4px;padding-bottom:4px}
 .insmore{padding-top:4px;padding-bottom:4px}
 @media (max-width:640px),(pointer:coarse){
-  .ext a,.ext .lnk,.help .ver a,.whobar .lnk,.mtool .lnk,.mr-pending .lnk,.oncebtn,.insmore,.rcx,.dtabs a,.dtabs .lnk{padding:11px 6px;margin:-11px -6px}
+  .ext a,.ext .lnk,.help .ver a,.whobar .lnk,.mtool .lnk,.mr-pending .lnk,.oncebtn,.insmore,.rcx{padding:11px 6px;margin:-11px -6px}
+  .pf-meta .ext a{margin:-11px -6px}
+  .dtabs a,.dtabs .lnk{padding:11px 8px;margin:-11px 0}
   .ext{gap:4px 14px}.ext .lnk[data-card]{margin:0;padding:8px 14px}.ext .lg{display:none}
   .pbn .why summary,.help summary{padding:10px 0;margin:-10px 0}
   .whobar #refresh{min-height:40px}
@@ -791,7 +793,7 @@ body.nav-hide .nav{transform:translateY(-100%)}
     <p><b>导入录像</b>：Dota 2 客户端看过或下载过的录像保存在 Steam 目录下的 steamapps\common\dota 2 beta\game\dota\replays，文件名就是比赛编号。把 .dem 文件拖到页面上就能在浏览器里解析，不会上传到任何地方。分路由前 10 分钟英雄所在的位置推算。解析器目前支持到 7.42a 版本的录像，更新的版本可能读不出来。</p>
     <p><b>小地图</b>：一律以我方基地在左下角来画，所以下方那条路始终是我方优势路、上方那条是我方劣势路。颜色表示对线结果，最粗的那条是我所在的路。</p>
     <p><b>对线结果</b>：比较同一路双方在所选时间点（10 分钟、20 分钟或全局）的经济和经验。人数相同比总和，人数不同（如 2 打 1）比人均。经济领先比例等于经济差除以较高一方的经济，经验同理，两者取平均作为综合领先比例；默认综合领先 8% 以上为优势、20% 以上为碾压，落后同理为劣势、被碾压，其余为均势。所以经济领先、经验却落后差不多时会判为均势。阈值可以在筛选栏的「判定阈值」里调整。经验差会一并显示，但不参与判定。</p>
-    <p><b>领先条</b>：从中线向右伸表示我（我方）领先，向左伸表示落后，越长差距越大。</p>
+    <p><b>领先条</b>：我（我方）在左、对手在右，条从中线往左伸（绿色）表示我领先，往右伸（红色）表示对手领先，越长差距越大。</p>
     <p><b>对位</b>：选 10 分钟时看的是对线，按分路比较：比如我方优势路的 1、5 号位对对方劣势路的 3、4 号位，中路 2 号位对 2 号位；同一路里再按 10 分钟经济从高到低一一对应，2 打 1 时两人都和那名对手比较。选 20 分钟或全局时按位置比较：1 号位对 1 号位，2 号位对 2 号位，依此类推。全局用的是比赛结束时的数据。</p>
     <p><b>位置（估算）</b>：每队按 10 分钟经济取前三为核心、后二为辅助，再结合所在分路：核心在优势路为 1 号位、中路为 2 号位、劣势路为 3 号位；辅助在劣势路为 4 号位、优势路为 5 号位，游走或打野的按剩余位置补齐。</p>
     <p><b>表现评分（0–10）</b>：基于 OpenDota 提供的同英雄百分位（这局的 GPM、XPM、正补、击杀、死亡、助攻、英雄伤害、建筑伤害分别超过了多少同英雄玩家），核心位和辅助位使用不同权重加权平均，死亡越少分越高。每队评分最高的人标为 MVP 或败方 MVP。能力雷达使用同样的百分位。</p>
@@ -1603,7 +1605,7 @@ function ring(v, size){
     `<circle cx="18" cy="18" r="${r}" fill="none" stroke="${col}" stroke-width="3" stroke-linecap="round" stroke-dasharray="${(c * v / 10).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 18 18)"/>` +
     `<text x="18" y="22.5" text-anchor="middle" style="font-family:var(--num);font-size:12px;font-weight:700;fill:${col}">${v.toFixed(1)}</text></svg>`;
 }
-/* 领先条：v > 0 我领先，从中线向右伸；v < 0 落后，向左伸；scale 为满格对应的值 */
+/* 领先条：我在左、对手在右。v > 0 我领先，从中线向左伸（绿）；v < 0 对手领先，向右伸（红）；scale 为满格对应的值 */
 function tug(v, scale, cls, title){
   if(bad(v)) return `<span class="tug ${cls || ""}"></span>`;
   const w = Math.min(1, Math.abs(v) / scale) * 50;
