@@ -581,6 +581,8 @@ a.btn{text-decoration:none;display:inline-block}
 .mr-why{margin-top:8px;font-size:12px;color:var(--mist);line-height:1.5}
 .mr-why b{display:inline-block;margin-right:6px;padding:0 6px;border-radius:4px;font-size:11px;font-weight:700}
 .mr-why.w b{background:rgba(87,201,159,.16);color:var(--jade)}.mr-why.l b{background:rgba(229,101,78,.16);color:var(--ember)}
+.swing{margin:8px 0 0;font-size:12.5px;color:var(--mist);line-height:1.6}
+.swing b{margin-right:8px;font-weight:700}.swing.w b{color:var(--jade)}.swing.l b{color:var(--ember)}
 /* 下拉更新 */
 #ptr{position:fixed;left:50%;top:-44px;z-index:80;transform:translate(-50%,0);display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;background:var(--stone2);border:1px solid var(--ridge2);color:var(--mist);font-size:13px;transition:transform .2s ease,color .2s;box-shadow:0 8px 20px rgba(0,0,0,.4);padding-top:calc(8px + env(safe-area-inset-top))}
 #ptr svg{transition:transform .2s}#ptr.ready{color:var(--gilt)}#ptr.ready svg{transform:rotate(180deg)}
@@ -736,9 +738,9 @@ body.nav-hide .nav{transform:translateY(-100%)}
     <p><b>缓存与限流</b>：已解析的比赛缓存在本浏览器里，再次查询不会重复请求。免费接口大约每分钟 60 次，首次加载 100 场需要一两分钟；触发限流时会自动等待后继续。网址末尾加 #好友ID 可以直接打开某人的战绩。</p>
     <p><b>备份与换设备</b>：「设置 → 本机数据」可以导出备份文件，在另一台设备上导入，比如把电脑上解析的录像数据带到手机上。导入只会补充本机没有的比赛，不会覆盖已有数据。</p>
     <p><b>离线</b>：通过网址打开过一次之后，没有网络时也能打开页面，显示上次查到的比赛列表和已缓存的详细数据。有新版本时页面底部会提示，点「刷新」即可更新。</p>
-    <p class="ver">版本 1.25.1。<a href="https://github.com/teto5527/dota2-tracker/blob/main/CHANGELOG.md" target="_blank" rel="noopener">更新记录</a>，<a href="https://github.com/teto5527/dota2-tracker" target="_blank" rel="noopener">源代码</a></p>
+    <p class="ver">版本 1.26.0。<a href="https://github.com/teto5527/dota2-tracker/blob/main/CHANGELOG.md" target="_blank" rel="noopener">更新记录</a>，<a href="https://github.com/teto5527/dota2-tracker" target="_blank" rel="noopener">源代码</a></p>
   </details>
-  <p class="verline">Dota 2 战绩追踪 v1.25.1</p>
+  <p class="verline">Dota 2 战绩追踪 v1.26.0</p>
 </main>
 
 <script type="text/plain" id="deadem-src">/* @deademx/dota2, MIT License, https://github.com/Igor-Losev/deadem */
@@ -747,7 +749,7 @@ body.nav-hide .nav{transform:translateY(-100%)}
 </script>
 <script>
 "use strict";
-const VERSION = "1.25.1";
+const VERSION = "1.26.0";
 const API = "https://api.opendota.com/api";
 const CDN = "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/";
 const HEROES = {"1":["敌法师","Anti-Mage","antimage"],"2":["斧王","Axe","axe"],"3":["祸乱之源","Bane","bane"],"4":["血魔","Bloodseeker","bloodseeker"],"5":["水晶室女","Crystal Maiden","crystal_maiden"],"6":["卓尔游侠","Drow Ranger","drow_ranger"],"7":["撼地者","Earthshaker","earthshaker"],"8":["主宰","Juggernaut","juggernaut"],"9":["米拉娜","Mirana","mirana"],"10":["变体精灵","Morphling","morphling"],"11":["影魔","Shadow Fiend","nevermore"],"12":["幻影长矛手","Phantom Lancer","phantom_lancer"],"13":["帕克","Puck","puck"],"14":["帕吉","Pudge","pudge"],"15":["雷泽","Razor","razor"],"16":["沙王","Sand King","sand_king"],"17":["风暴之灵","Storm Spirit","storm_spirit"],"18":["斯温","Sven","sven"],"19":["小小","Tiny","tiny"],"20":["复仇之魂","Vengeful Spirit","vengefulspirit"],"21":["风行者","Windranger","windrunner"],"22":["宙斯","Zeus","zuus"],"23":["昆卡","Kunkka","kunkka"],"25":["莉娜","Lina","lina"],"26":["莱恩","Lion","lion"],"27":["暗影萨满","Shadow Shaman","shadow_shaman"],"28":["斯拉达","Slardar","slardar"],"29":["潮汐猎人","Tidehunter","tidehunter"],"30":["巫医","Witch Doctor","witch_doctor"],"31":["巫妖","Lich","lich"],"32":["力丸","Riki","riki"],"33":["谜团","Enigma","enigma"],"34":["修补匠","Tinker","tinker"],"35":["狙击手","Sniper","sniper"],"36":["瘟疫法师","Necrophos","necrolyte"],"37":["术士","Warlock","warlock"],"38":["兽王","Beastmaster","beastmaster"],"39":["痛苦女王","Queen of Pain","queenofpain"],"40":["剧毒术士","Venomancer","venomancer"],"41":["虚空假面","Faceless Void","faceless_void"],"42":["冥魂大帝","Wraith King","skeleton_king"],"43":["死亡先知","Death Prophet","death_prophet"],"44":["幻影刺客","Phantom Assassin","phantom_assassin"],"45":["帕格纳","Pugna","pugna"],"46":["圣堂刺客","Templar Assassin","templar_assassin"],"47":["冥界亚龙","Viper","viper"],"48":["露娜","Luna","luna"],"49":["龙骑士","Dragon Knight","dragon_knight"],"50":["戴泽","Dazzle","dazzle"],"51":["发条技师","Clockwerk","rattletrap"],"52":["拉席克","Leshrac","leshrac"],"53":["自然先知","Nature's Prophet","furion"],"54":["噬魂鬼","Lifestealer","life_stealer"],"55":["黑暗贤者","Dark Seer","dark_seer"],"56":["克林克兹","Clinkz","clinkz"],"57":["全能骑士","Omniknight","omniknight"],"58":["魅惑魔女","Enchantress","enchantress"],"59":["哈斯卡","Huskar","huskar"],"60":["暗夜魔王","Night Stalker","night_stalker"],"61":["育母蜘蛛","Broodmother","broodmother"],"62":["赏金猎人","Bounty Hunter","bounty_hunter"],"63":["编织者","Weaver","weaver"],"64":["杰奇洛","Jakiro","jakiro"],"65":["蝙蝠骑士","Batrider","batrider"],"66":["陈","Chen","chen"],"67":["幽鬼","Spectre","spectre"],"68":["远古冰魄","Ancient Apparition","ancient_apparition"],"69":["末日使者","Doom","doom_bringer"],"70":["熊战士","Ursa","ursa"],"71":["裂魂人","Spirit Breaker","spirit_breaker"],"72":["矮人直升机","Gyrocopter","gyrocopter"],"73":["炼金术士","Alchemist","alchemist"],"74":["祈求者","Invoker","invoker"],"75":["沉默术士","Silencer","silencer"],"76":["殁境神蚀者","Outworld Devourer","obsidian_destroyer"],"77":["狼人","Lycan","lycan"],"78":["酒仙","Brewmaster","brewmaster"],"79":["暗影恶魔","Shadow Demon","shadow_demon"],"80":["独行德鲁伊","Lone Druid","lone_druid"],"81":["混沌骑士","Chaos Knight","chaos_knight"],"82":["米波","Meepo","meepo"],"83":["树精卫士","Treant Protector","treant"],"84":["食人魔魔法师","Ogre Magi","ogre_magi"],"85":["不朽尸王","Undying","undying"],"86":["拉比克","Rubick","rubick"],"87":["干扰者","Disruptor","disruptor"],"88":["司夜刺客","Nyx Assassin","nyx_assassin"],"89":["娜迦海妖","Naga Siren","naga_siren"],"90":["光之守卫","Keeper of the Light","keeper_of_the_light"],"91":["艾欧","Io","wisp"],"92":["维萨吉","Visage","visage"],"93":["斯拉克","Slark","slark"],"94":["美杜莎","Medusa","medusa"],"95":["巨魔战将","Troll Warlord","troll_warlord"],"96":["半人马战行者","Centaur Warrunner","centaur"],"97":["马格纳斯","Magnus","magnataur"],"98":["伐木机","Timbersaw","shredder"],"99":["钢背兽","Bristleback","bristleback"],"100":["巨牙海民","Tusk","tusk"],"101":["天怒法师","Skywrath Mage","skywrath_mage"],"102":["亚巴顿","Abaddon","abaddon"],"103":["上古巨神","Elder Titan","elder_titan"],"104":["军团指挥官","Legion Commander","legion_commander"],"105":["工程师","Techies","techies"],"106":["灰烬之灵","Ember Spirit","ember_spirit"],"107":["大地之灵","Earth Spirit","earth_spirit"],"108":["孽主","Underlord","abyssal_underlord"],"109":["恐怖利刃","Terrorblade","terrorblade"],"110":["凤凰","Phoenix","phoenix"],"111":["神谕者","Oracle","oracle"],"112":["寒冬飞龙","Winter Wyvern","winter_wyvern"],"113":["天穹守望者","Arc Warden","arc_warden"],"114":["齐天大圣","Monkey King","monkey_king"],"119":["邪影芳灵","Dark Willow","dark_willow"],"120":["石鳞剑士","Pangolier","pangolier"],"121":["天涯墨客","Grimstroke","grimstroke"],"123":["森海飞霞","Hoodwink","hoodwink"],"126":["虚无之灵","Void Spirit","void_spirit"],"128":["电炎绝手","Snapfire","snapfire"],"129":["玛尔斯","Mars","mars"],"131":["百戏大王","Ring Master","ringmaster"],"135":["破晓辰星","Dawnbreaker","dawnbreaker"],"136":["玛西","Marci","marci"],"137":["兽","Primal Beast","primal_beast"],"138":["琼英碧灵","Muerta","muerta"],"145":["凯","Kez","kez"],"150":["贝格至友","Bex","bex"],"155":["朗戈","Largo","largo"]};
@@ -1629,6 +1631,7 @@ function lineSvg(series, o){
   let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" class="chart" role="img" aria-label="${esc(o.label || "")}">`;
   [-mx, -mx / 2, 0, mx / 2, mx].forEach(v => s += `<line x1="${pl}" x2="${W - pr}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="${v ? "#1f3442" : "#405a6a"}"${v && Math.abs(v) < mx ? ' stroke-dasharray="2 4"' : ""}/>${Math.abs(v) === mx || !v ? `<text x="${pl - 6}" y="${y(v) + 4}" text-anchor="end">${kf(v)}</text>` : ""}`);
   for(let t = 0; t <= n; t += step) s += `<text x="${x(t)}" y="${H - 5}" text-anchor="middle">${t}′</text>`;
+  if(o.band) s += `<rect x="${x(o.band[0]).toFixed(1)}" y="${pt}" width="${(x(o.band[1]) - x(o.band[0])).toFixed(1)}" height="${H - pt - pb}" fill="${o.band[2]}" fill-opacity=".13"/><line x1="${x(o.band[0]).toFixed(1)}" x2="${x(o.band[0]).toFixed(1)}" y1="${pt}" y2="${H - pb}" stroke="${o.band[2]}" stroke-opacity=".5"/><line x1="${x(o.band[1]).toFixed(1)}" x2="${x(o.band[1]).toFixed(1)}" y1="${pt}" y2="${H - pb}" stroke="${o.band[2]}" stroke-opacity=".5"/>`;
   if(o.v != null && o.v <= n) s += `<line x1="${x(o.v)}" x2="${x(o.v)}" y1="${pt}" y2="${H - pb}" stroke="#dcaa4a" stroke-opacity=".55" stroke-dasharray="3 3"/>`;
   if(o.fill && series.length === 1){
     const d = series[0].d, pts = d.map((v, t) => x(t).toFixed(1) + "," + y(v || 0).toFixed(1));
@@ -2444,13 +2447,24 @@ function duoCurves(r){
     ${kdTimeline([{label:"我", mine:1, ev:eM, vs:op.hero}, {label:"对位", ev:eO, vs:me.hero}], n)}
   </div>`;
 }
+/* 整场经济优势里变化最大的一段（赢的比赛找涨得最多的，输的比赛找跌得最多的），长度 4 到 8 分钟 */
+function keySwing(adv, win){
+  const n = adv.length - 1; if(n < 8) return null;
+  let best = null;
+  for(let w = 4; w <= 8; w++) for(let a = 0; a + w <= n; a++){ const d = (adv[a + w] - adv[a]) * (win ? 1 : -1); if(d > 0 && (!best || d > best.d * (1 + (w - best.w) * .06))) best = {a, b:a + w, w, d}; }
+  if(!best || best.d < 1500) return null;
+  let flips = 0; for(let t = 1; t <= n; t++) if(Math.sign(adv[t]) && Math.sign(adv[t - 1]) && Math.sign(adv[t]) !== Math.sign(adv[t - 1])) flips++;
+  return {a:best.a, b:best.b, va:adv[best.a], vb:adv[best.b], flips};
+}
 function curveDetail(r){
   const m = r.m, s = r.rad ? 1 : -1, cols = {off:"#7cb6f2", mid:"#dcaa4a", safe:"#c79bf2"};
   const n = Math.min(TMAX, Math.max(...m.players.map(p => p.g.length)) - 1);
   const laneS = f => ROLES.map(k => { const id = LANE_OF(k, r.rad), d = []; for(let t = 0; t <= n; t++){ const c = laneCompare(m, r.rad, id, t); d.push(f === "g" ? c.sumA - c.sumB : c.xA - c.xB); } return {n:ROLE_CN[k], c:cols[k], d}; });
-  const tl = (arr, nm) => arr.length ? lineSvg([{n:nm, c:"#e9e4d6", d:arr.map(v => v * s)}], {fill:1, label:"全队" + nm + "优势", v:S.T === ALL ? null : S.T}) : '<p class="mist">没有数据</p>';
+  const swing = keySwing(m.ga.map(v => v * s), r.win);
+  const tl = (arr, nm, band) => arr.length ? lineSvg([{n:nm, c:"#e9e4d6", d:arr.map(v => v * s)}], {fill:1, label:"全队" + nm + "优势", v:S.T === ALL ? null : S.T, band}) : '<p class="mist">没有数据</p>';
+  const swingP = swing ? `<p class="swing ${r.win ? "w" : "l"}"><b>${r.win ? "赢在" : "输在"}第 ${swing.a}–${swing.b} 分钟</b>这 ${swing.b - swing.a} 分钟里全队经济从 ${sign(swing.va)} 变成 ${sign(swing.vb)}，${r.win ? "拉开" : "被拉开"}了 ${fmt(Math.abs(swing.vb - swing.va))}，是整场变化最大的一段。${swing.flips ? `整场领先方换了 ${swing.flips} 次。` : ""}</p>` : "";
   return duoCurves(r) + `<div class="dgrid">
-    <div><h4>全队经济优势，整场</h4>${tl(m.ga, "经济")}</div><div><h4>全队经验优势，整场</h4>${tl(m.xa, "经验")}</div>
+    <div><h4>全队经济优势，整场</h4>${tl(m.ga, "经济", swing ? [swing.a, swing.b, r.win ? "#57c99f" : "#e5654e"] : null)}${swingP}</div><div><h4>全队经验优势，整场</h4>${tl(m.xa, "经验")}</div>
     <div><h4>三路经济差，前 ${n} 分钟</h4>${lineSvg(laneS("g"), {v:S.T === ALL ? null : S.T, label:"三路经济差", note:"上方为我方领先"})}</div>
     <div><h4>三路经验差，前 ${n} 分钟</h4>${lineSvg(laneS("x"), {v:S.T === ALL ? null : S.T, label:"三路经验差", note:"金色虚线为所选时间点"})}</div></div>`;
 }

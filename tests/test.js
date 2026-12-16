@@ -54,6 +54,11 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
     }
     check('概览小地图有沿路流动的能量和开场动画', p.$$('.mapwrap .map.big .flow').length >= 2 && !!p.$('.mapwrap .map.big .pulse'));
     check('大数字滚动结束后显示实际值', /^\d+%$/.test(p.text('.pf-stat b')) && p.text('.pf-stat b') === Math.round(p.w.eval('S.rows.filter(r => r.win).length / S.rows.length * 100')) + '%', p.text('.pf-stat b'));
+    {
+      const k = p.w.eval('keySwing([0,200,400,300,500,600,700,800,900,1000,-500,-2000,-3500,-4000,-4200,-4300,-4300,-4500,-4600,-4600], false)');
+      check('找出整场经济被拉开最多的一段', k && k.a >= 8 && k.a <= 10 && k.b >= 13 && k.b <= 18 && k.flips === 1, JSON.stringify(k));
+      check('变化太小时不标出关键时段', p.w.eval('keySwing([0,100,200,300,200,100,0,100,200,300,400], true)') === null);
+    }
     check('经济领先 600、经验落后 620 判为均势', p.w.eval('verdict(mixPct(600 / 4600, -620 / 5200, 9800))') === 'draw' && p.w.eval('verdict(mixPct(1200 / 5000, 400 / 5000, 1))') === 'win');
     check('没有经验数据时只看经济', p.w.eval('verdict(mixPct(0.12, NaN, 0))') === 'win');
     p.w.__ins = p.w.eval('recentCauses(filtered()).map(o => o.h + "｜" + o.d.replace(/<[^>]+>/g, ""))');

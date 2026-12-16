@@ -581,6 +581,8 @@ a.btn{text-decoration:none;display:inline-block}
 .mr-why{margin-top:8px;font-size:12px;color:var(--mist);line-height:1.5}
 .mr-why b{display:inline-block;margin-right:6px;padding:0 6px;border-radius:4px;font-size:11px;font-weight:700}
 .mr-why.w b{background:rgba(87,201,159,.16);color:var(--jade)}.mr-why.l b{background:rgba(229,101,78,.16);color:var(--ember)}
+.swing{margin:8px 0 0;font-size:12.5px;color:var(--mist);line-height:1.6}
+.swing b{margin-right:8px;font-weight:700}.swing.w b{color:var(--jade)}.swing.l b{color:var(--ember)}
 /* 下拉更新 */
 #ptr{position:fixed;left:50%;top:-44px;z-index:80;transform:translate(-50%,0);display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;background:var(--stone2);border:1px solid var(--ridge2);color:var(--mist);font-size:13px;transition:transform .2s ease,color .2s;box-shadow:0 8px 20px rgba(0,0,0,.4);padding-top:calc(8px + env(safe-area-inset-top))}
 #ptr svg{transition:transform .2s}#ptr.ready{color:var(--gilt)}#ptr.ready svg{transform:rotate(180deg)}
@@ -1626,6 +1628,7 @@ function lineSvg(series, o){
   let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" class="chart" role="img" aria-label="${esc(o.label || "")}">`;
   [-mx, -mx / 2, 0, mx / 2, mx].forEach(v => s += `<line x1="${pl}" x2="${W - pr}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="${v ? "#1f3442" : "#405a6a"}"${v && Math.abs(v) < mx ? ' stroke-dasharray="2 4"' : ""}/>${Math.abs(v) === mx || !v ? `<text x="${pl - 6}" y="${y(v) + 4}" text-anchor="end">${kf(v)}</text>` : ""}`);
   for(let t = 0; t <= n; t += step) s += `<text x="${x(t)}" y="${H - 5}" text-anchor="middle">${t}′</text>`;
+  if(o.band) s += `<rect x="${x(o.band[0]).toFixed(1)}" y="${pt}" width="${(x(o.band[1]) - x(o.band[0])).toFixed(1)}" height="${H - pt - pb}" fill="${o.band[2]}" fill-opacity=".13"/><line x1="${x(o.band[0]).toFixed(1)}" x2="${x(o.band[0]).toFixed(1)}" y1="${pt}" y2="${H - pb}" stroke="${o.band[2]}" stroke-opacity=".5"/><line x1="${x(o.band[1]).toFixed(1)}" x2="${x(o.band[1]).toFixed(1)}" y1="${pt}" y2="${H - pb}" stroke="${o.band[2]}" stroke-opacity=".5"/>`;
   if(o.v != null && o.v <= n) s += `<line x1="${x(o.v)}" x2="${x(o.v)}" y1="${pt}" y2="${H - pb}" stroke="#dcaa4a" stroke-opacity=".55" stroke-dasharray="3 3"/>`;
   if(o.fill && series.length === 1){
     const d = series[0].d, pts = d.map((v, t) => x(t).toFixed(1) + "," + y(v || 0).toFixed(1));
@@ -2441,13 +2444,24 @@ function duoCurves(r){
     ${kdTimeline([{label:"我", mine:1, ev:eM, vs:op.hero}, {label:"对位", ev:eO, vs:me.hero}], n)}
   </div>`;
 }
+/* 整场经济优势里变化最大的一段（赢的比赛找涨得最多的，输的比赛找跌得最多的），长度 4 到 8 分钟 */
+function keySwing(adv, win){
+  const n = adv.length - 1; if(n < 8) return null;
+  let best = null;
+  for(let w = 4; w <= 8; w++) for(let a = 0; a + w <= n; a++){ const d = (adv[a + w] - adv[a]) * (win ? 1 : -1); if(d > 0 && (!best || d > best.d * (1 + (w - best.w) * .06))) best = {a, b:a + w, w, d}; }
+  if(!best || best.d < 1500) return null;
+  let flips = 0; for(let t = 1; t <= n; t++) if(Math.sign(adv[t]) && Math.sign(adv[t - 1]) && Math.sign(adv[t]) !== Math.sign(adv[t - 1])) flips++;
+  return {a:best.a, b:best.b, va:adv[best.a], vb:adv[best.b], flips};
+}
 function curveDetail(r){
   const m = r.m, s = r.rad ? 1 : -1, cols = {off:"#7cb6f2", mid:"#dcaa4a", safe:"#c79bf2"};
   const n = Math.min(TMAX, Math.max(...m.players.map(p => p.g.length)) - 1);
   const laneS = f => ROLES.map(k => { const id = LANE_OF(k, r.rad), d = []; for(let t = 0; t <= n; t++){ const c = laneCompare(m, r.rad, id, t); d.push(f === "g" ? c.sumA - c.sumB : c.xA - c.xB); } return {n:ROLE_CN[k], c:cols[k], d}; });
-  const tl = (arr, nm) => arr.length ? lineSvg([{n:nm, c:"#e9e4d6", d:arr.map(v => v * s)}], {fill:1, label:"全队" + nm + "优势", v:S.T === ALL ? null : S.T}) : '<p class="mist">没有数据</p>';
+  const swing = keySwing(m.ga.map(v => v * s), r.win);
+  const tl = (arr, nm, band) => arr.length ? lineSvg([{n:nm, c:"#e9e4d6", d:arr.map(v => v * s)}], {fill:1, label:"全队" + nm + "优势", v:S.T === ALL ? null : S.T, band}) : '<p class="mist">没有数据</p>';
+  const swingP = swing ? `<p class="swing ${r.win ? "w" : "l"}"><b>${r.win ? "赢在" : "输在"}第 ${swing.a}–${swing.b} 分钟</b>这 ${swing.b - swing.a} 分钟里全队经济从 ${sign(swing.va)} 变成 ${sign(swing.vb)}，${r.win ? "拉开" : "被拉开"}了 ${fmt(Math.abs(swing.vb - swing.va))}，是整场变化最大的一段。${swing.flips ? `整场领先方换了 ${swing.flips} 次。` : ""}</p>` : "";
   return duoCurves(r) + `<div class="dgrid">
-    <div><h4>全队经济优势，整场</h4>${tl(m.ga, "经济")}</div><div><h4>全队经验优势，整场</h4>${tl(m.xa, "经验")}</div>
+    <div><h4>全队经济优势，整场</h4>${tl(m.ga, "经济", swing ? [swing.a, swing.b, r.win ? "#57c99f" : "#e5654e"] : null)}${swingP}</div><div><h4>全队经验优势，整场</h4>${tl(m.xa, "经验")}</div>
     <div><h4>三路经济差，前 ${n} 分钟</h4>${lineSvg(laneS("g"), {v:S.T === ALL ? null : S.T, label:"三路经济差", note:"上方为我方领先"})}</div>
     <div><h4>三路经验差，前 ${n} 分钟</h4>${lineSvg(laneS("x"), {v:S.T === ALL ? null : S.T, label:"三路经验差", note:"金色虚线为所选时间点"})}</div></div>`;
 }
