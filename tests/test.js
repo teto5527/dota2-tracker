@@ -52,6 +52,8 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
       const wr = p.w.eval('(() => { const l = filtered().slice(0, 10); return Math.round(l.filter(r => r.win).length / l.length * 100); })()');
       check('走势里的最近 10 场胜率正确', pane && pane.querySelector('.tchip b').textContent === wr + '%', wr);
     }
+    check('概览小地图有沿路流动的能量和开场动画', p.$$('.mapwrap .map.big .flow').length >= 2 && !!p.$('.mapwrap .map.big .pulse'));
+    check('大数字滚动结束后显示实际值', /^\d+%$/.test(p.text('.pf-stat b')) && p.text('.pf-stat b') === Math.round(p.w.eval('S.rows.filter(r => r.win).length / S.rows.length * 100')) + '%', p.text('.pf-stat b'));
     check('概览有要点（1 到 4 条）', p.$$('.ins-i').length >= 1 && p.$$('.ins-i').length <= 4 && !/undefined|NaN/.test(p.text('.ins')), p.text('.ins').slice(0, 80));
     check('时间点按钮为 10 分钟 / 20 分钟 / 全局', p.$$('.seg button').map(b => b.textContent).join('|') === '10 分钟|20 分钟|全局');
     for (const T of ['10', '20', '99']) {
