@@ -1,7 +1,7 @@
-/* Dota 2 战绩追踪 离线缓存 v1.19.0
+/* Dota 2 战绩追踪 离线缓存 v1.20.0
    页面：先走网络，4 秒没响应或断网时用缓存；图标等静态文件：先用缓存；字体：长期缓存。
    OpenDota、STRATZ 等接口请求不经过这里。 */
-const V = "1.19.0", C = "d2t-" + V, FONTS = "d2t-fonts";
+const V = "1.20.0", C = "d2t-" + V, FONTS = "d2t-fonts";
 const CORE = ["./", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 
 self.addEventListener("install", e => {

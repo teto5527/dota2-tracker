@@ -111,6 +111,7 @@ button{font:inherit;cursor:pointer;border:0;border-radius:6px}
         <input type="file" id="demfile" accept=".dem,.bz2" multiple hidden>
       </form>
     </div>
+    <div id="recent"></div>
     <div class="whobar"><span id="whoName"></span><button type="button" class="lnk" id="editForm">更换玩家或设置</button><button type="button" class="btn sm" id="refresh">更新</button></div>
     <div class="statusline"><span id="status"></span><span class="bar" id="bar"><i></i></span></div>
   </div>
@@ -546,6 +547,16 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}
 .btn.ghost{background:transparent;color:var(--bone);border:1px solid var(--ridge2)}
 a.btn{text-decoration:none;display:inline-block}
 @keyframes fadeIn{from{opacity:0}}@keyframes posterIn{from{opacity:0;transform:translateY(16px) scale(.97)}}
+/* 最近查看的玩家 */
+#recent{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin-top:10px;font-size:12px}
+#recent:empty{display:none}
+@media (max-width:640px){body.has-data:not(.edit-form) #recent{display:none}}
+@media (min-width:641px){#recent{justify-content:flex-end}}
+.rc{display:inline-flex;align-items:center;gap:6px;max-width:12em;padding:3px 10px 3px 3px;border-radius:999px;border:1px solid var(--ridge);background:rgba(255,255,255,.03);color:var(--bone);font-size:12.5px;cursor:pointer}
+.rc:not(:has(img)){padding-left:10px}
+.rc img{width:22px;height:22px;border-radius:50%;object-fit:cover}
+.rc span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rc:hover,.rc.on{border-color:var(--gilt)}.rcx{font-size:12px;color:var(--mist)}
 /* 玩家搜索结果 */
 .srch-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
 .srch-i{display:grid;grid-template-columns:48px 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--ridge);background:rgba(255,255,255,.02);color:var(--bone);cursor:pointer}
@@ -711,7 +722,7 @@ const API = "https://api.opendota.com/api";
 const CDN = "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/";
 const HEROES = /*@HEROES@*/{};
 const ITEMS = /*@ITEMS@*/{};
-const K = {cache:"d2t_matches_v3", form:"d2t_form_v3", extra:"d2t_heroes_extra", pq:"d2t_parse_queue_v1", sz:"d2t_stratz_v1", snap:"d2t_last_list_v1", usage:"d2t_usage_v1", peers:"d2t_peers_v1"};
+const K = {cache:"d2t_matches_v3", form:"d2t_form_v3", extra:"d2t_heroes_extra", pq:"d2t_parse_queue_v1", sz:"d2t_stratz_v1", snap:"d2t_last_list_v1", usage:"d2t_usage_v1", peers:"d2t_peers_v1", recent:"d2t_recent_v1"};
 const LANES = [{id:3, name:"上路"}, {id:2, name:"中路"}, {id:1, name:"下路"}];
 const TMAX = 20, PAIR_T = 10, ALL = 99, TS = [10, 20, ALL];
 const RANKS = ["未定级","先锋","卫士","中军","统帅","传奇","万古流芳","超凡入圣","冠绝一世"];
@@ -886,6 +897,16 @@ function normId(raw){
   return s;
 }
 
+/* 最近查看的玩家：方便切换，不用再输入 ID */
+function rememberPlayer(id, prof){
+  const p = prof && prof.profile, list = load(K.recent, []).filter(x => x.acc !== id);
+  list.unshift({acc:id, name:(p && p.personaname) || "", av:(p && p.avatarfull) || "", t:Date.now()});
+  save(K.recent, list.slice(0, 8)); recentBar();
+}
+function recentBar(){
+  const list = load(K.recent, []), el = $("recent"); if(!el) return;
+  el.innerHTML = list.length ? `<span class="mist">最近查看</span>${list.map(x => `<button type="button" class="rc${x.acc === S.acc ? " on" : ""}" data-acc="${esc(x.acc)}" title="好友 ID ${esc(x.acc)}">${x.av ? `<img src="${esc(x.av)}" alt="" ${HIDE}>` : ""}<span>${esc(x.name || x.acc)}</span></button>`).join("")}<button type="button" class="lnk rcx" data-rcclear="1">清除</button>` : "";
+}
 /* 按玩家名搜索：OpenDota 的 /search，结果按最近一场比赛的时间排列 */
 async function searchPlayers(q){
   const tok = ++S.run; if(pollT){ clearTimeout(pollT); pollT = null; }
@@ -1060,6 +1081,7 @@ async function run(){
     S.profile = prof; S.wl = wl; S.offline = snapT;
     if(!Array.isArray(list) || !list.length) throw new Error("没有查到比赛。请确认 ID 正确，并已在游戏设置中打开「公开比赛数据」");
     if(!snapT) save(K.snap, {acc:id, t:Date.now(), q, prof, wl, list});
+    rememberPlayer(id, prof);
     S.rows = list.map(rowFrom);
     if(snapT){
       const d = new Date(snapT), dd = `${d.getMonth() + 1} 月 ${d.getDate()} 日 ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
@@ -2457,7 +2479,8 @@ function act(t){
   if((el = q("[data-parse]"))){ requestParse(+el.dataset.parse, el); return true; }
   if((el = q("[data-import]"))){ $("demfile").click(); return true; }
   if((el = q("[data-impclear]"))){ S.imp = S.imp.filter(j => j.st === "wait" || j.st === "run"); render(); return true; }
-  if((el = q("[data-acc]"))){ $("acc").value = el.dataset.acc; S.tab = "overview"; S.intro = false; window.scrollTo(0, 0); run(); return true; }
+  if((el = q("[data-acc]"))){ $("acc").value = el.dataset.acc; S.tab = "overview"; S.intro = false; document.body.classList.remove("edit-form"); window.scrollTo(0, 0); run(); return true; }
+  if((el = q("[data-rcclear]"))){ save(K.recent, []); recentBar(); return true; }
   if((el = q("[data-sort]"))){ const [k, c] = el.dataset.sort.split("|"), st = S.sort[k]; S.sort[k] = {k:c, d:st && st.k === c ? -st.d : -1}; render(); return true; }
   if((el = q("[data-copy]"))){ shareReport(el); return true; }
   if((el = q("[data-poster]"))){ showPoster(el); return true; }
@@ -2600,6 +2623,8 @@ if(onWeb){
   setInterval(checkVersion, 30 * 60000);
   document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") checkVersion(); });
 }
+recentBar();
+$("recent").addEventListener("click", e => act(e.target));
 const f0 = load(K.form, null);
 if(f0){ $("acc").value = f0.acc || ""; $("limit").value = f0.limit || "50"; $("mode").value = f0.mode || "all";
   if(TS.includes(f0.T)) S.T = f0.T; if(f0.win) S.win = f0.win; if(f0.stomp) S.stomp = f0.stomp; $("autoparse").checked = f0.auto !== false; }

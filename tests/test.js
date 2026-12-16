@@ -126,6 +126,7 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
     check('搜索结果按最近比赛排序', p.$('.srch-i').dataset.acc === '123456789');
     check('搜索结果里的名字被转义', p.$('.srch-i .nm').textContent === '测试玩家<i>' && !p.$('.srch-i .nm i'));
     await p.click('.srch-i', 2500);
+    check('查过的玩家出现在「最近查看」', p.$$('#recent .rc').length === 1 && p.text('#recent .rc') === '测试玩家<i>', p.text('#recent'));
     check('点搜索结果查看这个玩家', /共 40 场/.test(p.text('#status')) && p.$('#acc').value === '123456789', p.text('#status'));
     p.$('#acc').value = '无人';
     p.$('#form').dispatchEvent(new p.w.Event('submit', { cancelable: true })); await wait(300);
