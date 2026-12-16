@@ -370,6 +370,28 @@ button{font:inherit;cursor:pointer;border:0;border-radius:6px}
   .duel{grid-template-columns:120px 1fr;gap:6px 10px}.d-mid{grid-column:1/3;order:-1}.d-stats.l{order:1}.d-stats.r{order:3;direction:ltr}.d-side.l{order:0}.d-side.r{order:2;align-items:flex-start;text-align:left}.d-side{border-left:2px solid var(--jade);padding-left:7px}.d-side.r{border-left-color:var(--ember)}}
 .dgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .dgrid h4{margin:0 0 6px;font-size:13.5px}
+.duo{margin:0 0 22px;padding:0 0 18px;border-bottom:1px solid var(--ridge)}
+.duo-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-bottom:4px}.duo-h h4{margin:0;font-size:15px}.duo-h .mist{font-size:12px}
+.duo-sum{margin:0 0 10px;font-size:13px;color:var(--bone)}.duo-sum b{font-size:15px}
+.duo .dgrid{margin-bottom:6px}
+.kdt{margin:8px 0 6px}
+.kr{display:grid;grid-template-columns:42px 1fr;align-items:center;height:30px}
+.kl{font-size:12.5px;color:var(--mist);text-align:right;padding-right:10px}.kr.me .kl{color:var(--gilt);font-weight:600}
+.kt{position:relative;height:100%;margin-right:8px}
+.kt::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px solid #2a4252}
+.kt s{position:absolute;top:2px;bottom:2px;border-left:1px dashed #1f3442}.kt s.now{border-left-color:rgba(220,170,74,.6)}
+.kt em{position:absolute;right:0;top:50%;transform:translateY(-50%);font-style:normal;font-size:11.5px;color:var(--mist);background:var(--stone);padding-left:6px}
+.kr.ax{height:18px}.kr.ax .kt::before{display:none}
+.kt b{position:absolute;top:0;transform:translateX(-50%);font:500 11px var(--num);color:var(--mist)}
+.kt i{position:absolute;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;cursor:pointer;border-radius:50%}
+.kt i.on{background-color:rgba(255,255,255,.08)}
+.kd::before{content:"";position:absolute;left:5.5px;top:5.5px;width:11px;height:11px;border-radius:50%;background:currentColor;box-shadow:0 0 0 1.5px var(--stone)}
+.kx::before,.kx::after{content:"";position:absolute;left:9.8px;top:4px;width:2.4px;height:14px;border-radius:2px;background:currentColor;transform:rotate(45deg)}.kx::after{transform:rotate(-45deg)}
+.kt .g,.kkey .g{color:var(--jade)}.kt .b,.kkey .b{color:var(--ember)}
+i.ring{background-image:radial-gradient(circle,transparent 7.6px,var(--gilt) 8px,var(--gilt) 9.4px,transparent 9.8px)}
+.kkey{display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px;font-size:12px;color:var(--mist);margin-left:42px}
+.kkey .kcap{color:var(--bone)}
+.kkey span{display:inline-flex;align-items:center;gap:4px}.kkey i{position:relative;display:inline-block;width:22px;height:22px;border-radius:50%}
 @media (max-width:900px){.dgrid{grid-template-columns:1fr}}
 .board h4{margin:6px 0 8px;font-size:13.5px;display:flex;gap:10px;align-items:center}
 .board h4 + .scroll{margin-bottom:14px}
@@ -1664,12 +1686,69 @@ function boardDetail(r){
   });
   return h + "</div>";
 }
+/* 我和对位：前 20 分钟的差距曲线与击杀时间轴 */
+let KEY2H = null;
+const heroByKey = k => { if(!KEY2H){ KEY2H = {}; [HEROES, EXTRA].forEach(o => { for(const id in o) if(o[id][2]) KEY2H["npc_dota_hero_" + o[id][2]] = +id; }); } return KEY2H[k] || null; };
+function kdEvents(m, p){
+  const mine = "npc_dota_hero_" + hero(p.hero)[2], from = [];
+  m.players.forEach(q => { if(q.rad !== p.rad) (q.kl || []).forEach(e => { if(hero(p.hero)[2] && e[1] === mine) from.push({t:e[0], by:q.hero}); }); });
+  const kills = (p.kl || []).map(([t, v]) => ({t, v:v ? heroByKey(v) : null}));
+  const deaths = p.dl ? p.dl.map(t => { const f = from.find(x => Math.abs(x.t - t) <= 2); return {t, by:f ? f.by : null}; }) : from;
+  return {kills:kills.sort((a, b) => a.t - b.t), deaths:deaths.sort((a, b) => a.t - b.t)};
+}
+const mss = t => Math.floor(t / 60) + "′" + String(Math.floor(t % 60)).padStart(2, "0") + "″";
+function kdTimeline(rows, n){
+  const x = t => (Math.min(t / 60, n) / n * 100).toFixed(2) + "%";
+  const ring = (a, b) => a && a === b ? " ring" : "";
+  let h = '<div class="kdt" role="img" aria-label="前 ' + n + ' 分钟击杀和阵亡时间轴">';
+  rows.forEach(rw => {
+    const good = rw.mine ? "g" : "b", badc = rw.mine ? "b" : "g", nm = rw.mine ? "我" : "对位";
+    h += `<div class="kr${rw.mine ? " me" : ""}"><span class="kl">${rw.label}</span><div class="kt">`;
+    for(let t = 0; t <= n; t += 5) h += `<s style="left:${x(t * 60)}"></s>`;
+    if(S.T !== ALL && S.T <= n) h += `<s class="now" style="left:${x(S.T * 60)}"></s>`;
+    const mk = (c, t, tip) => `<i class="${c}" style="left:${x(t)}" title="${tip}" data-tip="${tip}"></i>`;
+    rw.ev.deaths.forEach(e => h += mk(`kx ${badc}${ring(e.by, rw.vs)}`, e.t, `${mss(e.t)} ${nm}阵亡${e.by ? "，被" + esc(hname(e.by)) + "击杀" : ""}`));
+    rw.ev.kills.forEach(e => h += mk(`kd ${good}${ring(e.v, rw.vs)}`, e.t, `${mss(e.t)} ${nm}击杀${e.v ? " " + esc(hname(e.v)) : ""}`));
+    if(!rw.ev.kills.length && !rw.ev.deaths.length) h += '<em>没有击杀和阵亡</em>';
+    h += "</div></div>";
+  });
+  h += '<div class="kr ax"><span class="kl"></span><div class="kt">';
+  for(let t = 0; t <= n; t += 5) h += `<b style="left:${x(t * 60)}">${t}′</b>`;
+  return h + `</div></div></div><div class="kkey"><span><i class="kd g"></i>击杀</span><span><i class="kx b"></i>阵亡</span><span><i class="kd g ring"></i>击杀对位或被对位击杀</span><span>绿色对我有利，红色对我不利</span><span class="kcap">点图上的标记可以看时间和对象</span></div>`;
+}
+function duoCurves(r){
+  const m = r.m, me = r.an.me, op = r.an.opp;
+  const who = laneMode() ? "对线对手" : "同位置对手";
+  if(!op) return `<div class="duo"><h4>我和对位</h4><p class="mist">这场比赛找不到${who}，可能是对方这一路没人。</p></div>`;
+  const n = Math.min(TMAX, Math.min(me.g.length, op.g.length) - 1);
+  if(n < 2) return "";
+  const gd = [], xd = [], ld = [];
+  for(let t = 0; t <= n; t++){ gd.push(at(me.g, t) - at(op.g, t)); xd.push(at(me.x, t) - at(op.x, t));
+    const a = atn(me.lht, t), b = atn(op.lht, t); ld.push(a == null || b == null ? null : a - b); }
+  const hasLH = ld.some(v => v != null) && me.lht.length > 1 && op.lht.length > 1;
+  let hi = 0, lo = 0; gd.forEach((v, t) => { if(v > gd[hi]) hi = t; if(v < gd[lo]) lo = t; });
+  const eM = kdEvents(m, me), eO = kdEvents(m, op);
+  const iKill = eM.kills.filter(e => e.v === op.hero).length, iDie = eM.deaths.filter(e => e.by === op.hero).length;
+  const parts = [];
+  if(gd[hi] > 0) parts.push(`经济最多领先 <b class="up n">${sign(gd[hi])}</b>（${hi}′）`);
+  if(gd[lo] < 0) parts.push(`最多落后 <b class="down n">${sign(gd[lo])}</b>（${lo}′）`);
+  const kdLine = m.src === "stratz" ? "" : `我击杀对位 <b class="n">${iKill}</b> 次，被对位击杀 <b class="n">${iDie}</b> 次`;
+  return `<div class="duo">
+    <div class="duo-h"><h4>我 ${esc(hname(me.hero))} 对 ${posB(op.pos)} ${esc(hname(op.hero))}</h4><span class="mist">${who}，前 ${n} 分钟，曲线在上方表示我领先</span></div>
+    ${parts.length || kdLine ? `<p class="duo-sum">${parts.join("，")}${parts.length && kdLine ? "；" : ""}${kdLine}。</p>` : ""}
+    <div class="dgrid">
+      <div>${lineSvg([{n:"经济差", c:"#dcaa4a", d:gd}, {n:"经验差", c:"#7cb6f2", d:xd}], {v:S.T === ALL ? null : S.T, label:"我和对位的经济差、经验差", H:180})}</div>
+      <div>${hasLH ? lineSvg([{n:"正补差", c:"#e9e4d6", d:ld.map(v => v == null ? 0 : v)}], {fill:1, min:8, v:S.T === ALL ? null : S.T, label:"我和对位的正补差", H:180, note:"正补差，我减对位"}) : '<p class="mist">这场比赛没有每分钟正补数据。</p>'}</div>
+    </div>
+    ${kdTimeline([{label:"我", mine:1, ev:eM, vs:op.hero}, {label:"对位", ev:eO, vs:me.hero}], n)}
+  </div>`;
+}
 function curveDetail(r){
   const m = r.m, s = r.rad ? 1 : -1, cols = {off:"#7cb6f2", mid:"#dcaa4a", safe:"#c79bf2"};
   const n = Math.min(TMAX, Math.max(...m.players.map(p => p.g.length)) - 1);
   const laneS = f => ROLES.map(k => { const id = LANE_OF(k, r.rad), d = []; for(let t = 0; t <= n; t++){ const c = laneCompare(m, r.rad, id, t); d.push(f === "g" ? c.sumA - c.sumB : c.xA - c.xB); } return {n:ROLE_CN[k], c:cols[k], d}; });
   const tl = (arr, nm) => arr.length ? lineSvg([{n:nm, c:"#e9e4d6", d:arr.map(v => v * s)}], {fill:1, label:"全队" + nm + "优势", v:S.T === ALL ? null : S.T}) : '<p class="mist">没有数据</p>';
-  return `<div class="dgrid">
+  return duoCurves(r) + `<div class="dgrid">
     <div><h4>全队经济优势，整场</h4>${tl(m.ga, "经济")}</div><div><h4>全队经验优势，整场</h4>${tl(m.xa, "经验")}</div>
     <div><h4>三路经济差，前 ${n} 分钟</h4>${lineSvg(laneS("g"), {v:S.T === ALL ? null : S.T, label:"三路经济差", note:"上方为我方领先"})}</div>
     <div><h4>三路经验差，前 ${n} 分钟</h4>${lineSvg(laneS("x"), {v:S.T === ALL ? null : S.T, label:"三路经验差", note:"金色虚线为所选时间点"})}</div></div>`;
@@ -1801,6 +1880,8 @@ function act(t){
   if((el = q("[data-impclear]"))){ S.imp = S.imp.filter(j => j.st === "wait" || j.st === "run"); render(); return true; }
   if((el = q("[data-acc]"))){ $("acc").value = el.dataset.acc; S.tab = "overview"; S.intro = false; window.scrollTo(0, 0); run(); return true; }
   if((el = q("[data-sort]"))){ const [k, c] = el.dataset.sort.split("|"), st = S.sort[k]; S.sort[k] = {k:c, d:st && st.k === c ? -st.d : -1}; render(); return true; }
+  if((el = q("[data-tip]"))){ const box = el.closest(".duo"), cap = box && box.querySelector(".kcap");
+    if(cap){ box.querySelectorAll("[data-tip].on").forEach(e => e.classList.remove("on")); el.classList.add("on"); cap.textContent = el.dataset.tip; } return true; }
   if((el = q("[data-dtab]"))){ const [id, n] = el.dataset.dtab.split("|"); S.dtab[id] = n; render(); return true; }
   if((el = q("[data-hero]"))){ S.f.hero = el.dataset.hero; S.tab = "matches"; render(); window.scrollTo({top:$("out").offsetTop, behavior:"smooth"}); return true; }
   if((el = q("[data-posf]"))){ S.f.pos = el.dataset.posf; S.tab = "matches"; render(); window.scrollTo({top:$("out").offsetTop, behavior:"smooth"}); return true; }

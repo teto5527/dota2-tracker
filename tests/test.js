@@ -55,6 +55,15 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '' } 
       for (const t of ['lane', 'board', 'curve', 'perf']) {
         await p.click(`[data-dtab$="|${t}"]`);
         const b = p.broken(); check(`T=${T} 详情 ${t} 没有异常数值`, !b, b);
+        if (t === 'curve') {
+          check(`T=${T} 曲线页有我和对位`, !!p.$('.duo') && p.$$('.duo svg.chart').length >= 1, p.text('.duo').slice(0, 60));
+          const want = p.w.eval(`(() => { let tot = [0, 0]; S.rows.filter(r => r.m && r.an && r.an.opp).forEach(r => { const me = r.an.me, n = Math.min(TMAX, Math.min(me.g.length, r.an.opp.g.length) - 1); tot[0] += killsAt(me, n); tot[1] += deathsAt(r.m, me, n) || 0; }); return tot; })()`);
+          const row = p.$('.mr.open'), mid = row && row.dataset.id;
+          const r = p.w.eval(`(() => { const r = S.rows.find(r => r.m && r.an && r.an.opp && String(r.id) === ${JSON.stringify(String(mid))}) || null; if(!r) return null; const me = r.an.me, n = Math.min(TMAX, Math.min(me.g.length, r.an.opp.g.length) - 1); return [killsAt(me, n), deathsAt(r.m, me, n)]; })()`);
+          if (r) check(`T=${T} 时间轴上我的击杀和阵亡数正确`, p.$$('.kr.me .kd').length === r[0] && p.$$('.kr.me .kx').length === r[1], JSON.stringify([r, p.$$('.kr.me .kd').length, p.$$('.kr.me .kx').length]));
+          const tip = p.$('[data-tip]');
+          if (tip) { tip.click(); await wait(10); check(`T=${T} 点时间轴标记显示说明`, p.text('.kcap') === tip.dataset.tip, p.text('.kcap')); }
+        }
       }
       const pairs = p.w.eval('S.rows.filter(r => r.an && r.an.opp).map(r => [r.an.me.lane, r.an.opp.lane, r.an.me.pos, r.an.opp.pos])');
       if (T === '10') check('10 分钟：对位都在同一路', pairs.length > 0 && pairs.every(x => x[0] === x[1]));
