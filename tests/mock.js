@@ -82,6 +82,7 @@
     else if(/\/matches\/(\d+)/.test(url)){ const mid = +url.match(/\/matches\/(\d+)/)[1]; const cd = window.__cd || {};
       if(cd[mid] != null){ cd[mid]--; if(cd[mid] <= 0){ window.__pf[mid] = true; delete cd[mid]; } }
       b = JSON.parse(JSON.stringify(matches[mid])); if(!window.__pf[mid]) b.players.forEach(p => { delete p.gold_t; delete p.xp_t; delete p.lh_t; delete p.dn_t; delete p.kills_log; }); }
+    else if(/\/search\?q=/.test(url)){ const q = decodeURIComponent(url.split("q=")[1]); b = q === "无人" ? [] : [{account_id: 123456789, personaname: "测试玩家<i>", avatarfull: "", last_match_time: new Date().toISOString(), similarity: 9}, {account_id: 222, personaname: q + "二号", avatarfull: "", last_match_time: "2024-01-01T00:00:00Z", similarity: 5}]; }
     else if(/\/heroes/.test(url)) b = [];
     window.__left = window.__left == null ? 1999 : window.__left - 1;
     const hdr = {"x-rate-limit-remaining-minute": String(window.__remMin == null ? 50 : window.__remMin), "x-rate-limit-remaining-day": String(window.__left)};

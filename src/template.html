@@ -82,7 +82,7 @@ button{font:inherit;cursor:pointer;border:0;border-radius:6px}
         <div><h1>Dota 2 战绩追踪</h1><p>三路对线、对位差距和前期表现</p></div>
       </div>
       <form id="form" autocomplete="off">
-        <input type="text" id="acc" placeholder="Steam 好友 ID 或个人页链接" aria-label="Steam 好友 ID 或个人页链接" required>
+        <input type="text" id="acc" placeholder="好友 ID、个人页链接或玩家名" aria-label="好友 ID、个人页链接或玩家名" required>
         <select id="limit" aria-label="场次"><option value="20">最近 20 场</option><option value="50" selected>最近 50 场</option><option value="100">最近 100 场</option><option value="200">最近 200 场</option></select>
         <select id="mode" aria-label="模式">
           <option value="all">全部模式（不含加速）</option>
@@ -516,6 +516,7 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}
 @media (max-width:640px){
   .mast{padding:16px 0 8px}
   body.has-data:not(.edit-form) #form{display:none}
+  #form #acc{flex:1 1 100%}#form select{flex:1 1 40%}#form #go{flex:1 1 auto;padding:10px}
   body.has-data:not(.edit-form) .whobar{display:flex}
   .brand svg{width:34px;height:34px}.brand h1{font-size:18px}
   .prof{gap:14px;padding:6px 0 14px}.pf-stat b{font-size:36px}
@@ -545,6 +546,12 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}
 .btn.ghost{background:transparent;color:var(--bone);border:1px solid var(--ridge2)}
 a.btn{text-decoration:none;display:inline-block}
 @keyframes fadeIn{from{opacity:0}}@keyframes posterIn{from{opacity:0;transform:translateY(16px) scale(.97)}}
+/* 玩家搜索结果 */
+.srch-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.srch-i{display:grid;grid-template-columns:48px 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--ridge);background:rgba(255,255,255,.02);color:var(--bone);cursor:pointer}
+.srch-i:hover{border-color:var(--gilt);background:rgba(220,170,74,.06)}
+.srch-i img,.srch-i .ph0{grid-row:1/3;width:48px;height:48px;border-radius:10px;background:var(--well);object-fit:cover}
+.srch-i .nm{font-weight:600;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.srch-i .mist{font-size:12px}
 /* 手机细节 */
 .popdone{display:none}
 @media (max-width:640px){
@@ -879,6 +886,23 @@ function normId(raw){
   return s;
 }
 
+/* 按玩家名搜索：OpenDota 的 /search，结果按最近一场比赛的时间排列 */
+async function searchPlayers(q){
+  const tok = ++S.run; if(pollT){ clearTimeout(pollT); pollT = null; }
+  Object.assign(S, {acc:null, rows:[], profile:null, wl:null, peers:null, loading:false});
+  $("go").disabled = true; setStatus(`正在搜索名字里有「${q}」的玩家…`);
+  $("out").innerHTML = loadingSearchHtml(q);
+  let list = [];
+  try{ list = await api("/search?q=" + encodeURIComponent(q)); }catch(e){ if(tok === S.run){ $("go").disabled = false; setStatus(e.message, true); render(); } return; }
+  if(tok !== S.run) return;
+  $("go").disabled = false;
+  list = (Array.isArray(list) ? list : []).filter(p => p && p.account_id).sort((a, b) => (b.last_match_time ? Date.parse(b.last_match_time) : 0) - (a.last_match_time ? Date.parse(a.last_match_time) : 0)).slice(0, 30);
+  setStatus(list.length ? `找到 ${list.length} 个玩家，点一下查看战绩。名字可能重复，可以按头像和最近一场的时间分辨。` : `没有找到名字里有「${q}」的玩家，换个写法，或者直接输入好友 ID。`, !list.length);
+  $("out").innerHTML = `<section class="pane srch"><header class="ph"><h3>名字里有「${esc(q)}」的玩家</h3><span class="aside">来自 OpenDota，只包含公开了比赛数据的玩家</span></header>
+    ${list.length ? `<div class="srch-g">${list.map(p => `<button type="button" class="srch-i" data-acc="${p.account_id}">${p.avatarfull ? `<img src="${esc(p.avatarfull)}" alt="" loading="lazy" ${HIDE}>` : '<span class="ph0"></span>'}<span class="nm">${esc(p.personaname || "匿名")}</span><span class="mist">ID ${p.account_id}${p.last_match_time ? "，最近一场 " + ago(Date.parse(p.last_match_time) / 1000) : ""}</span></button>`).join("")}</div>` : `<p class="mist">没有结果。</p>`}</section>`;
+}
+const loadingSearchHtml = q => `<div class="loading">${mapSvg({}, {big:1})}<p>正在搜索「${esc(q)}」</p></div>`;
+
 /* ---------- 数据整理 ---------- */
 function slim(m){
   const cut = a => (a || []).slice(0, TMAX + 1);
@@ -1001,7 +1025,11 @@ function saveForm(){ save(K.form, {acc:$("acc").value.trim(), limit:$("limit").v
 function modeQuery(){ const m = $("mode").value; return m === "ranked" ? "&lobby_type=7" : m === "turbo" ? "&significant=0&game_mode=23" : m === "allt" ? "&significant=0" : ""; }
 async function run(){
   const id = normId($("acc").value);
-  if(!id){ setStatus("请输入纯数字的 Steam 好友 ID（自定义 Steam 个人主页网址无法识别）", true); return; }
+  if(!id){
+    const q0 = $("acc").value.trim();
+    if(q0.length >= 2 && !/^https?:/i.test(q0)) return searchPlayers(q0);
+    setStatus("请输入 Steam 好友 ID、个人页链接或玩家名（自定义 Steam 个人主页网址无法识别）", true); return;
+  }
   if(cacheReady) await cacheReady;
   const tok = ++S.run; S.auto = $("autoparse").checked; if(pollT){ clearTimeout(pollT); pollT = null; }
   Object.assign(S, {acc:id, profile:null, wl:null, peers:null, rows:[], f:{hero:"", pos:"", res:"", lane:""}, offline:0});
@@ -1724,7 +1752,7 @@ function welcomeHtml(){
   return `<section class="welcome">${mapSvg({off:{c:VCOL.win, dir:1}, mid:{c:VCOL.draw, me:1}, safe:{c:VCOL.stomped, dir:-1}}, {big:1, intro:1, label:"示意图"})}
     <div><h2>每一路是赢是输，<br>一张图看清</h2>
     <p>输入你的 Steam 好友 ID，查看最近比赛里上中下三路的对线结果、你和对位在 10 到 20 分钟的经济经验差距，以及英雄、位置和队友的统计。</p>
-    <p class="mist">好友 ID 在游戏内个人资料页可以找到，也可以直接粘贴 OpenDota、STRATZ 或 Dotabuff 的个人页链接。查询前请在游戏设置里打开「公开比赛数据」。</p></div></section>`;
+    <p class="mist">好友 ID 在游戏内个人资料页可以找到，也可以直接粘贴 OpenDota、STRATZ 或 Dotabuff 的个人页链接，或者输入玩家名搜索。查询前请在游戏设置里打开「公开比赛数据」。</p></div></section>`;
 }
 function loadingHtml(){
   return `<div class="loading">${mapSvg({}, {big:1})}<p>正在读取玩家 ${esc(S.acc)} 的比赛</p></div>`;

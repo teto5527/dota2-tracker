@@ -116,6 +116,23 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
     check('没有脚本错误', p.errs.length === 0, p.errs.join('; '));
   }
 
+  console.log('按名字搜索');
+  {
+    const p = open({ hash: '' });
+    await wait(200);
+    p.$('#acc').value = '测试';
+    p.$('#form').dispatchEvent(new p.w.Event('submit', { cancelable: true })); await wait(300);
+    check('输入名字时搜索玩家', p.$$('.srch-i').length === 2 && /找到 2 个玩家/.test(p.text('#status')), p.text('#status'));
+    check('搜索结果按最近比赛排序', p.$('.srch-i').dataset.acc === '123456789');
+    check('搜索结果里的名字被转义', p.$('.srch-i .nm').textContent === '测试玩家<i>' && !p.$('.srch-i .nm i'));
+    await p.click('.srch-i', 2500);
+    check('点搜索结果查看这个玩家', /共 40 场/.test(p.text('#status')) && p.$('#acc').value === '123456789', p.text('#status'));
+    p.$('#acc').value = '无人';
+    p.$('#form').dispatchEvent(new p.w.Event('submit', { cancelable: true })); await wait(300);
+    check('没有结果时给出建议', /没有找到/.test(p.text('#status')) && p.$('#status').className === 'err');
+    check('没有脚本错误', p.errs.length === 0, p.errs.join('; '));
+  }
+
   console.log('少触发限流');
   {
     const p = open();

@@ -82,7 +82,7 @@ button{font:inherit;cursor:pointer;border:0;border-radius:6px}
         <div><h1>Dota 2 战绩追踪</h1><p>三路对线、对位差距和前期表现</p></div>
       </div>
       <form id="form" autocomplete="off">
-        <input type="text" id="acc" placeholder="Steam 好友 ID 或个人页链接" aria-label="Steam 好友 ID 或个人页链接" required>
+        <input type="text" id="acc" placeholder="好友 ID、个人页链接或玩家名" aria-label="好友 ID、个人页链接或玩家名" required>
         <select id="limit" aria-label="场次"><option value="20">最近 20 场</option><option value="50" selected>最近 50 场</option><option value="100">最近 100 场</option><option value="200">最近 200 场</option></select>
         <select id="mode" aria-label="模式">
           <option value="all">全部模式（不含加速）</option>
@@ -516,6 +516,7 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}
 @media (max-width:640px){
   .mast{padding:16px 0 8px}
   body.has-data:not(.edit-form) #form{display:none}
+  #form #acc{flex:1 1 100%}#form select{flex:1 1 40%}#form #go{flex:1 1 auto;padding:10px}
   body.has-data:not(.edit-form) .whobar{display:flex}
   .brand svg{width:34px;height:34px}.brand h1{font-size:18px}
   .prof{gap:14px;padding:6px 0 14px}.pf-stat b{font-size:36px}
@@ -545,6 +546,12 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}
 .btn.ghost{background:transparent;color:var(--bone);border:1px solid var(--ridge2)}
 a.btn{text-decoration:none;display:inline-block}
 @keyframes fadeIn{from{opacity:0}}@keyframes posterIn{from{opacity:0;transform:translateY(16px) scale(.97)}}
+/* 玩家搜索结果 */
+.srch-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.srch-i{display:grid;grid-template-columns:48px 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--ridge);background:rgba(255,255,255,.02);color:var(--bone);cursor:pointer}
+.srch-i:hover{border-color:var(--gilt);background:rgba(220,170,74,.06)}
+.srch-i img,.srch-i .ph0{grid-row:1/3;width:48px;height:48px;border-radius:10px;background:var(--well);object-fit:cover}
+.srch-i .nm{font-weight:600;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.srch-i .mist{font-size:12px}
 /* 手机细节 */
 .popdone{display:none}
 @media (max-width:640px){
@@ -691,9 +698,9 @@ body.nav-hide .nav{transform:translateY(-100%)}
     <p><b>缓存与限流</b>：已解析的比赛缓存在本浏览器里，再次查询不会重复请求。免费接口大约每分钟 60 次，首次加载 100 场需要一两分钟；触发限流时会自动等待后继续。网址末尾加 #好友ID 可以直接打开某人的战绩。</p>
     <p><b>备份与换设备</b>：「设置 → 本机数据」可以导出备份文件，在另一台设备上导入，比如把电脑上解析的录像数据带到手机上。导入只会补充本机没有的比赛，不会覆盖已有数据。</p>
     <p><b>离线</b>：通过网址打开过一次之后，没有网络时也能打开页面，显示上次查到的比赛列表和已缓存的详细数据。有新版本时页面底部会提示，点「刷新」即可更新。</p>
-    <p class="ver">版本 1.18.0。<a href="https://github.com/teto5527/dota2-tracker/blob/main/CHANGELOG.md" target="_blank" rel="noopener">更新记录</a>，<a href="https://github.com/teto5527/dota2-tracker" target="_blank" rel="noopener">源代码</a></p>
+    <p class="ver">版本 1.19.0。<a href="https://github.com/teto5527/dota2-tracker/blob/main/CHANGELOG.md" target="_blank" rel="noopener">更新记录</a>，<a href="https://github.com/teto5527/dota2-tracker" target="_blank" rel="noopener">源代码</a></p>
   </details>
-  <p class="verline">Dota 2 战绩追踪 v1.18.0</p>
+  <p class="verline">Dota 2 战绩追踪 v1.19.0</p>
 </main>
 
 <script type="text/plain" id="deadem-src">/* @deademx/dota2, MIT License, https://github.com/Igor-Losev/deadem */
@@ -702,7 +709,7 @@ body.nav-hide .nav{transform:translateY(-100%)}
 </script>
 <script>
 "use strict";
-const VERSION = "1.18.0";
+const VERSION = "1.19.0";
 const API = "https://api.opendota.com/api";
 const CDN = "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/";
 const HEROES = {"1":["敌法师","Anti-Mage","antimage"],"2":["斧王","Axe","axe"],"3":["祸乱之源","Bane","bane"],"4":["血魔","Bloodseeker","bloodseeker"],"5":["水晶室女","Crystal Maiden","crystal_maiden"],"6":["卓尔游侠","Drow Ranger","drow_ranger"],"7":["撼地者","Earthshaker","earthshaker"],"8":["主宰","Juggernaut","juggernaut"],"9":["米拉娜","Mirana","mirana"],"10":["变体精灵","Morphling","morphling"],"11":["影魔","Shadow Fiend","nevermore"],"12":["幻影长矛手","Phantom Lancer","phantom_lancer"],"13":["帕克","Puck","puck"],"14":["帕吉","Pudge","pudge"],"15":["雷泽","Razor","razor"],"16":["沙王","Sand King","sand_king"],"17":["风暴之灵","Storm Spirit","storm_spirit"],"18":["斯温","Sven","sven"],"19":["小小","Tiny","tiny"],"20":["复仇之魂","Vengeful Spirit","vengefulspirit"],"21":["风行者","Windranger","windrunner"],"22":["宙斯","Zeus","zuus"],"23":["昆卡","Kunkka","kunkka"],"25":["莉娜","Lina","lina"],"26":["莱恩","Lion","lion"],"27":["暗影萨满","Shadow Shaman","shadow_shaman"],"28":["斯拉达","Slardar","slardar"],"29":["潮汐猎人","Tidehunter","tidehunter"],"30":["巫医","Witch Doctor","witch_doctor"],"31":["巫妖","Lich","lich"],"32":["力丸","Riki","riki"],"33":["谜团","Enigma","enigma"],"34":["修补匠","Tinker","tinker"],"35":["狙击手","Sniper","sniper"],"36":["瘟疫法师","Necrophos","necrolyte"],"37":["术士","Warlock","warlock"],"38":["兽王","Beastmaster","beastmaster"],"39":["痛苦女王","Queen of Pain","queenofpain"],"40":["剧毒术士","Venomancer","venomancer"],"41":["虚空假面","Faceless Void","faceless_void"],"42":["冥魂大帝","Wraith King","skeleton_king"],"43":["死亡先知","Death Prophet","death_prophet"],"44":["幻影刺客","Phantom Assassin","phantom_assassin"],"45":["帕格纳","Pugna","pugna"],"46":["圣堂刺客","Templar Assassin","templar_assassin"],"47":["冥界亚龙","Viper","viper"],"48":["露娜","Luna","luna"],"49":["龙骑士","Dragon Knight","dragon_knight"],"50":["戴泽","Dazzle","dazzle"],"51":["发条技师","Clockwerk","rattletrap"],"52":["拉席克","Leshrac","leshrac"],"53":["自然先知","Nature's Prophet","furion"],"54":["噬魂鬼","Lifestealer","life_stealer"],"55":["黑暗贤者","Dark Seer","dark_seer"],"56":["克林克兹","Clinkz","clinkz"],"57":["全能骑士","Omniknight","omniknight"],"58":["魅惑魔女","Enchantress","enchantress"],"59":["哈斯卡","Huskar","huskar"],"60":["暗夜魔王","Night Stalker","night_stalker"],"61":["育母蜘蛛","Broodmother","broodmother"],"62":["赏金猎人","Bounty Hunter","bounty_hunter"],"63":["编织者","Weaver","weaver"],"64":["杰奇洛","Jakiro","jakiro"],"65":["蝙蝠骑士","Batrider","batrider"],"66":["陈","Chen","chen"],"67":["幽鬼","Spectre","spectre"],"68":["远古冰魄","Ancient Apparition","ancient_apparition"],"69":["末日使者","Doom","doom_bringer"],"70":["熊战士","Ursa","ursa"],"71":["裂魂人","Spirit Breaker","spirit_breaker"],"72":["矮人直升机","Gyrocopter","gyrocopter"],"73":["炼金术士","Alchemist","alchemist"],"74":["祈求者","Invoker","invoker"],"75":["沉默术士","Silencer","silencer"],"76":["殁境神蚀者","Outworld Devourer","obsidian_destroyer"],"77":["狼人","Lycan","lycan"],"78":["酒仙","Brewmaster","brewmaster"],"79":["暗影恶魔","Shadow Demon","shadow_demon"],"80":["独行德鲁伊","Lone Druid","lone_druid"],"81":["混沌骑士","Chaos Knight","chaos_knight"],"82":["米波","Meepo","meepo"],"83":["树精卫士","Treant Protector","treant"],"84":["食人魔魔法师","Ogre Magi","ogre_magi"],"85":["不朽尸王","Undying","undying"],"86":["拉比克","Rubick","rubick"],"87":["干扰者","Disruptor","disruptor"],"88":["司夜刺客","Nyx Assassin","nyx_assassin"],"89":["娜迦海妖","Naga Siren","naga_siren"],"90":["光之守卫","Keeper of the Light","keeper_of_the_light"],"91":["艾欧","Io","wisp"],"92":["维萨吉","Visage","visage"],"93":["斯拉克","Slark","slark"],"94":["美杜莎","Medusa","medusa"],"95":["巨魔战将","Troll Warlord","troll_warlord"],"96":["半人马战行者","Centaur Warrunner","centaur"],"97":["马格纳斯","Magnus","magnataur"],"98":["伐木机","Timbersaw","shredder"],"99":["钢背兽","Bristleback","bristleback"],"100":["巨牙海民","Tusk","tusk"],"101":["天怒法师","Skywrath Mage","skywrath_mage"],"102":["亚巴顿","Abaddon","abaddon"],"103":["上古巨神","Elder Titan","elder_titan"],"104":["军团指挥官","Legion Commander","legion_commander"],"105":["工程师","Techies","techies"],"106":["灰烬之灵","Ember Spirit","ember_spirit"],"107":["大地之灵","Earth Spirit","earth_spirit"],"108":["孽主","Underlord","abyssal_underlord"],"109":["恐怖利刃","Terrorblade","terrorblade"],"110":["凤凰","Phoenix","phoenix"],"111":["神谕者","Oracle","oracle"],"112":["寒冬飞龙","Winter Wyvern","winter_wyvern"],"113":["天穹守望者","Arc Warden","arc_warden"],"114":["齐天大圣","Monkey King","monkey_king"],"119":["邪影芳灵","Dark Willow","dark_willow"],"120":["石鳞剑士","Pangolier","pangolier"],"121":["天涯墨客","Grimstroke","grimstroke"],"123":["森海飞霞","Hoodwink","hoodwink"],"126":["虚无之灵","Void Spirit","void_spirit"],"128":["电炎绝手","Snapfire","snapfire"],"129":["玛尔斯","Mars","mars"],"131":["百戏大王","Ring Master","ringmaster"],"135":["破晓辰星","Dawnbreaker","dawnbreaker"],"136":["玛西","Marci","marci"],"137":["兽","Primal Beast","primal_beast"],"138":["琼英碧灵","Muerta","muerta"],"145":["凯","Kez","kez"],"150":["贝格至友","Bex","bex"],"155":["朗戈","Largo","largo"]};
@@ -882,6 +889,23 @@ function normId(raw){
   return s;
 }
 
+/* 按玩家名搜索：OpenDota 的 /search，结果按最近一场比赛的时间排列 */
+async function searchPlayers(q){
+  const tok = ++S.run; if(pollT){ clearTimeout(pollT); pollT = null; }
+  Object.assign(S, {acc:null, rows:[], profile:null, wl:null, peers:null, loading:false});
+  $("go").disabled = true; setStatus(`正在搜索名字里有「${q}」的玩家…`);
+  $("out").innerHTML = loadingSearchHtml(q);
+  let list = [];
+  try{ list = await api("/search?q=" + encodeURIComponent(q)); }catch(e){ if(tok === S.run){ $("go").disabled = false; setStatus(e.message, true); render(); } return; }
+  if(tok !== S.run) return;
+  $("go").disabled = false;
+  list = (Array.isArray(list) ? list : []).filter(p => p && p.account_id).sort((a, b) => (b.last_match_time ? Date.parse(b.last_match_time) : 0) - (a.last_match_time ? Date.parse(a.last_match_time) : 0)).slice(0, 30);
+  setStatus(list.length ? `找到 ${list.length} 个玩家，点一下查看战绩。名字可能重复，可以按头像和最近一场的时间分辨。` : `没有找到名字里有「${q}」的玩家，换个写法，或者直接输入好友 ID。`, !list.length);
+  $("out").innerHTML = `<section class="pane srch"><header class="ph"><h3>名字里有「${esc(q)}」的玩家</h3><span class="aside">来自 OpenDota，只包含公开了比赛数据的玩家</span></header>
+    ${list.length ? `<div class="srch-g">${list.map(p => `<button type="button" class="srch-i" data-acc="${p.account_id}">${p.avatarfull ? `<img src="${esc(p.avatarfull)}" alt="" loading="lazy" ${HIDE}>` : '<span class="ph0"></span>'}<span class="nm">${esc(p.personaname || "匿名")}</span><span class="mist">ID ${p.account_id}${p.last_match_time ? "，最近一场 " + ago(Date.parse(p.last_match_time) / 1000) : ""}</span></button>`).join("")}</div>` : `<p class="mist">没有结果。</p>`}</section>`;
+}
+const loadingSearchHtml = q => `<div class="loading">${mapSvg({}, {big:1})}<p>正在搜索「${esc(q)}」</p></div>`;
+
 /* ---------- 数据整理 ---------- */
 function slim(m){
   const cut = a => (a || []).slice(0, TMAX + 1);
@@ -1004,7 +1028,11 @@ function saveForm(){ save(K.form, {acc:$("acc").value.trim(), limit:$("limit").v
 function modeQuery(){ const m = $("mode").value; return m === "ranked" ? "&lobby_type=7" : m === "turbo" ? "&significant=0&game_mode=23" : m === "allt" ? "&significant=0" : ""; }
 async function run(){
   const id = normId($("acc").value);
-  if(!id){ setStatus("请输入纯数字的 Steam 好友 ID（自定义 Steam 个人主页网址无法识别）", true); return; }
+  if(!id){
+    const q0 = $("acc").value.trim();
+    if(q0.length >= 2 && !/^https?:/i.test(q0)) return searchPlayers(q0);
+    setStatus("请输入 Steam 好友 ID、个人页链接或玩家名（自定义 Steam 个人主页网址无法识别）", true); return;
+  }
   if(cacheReady) await cacheReady;
   const tok = ++S.run; S.auto = $("autoparse").checked; if(pollT){ clearTimeout(pollT); pollT = null; }
   Object.assign(S, {acc:id, profile:null, wl:null, peers:null, rows:[], f:{hero:"", pos:"", res:"", lane:""}, offline:0});
@@ -1727,7 +1755,7 @@ function welcomeHtml(){
   return `<section class="welcome">${mapSvg({off:{c:VCOL.win, dir:1}, mid:{c:VCOL.draw, me:1}, safe:{c:VCOL.stomped, dir:-1}}, {big:1, intro:1, label:"示意图"})}
     <div><h2>每一路是赢是输，<br>一张图看清</h2>
     <p>输入你的 Steam 好友 ID，查看最近比赛里上中下三路的对线结果、你和对位在 10 到 20 分钟的经济经验差距，以及英雄、位置和队友的统计。</p>
-    <p class="mist">好友 ID 在游戏内个人资料页可以找到，也可以直接粘贴 OpenDota、STRATZ 或 Dotabuff 的个人页链接。查询前请在游戏设置里打开「公开比赛数据」。</p></div></section>`;
+    <p class="mist">好友 ID 在游戏内个人资料页可以找到，也可以直接粘贴 OpenDota、STRATZ 或 Dotabuff 的个人页链接，或者输入玩家名搜索。查询前请在游戏设置里打开「公开比赛数据」。</p></div></section>`;
 }
 function loadingHtml(){
   return `<div class="loading">${mapSvg({}, {big:1})}<p>正在读取玩家 ${esc(S.acc)} 的比赛</p></div>`;
