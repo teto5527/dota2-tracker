@@ -220,6 +220,8 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
     check('20 分钟的战报按位置比较', clip.includes('五个位置 20 分钟') && !/undefined|NaN|null/.test(clip), clip);
     p.w.HTMLCanvasElement.prototype.getContext = () => null;
     await p.click('[data-poster]', 60);
+    await p.click('[data-card]', 60);
+    check('个人战绩海报在不支持画布时同样给出说明', /不支持生成图片/.test(p.text('#status')) && p.text('[data-card]') === '生成战绩海报');
     check('不支持画布时说明无法生成海报', /不支持生成图片/.test(p.text('#status')) && p.text('[data-poster]') === '生成海报' && !p.$('#poster'), p.text('#status'));
     await p.click('[data-csv]');
     const lines = blob.replace(/^\uFEFF/, '').split('\r\n'), cols = lines[0].split(',').length;
