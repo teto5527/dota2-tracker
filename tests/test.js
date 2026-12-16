@@ -117,6 +117,32 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '' } 
     check('STRATZ 拒绝时在进度条里说明原因', /STRATZ 没能补充数据/.test(p.text('.pbn')));
   }
 
+  console.log('离线与新版本');
+  {
+    const ver = fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8').trim();
+    const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+    check('sw.js 写入了当前版本号', sw.includes('"' + ver + '"') && !sw.includes('__VERSION__'));
+    const p = open();
+    await wait(2500);
+    check('查询成功后保存比赛列表', !!p.w.localStorage.getItem('d2t_last_list_v1'));
+    p.w.__offline = true;
+    p.w.eval('run()'); await wait(300);
+    check('断网时显示上次保存的比赛', /连不上网络/.test(p.text('#status')) && p.w.eval('S.rows.length') === 40, p.text('#status'));
+    check('断网提示不是错误样式', p.$('#status').className !== 'err');
+    await p.click('[data-tab="matches"]');
+    check('断网时比赛列表可以浏览', p.$$('.mr').length === 30 && !p.broken(), p.broken());
+    p.w.__offline = false;
+    p.w.dispatchEvent(new p.w.Event('online')); await wait(2500);
+    check('网络恢复后自动更新', /共 40 场/.test(p.text('#status')), p.text('#status'));
+    p.w.__ver = ver; await p.w.eval('checkVersion(true)'); await wait(20);
+    check('版本相同时不提示更新', !p.$('#upd'));
+    p.w.__ver = '99.0.0'; await p.w.eval('checkVersion(true)'); await wait(20);
+    check('有新版本时提示刷新', !!p.$('#upd') && /v99\.0\.0/.test(p.text('#upd')), p.text('#upd'));
+    await p.click('#updx');
+    check('更新提示可以关闭', !p.$('#upd'));
+    check('没有脚本错误', p.errs.length === 0, p.errs.join('; '));
+  }
+
   console.log(`\n${passed} 项通过，${failed} 项失败`);
   process.exit(failed ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

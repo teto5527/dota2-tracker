@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Dota 战绩">
 <title>Dota 2 战绩追踪</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700&display=swap" crossorigin="anonymous" media="print" onload="this.media='all'">
 <style>
 :root{
   --night:#0f1b23;--stone:#15252f;--stone2:#1c303d;--well:#0b151c;--ridge:#263c4b;--ridge2:#34505f;
@@ -458,6 +458,11 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}
 #totop{position:fixed;right:18px;bottom:22px;z-index:30;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--stone2);border:1px solid var(--ridge2);color:var(--bone);box-shadow:0 8px 20px rgba(0,0,0,.4);opacity:0;pointer-events:none;transform:translateY(10px);transition:opacity .2s,transform .2s}
 #totop.show{opacity:1;pointer-events:auto;transform:none}
 @media (max-width:640px){#totop{right:14px;bottom:calc(18px + env(safe-area-inset-bottom))}}
+#upd{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:14px;max-width:calc(100% - 28px);padding:10px 10px 10px 18px;border-radius:12px;background:var(--stone2);border:1px solid var(--gilt);box-shadow:0 14px 34px rgba(0,0,0,.5);font-size:13px;color:var(--bone)}
+#upd b{color:var(--gilt);font-family:var(--num);font-size:15px;letter-spacing:.02em}
+#upd a{color:var(--mist);white-space:nowrap}#upd a:hover{color:var(--bone)}
+#upd .x{margin-left:auto;background:none;border:0;color:var(--mist);font-size:20px;line-height:1;padding:2px 6px}
+@media (max-width:640px){#upd{left:14px;right:14px;transform:none;max-width:none;bottom:calc(14px + env(safe-area-inset-bottom));flex-wrap:wrap;gap:8px 12px}#upd span{flex:1 1 100%}}
 /* 导入与 STRATZ */
 .pop h5{margin:2px 0 -4px;font-size:12px;color:var(--bone);font-weight:700}
 .pop h5 + label{margin-top:0}
@@ -563,6 +568,7 @@ body.dragging #dropov{display:grid}
     <p><b>表现评分（0–10）</b>：基于 OpenDota 提供的同英雄百分位（这局的 GPM、XPM、正补、击杀、死亡、助攻、英雄伤害、建筑伤害分别超过了多少同英雄玩家），核心位和辅助位使用不同权重加权平均，死亡越少分越高。每队评分最高的人标为 MVP 或败方 MVP。能力雷达使用同样的百分位。</p>
     <p><b>某分钟的击杀和死亡</b>：死亡只统计被敌方英雄击杀的次数；接口没有助攻的时间记录，所以分钟数据里只有击杀和死亡，助攻只在全场 KDA 里出现。</p>
     <p><b>缓存与限流</b>：已解析的比赛缓存在本浏览器里，再次查询不会重复请求。免费接口大约每分钟 60 次，首次加载 100 场需要一两分钟；触发限流时会自动等待后继续。网址末尾加 #好友ID 可以直接打开某人的战绩。</p>
+    <p><b>离线</b>：通过网址打开过一次之后，没有网络时也能打开页面，显示上次查到的比赛列表和已缓存的详细数据。有新版本时页面底部会提示，点「刷新」即可更新。</p>
     <p class="ver">版本 __VERSION__。<a href="https://github.com/teto5527/dota2-tracker/blob/main/CHANGELOG.md" target="_blank" rel="noopener">更新记录</a>，<a href="https://github.com/teto5527/dota2-tracker" target="_blank" rel="noopener">源代码</a></p>
   </details>
   <p class="verline">Dota 2 战绩追踪 v__VERSION__</p>
@@ -576,7 +582,7 @@ const API = "https://api.opendota.com/api";
 const CDN = "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/";
 const HEROES = /*@HEROES@*/{};
 const ITEMS = /*@ITEMS@*/{};
-const K = {cache:"d2t_matches_v3", form:"d2t_form_v3", extra:"d2t_heroes_extra", pq:"d2t_parse_queue_v1", sz:"d2t_stratz_v1"};
+const K = {cache:"d2t_matches_v3", form:"d2t_form_v3", extra:"d2t_heroes_extra", pq:"d2t_parse_queue_v1", sz:"d2t_stratz_v1", snap:"d2t_last_list_v1"};
 const LANES = [{id:3, name:"上路"}, {id:2, name:"中路"}, {id:1, name:"下路"}];
 const TMAX = 20, PAIR_T = 10, ALL = 99, TS = [10, 20, ALL];
 const RANKS = ["未定级","先锋","卫士","中军","统帅","传奇","万古流芳","超凡入圣","冠绝一世"];
@@ -800,18 +806,29 @@ async function run(){
   const id = normId($("acc").value);
   if(!id){ setStatus("请输入纯数字的 Steam 好友 ID（自定义 Steam 个人主页网址无法识别）", true); return; }
   const tok = ++S.run; S.auto = $("autoparse").checked; if(pollT){ clearTimeout(pollT); pollT = null; }
-  Object.assign(S, {acc:id, profile:null, wl:null, peers:null, rows:[], f:{hero:"", pos:"", res:"", lane:""}});
+  Object.assign(S, {acc:id, profile:null, wl:null, peers:null, rows:[], f:{hero:"", pos:"", res:"", lane:""}, offline:0});
   S.open.clear(); saveForm();
   try{ history.replaceState(null, "", "#" + id); }catch(e){}
   $("go").disabled = true; setBar(0); S.loading = true; render();
   try{
     setStatus("正在读取玩家资料和比赛列表…");
     const q = "/players/" + id + "/matches?limit=" + $("limit").value + modeQuery() + PROJECT.map(p => "&project=" + p).join("");
-    const [prof, wl, list] = await Promise.all([api("/players/" + id).catch(() => null), api("/players/" + id + "/wl").catch(() => null), api(q)]);
+    let prof, wl, list, snapT = 0;
+    try{ [prof, wl, list] = await Promise.all([api("/players/" + id).catch(() => null), api("/players/" + id + "/wl").catch(() => null), api(q)]); }
+    catch(e){
+      const sn = load(K.snap, null);
+      if(!/连接/.test(e.message) || !sn || sn.acc !== id || !Array.isArray(sn.list)) throw e;
+      ({prof, wl, list} = sn); snapT = sn.t;
+    }
     if(tok !== S.run) return;
-    S.profile = prof; S.wl = wl;
+    S.profile = prof; S.wl = wl; S.offline = snapT;
     if(!Array.isArray(list) || !list.length) throw new Error("没有查到比赛。请确认 ID 正确，并已在游戏设置中打开「公开比赛数据」");
+    if(!snapT) save(K.snap, {acc:id, t:Date.now(), prof, wl, list});
     S.rows = list.map(rowFrom);
+    if(snapT){
+      const d = new Date(snapT), dd = `${d.getMonth() + 1} 月 ${d.getDate()} 日 ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+      S.peers = []; throw new Error(`现在连不上网络，显示的是 ${dd} 保存的 ${list.length} 场比赛，其中 ${S.rows.filter(r => r.m).length} 场有详细数据。网络恢复后会自动更新。`);
+    }
     if(S.rows.some(r => !HEROES[r.hero] && !EXTRA[r.hero])) try{
       (await api("/heroes")).forEach(h => { if(!HEROES[h.id]) EXTRA[h.id] = [h.localized_name, h.localized_name, (h.name || "").replace("npc_dota_hero_", "")]; });
       save(K.extra, EXTRA); }catch(e){}
@@ -834,7 +851,7 @@ async function run(){
     if(tok !== S.run) return;
     setStatus(parseSummary());
     if(S.rows.some(r => !r.m && PQ[r.id] && !PQ[r.id].st)) schedulePoll(sent ? 45000 : 3000);
-  }catch(e){ if(tok === S.run) setStatus(e.message || String(e), true); }
+  }catch(e){ if(tok === S.run) setStatus(e.message || String(e), !S.offline); }
   if(tok === S.run){ S.loading = false; setBar(null); $("go").disabled = false; render(); }
 }
 async function fetchMatch(r){
@@ -1820,6 +1837,38 @@ document.addEventListener("dragenter", e => { if(e.dataTransfer && [...e.dataTra
 document.addEventListener("dragleave", () => { if(--dragN <= 0){ dragN = 0; document.body.classList.remove("dragging"); } });
 document.addEventListener("dragover", e => { if(document.body.classList.contains("dragging")) e.preventDefault(); });
 document.addEventListener("drop", e => { if(!e.dataTransfer || !e.dataTransfer.files.length) return; e.preventDefault(); dragN = 0; document.body.classList.remove("dragging"); importFiles(e.dataTransfer.files); });
+window.addEventListener("online", () => { if(S.offline && S.acc && !S.loading) run(); });
+/* ---------- 新版本提示与离线缓存 ---------- */
+const onWeb = /^https?:$/.test(location.protocol);
+const verNewer = (a, b) => { const x = a.split(".").map(Number), y = b.split(".").map(Number); for(let i = 0; i < 3; i++) if(x[i] !== y[i]) return x[i] > y[i]; return false; };
+let verAt = 0, verShown = "";
+async function checkVersion(force){
+  if(!onWeb || (!force && Date.now() - verAt < 5 * 60000)) return;
+  verAt = Date.now();
+  try{
+    const r = await fetch("VERSION?t=" + Date.now(), {cache:"no-store"});
+    const v = r.ok ? (await r.text()).trim() : "";
+    if(/^\d+\.\d+\.\d+$/.test(v) && verNewer(v, VERSION) && v !== verShown) showUpdate(v);
+  }catch(e){}
+}
+function showUpdate(v){
+  verShown = v;
+  let t = $("upd");
+  if(!t){ t = document.createElement("div"); t.id = "upd"; t.setAttribute("role", "status"); document.body.appendChild(t); }
+  t.innerHTML = `<span><b>v${esc(v)}</b> 已发布，当前是 v${VERSION}</span><a href="https://github.com/teto5527/dota2-tracker/blob/main/CHANGELOG.md" target="_blank" rel="noopener">更新了什么</a><button type="button" class="btn sm" id="updgo">刷新</button><button type="button" class="x" id="updx" aria-label="关闭">×</button>`;
+  $("updgo").onclick = async () => {
+    $("updgo").disabled = true; $("updgo").textContent = "正在更新…";
+    try{ const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if(reg) await reg.update(); }catch(e){}
+    location.reload();
+  };
+  $("updx").onclick = () => t.remove();
+}
+if(onWeb){
+  if("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  setTimeout(() => checkVersion(true), 4000);
+  setInterval(checkVersion, 30 * 60000);
+  document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") checkVersion(); });
+}
 const f0 = load(K.form, null);
 if(f0){ $("acc").value = f0.acc || ""; $("limit").value = f0.limit || "50"; $("mode").value = f0.mode || "all";
   if(TS.includes(f0.T)) S.T = f0.T; if(f0.win) S.win = f0.win; if(f0.stomp) S.stomp = f0.stomp; $("autoparse").checked = f0.auto !== false; }

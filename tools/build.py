@@ -5,6 +5,7 @@
 - 嵌入英雄、物品常量（src/consts.json）
 - 嵌入录像解析器（vendor/deadem-dota2.min.js，MIT）
 - 写入版本号（VERSION）
+- 生成离线缓存脚本 sw.js（src/sw.js）
 """
 import json, pathlib
 
@@ -22,3 +23,7 @@ for mark in ('/*@HEROES@*/', '/*@ITEMS@*/', '<!--@DEADEM@-->', '__VERSION__'):
     assert mark not in s, '占位符没有替换：' + mark
 (R / 'index.html').write_text(s, encoding='utf8')
 print(f'index.html  v{version}  {len(s.encode()) // 1024} KB')
+sw = (R / 'src/sw.js').read_text(encoding='utf8').replace('__VERSION__', version)
+assert '__VERSION__' not in sw
+(R / 'sw.js').write_text(sw, encoding='utf8')
+print(f'sw.js       v{version}')

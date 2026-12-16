@@ -60,6 +60,8 @@
   }
   window.__calls = [];
   window.fetch = async (url, o) => {
+    if(/(^|\/)VERSION\?/.test(url)){ window.__verCalls = (window.__verCalls || 0) + 1; return {ok: true, status: 200, text: async () => window.__ver || "0.0.0"}; }
+    if(window.__offline) throw new TypeError("Failed to fetch");
     window.__calls.push(((o && o.method) || "GET") + " " + url.replace("https://api.opendota.com/api", ""));
     let b;
     if(url.includes("stratz.com")){
