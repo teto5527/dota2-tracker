@@ -43,6 +43,12 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '' } 
     await wait(2500);
     check('读取比赛列表', /共 40 场/.test(p.text('#status')), p.text('#status'));
     check('页面显示版本号', p.text('.verline').includes('v' + fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8').trim()));
+    {
+      const pane = p.$$('section.pane').find(e => e.textContent.trim().startsWith('走势'));
+      check('概览有走势和对比', !!pane && pane.querySelectorAll('.tchip').length >= 2 && !!pane.querySelector('svg polyline'), pane ? pane.textContent.slice(0, 80) : '没有走势');
+      const wr = p.w.eval('(() => { const l = filtered().slice(0, 10); return Math.round(l.filter(r => r.win).length / l.length * 100); })()');
+      check('走势里的最近 10 场胜率正确', pane && pane.querySelector('.tchip b').textContent === wr + '%', wr);
+    }
     check('时间点按钮为 10 分钟 / 20 分钟 / 全局', p.$$('.seg button').map(b => b.textContent).join('|') === '10 分钟|20 分钟|全局');
     for (const T of ['10', '20', '99']) {
       await p.click(`[data-t="${T}"]`);

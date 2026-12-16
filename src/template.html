@@ -370,6 +370,13 @@ button{font:inherit;cursor:pointer;border:0;border-radius:6px}
   .duel{grid-template-columns:120px 1fr;gap:6px 10px}.d-mid{grid-column:1/3;order:-1}.d-stats.l{order:1}.d-stats.r{order:3;direction:ltr}.d-side.l{order:0}.d-side.r{order:2;align-items:flex-start;text-align:left}.d-side{border-left:2px solid var(--jade);padding-left:7px}.d-side.r{border-left-color:var(--ember)}}
 .dgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .dgrid h4{margin:0 0 6px;font-size:13.5px}
+.tchips{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,max-content));gap:12px 32px;margin:2px 0 12px}
+@media (max-width:640px){.tchips{grid-template-columns:1fr 1fr;gap:12px 16px}.tchips .tchip:nth-child(3){grid-column:1/-1}.tchip{min-width:0}}
+.tchip{display:grid;grid-template-columns:auto auto;align-items:baseline;column-gap:10px;min-width:150px}
+.tchip .l{grid-column:1/-1;font-size:12px;color:var(--mist)}
+.tchip > b{font-size:30px;line-height:1.1;font-weight:700}
+.tchip .d{font:600 13px var(--num)}
+.tchip small{grid-column:1/-1;font-size:12px;color:var(--mist)}.tchip small b{font-size:13px}
 .duo{margin:0 0 22px;padding:0 0 18px;border-bottom:1px solid var(--ridge)}
 .duo-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-bottom:4px}.duo-h h4{margin:0;font-size:15px}.duo-h .mist{font-size:12px}
 .duo-sum{margin:0 0 10px;font-size:13px;color:var(--bone)}.duo-sum b{font-size:15px}
@@ -1367,10 +1374,45 @@ function stackBar(counts, tall){
   return `<span class="stack${tall ? " tall" : ""}" role="img" aria-label="${VORD.map(v => V[v][0] + " " + (counts[v] || 0)).join("，")}">${VORD.map(v => counts[v] ? `<i style="width:${(counts[v] / tot * 100).toFixed(2)}%;background:${VCOL[v]}" title="${V[v][0]} ${counts[v]} 场"></i>` : "").join("")}</span>`;
 }
 const vKey = counts => `<div class="vkey">${VORD.map(v => `<span><i style="background:${VCOL[v]}"></i>${V[v][0]} ${counts ? counts[v] || 0 : ""}</span>`).join("")}</div>`;
+/* 走势：最近 N 场的滚动胜率和对线占优率 */
+const wideW = () => (window.innerWidth || 1200) < 700 ? 560 : 1100;
+const rate = (rs, f) => rs.length ? rs.filter(f).length / rs.length : null;
+const laneRs = rs => rs.filter(r => r.an && r.an.v);
+function trendPane(F){
+  const list = F.slice().reverse(), n = list.length, N = n >= 30 ? 10 : n >= 12 ? 5 : 0;
+  if(!N) return "";
+  const recent = list.slice(-N), before = list.slice(0, -N);
+  const chip = (l, a, b, note) => { const d = a != null && b != null ? Math.round(a * 100) - Math.round(b * 100) : null;
+    return `<div class="tchip"><span class="l">${l}</span><b class="n">${pct100(a)}</b>${d == null ? "" : `<span class="d ${cls(d)}">${d > 0 ? "▲ " : d < 0 ? "▼ " : ""}${d ? Math.abs(d) + "%" : "持平"}</span>`}<small>${note}</small></div>`; };
+  const L = laneRs(list), good = L.filter(r => GOODV(r.an.v)), badL = L.filter(r => BADV(r.an.v));
+  const lw = rate(good, r => r.win), lb = rate(badL, r => r.win);
+  const chips = chip(`最近 ${N} 场胜率`, rate(recent, r => r.win), rate(before, r => r.win), `之前 ${before.length} 场 ${pct100(rate(before, r => r.win))}`) +
+    (L.length >= 5 ? chip(`最近 ${N} 场${MU()}占优`, rate(laneRs(recent), r => GOODV(r.an.v)), rate(laneRs(before), r => GOODV(r.an.v)), `之前 ${pct100(rate(laneRs(before), r => GOODV(r.an.v)))}，按 ${tl(S.T)}`) : "") +
+    (good.length >= 3 && badL.length >= 3 ? `<div class="tchip"><span class="l">${MU()}占优时胜率</span><b class="n up">${pct100(lw)}</b><small>${good.length} 场；${MU()}劣势时 <b class="n down">${pct100(lb)}</b>（${badL.length} 场）</small></div>` : "");
+  return `<section class="pane stackp"><header class="ph"><h3>走势</h3><span class="aside">从旧到新，每个点是截至这一场的最近 ${N} 场</span></header><div class="tchips">${chips}</div>${rollSvg(list, N)}</section>`;
+}
+function rollSvg(list, N){
+  const W = wideW(), H = W < 700 ? 230 : 160, pl = 42, pr = 10, pt = 10, pb = 22, n = list.length;
+  const x = i => pl + (n > 1 ? i / (n - 1) : .5) * (W - pl - pr), y = v => pt + (1 - v) * (H - pt - pb);
+  const series = [{n:"胜率", c:"#dcaa4a", f:rs => rate(rs, r => r.win)}, {n:MU() + "占优率", c:"#62a8dc", f:rs => { const l = laneRs(rs); return l.length >= Math.min(3, N) ? rate(l, r => GOODV(r.an.v)) : null; }}];
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" class="chart" role="img" aria-label="滚动胜率和${MU()}占优率">`;
+  [0, .5, 1].forEach(v => s += `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="${v === .5 ? "#405a6a" : "#1f3442"}"${v === .5 ? ' stroke-dasharray="4 4"' : ""}/><text x="${pl - 6}" y="${y(v) + 4}" text-anchor="end">${v * 100}%</text>`);
+  const md = t => { const d = new Date(t * 1000); return (d.getMonth() + 1) + "/" + d.getDate(); };
+  s += `<text x="${pl}" y="${H - 5}">${md(list[0].start)}</text><text x="${W - pr}" y="${H - 5}" text-anchor="end">${md(list[n - 1].start)}</text>`;
+  series.forEach(se => {
+    const pts = [];
+    for(let i = N - 1; i < n; i++){ const v = se.f(list.slice(i - N + 1, i + 1)); if(v != null) pts.push([i, v]); }
+    if(!pts.length) return;
+    s += `<polyline fill="none" stroke="${se.c}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" points="${pts.map(([i, v]) => x(i).toFixed(1) + "," + y(v).toFixed(1)).join(" ")}"/>`;
+    const [li, lv] = pts[pts.length - 1];
+    s += `<circle cx="${x(li).toFixed(1)}" cy="${y(lv).toFixed(1)}" r="3.4" fill="${se.c}" stroke="#14232d" stroke-width="1.5"><title>${se.n}：最近 ${N} 场 ${Math.round(lv * 100)}%</title></circle>`;
+  });
+  return s + `</svg><div class="legend">${series.map(se => `<span><i style="background:${se.c}"></i>${se.n}</span>`).join("")}<span>虚线是 50%</span></div>`;
+}
 function trendSvg(list){
   const pts = list.filter(r => r.an && r.an.v);
   if(!pts.length) return `<p class="mist">还没有可用的${MU()}数据</p>`;
-  const W = 1100, H = 170, pl = 50, pr = 6, pt = 10, pb = 10;
+  const W = wideW(), H = 170, pl = 50, pr = 6, pt = 10, pb = 10;
   const mx = Math.max(500, ...pts.map(r => Math.abs(r.an.u.diff)));
   const bw = (W - pl - pr) / pts.length, y = v => pt + (1 - (v + mx) / (2 * mx)) * (H - pt - pb);
   let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" class="chart" role="img" aria-label="${MU()}经济差走势">`;
@@ -1553,7 +1595,7 @@ function overviewHtml(F){
       const fm = x => bad(x) ? "—" : dec ? x.toFixed(1) : fmt(x);
       return `<div class="vsr"><label>${l}</label><span class="n a">${fm(a)}</span>${tug(inv ? (v == null ? null : -v) : v, .2, "", l + (inv ? "，越少越好" : ""))}<span class="n mist">${fm(b)}</span></div>`; }).join("")}
     <div class="vs-sum"><div><b class="n ${A.laneGood >= .5 ? "up" : "down"}">${pct100(A.laneGood)}</b><span>${MU()}占优</span></div><div><b class="n ${cls(Math.round(A.oppG || 0))}">${sign(A.oppG)}</b><span>经济领先对位</span></div><div><b class="n ${cls(Math.round(A.oppX || 0))}">${sign(A.oppX)}</b><span>经验领先对位</span></div></div>` : '<p class="mist">没有找到对位</p>'}</div>`;
-  return `<section class="band">${left}${right}</section>` + recordRow(A, F) +
+  return `<section class="band">${left}${right}</section>` + recordRow(A, F) + trendPane(F) +
     `<section class="pane stackp"><header class="ph"><h3>${laneMode() ? "我所在路的经济差" : "我和对位的经济差"}</h3><span class="aside">${tl(T)}，从旧到新排列</span></header>${trendSvg(F.slice().reverse())}</section>`;
 }
 function recordRow(A, F){
