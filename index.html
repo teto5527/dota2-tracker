@@ -16,7 +16,7 @@
 <style>
 :root{
   --night:#0f1b23;--stone:#15252f;--stone2:#1c303d;--well:#0b151c;--ridge:#263c4b;--ridge2:#34505f;
-  --bone:#e9e4d6;--mist:#8ea3ae;--jade:#57c99f;--jade2:#2e9c74;--ember:#e5654e;--ember2:#b9402c;--gilt:#dcaa4a;--river:#62a8dc;--sand:#c8b37c;
+  --bone:#e9e4d6;--mist:#8ea3ae;--jade:#57c99f;--jade2:#2e9c74;--ember:#e5654e;--ember2:#b9402c;--gilt:#dcaa4a;--river:#62a8dc;--sand:#c8b37c;--ember-t:#f07a63;
   --num:"Saira Condensed","Bahnschrift SemiCondensed","Bahnschrift","DIN Alternate","DIN Condensed","Arial Narrow",sans-serif;
   --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans SC","Segoe UI",sans-serif;
 }
@@ -32,7 +32,7 @@ body{margin:0;background:var(--night);color:var(--bone);font:14px/1.55 var(--san
 a{color:var(--river);text-decoration:none}a:hover{text-decoration:underline}
 :focus-visible{outline:2px solid var(--gilt);outline-offset:2px}
 .n{font-family:var(--num);font-variant-numeric:tabular-nums;letter-spacing:.01em}
-.mist{color:var(--mist)}.up{color:var(--jade)}.down{color:var(--ember)}.flat{color:var(--mist)}
+.mist{color:var(--mist)}.up{color:var(--jade)}.down{color:var(--ember-t)}.flat{color:var(--mist)}
 h2,h3{margin:0;font-weight:700}
 input[type=text],input[type=number],select{background:var(--well);border:1px solid var(--ridge);color:var(--bone);border-radius:6px;padding:7px 9px;font:inherit;font-size:13.5px;min-width:0}
 select{-webkit-appearance:none;appearance:none;padding-right:28px;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238ea3ae' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center}
@@ -85,10 +85,10 @@ button{font:inherit;cursor:pointer;border:0;border-radius:6px}
         <input type="text" id="acc" placeholder="好友 ID、个人页链接或玩家名" aria-label="好友 ID、个人页链接或玩家名" required>
         <select id="limit" aria-label="场次"><option value="20">最近 20 场</option><option value="50" selected>最近 50 场</option><option value="100">最近 100 场</option><option value="200">最近 200 场</option></select>
         <select id="mode" aria-label="模式">
-          <option value="all">全部模式（不含加速）</option>
+          <option value="all">全部（不含加速）</option>
           <option value="ranked">只看天梯</option>
           <option value="turbo">只看加速</option>
-          <option value="allt">全部模式（含加速）</option>
+          <option value="allt">全部（含加速）</option>
         </select>
         <details><summary>设置</summary><div class="pop">
           <h5>OpenDota</h5>
@@ -319,7 +319,7 @@ button{font:inherit;cursor:pointer;border:0;border-radius:6px}
 .sc{font-family:var(--num);font-weight:700;font-size:15px}
 .sc.s1{color:var(--gilt)}.sc.s3{color:#f08a76}
 .ring{display:block;flex:none}
-.side{font-size:11.5px;font-weight:700}.side.r{color:var(--jade)}.side.d{color:var(--ember)}
+.side{font-size:11.5px;font-weight:700}.side.r{color:var(--jade)}.side.d{color:var(--ember-t)}
 .chart text{fill:var(--mist);font-size:11px;font-family:var(--num)}
 @media (max-width:640px){.chart text{font-size:12.5px}}
 .legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mist);margin-top:6px}
@@ -527,7 +527,7 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}
 .pg-v{font-family:var(--num);font-size:10px;font-weight:600;fill:var(--bone)}
 .lrows5 .lrow{padding:8px 0}.lrows5 .lr-h{margin-bottom:6px}.lrows5 .lr-h .n{font-size:20px}.lrows5 .lr-f{margin-top:6px}
 .d-mid .vp{margin-bottom:6px}
-.verline{margin:-24px 0 40px;font-size:11.5px;color:#5d7383;font-family:var(--num);letter-spacing:.03em}
+.verline{margin:-24px 0 40px;font-size:11.5px;color:var(--mist);font-family:var(--num);letter-spacing:.03em}
 .help .ver{margin-top:14px}
 /* 手机：查询栏收起、回到顶部、分批加载 */
 .whobar{display:none;align-items:center;gap:10px;margin-top:10px;font-size:13px}
@@ -593,7 +593,7 @@ a.btn{text-decoration:none;display:inline-block}
 .thr-n{display:block;margin-top:6px;font-size:11px}
 .mr-why{margin-top:8px;font-size:12px;color:var(--mist);line-height:1.5}
 .mr-why b{display:inline-block;margin-right:6px;padding:0 6px;border-radius:4px;font-size:11px;font-weight:700}
-.mr-why.w b{background:rgba(87,201,159,.16);color:var(--jade)}.mr-why.l b{background:rgba(229,101,78,.16);color:var(--ember)}
+.mr-why.w b{background:rgba(87,201,159,.16);color:var(--jade)}.mr-why.l b{background:rgba(229,101,78,.16);color:#f48a75}
 .swing{margin:8px 0 0;font-size:12.5px;color:var(--mist);line-height:1.6}
 .swing b{margin-right:8px;font-weight:700}.swing.w b{color:var(--jade)}.swing.l b{color:var(--ember)}
 .insmore{display:none;margin-top:10px;font-size:13px}
@@ -613,6 +613,16 @@ a.btn{text-decoration:none;display:inline-block}
 .oncebtn{display:inline-block;margin-top:10px;font-size:13px}
 @media (max-width:1100px){.mr.has-why{grid-template-areas:"art res kda stats map lane" "art why why why why why"}}
 @media (max-width:760px){.mr.has-why{grid-template-areas:"art res map" "art kda map" "lane lane lane" "stats stats stats" "why why why"}.mr-why{margin:2px 0 4px}}
+/* 点击区域：文字链接看起来不变，但可点的范围至少 24px；触屏和手机上约 40px */
+.ext a,.ext .lnk,.pbn .why summary,.help summary,.help .ver a,.whobar .lnk,.mtool .lnk,.mr-pending .lnk,.oncebtn,.insmore,.rcx,.thr summary,.imp .lnk,.dtabs a{display:inline-block;padding-top:4px;padding-bottom:4px}
+@media (max-width:640px),(pointer:coarse){
+  .ext a,.ext .lnk,.help .ver a,.whobar .lnk,.mtool .lnk,.mr-pending .lnk,.oncebtn,.insmore,.rcx,.dtabs a,.dtabs .lnk{padding:11px 6px;margin:-11px -6px}
+  .ext{gap:4px 18px}.ext .lnk[data-card]{margin:0;padding:6px 12px}
+  .pbn .why summary,.help summary{padding:10px 0;margin:-10px 0}
+  .whobar #refresh{min-height:40px}
+}
+/* 手机欢迎页：地图居中、放大 */
+@media (max-width:640px){.welcome .map{width:220px;justify-self:center}.welcome{padding:24px 0 40px}}
 /* 下拉更新 */
 #ptr{position:fixed;left:50%;top:-44px;z-index:80;transform:translate(-50%,0);display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;background:var(--stone2);border:1px solid var(--ridge2);color:var(--mist);font-size:13px;transition:transform .2s ease,color .2s;box-shadow:0 8px 20px rgba(0,0,0,.4);padding-top:calc(8px + env(safe-area-inset-top))}
 #ptr svg{transition:transform .2s}#ptr.ready{color:var(--gilt)}#ptr.ready svg{transform:rotate(180deg)}
@@ -739,7 +749,7 @@ body.nav-hide .nav{transform:translateY(-100%)}
 .mr-stats{line-height:1.45}
 .mr-stats div{display:grid;grid-template-columns:30px auto 1fr;gap:8px;align-items:baseline;padding:1px 0}
 .mr-stats b{font-size:15px}
-.mr-stats i{font-style:normal;font-size:11.5px;color:#6f8594;white-space:nowrap}
+.mr-stats i{font-style:normal;font-size:11.5px;color:var(--mist);white-space:nowrap}
 .mr-lane .top .n{font-size:18px}
 .mr-lane .vsl .n{font-size:15px}
 .mr-items{gap:4px}
@@ -784,9 +794,9 @@ body.nav-hide .nav{transform:translateY(-100%)}
     <p><b>缓存与限流</b>：已解析的比赛缓存在本浏览器里，再次查询不会重复请求。免费接口大约每分钟 60 次，首次加载 100 场需要一两分钟；触发限流时会自动等待后继续。网址末尾加 #好友ID 可以直接打开某人的战绩。</p>
     <p><b>备份与换设备</b>：「设置 → 本机数据」可以导出备份文件，在另一台设备上导入，比如把电脑上解析的录像数据带到手机上。导入只会补充本机没有的比赛，不会覆盖已有数据。</p>
     <p><b>离线</b>：通过网址打开过一次之后，没有网络时也能打开页面，显示上次查到的比赛列表和已缓存的详细数据。有新版本时页面底部会提示，点「刷新」即可更新。</p>
-    <p class="ver">版本 1.30.0。<a href="https://github.com/teto5527/dota2-tracker/blob/main/CHANGELOG.md" target="_blank" rel="noopener">更新记录</a>，<a href="https://github.com/teto5527/dota2-tracker" target="_blank" rel="noopener">源代码</a></p>
+    <p class="ver">版本 1.31.0。<a href="https://github.com/teto5527/dota2-tracker/blob/main/CHANGELOG.md" target="_blank" rel="noopener">更新记录</a>，<a href="https://github.com/teto5527/dota2-tracker" target="_blank" rel="noopener">源代码</a></p>
   </details>
-  <p class="verline">Dota 2 战绩追踪 v1.30.0</p>
+  <p class="verline">Dota 2 战绩追踪 v1.31.0</p>
 </main>
 
 <script type="text/plain" id="deadem-src">/* @deademx/dota2, MIT License, https://github.com/Igor-Losev/deadem */
@@ -795,7 +805,7 @@ body.nav-hide .nav{transform:translateY(-100%)}
 </script>
 <script>
 "use strict";
-const VERSION = "1.30.0";
+const VERSION = "1.31.0";
 const API = "https://api.opendota.com/api";
 const CDN = "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/";
 const HEROES = {"1":["敌法师","Anti-Mage","antimage"],"2":["斧王","Axe","axe"],"3":["祸乱之源","Bane","bane"],"4":["血魔","Bloodseeker","bloodseeker"],"5":["水晶室女","Crystal Maiden","crystal_maiden"],"6":["卓尔游侠","Drow Ranger","drow_ranger"],"7":["撼地者","Earthshaker","earthshaker"],"8":["主宰","Juggernaut","juggernaut"],"9":["米拉娜","Mirana","mirana"],"10":["变体精灵","Morphling","morphling"],"11":["影魔","Shadow Fiend","nevermore"],"12":["幻影长矛手","Phantom Lancer","phantom_lancer"],"13":["帕克","Puck","puck"],"14":["帕吉","Pudge","pudge"],"15":["雷泽","Razor","razor"],"16":["沙王","Sand King","sand_king"],"17":["风暴之灵","Storm Spirit","storm_spirit"],"18":["斯温","Sven","sven"],"19":["小小","Tiny","tiny"],"20":["复仇之魂","Vengeful Spirit","vengefulspirit"],"21":["风行者","Windranger","windrunner"],"22":["宙斯","Zeus","zuus"],"23":["昆卡","Kunkka","kunkka"],"25":["莉娜","Lina","lina"],"26":["莱恩","Lion","lion"],"27":["暗影萨满","Shadow Shaman","shadow_shaman"],"28":["斯拉达","Slardar","slardar"],"29":["潮汐猎人","Tidehunter","tidehunter"],"30":["巫医","Witch Doctor","witch_doctor"],"31":["巫妖","Lich","lich"],"32":["力丸","Riki","riki"],"33":["谜团","Enigma","enigma"],"34":["修补匠","Tinker","tinker"],"35":["狙击手","Sniper","sniper"],"36":["瘟疫法师","Necrophos","necrolyte"],"37":["术士","Warlock","warlock"],"38":["兽王","Beastmaster","beastmaster"],"39":["痛苦女王","Queen of Pain","queenofpain"],"40":["剧毒术士","Venomancer","venomancer"],"41":["虚空假面","Faceless Void","faceless_void"],"42":["冥魂大帝","Wraith King","skeleton_king"],"43":["死亡先知","Death Prophet","death_prophet"],"44":["幻影刺客","Phantom Assassin","phantom_assassin"],"45":["帕格纳","Pugna","pugna"],"46":["圣堂刺客","Templar Assassin","templar_assassin"],"47":["冥界亚龙","Viper","viper"],"48":["露娜","Luna","luna"],"49":["龙骑士","Dragon Knight","dragon_knight"],"50":["戴泽","Dazzle","dazzle"],"51":["发条技师","Clockwerk","rattletrap"],"52":["拉席克","Leshrac","leshrac"],"53":["自然先知","Nature's Prophet","furion"],"54":["噬魂鬼","Lifestealer","life_stealer"],"55":["黑暗贤者","Dark Seer","dark_seer"],"56":["克林克兹","Clinkz","clinkz"],"57":["全能骑士","Omniknight","omniknight"],"58":["魅惑魔女","Enchantress","enchantress"],"59":["哈斯卡","Huskar","huskar"],"60":["暗夜魔王","Night Stalker","night_stalker"],"61":["育母蜘蛛","Broodmother","broodmother"],"62":["赏金猎人","Bounty Hunter","bounty_hunter"],"63":["编织者","Weaver","weaver"],"64":["杰奇洛","Jakiro","jakiro"],"65":["蝙蝠骑士","Batrider","batrider"],"66":["陈","Chen","chen"],"67":["幽鬼","Spectre","spectre"],"68":["远古冰魄","Ancient Apparition","ancient_apparition"],"69":["末日使者","Doom","doom_bringer"],"70":["熊战士","Ursa","ursa"],"71":["裂魂人","Spirit Breaker","spirit_breaker"],"72":["矮人直升机","Gyrocopter","gyrocopter"],"73":["炼金术士","Alchemist","alchemist"],"74":["祈求者","Invoker","invoker"],"75":["沉默术士","Silencer","silencer"],"76":["殁境神蚀者","Outworld Devourer","obsidian_destroyer"],"77":["狼人","Lycan","lycan"],"78":["酒仙","Brewmaster","brewmaster"],"79":["暗影恶魔","Shadow Demon","shadow_demon"],"80":["独行德鲁伊","Lone Druid","lone_druid"],"81":["混沌骑士","Chaos Knight","chaos_knight"],"82":["米波","Meepo","meepo"],"83":["树精卫士","Treant Protector","treant"],"84":["食人魔魔法师","Ogre Magi","ogre_magi"],"85":["不朽尸王","Undying","undying"],"86":["拉比克","Rubick","rubick"],"87":["干扰者","Disruptor","disruptor"],"88":["司夜刺客","Nyx Assassin","nyx_assassin"],"89":["娜迦海妖","Naga Siren","naga_siren"],"90":["光之守卫","Keeper of the Light","keeper_of_the_light"],"91":["艾欧","Io","wisp"],"92":["维萨吉","Visage","visage"],"93":["斯拉克","Slark","slark"],"94":["美杜莎","Medusa","medusa"],"95":["巨魔战将","Troll Warlord","troll_warlord"],"96":["半人马战行者","Centaur Warrunner","centaur"],"97":["马格纳斯","Magnus","magnataur"],"98":["伐木机","Timbersaw","shredder"],"99":["钢背兽","Bristleback","bristleback"],"100":["巨牙海民","Tusk","tusk"],"101":["天怒法师","Skywrath Mage","skywrath_mage"],"102":["亚巴顿","Abaddon","abaddon"],"103":["上古巨神","Elder Titan","elder_titan"],"104":["军团指挥官","Legion Commander","legion_commander"],"105":["工程师","Techies","techies"],"106":["灰烬之灵","Ember Spirit","ember_spirit"],"107":["大地之灵","Earth Spirit","earth_spirit"],"108":["孽主","Underlord","abyssal_underlord"],"109":["恐怖利刃","Terrorblade","terrorblade"],"110":["凤凰","Phoenix","phoenix"],"111":["神谕者","Oracle","oracle"],"112":["寒冬飞龙","Winter Wyvern","winter_wyvern"],"113":["天穹守望者","Arc Warden","arc_warden"],"114":["齐天大圣","Monkey King","monkey_king"],"119":["邪影芳灵","Dark Willow","dark_willow"],"120":["石鳞剑士","Pangolier","pangolier"],"121":["天涯墨客","Grimstroke","grimstroke"],"123":["森海飞霞","Hoodwink","hoodwink"],"126":["虚无之灵","Void Spirit","void_spirit"],"128":["电炎绝手","Snapfire","snapfire"],"129":["玛尔斯","Mars","mars"],"131":["百戏大王","Ring Master","ringmaster"],"135":["破晓辰星","Dawnbreaker","dawnbreaker"],"136":["玛西","Marci","marci"],"137":["兽","Primal Beast","primal_beast"],"138":["琼英碧灵","Muerta","muerta"],"145":["凯","Kez","kez"],"150":["贝格至友","Bex","bex"],"155":["朗戈","Largo","largo"]};
@@ -988,6 +998,12 @@ function readHash(){
   parts.slice(1).forEach(x => { if(TABS.includes(x)) S.tab = x; else if(x === "all") S.T = ALL; else if(+x === 10 || +x === 20) S.T = +x; });
   return parts[0];
 }
+window.addEventListener("hashchange", () => {
+  const prev = {acc:S.acc, tab:S.tab, T:S.T}, id = readHash();
+  if(!id) return;
+  if(id !== prev.acc){ $("acc").value = id; S.intro = false; run(); }
+  else if(S.tab !== prev.tab || S.T !== prev.T) render();
+});
 /* 最近查看的玩家：方便切换，不用再输入 ID */
 function rememberPlayer(id, prof){
   const p = prof && prof.profile, list = load(K.recent, []).filter(x => x.acc !== id);

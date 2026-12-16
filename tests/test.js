@@ -143,6 +143,8 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
     check('切换后网址同步更新', p.w.location.hash === '#123456789/heroes/all', p.w.location.hash);
     await p.click('[data-tab="overview"]'); await p.click('[data-t="10"]');
     check('默认画面的网址只有好友 ID', p.w.location.hash === '#123456789', p.w.location.hash);
+    p.w.location.hash = '#123456789/pos/20'; await wait(60);
+    check('在地址栏改 # 后面的内容，页面跟着切换', p.w.eval('S.tab') === 'pos' && p.w.eval('S.T') === 20 && p.$('[data-tab="pos"]').className.includes('on'), p.w.eval('S.tab + " " + S.T'));
   }
 
   console.log('按名字搜索');
