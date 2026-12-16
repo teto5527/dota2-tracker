@@ -321,6 +321,7 @@ button{font:inherit;cursor:pointer;border:0;border-radius:6px}
 .ring{display:block;flex:none}
 .side{font-size:11.5px;font-weight:700}.side.r{color:var(--jade)}.side.d{color:var(--ember)}
 .chart text{fill:var(--mist);font-size:11px;font-family:var(--num)}
+@media (max-width:640px){.chart text{font-size:12.5px}}
 .legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mist);margin-top:6px}
 .legend i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:5px;vertical-align:3px}
 </style>
@@ -402,8 +403,11 @@ button{font:inherit;cursor:pointer;border:0;border-radius:6px}
   .duel{grid-template-columns:120px 1fr;gap:6px 10px}.d-mid{grid-column:1/3;order:-1}.d-stats.l{order:1}.d-stats.r{order:3;direction:ltr}.d-side.l{order:0}.d-side.r{order:2;align-items:flex-start;text-align:left}.d-side{border-left:2px solid var(--jade);padding-left:7px}.d-side.r{border-left-color:var(--ember)}}
 .dgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .dgrid h4{margin:0 0 6px;font-size:13.5px}
-.ins-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px 22px}
-.ins-i{display:flex;gap:12px;align-items:flex-start;padding:4px 0 4px 14px;border-left:3px solid var(--slate,#71838e)}
+.ins-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px 26px}
+.ins-grp + .ins-grp{margin-top:18px}
+.ins-grp h4{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 10px;font-size:13.5px}.ins-grp h4 .mist{font-size:12px;font-weight:400}
+.ins-h{display:flex;align-items:center;gap:8px}.ins-h .hi{width:32px;height:18px;border-radius:3px;flex:none}
+.ins-i{padding:4px 0 4px 14px;border-left:3px solid var(--slate,#71838e)}
 .ins-i{border-left-color:#71838e}.ins-i.good{border-left-color:var(--jade)}.ins-i.bad{border-left-color:var(--ember)}
 .ins-h{display:block;font-size:14px;margin-bottom:3px}
 .ins-i p{margin:0;font-size:12.5px;color:var(--mist);line-height:1.55}.ins-i p b{color:var(--bone);font-size:13.5px}
@@ -574,8 +578,8 @@ a.btn{text-decoration:none;display:inline-block}
   .duel{grid-template-columns:96px minmax(0,1fr);gap:4px 8px;padding:6px 4px}
   .d-side .who{font-size:11px}.d-side .hero{min-width:0;max-width:100%}.d-side .hero > span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .d-stats{gap:2px;min-width:0}
-  .d-stats .n{font-size:12.5px;letter-spacing:-.01em}
-  .d-stats small{font-size:9.5px}
+  .d-stats .n{font-size:13px;letter-spacing:-.01em}
+  .d-stats small{font-size:11px;letter-spacing:-.02em}
 }
 .thr-n{display:block;margin-top:6px;font-size:11px}
 .mr-why{margin-top:8px;font-size:12px;color:var(--mist);line-height:1.5}
@@ -584,7 +588,14 @@ a.btn{text-decoration:none;display:inline-block}
 .swing{margin:8px 0 0;font-size:12.5px;color:var(--mist);line-height:1.6}
 .swing b{margin-right:8px;font-weight:700}.swing.w b{color:var(--jade)}.swing.l b{color:var(--ember)}
 .insmore{display:none;margin-top:10px;font-size:13px}
-@media (max-width:640px){.ins.clip .ins-i:nth-child(n+4){display:none}.ins.clip .insmore{display:inline-block}}
+@media (max-width:640px){.ins.clip .ins-i.cut,.ins.clip .ins-grp.allcut{display:none}.ins.clip .insmore{display:inline-block}.ins-g{grid-template-columns:1fr}}
+.sx{position:relative}
+.sx::after,.sx::before{content:"";position:absolute;top:0;bottom:0;width:34px;pointer-events:none;opacity:0;transition:opacity .2s;z-index:2}
+.sx::after{right:0;background:linear-gradient(90deg,rgba(21,37,47,0),var(--stone) 85%)}
+.sx::before{left:0;background:linear-gradient(270deg,rgba(21,37,47,0),rgba(21,37,47,.6))}
+.sx.more-r::after{opacity:1}
+.sxh{position:absolute;top:6px;right:6px;z-index:3;padding:3px 9px;border-radius:999px;background:var(--stone2);border:1px solid var(--ridge2);color:var(--bone);font-size:11.5px;pointer-events:none;opacity:0;transition:opacity .2s}
+.sx.more-r:not(.more-l) .sxh{opacity:1}
 /* 下拉更新 */
 #ptr{position:fixed;left:50%;top:-44px;z-index:80;transform:translate(-50%,0);display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;background:var(--stone2);border:1px solid var(--ridge2);color:var(--mist);font-size:13px;transition:transform .2s ease,color .2s;box-shadow:0 8px 20px rgba(0,0,0,.4);padding-top:calc(8px + env(safe-area-inset-top))}
 #ptr svg{transition:transform .2s}#ptr.ready{color:var(--gilt)}#ptr.ready svg{transform:rotate(180deg)}
@@ -594,6 +605,22 @@ a.btn{text-decoration:none;display:inline-block}
 .srch-i:hover{border-color:var(--gilt);background:rgba(220,170,74,.06)}
 .srch-i img,.srch-i .ph0{grid-row:1/3;width:48px;height:48px;border-radius:10px;background:var(--well);object-fit:cover}
 .srch-i .nm{font-weight:600;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.srch-i .mist{font-size:12px}
+/* 手机首屏：资料卡、解析面板压缩，让分析内容尽快出现 */
+.pbn-s{display:none}
+@media (max-width:640px){
+  .statusline{font-size:12px;margin-top:6px}
+  .pf-id .av{width:48px;height:48px;font-size:22px;border-radius:12px}
+  .pf-id h2{font-size:20px}
+  .pf-meta{margin-top:3px;gap:4px 10px}
+  .prof{grid-template-columns:1fr auto;gap:10px 14px;padding:4px 0 12px}
+  .pf-id{grid-column:1/-1;align-items:flex-start}.rib-x{display:none}
+  .pf-form{grid-column:1;justify-self:stretch;gap:3px}.pf-form .ribbon{height:40px}.pf-form .mist{font-size:11px}
+  .pf-stats{grid-column:2;gap:14px;text-align:right}
+  .pf-stat b{font-size:28px}.pf-stat b small{font-size:14px}.pf-stat span{font-size:11px;display:block;max-width:6.5em;margin-left:auto;line-height:1.3}
+  .pbn{padding:10px 14px 8px}.pbn-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.pbn-h b{font-size:13.5px}
+  .pbn-h .mist,.pbn .vkey{display:none}.pbn-s{display:inline;font-size:12px;color:#7cb8e6}
+  .pbn .why{margin-top:6px}
+}
 /* 手机细节 */
 .popdone{display:none}
 @media (max-width:640px){
@@ -740,9 +767,9 @@ body.nav-hide .nav{transform:translateY(-100%)}
     <p><b>缓存与限流</b>：已解析的比赛缓存在本浏览器里，再次查询不会重复请求。免费接口大约每分钟 60 次，首次加载 100 场需要一两分钟；触发限流时会自动等待后继续。网址末尾加 #好友ID 可以直接打开某人的战绩。</p>
     <p><b>备份与换设备</b>：「设置 → 本机数据」可以导出备份文件，在另一台设备上导入，比如把电脑上解析的录像数据带到手机上。导入只会补充本机没有的比赛，不会覆盖已有数据。</p>
     <p><b>离线</b>：通过网址打开过一次之后，没有网络时也能打开页面，显示上次查到的比赛列表和已缓存的详细数据。有新版本时页面底部会提示，点「刷新」即可更新。</p>
-    <p class="ver">版本 1.28.0。<a href="https://github.com/teto5527/dota2-tracker/blob/main/CHANGELOG.md" target="_blank" rel="noopener">更新记录</a>，<a href="https://github.com/teto5527/dota2-tracker" target="_blank" rel="noopener">源代码</a></p>
+    <p class="ver">版本 1.29.0。<a href="https://github.com/teto5527/dota2-tracker/blob/main/CHANGELOG.md" target="_blank" rel="noopener">更新记录</a>，<a href="https://github.com/teto5527/dota2-tracker" target="_blank" rel="noopener">源代码</a></p>
   </details>
-  <p class="verline">Dota 2 战绩追踪 v1.28.0</p>
+  <p class="verline">Dota 2 战绩追踪 v1.29.0</p>
 </main>
 
 <script type="text/plain" id="deadem-src">/* @deademx/dota2, MIT License, https://github.com/Igor-Losev/deadem */
@@ -751,7 +778,7 @@ body.nav-hide .nav{transform:translateY(-100%)}
 </script>
 <script>
 "use strict";
-const VERSION = "1.28.0";
+const VERSION = "1.29.0";
 const API = "https://api.opendota.com/api";
 const CDN = "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/";
 const HEROES = {"1":["敌法师","Anti-Mage","antimage"],"2":["斧王","Axe","axe"],"3":["祸乱之源","Bane","bane"],"4":["血魔","Bloodseeker","bloodseeker"],"5":["水晶室女","Crystal Maiden","crystal_maiden"],"6":["卓尔游侠","Drow Ranger","drow_ranger"],"7":["撼地者","Earthshaker","earthshaker"],"8":["主宰","Juggernaut","juggernaut"],"9":["米拉娜","Mirana","mirana"],"10":["变体精灵","Morphling","morphling"],"11":["影魔","Shadow Fiend","nevermore"],"12":["幻影长矛手","Phantom Lancer","phantom_lancer"],"13":["帕克","Puck","puck"],"14":["帕吉","Pudge","pudge"],"15":["雷泽","Razor","razor"],"16":["沙王","Sand King","sand_king"],"17":["风暴之灵","Storm Spirit","storm_spirit"],"18":["斯温","Sven","sven"],"19":["小小","Tiny","tiny"],"20":["复仇之魂","Vengeful Spirit","vengefulspirit"],"21":["风行者","Windranger","windrunner"],"22":["宙斯","Zeus","zuus"],"23":["昆卡","Kunkka","kunkka"],"25":["莉娜","Lina","lina"],"26":["莱恩","Lion","lion"],"27":["暗影萨满","Shadow Shaman","shadow_shaman"],"28":["斯拉达","Slardar","slardar"],"29":["潮汐猎人","Tidehunter","tidehunter"],"30":["巫医","Witch Doctor","witch_doctor"],"31":["巫妖","Lich","lich"],"32":["力丸","Riki","riki"],"33":["谜团","Enigma","enigma"],"34":["修补匠","Tinker","tinker"],"35":["狙击手","Sniper","sniper"],"36":["瘟疫法师","Necrophos","necrolyte"],"37":["术士","Warlock","warlock"],"38":["兽王","Beastmaster","beastmaster"],"39":["痛苦女王","Queen of Pain","queenofpain"],"40":["剧毒术士","Venomancer","venomancer"],"41":["虚空假面","Faceless Void","faceless_void"],"42":["冥魂大帝","Wraith King","skeleton_king"],"43":["死亡先知","Death Prophet","death_prophet"],"44":["幻影刺客","Phantom Assassin","phantom_assassin"],"45":["帕格纳","Pugna","pugna"],"46":["圣堂刺客","Templar Assassin","templar_assassin"],"47":["冥界亚龙","Viper","viper"],"48":["露娜","Luna","luna"],"49":["龙骑士","Dragon Knight","dragon_knight"],"50":["戴泽","Dazzle","dazzle"],"51":["发条技师","Clockwerk","rattletrap"],"52":["拉席克","Leshrac","leshrac"],"53":["自然先知","Nature's Prophet","furion"],"54":["噬魂鬼","Lifestealer","life_stealer"],"55":["黑暗贤者","Dark Seer","dark_seer"],"56":["克林克兹","Clinkz","clinkz"],"57":["全能骑士","Omniknight","omniknight"],"58":["魅惑魔女","Enchantress","enchantress"],"59":["哈斯卡","Huskar","huskar"],"60":["暗夜魔王","Night Stalker","night_stalker"],"61":["育母蜘蛛","Broodmother","broodmother"],"62":["赏金猎人","Bounty Hunter","bounty_hunter"],"63":["编织者","Weaver","weaver"],"64":["杰奇洛","Jakiro","jakiro"],"65":["蝙蝠骑士","Batrider","batrider"],"66":["陈","Chen","chen"],"67":["幽鬼","Spectre","spectre"],"68":["远古冰魄","Ancient Apparition","ancient_apparition"],"69":["末日使者","Doom","doom_bringer"],"70":["熊战士","Ursa","ursa"],"71":["裂魂人","Spirit Breaker","spirit_breaker"],"72":["矮人直升机","Gyrocopter","gyrocopter"],"73":["炼金术士","Alchemist","alchemist"],"74":["祈求者","Invoker","invoker"],"75":["沉默术士","Silencer","silencer"],"76":["殁境神蚀者","Outworld Devourer","obsidian_destroyer"],"77":["狼人","Lycan","lycan"],"78":["酒仙","Brewmaster","brewmaster"],"79":["暗影恶魔","Shadow Demon","shadow_demon"],"80":["独行德鲁伊","Lone Druid","lone_druid"],"81":["混沌骑士","Chaos Knight","chaos_knight"],"82":["米波","Meepo","meepo"],"83":["树精卫士","Treant Protector","treant"],"84":["食人魔魔法师","Ogre Magi","ogre_magi"],"85":["不朽尸王","Undying","undying"],"86":["拉比克","Rubick","rubick"],"87":["干扰者","Disruptor","disruptor"],"88":["司夜刺客","Nyx Assassin","nyx_assassin"],"89":["娜迦海妖","Naga Siren","naga_siren"],"90":["光之守卫","Keeper of the Light","keeper_of_the_light"],"91":["艾欧","Io","wisp"],"92":["维萨吉","Visage","visage"],"93":["斯拉克","Slark","slark"],"94":["美杜莎","Medusa","medusa"],"95":["巨魔战将","Troll Warlord","troll_warlord"],"96":["半人马战行者","Centaur Warrunner","centaur"],"97":["马格纳斯","Magnus","magnataur"],"98":["伐木机","Timbersaw","shredder"],"99":["钢背兽","Bristleback","bristleback"],"100":["巨牙海民","Tusk","tusk"],"101":["天怒法师","Skywrath Mage","skywrath_mage"],"102":["亚巴顿","Abaddon","abaddon"],"103":["上古巨神","Elder Titan","elder_titan"],"104":["军团指挥官","Legion Commander","legion_commander"],"105":["工程师","Techies","techies"],"106":["灰烬之灵","Ember Spirit","ember_spirit"],"107":["大地之灵","Earth Spirit","earth_spirit"],"108":["孽主","Underlord","abyssal_underlord"],"109":["恐怖利刃","Terrorblade","terrorblade"],"110":["凤凰","Phoenix","phoenix"],"111":["神谕者","Oracle","oracle"],"112":["寒冬飞龙","Winter Wyvern","winter_wyvern"],"113":["天穹守望者","Arc Warden","arc_warden"],"114":["齐天大圣","Monkey King","monkey_king"],"119":["邪影芳灵","Dark Willow","dark_willow"],"120":["石鳞剑士","Pangolier","pangolier"],"121":["天涯墨客","Grimstroke","grimstroke"],"123":["森海飞霞","Hoodwink","hoodwink"],"126":["虚无之灵","Void Spirit","void_spirit"],"128":["电炎绝手","Snapfire","snapfire"],"129":["玛尔斯","Mars","mars"],"131":["百戏大王","Ring Master","ringmaster"],"135":["破晓辰星","Dawnbreaker","dawnbreaker"],"136":["玛西","Marci","marci"],"137":["兽","Primal Beast","primal_beast"],"138":["琼英碧灵","Muerta","muerta"],"145":["凯","Kez","kez"],"150":["贝格至友","Bex","bex"],"155":["朗戈","Largo","largo"]};
@@ -1190,14 +1217,10 @@ function parseCounts(){
   S.rows.forEach(r => { const s = parseState(r); c[s === "timeout" || s === "refused" ? "bad" : s]++; });
   return c;
 }
+// 状态栏只说一句话；有没解析的比赛时，细节由下面的「解析进度」面板展示，避免重复
 function parseSummary(){
-  const c = parseCounts();
-  let t = `共 ${S.rows.length} 场，${c.done} 场有详细数据`;
-  if(c.wait) t += `，${c.wait} 场正在等 OpenDota 解析（完成后自动刷新）`;
-  if(c.none) t += `，${c.none} 场还没有请求解析`;
-  if(c.expired) t += `，${c.expired} 场录像已过期`;
-  if(c.bad) t += `，${c.bad} 场解析失败`;
-  return t + "。";
+  const c = parseCounts(), n = S.rows.length, d = new Date(), hm = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  return `共 ${n} 场，${c.done === n ? "都有详细数据" : c.done + " 场有详细数据"}，${hm} 更新。`;
 }
 async function submitParse(r){
   try{ await api("/request/" + r.id, {method:"POST"}); PQ[r.id] = {t:nowS(), n:0, next:nowS() + 60}; }
@@ -1624,7 +1647,7 @@ function posGlyph(pc, mine, o){
 let svgId = 0;
 function lineSvg(series, o){
   o = o || {};
-  const W = o.W || (narrow() ? 400 : 560), H = o.H || 200, pl = 42, pr = 8, pt = 10, pb = 22;
+  const W = o.W || (narrow() ? 330 : 560), H = o.H || 200, pl = 42, pr = 8, pt = 10, pb = 22;
   const n = Math.max(...series.map(s => s.d.length)) - 1;
   if(n < 1) return '<p class="mist">数据不足</p>';
   const mx = Math.max(o.min || 500, ...series.flatMap(s => s.d.map(v => Math.abs(v || 0))));
@@ -1679,7 +1702,7 @@ function stackBar(counts, tall){
 const vKey = counts => `<div class="vkey">${VORD.map(v => `<span><i style="background:${VCOL[v]}"></i>${V[v][0]} ${counts ? counts[v] || 0 : ""}</span>`).join("")}</div>`;
 /* 走势：最近 N 场的滚动胜率和对线占优率 */
 const narrow = () => (window.innerWidth || 1200) < 700;
-const wideW = () => narrow() ? 440 : 1100;
+const wideW = () => narrow() ? 330 : 1100;
 const rate = (rs, f) => rs.length ? rs.filter(f).length / rs.length : null;
 const laneRs = rs => rs.filter(r => r.an && r.an.v);
 function trendPane(F){
@@ -1697,12 +1720,13 @@ function trendPane(F){
 }
 function rollSvg(list, N){
   const W = wideW(), H = narrow() ? 210 : 160, pl = 42, pr = 10, pt = 10, pb = 22, n = list.length;
-  const x = i => pl + (n > 1 ? i / (n - 1) : .5) * (W - pl - pr), y = v => pt + (1 - v) * (H - pt - pb);
+  const i0 = N - 1, span = Math.max(1, n - 1 - i0);
+  const x = i => pl + (i - i0) / span * (W - pl - pr), y = v => pt + (1 - v) * (H - pt - pb);
   const series = [{n:"胜率", c:"#dcaa4a", f:rs => rate(rs, r => r.win)}, {n:MU() + "占优率", c:"#62a8dc", f:rs => { const l = laneRs(rs); return l.length >= Math.min(3, N) ? rate(l, r => GOODV(r.an.v)) : null; }}];
   let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" class="chart" role="img" aria-label="滚动胜率和${MU()}占优率">`;
   [0, .5, 1].forEach(v => s += `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="${v === .5 ? "#405a6a" : "#1f3442"}"${v === .5 ? ' stroke-dasharray="4 4"' : ""}/><text x="${pl - 6}" y="${y(v) + 4}" text-anchor="end">${v * 100}%</text>`);
   const md = t => { const d = new Date(t * 1000); return (d.getMonth() + 1) + "/" + d.getDate(); };
-  s += `<text x="${pl}" y="${H - 5}">${md(list[0].start)}</text><text x="${W - pr}" y="${H - 5}" text-anchor="end">${md(list[n - 1].start)}</text>`;
+  s += `<text x="${pl}" y="${H - 5}">${md(list[i0].start)}</text><text x="${W - pr}" y="${H - 5}" text-anchor="end">${md(list[n - 1].start)}</text>`;
   series.forEach(se => {
     const pts = [];
     for(let i = N - 1; i < n; i++){ const v = se.f(list.slice(i - N + 1, i + 1)); if(v != null) pts.push([i, v]); }
@@ -1737,9 +1761,18 @@ function table(key, cols, data, rowAttr){
     if(c && c.v) data = data.slice().sort((a, b) => { const x = c.v(a), y = c.v(b);
       if(bad(x) && bad(y)) return 0; if(bad(x)) return 1; if(bad(y)) return -1; return (x < y ? -1 : x > y ? 1 : 0) * st.d; });
   }
-  let h = `<div class="scroll"><table class="t"><thead><tr>${cols.map(c => `<th class="${c.num ? "num " : ""}${c.v ? "sortable" : ""}"${c.v ? ` data-sort="${key}|${c.k}" tabindex="0"` : ""}${st && st.k === c.k ? ` aria-sort="${st.d < 0 ? "descending" : "ascending"}"` : ""}>${c.l}${st && st.k === c.k ? `<span class="arr">${st.d < 0 ? " ↓" : " ↑"}</span>` : ""}</th>`).join("")}</tr></thead><tbody>`;
+  let h = `<div class="sx"><div class="scroll"><table class="t"><thead><tr>${cols.map(c => `<th class="${c.num ? "num " : ""}${c.v ? "sortable" : ""}"${c.v ? ` data-sort="${key}|${c.k}" tabindex="0"` : ""}${st && st.k === c.k ? ` aria-sort="${st.d < 0 ? "descending" : "ascending"}"` : ""}>${c.l}${st && st.k === c.k ? `<span class="arr">${st.d < 0 ? " ↓" : " ↑"}</span>` : ""}</th>`).join("")}</tr></thead><tbody>`;
   data.forEach(d => h += `<tr${rowAttr ? rowAttr(d) : ""}>${cols.map(c => `<td${c.num ? ' class="num"' : ""}>${c.f(d)}</td>`).join("")}</tr>`);
-  return h + "</tbody></table></div>";
+  return h + "</tbody></table></div></div>";
+}
+/* 表格放不下时右侧渐隐并提示可以左右滑；滑到头就消失 */
+function scrollHints(root){
+  (root || document).querySelectorAll(".sx").forEach(sx => {
+    const sc = sx.firstElementChild; if(!sc) return;
+    if(!sx.querySelector(".sxh")) sx.insertAdjacentHTML("beforeend", '<span class="sxh" aria-hidden="true">左右滑动 ›</span>');
+    const upd = () => { sx.classList.toggle("more-r", sc.scrollWidth - sc.clientWidth - sc.scrollLeft > 4); sx.classList.toggle("more-l", sc.scrollLeft > 4); };
+    upd(); if(!sc.__hint){ sc.__hint = 1; sc.addEventListener("scroll", upd, {passive:true}); }
+  });
 }
 
 /* ---------- 汇总 ---------- */
@@ -1777,7 +1810,7 @@ function posAgg(P){
     cs.forEach(c => vc[c.verdict] = (vc[c.verdict] || 0) + 1);
     const g = cs.filter(c => GOODV(c.verdict)).length, b = cs.filter(c => BADV(c.verdict)).length, myV = my.filter(r => r.an.v);
     o[k] = {k, cs, vc, n:cs.length, net:cs.length ? (g - b) / cs.length : null, good:cs.length ? g / cs.length : null,
-      d:avg(cs.map(c => c.diff)), x:avg(cs.map(c => c.xdiff)), pct:avg(cs.map(c => c.mix != null ? c.mix : c.pct)),
+      d:avg(cs.map(c => c.diff)), x:avg(cs.map(c => c.xdiff)), pct:avg(cs.map(c => c.pct)),
       my, lg:myV.length ? myV.filter(r => GOODV(r.an.v)).length / myV.length : null, og:avg(my.map(r => r.an.oppG)), ox:avg(my.map(r => r.an.oppX)), w:my.filter(r => r.win).length};
   }
   return o;
@@ -1803,6 +1836,7 @@ function render(){
   if(!F.length && S.tab !== "peers") h += '<div class="empty">没有符合筛选条件的比赛。<button type="button" class="lnk" data-reset="1">清除筛选</button></div>';
   else h += views[S.tab](F);
   out.innerHTML = h;
+  scrollHints(out);
   syncHash();
   if(S.cu !== S.acc && S.rows.length && S.profile){ S.cu = S.acc; countUp(out); }
 }
@@ -1812,7 +1846,7 @@ function parseBanner(){
   const fromSz = S.rows.filter(r => r.m && r.m.src === "stratz").length, fromRp = S.rows.filter(r => r.m && r.m.src === "replay").length;
   const srcLine = fromSz || fromRp ? `，其中 ${[fromSz ? fromSz + " 场来自 STRATZ" : "", fromRp ? fromRp + " 场来自本地录像" : ""].filter(Boolean).join("、")}` : "";
   const seg = [["done", "有详细数据", "#57c99f"], ["wait", "等待解析", "#62a8dc"], ["none", "未请求", "#4a6577"], ["expired", "录像过期", "#34505f"], ["bad", "解析失败", "#e5654e"]];
-  return `<section class="pbn"><div class="pbn-h"><b>${c.done} / ${n} 场有详细数据${srcLine}</b><span class="mist">${c.wait ? `${c.wait} 场已提交给 OpenDota，这个页面开着就会自动检查结果` : S.auto ? "" : "可以在「设置」里打开自动请求解析"}</span></div>
+  return `<section class="pbn"><div class="pbn-h"><b>${c.done} / ${n} 场有详细数据${srcLine}</b>${c.wait ? `<span class="pbn-s">${c.wait} 场等待解析</span>` : ""}<span class="mist">${c.wait ? `${c.wait} 场已提交给 OpenDota，这个页面开着就会自动检查结果` : S.auto ? "" : "可以在「设置」里打开自动请求解析"}</span></div>
     <div class="pbn-bar">${seg.map(([k, , col]) => c[k] ? `<i class="${k === "wait" ? "run" : ""}" style="width:${(c[k] / n * 100).toFixed(2)}%;background:${col}"></i>` : "").join("")}</div>
     <div class="vkey">${seg.map(([k, l, col]) => c[k] ? `<span><i style="background:${col}"></i>${l} ${c[k]}</span>` : "").join("")}</div>
     ${S.szErr ? `<p class="szerr">STRATZ 没能补充数据：${esc(S.szErr)}</p>` : ""}
@@ -1843,7 +1877,7 @@ function profileHtml(){
     <div class="pf-id">${p && p.avatarfull ? `<img class="av" src="${esc(p.avatarfull)}" alt="" ${HIDE}>` : `<div class="av mono" aria-hidden="true">${esc([...String(name).trim()][0] || "?")}</div>`}
       <div><h2>${esc(name)}</h2><div class="pf-meta">${rankHtml(pr.rank_tier, pr.leaderboard_rank)}<span class="mist">好友 ID ${esc(S.acc)}</span>
       <span class="ext"><a href="https://www.opendota.com/players/${S.acc}" target="_blank" rel="noopener">OpenDota</a><a href="https://stratz.com/players/${S.acc}" target="_blank" rel="noopener">STRATZ</a><a href="https://www.dotabuff.com/players/${S.acc}" target="_blank" rel="noopener">Dotabuff</a><button type="button" class="lnk cpy" data-card="1">生成战绩海报</button></span></div></div></div>
-    <div class="pf-form"><div class="ribbon" role="img" aria-label="最近 ${Math.min(30, n)} 场胜负">${rib}</div><span class="mist">最近 ${Math.min(30, n)} 场，左边最新，柱高代表 KDA</span></div>
+    <div class="pf-form"><div class="ribbon" role="img" aria-label="最近 ${Math.min(30, n)} 场胜负">${rib}</div><span class="mist">最近 ${Math.min(30, n)} 场<span class="rib-x">，左边最新</span>，柱高代表 KDA</span></div>
     <div class="pf-stats"><div class="pf-stat"><b class="n">${n ? Math.round(w / n * 100) : 0}<small>%</small></b><span>最近 ${n} 场，${w} 胜 ${n - w} 负</span></div>${career}</div>
   </section>`;
 }
@@ -1891,7 +1925,7 @@ function overviewHtml(F){
     <div class="mapwrap">${posGlyph(pcA, mine, {big:1, tall:1, scale:Math.max(.06, ...[1, 2, 3, 4, 5].map(k => Math.abs(pcA[k].pct || 0))), label:`五个位置 ${tl(T)} 对位结果汇总`})}<div class="lrows5">${[1, 2, 3, 4, 5].map(k => { const x = R[k];
       return `<div class="lrow"><div class="lr-h">${posB(k)}<span class="mist">${x.n} 场</span><span class="n ${cls(Math.round(x.d || 0))}" title="平均经济差">${sign(x.d)}</span></div>${stackBar(x.vc)}
         <div class="lr-f"><span>占优 <b>${pct100(x.good)}</b></span><span>经验 <b>${sign(x.x)}</b></span><span>我打这个位置 <b>${x.my.length}</b> 场${x.my.length ? `，占优 <b>${pct100(x.lg)}</b>` : ""}</span></div></div>`; }).join("")}</div></div>
-    <div class="foot">${vKey()}<span>我方每个位置和对方同位置比较，金框是我最常打的位置</span></div></div>`;
+    <div class="foot">${vKey()}<span>柱高和数字是经济差，颜色是综合经济和经验的结果，金框是我最常打的位置</span></div></div>`;
   }
   const opp = P.filter(r => r.an.opp);
   const mA = f => avg(opp.map(r => f(r.an.me, r))), oA = f => avg(opp.map(r => f(r.an.opp, r)));
@@ -1907,14 +1941,17 @@ function overviewHtml(F){
 }
 /* 最近的输赢是怎么来的：哪一路在 10 分钟被打爆，哪个位置在 20 分钟掌握了节奏 */
 function recentCauses(F){
-  const out = [], R = F.filter(r => r.an).slice(0, 15), Ls = R.filter(r => !r.win), Ws = R.filter(r => r.win);
-  const b = v => `<b class="n">${v}</b>`, head = rs => `最近 ${R.length} 场有详细数据的比赛里，${rs === Ls ? "输" : "赢"}了 ${rs.length} 场，`;
+  const out = [];
+  const _push = out.push.bind(out); out.push = o => _push(Object.assign({grp:"why"}, o));
+  const R = F.filter(r => r.an).slice(0, 15), Ls = R.filter(r => !r.win), Ws = R.filter(r => r.win);
+  out.ctx = {n:R.length, w:Ws.length, l:Ls.length};
+  const b = v => `<b class="n">${v}</b>`, head = rs => `${rs === Ls ? "输" : "赢"}的 ${rs.length} 场里，`;
   if(Ls.length >= 3){
     const cnt = {off:0, mid:0, safe:0}, mine = {off:0, mid:0, safe:0};
     Ls.forEach(r => LANES.forEach(L => { const c = laneCompare(r.m, r.rad, L.id, 10); if(c.verdict === "stomped"){ const k = roleKey(L.id, r.rad); cnt[k]++; if(r.an.me.lane === L.id) mine[k]++; } }));
     const top = ROLES.slice().sort((x, y) => cnt[y] - cnt[x])[0], tot = ROLES.reduce((s, k) => s + cnt[k], 0);
     if(cnt[top] >= 2 && cnt[top] >= Ls.length * .4)
-      out.push({t:"bad", h:`输的比赛常从${ROLE_CN[top]}崩开`, d:`${head(Ls)}其中 ${b(cnt[top])} 场${ROLE_CN[top]}在 10 分钟被碾压${mine[top] ? `，${b(mine[top])} 场是你走的这一路` : "，都不是你走的路"}`});
+      out.push({t:"bad", h:`输的比赛常从${ROLE_CN[top]}崩开`, d:`${head(Ls)}${b(cnt[top])} 场${ROLE_CN[top]}在 10 分钟被碾压${mine[top] ? `，${b(mine[top])} 场是你走的这一路` : "，都不是你走的路"}`});
     else if(tot <= Ls.length * .3)
       out.push({t:"", h:"输的比赛多半不是输在对线", d:`${head(Ls)}10 分钟被碾压的路一共只有 ${b(tot)} 次，差距主要是中后期拉开的`});
   }
@@ -1926,7 +1963,7 @@ function recentCauses(F){
       const mid = (sw.a + sw.b) / 2, i = bk.findIndex(([a, z]) => mid >= a && mid < z); if(i >= 0) cnt[i]++; });
     const i = cnt.indexOf(Math.max(...cnt));
     if(got >= 3 && cnt[i] >= 2 && cnt[i] >= got * .4)
-      out.push({t:"bad", h:`输的比赛多在${bk[i][2]}被拉开`, d:`${head(Ls)}其中 ${b(cnt[i])} 场全队经济变化最大的一段落在${bk[i][2]}${i === 0 ? "，对线期就已经落后" : i >= 3 ? "，大后期的团战和决策是关键" : ""}`});
+      out.push({t:"bad", h:`输的比赛多在${bk[i][2]}被拉开`, d:`${head(Ls)}${b(cnt[i])} 场全队经济变化最大的一段落在${bk[i][2]}${i === 0 ? "，对线期就已经落后" : i >= 3 ? "，大后期的团战和决策是关键" : ""}`});
   }
   // 节奏：每场比赛里 20 分钟经济领先对位最多的那个位置
   const tempo = (rs, win) => { const c = {}, me = {};
@@ -1936,15 +1973,15 @@ function recentCauses(F){
     const k = Object.keys(c).sort((x, y) => c[y] - c[x])[0]; return k ? {k:+k, n:c[k], me:me[k] || 0} : null; };
   if(Ws.length >= 3){ const t = tempo(Ws, true);
     if(t && t.n >= 2 && t.n >= Ws.length * .35) out.push({t:"good", h:t.me * 2 >= t.n ? `赢的比赛常是你在带节奏` : `赢的比赛靠我方 ${t.k} 号位带节奏`,
-      d:`${head(Ws)}其中 ${b(t.n)} 场是我方 ${t.k} 号位在 20 分钟领先对位最多${t.me ? `，${b(t.me)} 场就是你` : ""}`}); }
+      d:`${head(Ws)}${b(t.n)} 场是我方 ${t.k} 号位在 20 分钟领先对位最多${t.me ? `，${b(t.me)} 场就是你` : ""}`}); }
   if(Ls.length >= 3){ const t = tempo(Ls, false);
     if(t && t.n >= 2 && t.n >= Ls.length * .35) out.push({t:"bad", h:`输的比赛常被对方 ${t.k} 号位带走节奏`,
-      d:`${head(Ls)}其中 ${b(t.n)} 场是对方 ${t.k} 号位在 20 分钟领先对位最多${t.me ? `，${b(t.me)} 场他压的正是你` : ""}`}); }
+      d:`${head(Ls)}${b(t.n)} 场是对方 ${t.k} 号位在 20 分钟领先对位最多${t.me ? `，${b(t.me)} 场他压的正是你` : ""}`}); }
   return out;
 }
 /* 要点：从数据里挑出最值得注意的几条 */
 function insights(F){
-  const T = S.T, P = F.filter(r => r.an), out = recentCauses(F), MIN = 3;
+  const T = S.T, P = F.filter(r => r.an), out = recentCauses(F).slice(), MIN = 3;
   if(P.length < 6) return out;
   const b = v => `<b class="n">${v}</b>`, pc = v => Math.round(v * 100) + "%";
   // 1. 最稳和最难的路 / 位置
@@ -1978,8 +2015,14 @@ function insights(F){
 function insightsHtml(F){
   const L = insights(F);
   if(!L.length) return "";
-  return `<section class="pane stackp ins${L.length > 3 && !S.insAll ? " clip" : ""}"><header class="ph"><h3>要点</h3><span class="aside">从这 ${F.filter(r => r.an).length} 场有详细数据的比赛里统计，输赢原因看最近 15 场</span></header>
-    <div class="ins-g">${L.map(o => `<div class="ins-i ${o.t}">${o.hero ? himg(o.hero) : ""}<div><b class="ins-h">${o.h}</b><p>${o.d}</p></div></div>`).join("")}</div>${L.length > 3 && !S.insAll ? `<button type="button" class="lnk insmore" data-insmore="1">再看 ${L.length - 3} 条</button>` : ""}</section>`;
+  const why = L.filter(o => o.grp === "why"), tr = L.filter(o => o.grp !== "why"), cx = recentCauses(F).ctx, nP = F.filter(r => r.an).length;
+  L.forEach((o, i) => o._i = i);
+  const item = o => `<div class="ins-i ${o.t}${o._i >= 3 ? " cut" : ""}"><b class="ins-h">${o.hero ? himg(o.hero) : ""}<span>${o.h}</span></b><p>${o.d}</p></div>`;
+  const grp = (title, note, arr) => arr.length ? `<div class="ins-grp${arr.every(o => o._i >= 3) ? " allcut" : ""}"><h4>${title}<span class="mist">${note}</span></h4><div class="ins-g">${arr.map(item).join("")}</div></div>` : "";
+  const clip = L.length > 3 && !S.insAll;
+  return `<section class="pane stackp ins${clip ? " clip" : ""}"><header class="ph"><h3>要点</h3></header>
+    ${grp("输赢原因", cx ? `最近 ${cx.n} 场有详细数据的比赛，${cx.w} 胜 ${cx.l} 负` : "", why)}${grp("强项和弱项", `${nP} 场有详细数据的比赛，按 ${tl(S.T)}统计`, tr)}
+    ${clip ? `<button type="button" class="lnk insmore" data-insmore="1">再看 ${L.length - 3} 条</button>` : ""}</section>`;
 }
 function recordRow(A, F){
   const T = S.T, P = A.P;
@@ -2102,10 +2145,10 @@ function duelStats(r, p, right){
 }
 function posDetail(r){
   const an = r.an, T = S.T;
-  let h = `<div class="ld"><div class="ld-map">${posGlyph(an.pc, an.me.pos, {big:1})}<p>${tl(T)}，柱子朝上表示我方这个位置领先，数字为经济差</p></div><div><section class="lane"><header><b>五个位置对位</b><span class="mist">${tl(T)}，我方每个位置和对方同位置比较</span></header>`;
+  let h = `<div class="ld"><div class="ld-map">${posGlyph(an.pc, an.me.pos, {big:1})}<p>${tl(T)}，柱子朝上表示我方经济领先，柱高和数字是经济差，颜色是综合经济和经验的对位结果</p></div><div><section class="lane"><header><b>五个位置对位</b><span class="mist">${tl(T)}，我方每个位置和对方同位置比较</span></header>`;
   for(let k = 1; k <= 5; k++){
     const c = an.pc[k], p = c.a, q = c.b;
-    const mid = p && q ? `<div class="d-mid">${vPill(c.verdict)}${tug(c.pct, .4)}<span class="n"><span class="${cls(Math.round(c.diff))}">${sign(c.diff)}</span> <span class="mist">经验</span> <span class="${cls(Math.round(c.xdiff))}">${sign(c.xdiff)}</span></span></div>` : '<div class="d-mid mist">—</div>';
+    const mid = p && q ? `<div class="d-mid">${vPill(c.verdict)}${tug(c.pct, .4)}<span class="n"><span class="mist">经济</span> <span class="${cls(Math.round(c.diff))}">${sign(c.diff)}</span>　<span class="mist">经验</span> <span class="${cls(Math.round(c.xdiff))}">${sign(c.xdiff)}</span></span></div>` : '<div class="d-mid mist">—</div>';
     h += `<div class="duel${p && p.slot === r.slot ? " me" : ""}">${duelSide(r, p)}${duelStats(r, p)}${mid}${duelStats(r, q, true)}${duelSide(r, q, true)}</div>`;
   }
   return h + "</section></div></div>";
@@ -2120,7 +2163,7 @@ function laneDetail(r){
     if(c.verdict) h += tug(c.pct, .4, "lg", "这一路的经济领先比例");
     c.pairs.forEach(([p, q, extra]) => {
       const dg = p && q ? at(p.g, T) - at(q.g, T) : null, dx = p && q ? at(p.x, T) - at(q.x, T) : null;
-      const mid = p && q ? `<div class="d-mid">${tug(rel(at(p.g, T), at(q.g, T)), .4)}<span class="n"><span class="${cls(dg)}">${sign(dg)}</span> <span class="mist">经验</span> <span class="${cls(dx)}">${sign(dx)}</span></span>${extra ? `<span class="mist" style="font-size:11px">和 ${esc(hname(p.hero))} 比</span>` : ""}</div>` : '<div class="d-mid mist">—</div>';
+      const mid = p && q ? `<div class="d-mid">${tug(rel(at(p.g, T), at(q.g, T)), .4)}<span class="n"><span class="mist">经济</span> <span class="${cls(dg)}">${sign(dg)}</span>　<span class="mist">经验</span> <span class="${cls(dx)}">${sign(dx)}</span></span>${extra ? `<span class="mist" style="font-size:11px">和 ${esc(hname(p.hero))} 比</span>` : ""}</div>` : '<div class="d-mid mist">—</div>';
       h += `<div class="duel${p && p.slot === r.slot && !extra ? " me" : ""}">${extra ? '<div class="d-extra">多出的对手</div>' : duelSide(r, p) + duelStats(r, p)}${mid}${duelStats(r, q, true)}${duelSide(r, q, true)}</div>`;
     });
     h += "</section>";
@@ -2130,7 +2173,7 @@ function laneDetail(r){
   return h + "</div></div>";
 }
 function boardDetail(r){
-  const m = r.m; let h = '<div class="board"><p class="swipe">左右滑动查看更多数据</p>';
+  const m = r.m; let h = '<div class="board">';
   [r.rad, !r.rad].forEach(rad => {
     const ps = m.players.filter(p => p.rad === rad).sort((a, b) => (a.pos || 9) - (b.pos || 9)), tk = rad ? m.tkR : m.tkD;
     h += `<h4>${rad === r.rad ? "我方" : "对方"}${sideB(rad)}${rad === m.rw ? '<span class="up">胜利</span>' : '<span class="down">失败</span>'}<span class="mist" style="font-weight:400">击杀 ${tk}</span></h4>`;
@@ -2352,51 +2395,45 @@ async function drawCard(){
   big.forEach(([v, l, col], i) => { const x = P + i * bw; ptext(c, v, x, 440, 92, {w:700, num:1, c:col}); ptext(c, l, x + 4, 482, 26, {c:"#8ea3ae"}); });
   // 最近 30 场
   const rib = F.slice(0, 30), rx0 = P, rbw = (W - P * 2) / 30;
-  ptext(c, "最近 30 场，左边最新，柱高代表 KDA", P, 560, 24, {c:"#8ea3ae"});
-  rib.forEach((r, i) => { const k = Math.min(8, kdaR(r.k, r.d, r.a)), h = 16 + k / 8 * 74; c.fillStyle = r.win ? "#57c99f" : "#e5654e"; c.globalAlpha = r.win ? 1 : .85; rrect(c, rx0 + i * rbw + 3, 680 - h, rbw - 6, h, 4); c.fill(); });
-  c.globalAlpha = 1; c.fillStyle = "rgba(255,255,255,.1)"; c.fillRect(P, 682, W - 2 * P, 2);
+  ptext(c, "最近 30 场，左边最新，柱高代表 KDA", P, 548, 24, {c:"#8ea3ae"});
+  rib.forEach((r, i) => { const k = Math.min(8, kdaR(r.k, r.d, r.a)), h = 14 + k / 8 * 66; c.fillStyle = r.win ? "#57c99f" : "#e5654e"; c.globalAlpha = r.win ? 1 : .85; rrect(c, rx0 + i * rbw + 3, 656 - h, rbw - 6, h, 4); c.fill(); });
+  c.globalAlpha = 1; c.fillStyle = "rgba(255,255,255,.1)"; c.fillRect(P, 658, W - 2 * P, 2);
   // 三路地图 + 常用英雄
-  const Pp = F.filter(r => r.an), y3 = 740;
+  const Pp = F.filter(r => r.an), y3 = 704;
   if(Pp.length && laneMode()){
     const R = roleAgg(Pp), most = Math.max(...ROLES.map(k => R[k].my.length)), st = {};
     ROLES.forEach(k => { const x = R[k]; st[k] = {c:netColor(x.net), me:x.my.length > 0 && x.my.length === most, t:bad(x.d) ? "" : sign(x.d)}; });
     ptext(c, `我方三路，${T} 分钟，${Pp.length} 场叠在一起`, P, y3 + 6, 26, {w:600, c:"#8ea3ae"});
-    pmap(c, P, y3 + 30, 400, st);
+    pmap(c, P, y3 + 26, 390, st);
   }else if(Pp.length){
     const R = posAgg(Pp);
     ptext(c, `五个位置对位，${tl(T)}`, P, y3 + 6, 26, {w:600, c:"#8ea3ae"});
-    c.fillStyle = "#163040"; rrect(c, P, y3 + 30, 400, 400, 40); c.fill();
-    const mid = y3 + 230, sc = Math.max(.06, ...[1, 2, 3, 4, 5].map(k => Math.abs(R[k].pct || 0)));
+    c.fillStyle = "#163040"; rrect(c, P, y3 + 26, 390, 390, 40); c.fill();
+    const mid = y3 + 221, sc = Math.max(.06, ...[1, 2, 3, 4, 5].map(k => Math.abs(R[k].pct || 0)));
     c.fillStyle = "#3a5466"; c.fillRect(P + 24, mid, 352, 2);
     [1, 2, 3, 4, 5].forEach((k, i) => { const v = R[k].pct || 0, h = Math.abs(v) / sc * 150, x = P + 40 + i * 68;
       c.fillStyle = netColor(R[k].net) || "#71838e"; rrect(c, x, v >= 0 ? mid - h : mid + 2, 44, Math.max(4, h), 8); c.fill();
-      ptext(c, k + "", x + 22, y3 + 410, 28, {w:700, num:1, a:"center", c:"#8ea3ae"}); });
+      ptext(c, k + "", x + 22, y3 + 400, 28, {w:700, num:1, a:"center", c:"#8ea3ae"}); });
   }
   const hx = P + 450;
   ptext(c, "最常用的英雄", hx, y3 + 6, 26, {w:600, c:"#8ea3ae"});
   const tops = [...groupBy(F, r => r.hero)].map(([id, rs]) => ({id, n:rs.length, w:rs.filter(r => r.win).length})).sort((a, b) => b.n - a.n).slice(0, 4);
   for(let i = 0; i < tops.length; i++){
-    const o = tops[i], yy = y3 + 40 + i * 98, h = hero(o.id), im = h[2] ? await loadImg(CDN + "heroes/" + h[2] + ".png") : null;
+    const o = tops[i], yy = y3 + 36 + i * 94, h = hero(o.id), im = h[2] ? await loadImg(CDN + "heroes/" + h[2] + ".png") : null;
     c.save(); rrect(c, hx, yy, 128, 72, 10); c.clip(); if(im) c.drawImage(im, hx, yy, 128, 72); else { c.fillStyle = "#1c303d"; c.fillRect(hx, yy, 128, 72); ptext(c, hname(o.id).slice(0, 1), hx + 64, yy + 50, 36, {w:700, a:"center", c:"#dcaa4a"}); } c.restore();
     ptext(c, hname(o.id), hx + 148, yy + 32, 32, {w:700});
     ptext(c, `${o.n} 场，胜率 ${Math.round(o.w / o.n * 100)}%`, hx + 150, yy + 66, 24, {c:"#8ea3ae"});
   }
-  // 要点
+  // 要点：每条占一整行，标题一行、说明一行，放不下才在句末加省略号
   const ins = insights(F).slice(0, 3), strip = h => h.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'");
-  let y4 = 1222;
-  ins.forEach((o, i) => { const yy = y4 + i * 0; });
-  if(ins.length){
-    const cw = (W - P * 2 - 40) / Math.min(3, ins.length);
-    ins.forEach((o, i) => { const x = P + i * (cw + 20);
-      c.fillStyle = o.t === "good" ? "#57c99f" : o.t === "bad" ? "#e5654e" : "#71838e"; c.fillRect(x, y4 - 30, 5, 92);
-      c.font = `700 26px ${PF.cn}`; let h1 = strip(o.h); while(c.measureText(h1).width > cw - 24 && h1.length > 2) h1 = h1.slice(0, -1);
-      ptext(c, h1, x + 20, y4, 26, {w:700});
-      c.font = `400 21px ${PF.cn}`; let d = strip(o.d); const lines = []; let line = "";
-      for(const ch of d){ if(c.measureText(line + ch).width > cw - 24){ lines.push(line); line = ch; if(lines.length === 2) break; } else line += ch; }
-      if(lines.length < 2 && line) lines.push(line);
-      lines.slice(0, 2).forEach((l, j) => ptext(c, l, x + 20, y4 + 34 + j * 28, 21, {c:"#8ea3ae"}));
-    });
-  }
+  const fit = (t, max) => { if(c.measureText(t).width <= max) return t; while(t.length > 1 && c.measureText(t + "…").width > max) t = t.slice(0, -1); return t + "…"; };
+  let y4 = 1134;
+  ins.forEach(o => {
+    c.fillStyle = o.t === "good" ? "#57c99f" : o.t === "bad" ? "#e5654e" : "#71838e"; rrect(c, P, y4 + 6, 6, 50, 3); c.fill();
+    c.font = `700 25px ${PF.cn}`; ptext(c, fit(strip(o.h), W - 2 * P - 24), P + 22, y4 + 28, 25, {w:700});
+    c.font = `400 21px ${PF.cn}`; ptext(c, fit(strip(o.d), W - 2 * P - 24), P + 22, y4 + 56, 21, {c:"#9fb1bb"});
+    y4 += 64;
+  });
   c.fillStyle = "rgba(255,255,255,.08)"; c.fillRect(P, H - 96, W - 2 * P, 2);
   ptext(c, `数据来自 OpenDota${S.rows.some(r => r.m && r.m.src === "stratz") ? "、STRATZ" : ""}，按 ${tl(T)}统计`, P, H - 50, 24, {c:"#8ea3ae"});
   ptext(c, "teto5527.github.io/dota2-tracker", W - P, H - 50, 24, {a:"right", c:"#8ea3ae"});
@@ -2739,7 +2776,7 @@ function usageInfo(){
 document.querySelector("#form details").addEventListener("toggle", e => { if(e.target.open){ cacheInfo(); usageInfo(); } });
 $("popdone").addEventListener("click", () => { document.querySelector("#form details").open = false; });
 let wasNarrow = narrow(), rzT = null;
-window.addEventListener("resize", () => { clearTimeout(rzT); rzT = setTimeout(() => { if(narrow() !== wasNarrow){ wasNarrow = narrow(); if(S.rows.length) render(); } }, 250); });
+window.addEventListener("resize", () => { clearTimeout(rzT); rzT = setTimeout(() => { if(narrow() !== wasNarrow){ wasNarrow = narrow(); if(S.rows.length) render(); } else scrollHints(); }, 250); });
 window.addEventListener("online", () => { if(S.offline && S.acc && !S.loading) run(); });
 /* ---------- 新版本提示与离线缓存 ---------- */
 const onWeb = /^https?:$/.test(location.protocol);
