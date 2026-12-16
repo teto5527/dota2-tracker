@@ -1913,6 +1913,16 @@ function recentCauses(F){
     else if(tot <= Ls.length * .3)
       out.push({t:"", h:"输的比赛多半不是输在对线", d:`${head(Ls)}10 分钟被碾压的路一共只有 ${b(tot)} 次，差距主要是中后期拉开的`});
   }
+  // 输的比赛通常在哪个时段被拉开
+  if(Ls.length >= 3){
+    const bk = [[0, 10, "前 10 分钟"], [10, 20, "10–20 分钟"], [20, 30, "20–30 分钟"], [30, 45, "30–45 分钟"], [45, 999, "45 分钟以后"]], cnt = bk.map(() => 0);
+    let got = 0;
+    Ls.forEach(r => { const sw = r.m.ga && r.m.ga.length ? keySwing(r.m.ga.map(v => v * (r.rad ? 1 : -1)), false) : null; if(!sw) return; got++;
+      const mid = (sw.a + sw.b) / 2, i = bk.findIndex(([a, z]) => mid >= a && mid < z); if(i >= 0) cnt[i]++; });
+    const i = cnt.indexOf(Math.max(...cnt));
+    if(got >= 3 && cnt[i] >= 2 && cnt[i] >= got * .4)
+      out.push({t:"bad", h:`输的比赛多在${bk[i][2]}被拉开`, d:`${head(Ls)}其中 ${b(cnt[i])} 场全队经济变化最大的一段落在${bk[i][2]}${i === 0 ? "，对线期就已经落后" : i >= 3 ? "，大后期的团战和决策是关键" : ""}`});
+  }
   // 节奏：每场比赛里 20 分钟经济领先对位最多的那个位置
   const tempo = (rs, win) => { const c = {}, me = {};
     rs.forEach(r => { const pc = posCompare(r.m, r.rad, 20); let best = null;
