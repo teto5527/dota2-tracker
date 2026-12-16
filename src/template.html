@@ -99,6 +99,11 @@ button{font:inherit;cursor:pointer;border:0;border-radius:6px}
           <div class="szrow"><button type="button" class="lnk" id="sztest">测试连接</button><span id="szres"></span></div>
           <label class="chk"><input type="checkbox" id="szuse" checked><span>OpenDota 没解析的比赛，先去 STRATZ 找</span></label>
           <p class="note">token 只保存在这个浏览器里。</p>
+          <h5>本机数据</h5>
+          <p class="note" id="cacheinfo"></p>
+          <div class="szrow"><button type="button" class="lnk" id="dexp">导出备份</button><button type="button" class="lnk" id="dimp">导入备份</button><button type="button" class="lnk warn" id="dclr">清除缓存</button></div>
+          <p class="note">备份里有已缓存的比赛详情（包括导入录像得到的数据）和最近一次的比赛列表，可以在另一台设备上导入，比如把电脑上解析的录像带到手机上。备份不包含 STRATZ token。</p>
+          <input type="file" id="datafile" accept=".json,application/json" hidden>
         </div></details>
         <button type="submit" class="btn" id="go">查询</button>
         <input type="file" id="demfile" accept=".dem,.bz2" multiple hidden>
@@ -498,6 +503,7 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}
 .pop .note{margin:-4px 0 0;font-size:11.5px}
 .pop input[type=password]{background:var(--well);border:1px solid var(--ridge);color:var(--bone);border-radius:6px;padding:7px 9px;font:inherit;font-size:13px}
 .szrow{display:flex;align-items:center;gap:8px;margin-top:-4px}
+.szrow .lnk + .lnk{margin-left:8px}.lnk.warn{color:var(--ember)}
 .szrow .lnk{padding:0}
 #szres{font-size:11.5px;line-height:1.4}#szres.ok{color:var(--jade)}#szres.err{color:#f08a76}
 .pop{width:300px;max-height:80vh;overflow:auto}
@@ -597,6 +603,7 @@ body.dragging #dropov{display:grid}
     <p><b>表现评分（0–10）</b>：基于 OpenDota 提供的同英雄百分位（这局的 GPM、XPM、正补、击杀、死亡、助攻、英雄伤害、建筑伤害分别超过了多少同英雄玩家），核心位和辅助位使用不同权重加权平均，死亡越少分越高。每队评分最高的人标为 MVP 或败方 MVP。能力雷达使用同样的百分位。</p>
     <p><b>某分钟的击杀和死亡</b>：死亡只统计被敌方英雄击杀的次数；接口没有助攻的时间记录，所以分钟数据里只有击杀和死亡，助攻只在全场 KDA 里出现。</p>
     <p><b>缓存与限流</b>：已解析的比赛缓存在本浏览器里，再次查询不会重复请求。免费接口大约每分钟 60 次，首次加载 100 场需要一两分钟；触发限流时会自动等待后继续。网址末尾加 #好友ID 可以直接打开某人的战绩。</p>
+    <p><b>备份与换设备</b>：「设置 → 本机数据」可以导出备份文件，在另一台设备上导入，比如把电脑上解析的录像数据带到手机上。导入只会补充本机没有的比赛，不会覆盖已有数据。</p>
     <p><b>离线</b>：通过网址打开过一次之后，没有网络时也能打开页面，显示上次查到的比赛列表和已缓存的详细数据。有新版本时页面底部会提示，点「刷新」即可更新。</p>
     <p class="ver">版本 __VERSION__。<a href="https://github.com/teto5527/dota2-tracker/blob/main/CHANGELOG.md" target="_blank" rel="noopener">更新记录</a>，<a href="https://github.com/teto5527/dota2-tracker" target="_blank" rel="noopener">源代码</a></p>
   </details>
@@ -1960,6 +1967,54 @@ document.addEventListener("dragenter", e => { if(e.dataTransfer && [...e.dataTra
 document.addEventListener("dragleave", () => { if(--dragN <= 0){ dragN = 0; document.body.classList.remove("dragging"); } });
 document.addEventListener("dragover", e => { if(document.body.classList.contains("dragging")) e.preventDefault(); });
 document.addEventListener("drop", e => { if(!e.dataTransfer || !e.dataTransfer.files.length) return; e.preventDefault(); dragN = 0; document.body.classList.remove("dragging"); importFiles(e.dataTransfer.files); });
+/* ---------- 本机数据：备份、导入、清除 ---------- */
+function cacheInfo(){
+  const ids = Object.keys(cache), rp = ids.filter(i => cache[i] && cache[i].src === "replay").length;
+  let n = 0; try{ for(let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if(k && k.startsWith("d2t_")) n += k.length + (localStorage.getItem(k) || "").length; } }catch(e){}
+  $("cacheinfo").textContent = `已缓存 ${ids.length} 场比赛的详细数据${rp ? `（其中 ${rp} 场来自录像）` : ""}，约占 ${Math.max(1, Math.round(n * 2 / 1024)).toLocaleString("en-US")} KB。`;
+}
+function exportData(){
+  const data = {app:"dota2-tracker", format:1, version:VERSION, exported:new Date().toISOString(),
+    matches:cache, parseQueue:PQ, heroesExtra:EXTRA, lastList:load(K.snap, null), form:load(K.form, null)};
+  const blob = new Blob([JSON.stringify(data)], {type:"application/json"}), d = new Date();
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+  a.download = `dota2-tracker-backup-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}.json`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  setStatus(`已导出 ${Object.keys(cache).length} 场比赛的数据。`);
+}
+async function importData(file){
+  let data;
+  try{ data = JSON.parse(await file.text()); }catch(e){ setStatus("这个文件不是有效的备份：无法读取 JSON", true); return; }
+  if(!data || data.app !== "dota2-tracker" || typeof data.matches !== "object"){ setStatus("这个文件不是本工具导出的备份", true); return; }
+  let added = 0, kept = 0;
+  for(const id in data.matches){ const m = data.matches[id];
+    if(!m || !Array.isArray(m.players) || !m.players.length) continue;
+    if(cache[id]){ kept++; continue; }
+    m._v = 0; cache[id] = m; added++; }
+  for(const id in data.parseQueue || {}) if(!PQ[id] && !cache[id]) PQ[id] = data.parseQueue[id];
+  for(const id in data.heroesExtra || {}) if(!EXTRA[id]) EXTRA[id] = data.heroesExtra[id];
+  saveCache(); savePQ(); save(K.extra, EXTRA);
+  if(!load(K.form, null) && data.form) save(K.form, data.form);
+  const snap = load(K.snap, null), sn = data.lastList;
+  if(sn && Array.isArray(sn.list) && (!snap || (snap.acc === sn.acc && (snap.t || 0) < (sn.t || 0)) || (!S.acc && snap.acc !== sn.acc))) save(K.snap, sn);
+  let hit = 0; S.rows.forEach(r => { if(!r.m && cache[r.id]){ attach(r, cache[r.id]); hit++; } });
+  cacheInfo();
+  const msg = `导入了 ${added} 场比赛的详细数据${kept ? `，另有 ${kept} 场本机已经有了` : ""}${hit ? `，当前列表里有 ${hit} 场补上了详细数据` : ""}。`;
+  if(!S.acc && !S.loading && sn && sn.acc){ $("acc").value = sn.acc; await run(); setStatus(msg + " " + $("status").textContent); }
+  else{ render(); setStatus(msg); }
+}
+function clearData(){
+  if(!confirm("清除本机缓存的比赛数据？\n导入录像得到的数据也会一起删除，需要的话先导出备份。查询设置和 STRATZ token 会保留。")) return;
+  try{ [K.cache, K.snap, K.pq, K.extra].forEach(k => localStorage.removeItem(k)); }catch(e){}
+  cache = {}; PQ = {}; EXTRA = {}; S.rows.forEach(r => { r.m = null; r.parsed = undefined; });
+  cacheInfo(); setStatus("已清除缓存。");
+  if(S.acc && !S.loading) run(); else render();
+}
+$("dexp").addEventListener("click", exportData);
+$("dimp").addEventListener("click", () => $("datafile").click());
+$("datafile").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; if(f) importData(f); });
+$("dclr").addEventListener("click", clearData);
+document.querySelector("#form details").addEventListener("toggle", e => { if(e.target.open) cacheInfo(); });
 window.addEventListener("online", () => { if(S.offline && S.acc && !S.loading) run(); });
 /* ---------- 新版本提示与离线缓存 ---------- */
 const onWeb = /^https?:$/.test(location.protocol);

@@ -158,6 +158,44 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '' } 
     check('没有脚本错误', p.errs.length === 0, p.errs.join('; '));
   }
 
+  console.log('备份与换设备');
+  {
+    const p = open({ stratz: 'SECRET-TOKEN' });
+    await wait(2800);
+    let blob = '', name = '';
+    p.w.Blob = class { constructor(parts) { blob = parts.join(''); } };
+    p.w.URL.createObjectURL = () => 'blob:x'; p.w.URL.revokeObjectURL = () => {};
+    p.w.HTMLAnchorElement.prototype.click = function () { name = this.download; };
+    p.w.eval('exportData()');
+    const data = JSON.parse(blob || '{}');
+    const nCache = p.w.eval('Object.keys(cache).length');
+    check('导出备份包含所有缓存的比赛', data.app === 'dota2-tracker' && Object.keys(data.matches || {}).length === nCache && nCache > 0, nCache);
+    check('备份文件名合规', /^dota2-tracker-backup-\d{8}\.json$/.test(name), name);
+    check('备份不包含 STRATZ token', !blob.includes('SECRET-TOKEN'));
+    await p.click('#form details summary');
+    check('设置里显示缓存数量', /已缓存 \d+ 场/.test(p.text('#cacheinfo')), p.text('#cacheinfo'));
+
+    const q = open({ hash: '' });
+    await wait(200);
+    q.w.__offline = true;
+    await q.w.eval('importData')({ text: async () => blob });
+    await wait(300);
+    check('新设备导入后不联网也能看到比赛', q.w.eval('S.rows.length') === 40 && q.w.eval('S.rows.filter(r => r.m).length') === nCache, q.text('#status'));
+    check('导入后提示导入了多少场', /导入了 \d+ 场/.test(q.text('#status')), q.text('#status'));
+    await q.click('[data-tab="matches"]');
+    check('导入的数据可以正常显示', !q.broken() && q.$$('.mr').length === 30, q.broken());
+    await q.w.eval('importData')({ text: async () => blob });
+    check('重复导入不会重复添加', /导入了 0 场/.test(q.text('#status')), q.text('#status'));
+    await q.w.eval('importData')({ text: async () => '{"x":1}' });
+    check('拒绝不是备份的文件', /不是本工具导出的备份/.test(q.text('#status')) && q.$('#status').className === 'err');
+    q.w.confirm = () => true; q.w.__offline = false;
+    q.w.eval('clearData()');
+    check('清除缓存', q.w.eval('Object.keys(cache).length') === 0 && !q.w.localStorage.getItem('d2t_matches_v3') && !q.w.localStorage.getItem('d2t_last_list_v1'));
+    await wait(2800);
+    check('清除后重新联网读取', /共 40 场/.test(q.text('#status')), q.text('#status'));
+    check('没有脚本错误', p.errs.length === 0 && q.errs.length === 0, p.errs.concat(q.errs).join('; '));
+  }
+
   console.log(`\n${passed} 项通过，${failed} 项失败`);
   process.exit(failed ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
