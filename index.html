@@ -648,6 +648,7 @@ a.btn{text-decoration:none;display:inline-block}
 .dadv .ins-h span{font-size:15px}
 .dmine{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:16px}.dmine > .mist{font-size:12px;margin-right:4px}
 @media (max-width:640px){.dgrid{grid-template-columns:repeat(2,1fr)}.dadv{grid-template-columns:1fr}.tabs button{padding:12px 3px 10px;font-size:14.5px}}
+.tag.pace{border:1px solid transparent;line-height:14px;background:transparent}.tag.pace.up{color:var(--jade);border-color:rgba(87,201,159,.45)}.tag.pace.down{color:var(--ember-t);border-color:rgba(229,101,78,.45)}
 /* 下拉更新 */
 #ptr{position:fixed;left:50%;top:-44px;z-index:80;transform:translate(-50%,0);display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;background:var(--stone2);border:1px solid var(--ridge2);color:var(--mist);font-size:13px;transition:transform .2s ease,color .2s;box-shadow:0 8px 20px rgba(0,0,0,.4);padding-top:calc(8px + env(safe-area-inset-top))}
 #ptr svg{transition:transform .2s}#ptr.ready{color:var(--gilt)}#ptr.ready svg{transform:rotate(180deg)}
@@ -812,6 +813,7 @@ body.nav-hide .nav{transform:translateY(-100%)}
     <p><b>小地图</b>：一律以我方基地在左下角来画，所以下方那条路始终是我方优势路、上方那条是我方劣势路。颜色表示对线结果，最粗的那条是我所在的路。</p>
     <p><b>对线结果</b>：比较同一路双方在所选时间点（10 分钟、20 分钟或全局）的经济和经验。人数相同比总和，人数不同（如 2 打 1）比人均。经济领先比例等于经济差除以较高一方的经济，经验同理，两者取平均作为综合领先比例；默认综合领先 8% 以上为优势、20% 以上为碾压，落后同理为劣势、被碾压，其余为均势。所以经济领先、经验却落后差不多时会判为均势。阈值可以在筛选栏的「判定阈值」里调整。经验差会一并显示，但不参与判定。</p>
     <p><b>选人助手</b>：选人时点对面已经亮出的英雄，按你自己有详细数据的比赛里 10 分钟的对线结果给建议：走哪一路最稳、该避开谁、对面这些英雄通常出现在你的哪一路，以及你在推荐的路上最稳的英雄。和某个英雄对线次数少时结果会往 50% 靠，不会因为一两场就下结论。</p>
+    <p><b>和平时的你比</b>：拿你同一个英雄其他各局（不到 3 场时改用同一个位置，至少 4 场）每分钟经济的中位数当参照。比赛卡片上 10 分钟（20 分钟、全局时看 20 分钟）比参照快或慢 8% 以上会标出来；比赛详情的「曲线」里画出这一局和参照的差。</p>
     <p><b>差多少能赢线</b>：把落后换算成能执行的目标，按 10 分钟前后的平均值估算：一个正补约 40 经济；少死一次约等于自己多 300 经济、200 经验，对手少 170 经济、150 经验。4、5 号位不按补刀计算。</p>
     <p><b>领先条</b>：我（我方）在左、对手在右，条从中线往左伸（绿色）表示我领先，往右伸（红色）表示对手领先，越长差距越大。</p>
     <p><b>对位</b>：选 10 分钟时看的是对线，按分路比较：比如我方优势路的 1、5 号位对对方劣势路的 3、4 号位，中路 2 号位对 2 号位；同一路里再按 10 分钟经济从高到低一一对应，2 打 1 时两人都和那名对手比较。选 20 分钟或全局时按位置比较：1 号位对 1 号位，2 号位对 2 号位，依此类推。全局用的是比赛结束时的数据。</p>
@@ -821,9 +823,9 @@ body.nav-hide .nav{transform:translateY(-100%)}
     <p><b>缓存与限流</b>：已解析的比赛缓存在本浏览器里，再次查询不会重复请求。免费接口大约每分钟 60 次，首次加载 100 场需要一两分钟；触发限流时会自动等待后继续。网址末尾加 #好友ID 可以直接打开某人的战绩。</p>
     <p><b>备份与换设备</b>：「设置 → 本机数据」可以导出备份文件，在另一台设备上导入，比如把电脑上解析的录像数据带到手机上。导入只会补充本机没有的比赛，不会覆盖已有数据。</p>
     <p><b>离线</b>：通过网址打开过一次之后，没有网络时也能打开页面，显示上次查到的比赛列表和已缓存的详细数据。有新版本时页面底部会提示，点「刷新」即可更新。</p>
-    <p class="ver">版本 1.34.0。<a href="https://github.com/teto5527/dota2-tracker/blob/main/CHANGELOG.md" target="_blank" rel="noopener">更新记录</a>，<a href="https://github.com/teto5527/dota2-tracker" target="_blank" rel="noopener">源代码</a></p>
+    <p class="ver">版本 1.35.0。<a href="https://github.com/teto5527/dota2-tracker/blob/main/CHANGELOG.md" target="_blank" rel="noopener">更新记录</a>，<a href="https://github.com/teto5527/dota2-tracker" target="_blank" rel="noopener">源代码</a></p>
   </details>
-  <p class="verline">Dota 2 战绩追踪 v1.34.0</p>
+  <p class="verline">Dota 2 战绩追踪 v1.35.0</p>
 </main>
 
 <script type="text/plain" id="deadem-src">/* @deademx/dota2, MIT License, https://github.com/Igor-Losev/deadem */
@@ -832,7 +834,7 @@ body.nav-hide .nav{transform:translateY(-100%)}
 </script>
 <script>
 "use strict";
-const VERSION = "1.34.0";
+const VERSION = "1.35.0";
 const API = "https://api.opendota.com/api";
 const CDN = "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/";
 const HEROES = {"1":["敌法师","Anti-Mage","antimage"],"2":["斧王","Axe","axe"],"3":["祸乱之源","Bane","bane"],"4":["血魔","Bloodseeker","bloodseeker"],"5":["水晶室女","Crystal Maiden","crystal_maiden"],"6":["卓尔游侠","Drow Ranger","drow_ranger"],"7":["撼地者","Earthshaker","earthshaker"],"8":["主宰","Juggernaut","juggernaut"],"9":["米拉娜","Mirana","mirana"],"10":["变体精灵","Morphling","morphling"],"11":["影魔","Shadow Fiend","nevermore"],"12":["幻影长矛手","Phantom Lancer","phantom_lancer"],"13":["帕克","Puck","puck"],"14":["帕吉","Pudge","pudge"],"15":["雷泽","Razor","razor"],"16":["沙王","Sand King","sand_king"],"17":["风暴之灵","Storm Spirit","storm_spirit"],"18":["斯温","Sven","sven"],"19":["小小","Tiny","tiny"],"20":["复仇之魂","Vengeful Spirit","vengefulspirit"],"21":["风行者","Windranger","windrunner"],"22":["宙斯","Zeus","zuus"],"23":["昆卡","Kunkka","kunkka"],"25":["莉娜","Lina","lina"],"26":["莱恩","Lion","lion"],"27":["暗影萨满","Shadow Shaman","shadow_shaman"],"28":["斯拉达","Slardar","slardar"],"29":["潮汐猎人","Tidehunter","tidehunter"],"30":["巫医","Witch Doctor","witch_doctor"],"31":["巫妖","Lich","lich"],"32":["力丸","Riki","riki"],"33":["谜团","Enigma","enigma"],"34":["修补匠","Tinker","tinker"],"35":["狙击手","Sniper","sniper"],"36":["瘟疫法师","Necrophos","necrolyte"],"37":["术士","Warlock","warlock"],"38":["兽王","Beastmaster","beastmaster"],"39":["痛苦女王","Queen of Pain","queenofpain"],"40":["剧毒术士","Venomancer","venomancer"],"41":["虚空假面","Faceless Void","faceless_void"],"42":["冥魂大帝","Wraith King","skeleton_king"],"43":["死亡先知","Death Prophet","death_prophet"],"44":["幻影刺客","Phantom Assassin","phantom_assassin"],"45":["帕格纳","Pugna","pugna"],"46":["圣堂刺客","Templar Assassin","templar_assassin"],"47":["冥界亚龙","Viper","viper"],"48":["露娜","Luna","luna"],"49":["龙骑士","Dragon Knight","dragon_knight"],"50":["戴泽","Dazzle","dazzle"],"51":["发条技师","Clockwerk","rattletrap"],"52":["拉席克","Leshrac","leshrac"],"53":["自然先知","Nature's Prophet","furion"],"54":["噬魂鬼","Lifestealer","life_stealer"],"55":["黑暗贤者","Dark Seer","dark_seer"],"56":["克林克兹","Clinkz","clinkz"],"57":["全能骑士","Omniknight","omniknight"],"58":["魅惑魔女","Enchantress","enchantress"],"59":["哈斯卡","Huskar","huskar"],"60":["暗夜魔王","Night Stalker","night_stalker"],"61":["育母蜘蛛","Broodmother","broodmother"],"62":["赏金猎人","Bounty Hunter","bounty_hunter"],"63":["编织者","Weaver","weaver"],"64":["杰奇洛","Jakiro","jakiro"],"65":["蝙蝠骑士","Batrider","batrider"],"66":["陈","Chen","chen"],"67":["幽鬼","Spectre","spectre"],"68":["远古冰魄","Ancient Apparition","ancient_apparition"],"69":["末日使者","Doom","doom_bringer"],"70":["熊战士","Ursa","ursa"],"71":["裂魂人","Spirit Breaker","spirit_breaker"],"72":["矮人直升机","Gyrocopter","gyrocopter"],"73":["炼金术士","Alchemist","alchemist"],"74":["祈求者","Invoker","invoker"],"75":["沉默术士","Silencer","silencer"],"76":["殁境神蚀者","Outworld Devourer","obsidian_destroyer"],"77":["狼人","Lycan","lycan"],"78":["酒仙","Brewmaster","brewmaster"],"79":["暗影恶魔","Shadow Demon","shadow_demon"],"80":["独行德鲁伊","Lone Druid","lone_druid"],"81":["混沌骑士","Chaos Knight","chaos_knight"],"82":["米波","Meepo","meepo"],"83":["树精卫士","Treant Protector","treant"],"84":["食人魔魔法师","Ogre Magi","ogre_magi"],"85":["不朽尸王","Undying","undying"],"86":["拉比克","Rubick","rubick"],"87":["干扰者","Disruptor","disruptor"],"88":["司夜刺客","Nyx Assassin","nyx_assassin"],"89":["娜迦海妖","Naga Siren","naga_siren"],"90":["光之守卫","Keeper of the Light","keeper_of_the_light"],"91":["艾欧","Io","wisp"],"92":["维萨吉","Visage","visage"],"93":["斯拉克","Slark","slark"],"94":["美杜莎","Medusa","medusa"],"95":["巨魔战将","Troll Warlord","troll_warlord"],"96":["半人马战行者","Centaur Warrunner","centaur"],"97":["马格纳斯","Magnus","magnataur"],"98":["伐木机","Timbersaw","shredder"],"99":["钢背兽","Bristleback","bristleback"],"100":["巨牙海民","Tusk","tusk"],"101":["天怒法师","Skywrath Mage","skywrath_mage"],"102":["亚巴顿","Abaddon","abaddon"],"103":["上古巨神","Elder Titan","elder_titan"],"104":["军团指挥官","Legion Commander","legion_commander"],"105":["工程师","Techies","techies"],"106":["灰烬之灵","Ember Spirit","ember_spirit"],"107":["大地之灵","Earth Spirit","earth_spirit"],"108":["孽主","Underlord","abyssal_underlord"],"109":["恐怖利刃","Terrorblade","terrorblade"],"110":["凤凰","Phoenix","phoenix"],"111":["神谕者","Oracle","oracle"],"112":["寒冬飞龙","Winter Wyvern","winter_wyvern"],"113":["天穹守望者","Arc Warden","arc_warden"],"114":["齐天大圣","Monkey King","monkey_king"],"119":["邪影芳灵","Dark Willow","dark_willow"],"120":["石鳞剑士","Pangolier","pangolier"],"121":["天涯墨客","Grimstroke","grimstroke"],"123":["森海飞霞","Hoodwink","hoodwink"],"126":["虚无之灵","Void Spirit","void_spirit"],"128":["电炎绝手","Snapfire","snapfire"],"129":["玛尔斯","Mars","mars"],"131":["百戏大王","Ring Master","ringmaster"],"135":["破晓辰星","Dawnbreaker","dawnbreaker"],"136":["玛西","Marci","marci"],"137":["兽","Primal Beast","primal_beast"],"138":["琼英碧灵","Muerta","muerta"],"145":["凯","Kez","kez"],"150":["贝格至友","Bex","bex"],"155":["朗戈","Largo","largo"]};
@@ -2073,6 +2075,12 @@ function insights(F){
   const T = S.T, P = F.filter(r => r.an), out = recentCauses(F).slice(), MIN = 3;
   if(P.length < 6) return out;
   const b = v => `<b class="n">${v}</b>`, pc = v => Math.round(v * 100) + "%";
+  // 最近 10 场的前期节奏，和自己平时比
+  { const rec = P.slice(0, 10).map(r => paceAt(r, 10)).filter(v => v != null);
+    if(rec.length >= 6){ const md = median(rec), slow = rec.filter(v => v <= -.05).length, fast = rec.filter(v => v >= .05).length;
+      if(md <= -.07) out.push({t:"bad", h:"最近前期发育比平时慢", d:`最近 ${rec.length} 场里 ${b(slow)} 场 10 分钟经济低于你平时的水平，中位数慢 ${b(Math.round(-md * 100) + "%")}`});
+      else if(md >= .07) out.push({t:"good", h:"最近前期发育比平时快", d:`最近 ${rec.length} 场里 ${b(fast)} 场 10 分钟经济高于你平时的水平，中位数快 ${b(Math.round(md * 100) + "%")}`});
+    } }
   // 1. 最稳和最难的路 / 位置
   const groups = laneMode() ? ROLES.map(k => ({nm:ROLE_CN[k], verb:"走", x:roleAgg(P)[k]})) : [1, 2, 3, 4, 5].map(k => ({nm:k + " 号位", verb:"打", x:posAgg(P)[k]}));
   const g = groups.filter(o => o.x.my.length >= MIN && o.x.lg != null).sort((a, b) => b.x.lg - a.x.lg);
@@ -2208,7 +2216,8 @@ function cardHtml(r){
       ps === "refused" ? `<b>OpenDota 没有接受解析请求</b><span>${btn("再试一次")}${imp}</span>` :
       ps === "none" ? `<b>还没有解析</b><span>${btn("请求解析")}${imp}</span>` : "<span>正在读取详细数据…</span>"}</div>`; }
   const SRC = {stratz:"STRATZ", replay:"本地录像"};
-  const tags = (r.lobby === 7 ? '<span class="tag">天梯</span>' : "") + (r.party > 1 ? `<span class="tag">${r.party} 人组排</span>` : "") + (r.m && SRC[r.m.src] ? `<span class="tag src">${SRC[r.m.src]}</span>` : "");
+  const pc = r.an ? paceAt(r, paceT()) : null;
+  const tags = (pc != null && Math.abs(pc) >= .08 ? `<span class="tag pace ${pc > 0 ? "up" : "down"}" title="${paceT()} 分钟经济和${esc((ghostOf(r) || {}).label || "平时")}相比">${paceWord(pc)}</span>` : "") + (r.lobby === 7 ? '<span class="tag">天梯</span>' : "") + (r.party > 1 ? `<span class="tag">${r.party} 人组排</span>` : "") + (r.m && SRC[r.m.src] ? `<span class="tag src">${SRC[r.m.src]}</span>` : "");
   const kp = an && an.kp != null;
   const why = an ? whyHtml(r) : "";
   const gp = an ? myGap(r, T) : null, gpShow = gp && (gp.deaths === 1 || (!gp.sup && gp.lh != null && gp.lh <= 20)) ? `<div class="gapl" title="估算：一个正补约 40 经济，少死一次约等于双方经济经验各变化数百">差一点：${gapText(gp, true)}</div>` : "";
@@ -2315,6 +2324,45 @@ function gapPane(P){
   return `<section class="pane" style="margin-bottom:18px"><header class="ph"><h3>差多少能赢线</h3><span class="aside">${st.n} 场${MU()}劣势拉回均势需要</span></header>
     <div class="gap-g">${row("少死 1 次", st.d1, "var(--gilt)")}${row("再补 10 刀内", st.l10, "var(--river)")}${row("差距较大", st.big, "#4a6577")}</div>
     ${st.mid != null ? `<p class="mist gap-n">只靠补刀的话，一般要再补 <b class="n">${st.mid}</b> 刀</p>` : ""}</section>`;
+}
+/* ---------- 幽灵配速：和平时的自己比 ----------
+   参照线 = 你同英雄其他各局每分钟经济的中位数；同英雄不到 3 场时改用同位置（至少 4 场）。 */
+const median = a => { a = a.filter(x => !bad(x)).sort((x, y) => x - y); return a.length ? (a.length % 2 ? a[a.length >> 1] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2) : null; };
+let GHOST = {key:"", map:new Map()};
+function ghostOf(r){
+  const me = r.an && r.an.me; if(!me || !me.g || me.g.length < 6) return null;
+  const key = S.acc + "|" + S.rows.filter(x => x.m).length; if(GHOST.key !== key) GHOST = {key, map:new Map()};
+  if(GHOST.map.has(r.id)) return GHOST.map.get(r.id);
+  const pool = f => S.rows.filter(x => x !== r && x.m && x.an && x.an.me && x.an.me.g && x.an.me.g.length > 5 && f(x));
+  let ref = pool(x => x.hero === r.hero), label = `你平时的${hname(r.hero)}`;
+  if(ref.length < 3){ ref = me.pos ? pool(x => x.an.me.pos === me.pos) : []; label = `你平时打 ${me.pos} 号位`; if(ref.length < 4) ref = []; }
+  let out = null;
+  if(ref.length){
+    const g = []; for(let t = 0; t < Math.min(me.g.length, 61); t++){ const v = ref.map(x => x.an.me.g[t]).filter(v => v != null); g.push(v.length >= 3 ? median(v) : null); }
+    out = {g, label, n:ref.length};
+  }
+  GHOST.map.set(r.id, out); return out;
+}
+function paceAt(r, t){
+  const gh = ghostOf(r), me = r.an && r.an.me;
+  if(!gh || !me || me.g[t] == null || !gh.g[t]) return null;
+  return me.g[t] / gh.g[t] - 1;
+}
+const paceT = () => laneMode() ? 10 : 20;
+const paceWord = v => `比平时${v >= 0 ? "快" : "慢"} ${Math.round(Math.abs(v) * 100)}%`;
+function ghostBlock(r){
+  const gh = ghostOf(r), me = r.an.me; if(!gh) return "";
+  const n = Math.min(me.g.length - 1, gh.g.length - 1, 60); if(n < 5) return "";
+  const d = []; for(let t = 0; t <= n; t++) d.push(gh.g[t] == null || me.g[t] == null ? null : me.g[t] - gh.g[t]);
+  while(d.length && d[d.length - 1] == null) d.pop();
+  if(d.length < 6) return "";
+  const at10 = paceAt(r, 10), at20 = paceAt(r, 20), parts = [];
+  if(at10 != null) parts.push(`10 分钟${paceWord(at10)}`); if(at20 != null) parts.push(`20 分钟${paceWord(at20)}`);
+  // 从哪一分钟开始掉队 / 反超
+  let cross = null; for(let t = 6; t < d.length; t++) if(d[t] != null && d[t - 1] != null && Math.sign(d[t]) !== Math.sign(d[t - 1]) && d[t] !== 0){ cross = {t, up:d[t] > 0}; }
+  return `<div class="duo ghost"><div class="duo-h"><h4>和平时的你比</h4><span class="mist">参照：${esc(gh.label)}，${gh.n} 场每分钟经济的中位数</span></div>
+    ${parts.length ? `<p class="duo-sum">${parts.join("，")}${cross ? `；第 ${cross.t} 分钟起${cross.up ? "反超" : "落后于"}平时` : ""}。</p>` : ""}
+    ${lineSvg([{n:"这一局减平时", c:"#dcaa4a", d:d.map(v => v == null ? 0 : v)}], {fill:1, min:300, v:S.T === ALL ? null : S.T, label:"这一局和平时的经济差", note:"向上为比平时快"})}</div>`;
 }
 /* 曲线里三路的颜色：避开经济（金）、经验（蓝）和胜负（绿红） */
 const LANECOL = {off:"#f08cc8", mid:"#b48cf0", safe:"#5fd0d6"};
@@ -2639,7 +2687,7 @@ function curveDetail(r){
   const swing = keySwing(m.ga.map(v => v * s), r.win);
   const tl = (arr, nm, band) => arr.length ? lineSvg([{n:nm, c:"#e9e4d6", d:arr.map(v => v * s)}], {fill:1, label:"全队" + nm + "优势", v:S.T === ALL ? null : S.T, band}) : '<p class="mist">没有数据</p>';
   const swingP = swing ? `<p class="swing ${r.win ? "w" : "l"}"><b>${r.win ? "赢在" : "输在"}第 ${swing.a}–${swing.b} 分钟</b>全队经济 ${sign(swing.va)} → ${sign(swing.vb)}，${r.win ? "拉开" : "被拉开"} ${fmt(Math.abs(swing.vb - swing.va))}</p>` : "";
-  return duoCurves(r) + `<div class="dgrid">
+  return duoCurves(r) + ghostBlock(r) + `<div class="dgrid">
     <div><h4>全队经济优势，整场</h4>${tl(m.ga, "经济", swing ? [swing.a, swing.b, r.win ? "#57c99f" : "#e5654e"] : null)}${swingP}</div><div><h4>全队经验优势，整场</h4>${tl(m.xa, "经验")}</div>
     <div><h4>三路经济差，前 ${n} 分钟</h4>${lineSvg(laneS("g"), {v:S.T === ALL ? null : S.T, label:"三路经济差", note:"上方为我方领先"})}</div>
     <div><h4>三路经验差，前 ${n} 分钟</h4>${lineSvg(laneS("x"), {v:S.T === ALL ? null : S.T, label:"三路经验差", note:"金色虚线为所选时间点"})}</div></div>`;

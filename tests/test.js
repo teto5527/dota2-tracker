@@ -66,6 +66,18 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
       check('已经占优时不给差距', p.w.eval('laneGap({A:[{}],B:[{}],sumA:4000,sumB:3000,xA:4000,xB:3000,verdict:"win"}, {players:[]}, {dl:[]}, 10)') === null);
       p.w.__gs = p.w.eval('JSON.stringify(gapStats(filtered().filter(r => r.an), 10))'); console.log('    （劣势局：' + p.w.__gs + '）');
     }
+    {
+      const gi = p.w.eval(`(() => { const rs = S.rows.filter(r => ghostOf(r)); if(!rs.length) return null; const r = rs[0], g = ghostOf(r), me = r.an.me;
+        const same = S.rows.filter(x => x !== r && x.m && x.hero === r.hero).length;
+        return {n:rs.length, label:g.label, refN:g.n, same, pace:paceAt(r, 10), want:me.g[10] / g.g[10] - 1, med:median([3, 1, 2]), med2:median([4, 1, 3, 2])}; })()`);
+      console.log('    （幽灵配速：' + JSON.stringify(gi) + '）');
+      check('幽灵配速：有参照的比赛能算出和平时的差距', gi && gi.n > 5 && Math.abs(gi.pace - gi.want) < 1e-9 && gi.med === 2 && gi.med2 === 2.5, JSON.stringify(gi));
+      const pi = p.w.eval(`(() => { const rec = S.rows.filter(r => r.an).slice(0, 10).map(r => paceAt(r, 10)).filter(v => v != null); const md = median(rec); const it = insights(S.rows).find(o => /比平时/.test(o.h)); return {n:rec.length, md, h:it && it.h}; })()`);
+      check('最近前期发育比平时慢时要点里会提示', pi.n < 6 || Math.abs(pi.md) < .07 || pi.h === (pi.md < 0 ? '最近前期发育比平时慢' : '最近前期发育比平时快'), JSON.stringify(pi));
+      const tg = p.w.eval(`(() => { const d = document.createElement('div'); d.innerHTML = S.rows.slice(0, 40).map(r => cardHtml(r)).join(''); return [...d.querySelectorAll('.tag.pace')].map(e => e.textContent); })()`);
+      check('卡片上标出比平时快或慢', tg.length > 0 && tg.every(t => /^比平时[快慢] \d+%$/.test(t)), JSON.stringify(tg.slice(0, 3)));
+      check('同英雄不到 3 场时改用同位置做参照', gi && (gi.same >= 3 ? /平时的/.test(gi.label) : /号位/.test(gi.label)), gi && gi.label);
+    }
     check('经济领先 600、经验落后 620 判为均势', p.w.eval('verdict(mixPct(600 / 4600, -620 / 5200, 9800))') === 'draw' && p.w.eval('verdict(mixPct(1200 / 5000, 400 / 5000, 1))') === 'win');
     check('没有经验数据时只看经济', p.w.eval('verdict(mixPct(0.12, NaN, 0))') === 'win');
     p.w.__ins = p.w.eval('recentCauses(filtered()).map(o => o.h + "｜" + o.d.replace(/<[^>]+>/g, ""))');
@@ -96,6 +108,9 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
           const ok = rows.every(([l, r]) => { const a = +l.querySelector('.n').textContent, b = +r.querySelector('.n').textContent;
             return a - b >= 5 ? l.classList.contains('lead') && r.classList.contains('trail') : b - a >= 5 ? l.classList.contains('trail') && r.classList.contains('lose') : l.classList.contains('even'); });
           check(`T=${T} 表现条按谁更高上色`, rows.length > 0 && ok);
+        }
+        if (t === 'curve' && p.w.eval('(() => { const r = S.rows.find(r => String(r.id) === document.querySelector(".mr.open").dataset.id); return !!(r && ghostOf(r)); })()')) {
+          check(`T=${T} 曲线页有和平时的你比`, !!p.$('.duo.ghost svg') && /参照：/.test(p.text('.duo.ghost')) && !/undefined|NaN/.test(p.text('.duo.ghost')), p.text('.duo.ghost').slice(0, 60));
         }
         if (t === 'curve') {
           check(`T=${T} 曲线页有我和对位`, !!p.$('.duo') && p.$$('.duo svg.chart').length >= 1, p.text('.duo').slice(0, 60));
