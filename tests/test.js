@@ -155,6 +155,30 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
     check('没有脚本错误', p.errs.length === 0, p.errs.join('; '));
   }
 
+  console.log('选人助手');
+  {
+    const p = open();
+    await wait(2800);
+    await p.click('[data-tab="draft"]');
+    check('有选人页签，列出常遇到的英雄', !!p.$('.draft') && p.$$('.dk-quick [data-dpick]').length >= 8 && !p.$('.seg'), p.$$('.dk-quick [data-dpick]').length);
+    const target = p.$('.dk-quick [data-dpick]'), tid = target.dataset.dpick, tname = target.textContent.trim();
+    const inp = p.$('#dsearch'); inp.value = tname.slice(0, 2); inp.dispatchEvent(new p.w.Event('input', { bubbles: true })); await wait(10);
+    check('输入英雄名可以搜到', p.$$('#dres [data-dpick]').some(b => b.dataset.dpick === tid), p.text('#dres').slice(0, 60));
+    p.$$('#dres [data-dpick]').find(b => b.dataset.dpick === tid).click(); await wait(20);
+    check('选中后出现在已选里，并给出建议和对比表', p.$$('.dchip [data-drm]').length === 1 && !!p.$('.dadv .ins-i') && p.$$('table tbody tr').length === 1 && !p.broken(), p.text('.dadv').slice(0, 80));
+    p.w.eval('heroMatch')(1, 'am') ; check('英文缩写也能搜（am = Anti-Mage）', p.w.eval('heroMatch(1, "am") && heroMatch(1, "敌法")'));
+    for (let i = 0; i < 6; i++) { const b = p.$('.dk-quick [data-dpick]'); if (!b) break; b.click(); await wait(10); }
+    check('最多选 5 个，选满后不再显示搜索框', p.$$('.dchip [data-drm]').length === 5 && !p.$('#dsearch'), p.$$('.dchip [data-drm]').length);
+    check('5 个英雄都有对比行，没有异常数值', p.$$('table tbody tr').length === 5 && !p.broken() && !/undefined|NaN/.test(p.text('.draft') + p.text('.dadv')), p.broken());
+    await p.click('[data-drm]');
+    check('可以移除单个英雄', p.$$('.dchip [data-drm]').length === 4);
+    check('已选的英雄会记住', JSON.parse(p.w.localStorage.getItem('d2t_draft_v1')).length === 4);
+    await p.click('[data-dclear]');
+    check('可以清空', p.$$('.dchip [data-drm]').length === 0 && !p.$('.dadv'));
+    check('网址记住选人页签', p.w.location.hash === '#123456789/draft', p.w.location.hash);
+    check('没有脚本错误', p.errs.length === 0, p.errs.join('; '));
+  }
+
   console.log('网址');
   {
     const p = open({ hash: '#123456789/lane/20' });
