@@ -105,9 +105,11 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
     check('没有经验数据时只看经济', p.w.eval('verdict(mixPct(0.12, NaN, 0))') === 'win');
     p.w.__ins = p.w.eval('recentCauses(filtered()).map(o => o.h + "｜" + o.d.replace(/<[^>]+>/g, ""))');
     console.log('    （输赢原因：' + p.w.__ins.join(' ／ ') + '）');
+    { const cx = p.w.eval('(() => { const o = recentCauses(filtered()); return o.ctx; })()'), want = p.w.eval('Math.min(20, filtered().filter(r => r.an).length)');
+      check('输赢原因看最近 20 场有详细数据的比赛', cx && cx.n === want && cx.w + cx.l === cx.n, JSON.stringify(cx) + ' / ' + want); }
     {
-      const bars = p.$$('.ribbon i'), oldest = p.w.eval('S.rows.slice(0, 30).pop()'), newest = p.w.eval('S.rows[0]');
-      check('最近 30 场从左到右，右边最新', bars.length === 30 && bars[29].title.startsWith(p.w.eval('hname(S.rows[0].hero)')) && bars[0].title.startsWith(p.w.eval('hname(S.rows[29].hero)')), bars.length && bars[29].title);
+      const bars = p.$$('.ribbon i'), oldest = p.w.eval('S.rows.slice(0, 20).pop()'), newest = p.w.eval('S.rows[0]');
+      check('最近 20 场从左到右，右边最新', bars.length === 20 && bars[19].title.startsWith(p.w.eval('hname(S.rows[0].hero)')) && bars[0].title.startsWith(p.w.eval('hname(S.rows[19].hero)')) && /最近 20 场/.test(p.text('.pf-form')), bars.length && bars[19].title);
     }
     check('概览有要点（1 到 6 条）', p.$$('.ins-i').length >= 1 && p.$$('.ins-i').length <= 6 && !/undefined|NaN/.test(p.text('.ins')), p.text('.ins').slice(0, 80));
     check('时间点按钮为 10 分钟 / 20 分钟 / 全局', p.$$('.seg button').map(b => b.textContent).join('|') === '10 分钟|20 分钟|全局');

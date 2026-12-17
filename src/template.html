@@ -1964,13 +1964,13 @@ function profileHtml(){
   const pr = S.profile || {}, p = pr.profile, name = p && p.personaname ? p.personaname : "玩家 " + S.acc;
   const all = S.rows, n = all.length, w = all.filter(r => r.win).length;
   const career = S.wl && (S.wl.win || S.wl.lose) ? `<div class="pf-stat"><b class="n">${Math.round(S.wl.win / (S.wl.win + S.wl.lose) * 100)}<small>%</small></b><span>生涯胜率，${fmt(S.wl.win)} 胜 ${fmt(S.wl.lose)} 负</span></div>` : "";
-  const rib = all.slice(0, 30).reverse().map(r => { const k = Math.min(8, kdaR(r.k, r.d, r.a));
+  const rib = all.slice(0, RIB_N).reverse().map(r => { const k = Math.min(8, kdaR(r.k, r.d, r.a));
     return `<i class="${r.win ? "w" : "l"}" style="height:${(18 + 82 * k / 8).toFixed(0)}%" title="${esc(hname(r.hero))}，${r.win ? "胜" : "负"}，KDA ${kdaR(r.k, r.d, r.a).toFixed(1)}"></i>`; }).join("");
   return `<section class="prof">
     <div class="pf-id">${p && p.avatarfull ? `<img class="av" src="${esc(p.avatarfull)}" alt="" ${HIDE}>` : `<div class="av mono" aria-hidden="true">${esc([...String(name).trim()][0] || "?")}</div>`}
       <div><h2>${esc(name)}</h2><div class="pf-meta">${rankHtml(pr.rank_tier, pr.leaderboard_rank)}<span class="mist">好友 ID ${esc(S.acc)}</span>
       <span class="ext"><a href="https://www.opendota.com/players/${S.acc}" target="_blank" rel="noopener">OpenDota</a><a href="https://stratz.com/players/${S.acc}" target="_blank" rel="noopener">STRATZ</a><a href="https://www.dotabuff.com/players/${S.acc}" target="_blank" rel="noopener">Dotabuff</a><button type="button" class="lnk cpy" data-card="1" aria-label="生成战绩海报"><span class="lg">生成战绩</span>海报</button></span></div></div></div>
-    <div class="pf-form"><div class="ribbon" role="img" aria-label="最近 ${Math.min(30, n)} 场胜负，右边最新，柱高为 KDA" title="右边最新，柱高为 KDA">${rib}</div><span class="mist">最近 ${Math.min(30, n)} 场</span></div>
+    <div class="pf-form"><div class="ribbon" role="img" aria-label="最近 ${Math.min(RIB_N, n)} 场胜负，右边最新，柱高为 KDA" title="右边最新，柱高为 KDA">${rib}</div><span class="mist">最近 ${Math.min(RIB_N, n)} 场</span></div>
     <div class="pf-stats"><div class="pf-stat"><b class="n">${n ? Math.round(w / n * 100) : 0}<small>%</small></b><span>最近 ${n} 场，${w} 胜 ${n - w} 负</span></div>${career}</div>
   </section>`;
 }
@@ -2035,6 +2035,7 @@ function overviewHtml(F){
 }
 /* ---------- 状态：连输之后、一次打太多把、深夜 ----------
    「一次连打」：上一把结束到下一把开始不到 1 小时。连输、连赢只看同一次连打里的前两把。 */
+const RIB_N = 20, CAUSE_N = 20;   // 顶部胜负条、「输赢原因」各看最近几场
 const SESSION_GAP = 3600, TILT_RECENT = 2 * 3600;
 function sessions(rows){
   const A = rows.filter(r => r.start).slice().sort((a, b) => a.start - b.start), out = [];
@@ -2096,7 +2097,7 @@ function statePane(F){
 function recentCauses(F){
   const out = [];
   const _push = out.push.bind(out); out.push = o => _push(Object.assign({grp:"why"}, o));
-  const R = F.filter(r => r.an).slice(0, 15), Ls = R.filter(r => !r.win), Ws = R.filter(r => r.win);
+  const R = F.filter(r => r.an).slice(0, CAUSE_N), Ls = R.filter(r => !r.win), Ws = R.filter(r => r.win);
   out.ctx = {n:R.length, w:Ws.length, l:Ls.length};
   const b = v => `<b class="n">${v}</b>`, head = rs => `${rs === Ls ? "输" : "赢"}的 ${rs.length} 场里，`;
   if(Ls.length >= 3){
@@ -2632,10 +2633,10 @@ async function drawCard(){
     [A.kda.toFixed(2), "KDA", "#e9e4d6"], [fmt(A.gpm), "场均 GPM", "#dcaa4a"]];
   const bw = (W - P * 2) / 4;
   big.forEach(([v, l, col], i) => { const x = P + i * bw; ptext(c, v, x, 440, 92, {w:700, num:1, c:col}); ptext(c, l, x + 4, 482, 26, {c:"#8ea3ae"}); });
-  // 最近 30 场
-  const rib = F.slice(0, 30).reverse(), rx0 = P, rbw = (W - P * 2) / 30;
-  ptext(c, "最近 30 场", P, 548, 24, {c:"#8ea3ae"});
-  rib.forEach((r, i) => { const k = Math.min(8, kdaR(r.k, r.d, r.a)), h = 14 + k / 8 * 66; c.fillStyle = r.win ? "#57c99f" : "#e5654e"; c.globalAlpha = r.win ? 1 : .85; rrect(c, rx0 + i * rbw + 3, 656 - h, rbw - 6, h, 4); c.fill(); });
+  // 最近 20 场
+  const rib = F.slice(0, RIB_N).reverse(), rx0 = P, rbw = (W - P * 2) / RIB_N;
+  ptext(c, `最近 ${Math.min(RIB_N, rib.length)} 场`, P, 548, 24, {c:"#8ea3ae"});
+  rib.forEach((r, i) => { const k = Math.min(8, kdaR(r.k, r.d, r.a)), h = 14 + k / 8 * 66; c.fillStyle = r.win ? "#57c99f" : "#e5654e"; c.globalAlpha = r.win ? 1 : .85; rrect(c, rx0 + i * rbw + 6, 656 - h, rbw - 12, h, 5); c.fill(); });
   c.globalAlpha = 1; c.fillStyle = "rgba(255,255,255,.1)"; c.fillRect(P, 658, W - 2 * P, 2);
   // 三路地图 + 常用英雄
   const Pp = F.filter(r => r.an), y3 = 704;
