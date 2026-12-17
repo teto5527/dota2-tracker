@@ -78,6 +78,29 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
       check('卡片上标出比平时快或慢', tg.length > 0 && tg.every(t => /^比平时[快慢] \d+%$/.test(t)), JSON.stringify(tg.slice(0, 3)));
       check('同英雄不到 3 场时改用同位置做参照', gi && (gi.same >= 3 ? /平时的/.test(gi.label) : /号位/.test(gi.label)), gi && gi.label);
     }
+    {
+      // 状态：一次连打、连输之后、正在上头
+      check('概览有「状态」：一次连打的第几把', !!p.$('section.state') && /第 1 把/.test(p.text('section.state')) && /平时胜率 \d+%/.test(p.text('section.state')), p.$('section.state') && p.text('section.state').slice(0, 60));
+      const st = p.w.eval(`(() => {
+        const keep = S.rows, keepX = S.tiltX, now = Math.floor(Date.now() / 1000), rows = []; let id = 1;
+        const add = (start, wins) => wins.forEach((w, i) => rows.push({id:id++, start:start + i * 2400, dur:2100, win:w, an:null}));
+        for(let d = 12; d >= 1; d--) add(now - d * 86400, d % 2 ? [false, false, false] : [true, true, true]);
+        add(now - 3 * 2400 - 1200, [true, false, false]);
+        S.rows = rows.slice().reverse(); S.tiltX = null;
+        const ss = sessions(S.rows), sd = stateData(S.rows), t = tiltNow(), h1 = tiltHtml(), si = stateInsight(S.rows);
+        S.tiltX = t && t.id; const h2 = tiltHtml();
+        S.rows[0].start -= 4 * 3600; const late = tiltNow();
+        S.rows = keep; S.tiltX = keepX;
+        return {nS:ss.length, L2:[sd.L2.n, sd.L2.w], base:sd.base, t:t && t.h, h1:/刚刚连输 2 把/.test(h1), h2, si:si && si.h, late};
+      })()`);
+      console.log('    （状态：' + JSON.stringify(st) + '）');
+      check('间隔不到 1 小时算同一次连打', st.nS === 13, st.nS);
+      check('连输两把之后的胜率按同一次连打里的前两把算', st.L2[0] === 6 && st.L2[1] === 0, JSON.stringify(st.L2));
+      check('刚连输两把、以往这时打得差会提醒歇一会儿', st.t === '刚刚连输 2 把' && st.h1, st.t);
+      check('点「知道了」后不再提醒这一把', st.h2 === '', st.h2);
+      check('隔了 2 小时以上不提醒', st.late === null, JSON.stringify(st.late));
+      check('要点里提示连输两把后容易上头', st.si === '连输两把后容易上头', st.si);
+    }
     check('经济领先 600、经验落后 620 判为均势', p.w.eval('verdict(mixPct(600 / 4600, -620 / 5200, 9800))') === 'draw' && p.w.eval('verdict(mixPct(1200 / 5000, 400 / 5000, 1))') === 'win');
     check('没有经验数据时只看经济', p.w.eval('verdict(mixPct(0.12, NaN, 0))') === 'win');
     p.w.__ins = p.w.eval('recentCauses(filtered()).map(o => o.h + "｜" + o.d.replace(/<[^>]+>/g, ""))');

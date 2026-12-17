@@ -6,6 +6,8 @@
   const ME = 123456789, now = Math.floor(Date.now() / 1000);
   const N = 40, matches = {}, list = [];
   const heroShort = id => (window.__HN && window.__HN[id]) || "x";
+  // 比赛按「一次连打几把」排开：同一次里前后两把间隔 5 分钟，两次之间隔将近两天
+  let tPrev = null, sIdx = 0, sLeft = 0; const SZ = [3, 5, 2, 4, 1, 6, 2, 3];
   for(let i = 0; i < N; i++){
     const id = 8000000000 - i * 1777, rw = rnd() < .5, parsed = i % 7 !== 3, used = new Set();
     const mySlot = rnd() < .5 ? Math.floor(rnd() * 5) : 128 + Math.floor(rnd() * 5);
@@ -31,7 +33,8 @@
     }
     players.forEach(p => { p.kills_log = []; for(let j = 0; j < p.kills; j++){ const e = players.filter(q => (q.player_slot < 128) !== (p.player_slot < 128)); p.kills_log.push({time: Math.floor(rnd() * 2400), key: "npc_dota_hero_" + heroShort(pick(e).hero_id)}); } p.kills_log.sort((a, b) => a.time - b.time); });
     const dur = 1500 + Math.floor(rnd() * 2400), adv = [0]; for(let t = 1; t <= dur / 60; t++) adv.push(adv[t - 1] + Math.round((rnd() - (rw ? .4 : .6)) * 900));
-    matches[id] = {match_id: id, start_time: now - i * 40000 - 600, duration: dur, game_mode: i % 9 === 5 ? 23 : 22, lobby_type: i % 3 ? 7 : 0, radiant_win: rw,
+    let st; if(tPrev == null){ st = now - 600; sLeft = SZ[0] - 1; } else if(sLeft > 0){ st = tPrev - dur - 300; sLeft--; } else { sIdx++; st = tPrev - dur - 160000; sLeft = SZ[sIdx % SZ.length] - 1; } tPrev = st;
+    matches[id] = {match_id: id, start_time: st, duration: dur, game_mode: i % 9 === 5 ? 23 : 22, lobby_type: i % 3 ? 7 : 0, radiant_win: rw,
       radiant_gold_adv: adv, radiant_xp_adv: adv.map(v => Math.round(v * 1.2)), players}; window.__pf = window.__pf || {}; window.__pf[id] = parsed;
     const me = players.find(p => p.player_slot === mySlot);
     list.push({match_id: id, player_slot: mySlot, radiant_win: rw, duration: dur, game_mode: matches[id].game_mode, lobby_type: matches[id].lobby_type, hero_id: me.hero_id,

@@ -649,6 +649,11 @@ a.btn{text-decoration:none;display:inline-block}
 .dmine{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:16px}.dmine > .mist{font-size:12px;margin-right:4px}
 @media (max-width:640px){.dgrid{grid-template-columns:repeat(2,1fr)}.dadv{grid-template-columns:1fr}.tabs button{padding:12px 3px 10px;font-size:14.5px}}
 .tag.pace{border:1px solid transparent;line-height:14px;background:transparent}.tag.pace.up{color:var(--jade);border-color:rgba(87,201,159,.45)}.tag.pace.down{color:var(--ember-t);border-color:rgba(229,101,78,.45)}
+.st2{display:grid;grid-template-columns:1fr 1fr;gap:0 36px}
+.st-bar{overflow:visible}.st-bar i{border-radius:3px 0 0 3px}.st-bar .base{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--bone);border-radius:1px;opacity:.85}
+.tilt{display:flex;align-items:center;gap:16px;justify-content:space-between;background:linear-gradient(180deg,#2a1d1d,#211919);border:1px solid rgba(229,101,78,.45);border-radius:14px;padding:12px 18px;margin-bottom:18px}
+.tilt b{color:var(--ember-t);font-size:14.5px}.tilt p{margin:4px 0 0;font-size:13px;color:var(--bone)}.tilt .lnk{flex:none;padding:8px 4px}
+@media (max-width:720px){.st2{grid-template-columns:1fr;gap:16px}}
 /* 下拉更新 */
 #ptr{position:fixed;left:50%;top:-44px;z-index:80;transform:translate(-50%,0);display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;background:var(--stone2);border:1px solid var(--ridge2);color:var(--mist);font-size:13px;transition:transform .2s ease,color .2s;box-shadow:0 8px 20px rgba(0,0,0,.4);padding-top:calc(8px + env(safe-area-inset-top))}
 #ptr svg{transition:transform .2s}#ptr.ready{color:var(--gilt)}#ptr.ready svg{transform:rotate(180deg)}
@@ -813,6 +818,7 @@ body.nav-hide .nav{transform:translateY(-100%)}
     <p><b>小地图</b>：一律以我方基地在左下角来画，所以下方那条路始终是我方优势路、上方那条是我方劣势路。颜色表示对线结果，最粗的那条是我所在的路。</p>
     <p><b>对线结果</b>：比较同一路双方在所选时间点（10 分钟、20 分钟或全局）的经济和经验。人数相同比总和，人数不同（如 2 打 1）比人均。经济领先比例等于经济差除以较高一方的经济，经验同理，两者取平均作为综合领先比例；默认综合领先 8% 以上为优势、20% 以上为碾压，落后同理为劣势、被碾压，其余为均势。所以经济领先、经验却落后差不多时会判为均势。阈值可以在筛选栏的「判定阈值」里调整。经验差会一并显示，但不参与判定。</p>
     <p><b>选人助手</b>：选人时点对面已经亮出的英雄，按你自己有详细数据的比赛里 10 分钟的对线结果给建议：走哪一路最稳、该避开谁、对面这些英雄通常出现在你的哪一路，以及你在推荐的路上最稳的英雄。和某个英雄对线次数少时结果会往 50% 靠，不会因为一两场就下结论。</p>
+    <p><b>状态</b>：上一把结束到下一把开始不到 1 小时，算同一次连打。「概览」里列出一次连打的第 1、2、3、4 把起各自的胜率，以及同一次连打里连输两把、连赢两把之后，和凌晨 0–5 点开的比赛的胜率（4 场以上才显示），竖线是你平时的胜率。最近一把结束不到 2 小时、刚连输两把（或这次已经打到第 4 把），而以往这种时候你的胜率比平时低 5 个百分点以上（至少 5 场），概览顶部会提醒一句。</p>
     <p><b>和平时的你比</b>：拿你同一个英雄其他各局（不到 3 场时改用同一个位置，至少 4 场）每分钟经济的中位数当参照。比赛卡片上 10 分钟（20 分钟、全局时看 20 分钟）比参照快或慢 8% 以上会标出来；比赛详情的「曲线」里画出这一局和参照的差。</p>
     <p><b>差多少能赢线</b>：把落后换算成能执行的目标，按 10 分钟前后的平均值估算：一个正补约 40 经济；少死一次约等于自己多 300 经济、200 经验，对手少 170 经济、150 经验。4、5 号位不按补刀计算。</p>
     <p><b>领先条</b>：我（我方）在左、对手在右，条从中线往左伸（绿色）表示我领先，往右伸（红色）表示对手领先，越长差距越大。</p>
@@ -2024,8 +2030,67 @@ function overviewHtml(F){
       const fm = x => bad(x) ? "—" : dec ? x.toFixed(1) : fmt(x), same = fm(a) === fm(b);
       return `<div class="vsr"><label>${l}</label><span class="n a">${fm(a)}</span>${tug(same ? 0 : inv ? (v == null ? null : -v) : v, .2, "", l + (inv ? "，越少越好" : ""))}<span class="n mist">${fm(b)}</span></div>`; }).join("")}
     <div class="vs-sum"><div><b class="n ${A.laneGood >= .5 ? "up" : "down"}">${pct100(A.laneGood)}</b><span>${MU()}占优</span></div><div><b class="n ${cls(Math.round(A.oppG || 0))}">${sign(A.oppG)}</b><span>经济差（我减对位）</span></div><div><b class="n ${cls(Math.round(A.oppX || 0))}">${sign(A.oppX)}</b><span>经验差（我减对位）</span></div></div>` : '<p class="mist">没有找到对位</p>'}</div>`;
-  return insightsHtml(F) + `<section class="band">${left}${right}</section>` + recordRow(A, F) + trendPane(F) +
+  return tiltHtml() + insightsHtml(F) + `<section class="band">${left}${right}</section>` + recordRow(A, F) + trendPane(F) + statePane(F) +
     `<section class="pane stackp"><header class="ph"><h3>${laneMode() ? "我所在路的经济差" : "我和对位的经济差"}</h3><span class="aside">${tl(T)}</span></header>${trendSvg(F.slice().reverse())}</section>`;
+}
+/* ---------- 状态：连输之后、一次打太多把、深夜 ----------
+   「一次连打」：上一把结束到下一把开始不到 1 小时。连输、连赢只看同一次连打里的前两把。 */
+const SESSION_GAP = 3600, TILT_RECENT = 2 * 3600;
+function sessions(rows){
+  const A = rows.filter(r => r.start).slice().sort((a, b) => a.start - b.start), out = [];
+  let cur = null;
+  A.forEach(r => { const p = cur && cur[cur.length - 1]; if(p && r.start - (p.start + (p.dur || 0)) < SESSION_GAP) cur.push(r); else out.push(cur = [r]); });
+  return out;
+}
+function stateData(F){
+  const inF = new Set(F), ss = sessions(S.rows);
+  const mk = (k, label, ins, what) => ({k, label, ins, what, rs:[]});
+  const by = [mk("s1", "第 1 把"), mk("s2", "第 2 把"), mk("s3", "第 3 把"), mk("s4", "第 4 把起", "一次打到第 4 把以后状态下滑", "一次连打里第 4 把起")];
+  const L2 = mk("L2", "连输两把之后", "连输两把后容易上头", "连输两把后接着打的比赛"), W2 = mk("W2", "连赢两把之后"),
+    night = mk("night", "凌晨 0–5 点", "凌晨打得更差", "凌晨 0–5 点开的比赛");
+  ss.forEach(se => se.forEach((r, i) => {
+    if(!inF.has(r)) return;
+    by[Math.min(i, 3)].rs.push(r);
+    if(i >= 2 && !se[i - 1].win && !se[i - 2].win) L2.rs.push(r);
+    if(i >= 2 && se[i - 1].win && se[i - 2].win) W2.rs.push(r);
+    if(new Date(r.start * 1000).getHours() < 5) night.rs.push(r);
+  }));
+  const fin = o => { o.n = o.rs.length; o.w = o.n ? o.rs.filter(r => r.win).length / o.n : null;
+    const p = o.rs.filter(r => r.an && r.an.v); o.lg = p.length >= 3 ? p.filter(r => GOODV(r.an.v)).length / p.length : null; return o; };
+  const all = F.filter(r => r.start), base = all.length ? all.filter(r => r.win).length / all.length : null;
+  const mine = ss.map(se => se.filter(r => inF.has(r)).length).filter(n => n);
+  return {base, n:all.length, by:by.map(fin), L2:fin(L2), W2:fin(W2), night:fin(night), ss, nS:mine.length, avgS:mine.length ? all.length / mine.length : 0, multi:mine.filter(n => n >= 2).length};
+}
+/* 正在上头：同一次连打里刚连输两把（或已经打到第 4 把），而且以往这种时候你明显打得更差 */
+function tiltNow(){
+  const ss = sessions(S.rows), se = ss[ss.length - 1]; if(!se) return null;
+  const last = se[se.length - 1]; if(nowS() - (last.start + (last.dur || 0)) > TILT_RECENT) return null;
+  const sd = stateData(S.rows), drop = o => o.n >= 5 && sd.base != null && sd.base - o.w >= .05;
+  const pc = v => Math.round(v * 100) + "%";
+  let losing = 0; for(let i = se.length - 1; i >= 0 && !se[i].win; i--) losing++;
+  if(losing >= 2 && drop(sd.L2)) return {id:last.id, h:`刚刚连输 ${losing} 把`, d:`以往连输两把后接着打，你赢了 ${pc(sd.L2.w)}（${sd.L2.n} 场），平时是 ${pc(sd.base)}。歇一会儿再开？`};
+  const s4 = sd.by[3];
+  if(se.length >= 4 && drop(s4)) return {id:last.id, h:`这次已经连打 ${se.length} 把`, d:`以往一次打到第 4 把以后，你赢了 ${pc(s4.w)}（${s4.n} 场），平时是 ${pc(sd.base)}。歇一会儿再开？`};
+  return null;
+}
+function stateInsight(F){
+  const sd = stateData(F), b = v => `<b class="n">${Math.round(v * 100)}%</b>`;
+  const c = sd.base == null ? null : [sd.L2, sd.by[3], sd.night].filter(o => o.n >= 6 && sd.base - o.w >= .1).sort((x, y) => x.w - y.w)[0];
+  return c ? {t:"bad", h:c.ins, d:`${c.n} 场${c.what}只赢了 ${b(c.w)}，平时 ${b(sd.base)}`} : null;
+}
+function tiltHtml(){
+  const t = tiltNow(); if(!t || S.tiltX === t.id) return "";
+  return `<div class="tilt stackp" role="status"><div><b>${esc(t.h)}</b><p>${esc(t.d)}</p></div><button type="button" class="lnk" data-tiltx="${t.id}">知道了</button></div>`;
+}
+function statePane(F){
+  const sd = stateData(F); if(sd.multi < 3 || sd.base == null) return "";
+  const pc = v => Math.round(v * 100);
+  const row = o => { const w = Math.round(o.w * o.n);
+    return `<div class="wl"><span>${o.label} <span class="mist n">${o.n}</span></span><span class="wbar st-bar">${o.n ? `<i style="width:${(o.w * 100).toFixed(1)}%"></i>` : ""}<b class="base" style="left:${(sd.base * 100).toFixed(1)}%"></b></span><span class="n" style="text-align:right;font-size:16px">${wr(w, o.n)}</span></div>`; };
+  const seq = sd.by.filter(o => o.n), cond = [sd.L2, sd.W2, sd.night].filter(o => o.n >= 4);
+  const block = (t, rs) => rs.length ? `<div><div class="wl wl-h"><span>${t}</span><span></span><span>胜率</span></div>${rs.map(row).join("")}</div>` : "";
+  return `<section class="pane stackp state"><header class="ph"><h3>状态</h3><span class="aside">${sd.nS} 次连打，平均每次 ${sd.avgS.toFixed(1)} 把；竖线是平时胜率 ${pc(sd.base)}%</span></header>
+    <div class="st2">${block("一次连打的第几把", seq)}${block(sd.night.n >= 4 ? "连输、连赢和深夜" : "连输、连赢之后", cond)}</div></section>`;
 }
 /* 最近的输赢是怎么来的：哪一路在 10 分钟被打爆，哪个位置在 20 分钟掌握了节奏 */
 function recentCauses(F){
@@ -2078,6 +2143,8 @@ function insights(F){
       if(md <= -.07) out.push({t:"bad", h:"最近前期发育比平时慢", d:`最近 ${rec.length} 场里 ${b(slow)} 场 10 分钟经济低于你平时的水平，中位数慢 ${b(Math.round(-md * 100) + "%")}`});
       else if(md >= .07) out.push({t:"good", h:"最近前期发育比平时快", d:`最近 ${rec.length} 场里 ${b(fast)} 场 10 分钟经济高于你平时的水平，中位数快 ${b(Math.round(md * 100) + "%")}`});
     } }
+  // 状态：连输之后、一次打太多把、深夜，挑掉得最多的一条
+  { const si = stateInsight(F); if(si) out.push(si); }
   // 1. 最稳和最难的路 / 位置
   const groups = laneMode() ? ROLES.map(k => ({nm:ROLE_CN[k], verb:"走", x:roleAgg(P)[k]})) : [1, 2, 3, 4, 5].map(k => ({nm:k + " 号位", verb:"打", x:posAgg(P)[k]}));
   const g = groups.filter(o => o.x.my.length >= MIN && o.x.lg != null).sort((a, b) => b.x.lg - a.x.lg);
@@ -2929,6 +2996,7 @@ function act(t){
   if((el = q("[data-dclear]"))){ S.draft = []; save(K.draft, S.draft); render(); return true; }
   if((el = q("[data-once]"))){ S.once = S.once || {}; S.once[el.dataset.once] = !S.once[el.dataset.once]; render(); return true; }
   if((el = q("[data-insmore]"))){ S.insAll = true; render(); return true; }
+  if((el = q("[data-tiltx]"))){ S.tiltX = +el.dataset.tiltx; render(); return true; }
   if((el = q("[data-copy]"))){ shareReport(el); return true; }
   if((el = q("[data-poster]"))){ showPoster(el); return true; }
   if((el = q("[data-card]"))){ openPoster(el, drawCard, `dota2-${S.acc}-card.png`, "Dota 2 战绩 " + S.acc, () => `Dota 2 战绩：最近 ${S.rows.length} 场`); return true; }
