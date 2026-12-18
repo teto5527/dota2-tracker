@@ -11,13 +11,34 @@ function adaptReplay(res, base, row, file, heroKey, itemId){
       lane, lr:lane === 2 ? 2 : lane === 4 ? 4 : lane === 0 ? 0 : (lane === 1) === rad ? 1 : 3,
       k:bp ? bp.k : p.k | 0, d:bp ? bp.d : p.d | 0, a:bp ? bp.a : p.a | 0, lh:bp ? bp.lh : p.lh | 0, dn:bp ? bp.dn : p.dn | 0,
       gpm:bp ? bp.gpm : p.gold != null ? Math.round(p.gold / durMin) : null, xpm:bp ? bp.xpm : p.xp != null ? Math.round(p.xp / durMin) : null,
-      kda:p.kda, level:bp?.level, totalXp:p.xp, nw:bp ? bp.nw : p.nw, hd:bp ? bp.hd : p.hd, td:bp ? bp.td : p.td,
+      hasAssists:bp?.hasAssists ?? Number.isInteger(p.a), kda:p.kda, level:bp?.level, totalXp:p.xp, nw:bp ? bp.nw : p.nw, hd:bp ? bp.hd : p.hd, td:bp ? bp.td : p.td,
       items:bp ? bp.items : (p.items || []).map(itemId), nt:bp ? bp.nt : itemId(p.nt), rank:bp ? bp.rank : null, bm:bp ? bp.bm : null,
       g:(p.g || []).slice(0, TMAX + 1), x:(p.x || []).slice(0, TMAX + 1), lht:(p.lht || []).slice(0, TMAX + 1), dnt:(p.dnt || []).slice(0, TMAX + 1), kl:[], dl:[]};
     byPid.set(p.pid, o); return o;
   });
   (res.kills || []).forEach(([t, killer, victim]) => { if(!Number.isFinite(t)) return; const v = byPid.get(victim), k = byPid.get(killer);
     if(v) v.dl.push(t); if(k && v && k.rad !== v.rad) k.kl.push([t, "npc_dota_hero_" + heroKey(v.hero)]); });
+  // A counter change alone has no victim. Require one unambiguous enemy death
+  // credited to a teammate in the sample interval (allow 150 ms packet skew).
+  for(const raw of res.players){
+    const player = byPid.get(raw.pid);
+    if(!Array.isArray(raw.assistWindows)) continue;
+    player.assistLog = [];
+    const used = new Set();
+    for(const [from,to] of raw.assistWindows){
+      const nearby = (res.kills || []).filter(([time,,victim])=>{
+        const target = byPid.get(victim);
+        return target && target.rad!==player.rad && Number.isFinite(time) &&
+          time>=from-.15 && time<=to+.15;
+      });
+      if(nearby.length!==1) continue;
+      const [time,killer,victim] = nearby[0];
+      const key = time+":"+victim;
+      if(used.has(key) || killer===raw.pid || byPid.get(killer)?.rad!==player.rad) continue;
+      used.add(key);
+      player.assistLog.push([time,byPid.get(victim).slot]);
+    }
+  }
   const fullGa = res.ga || [];
   return canonicalMatch({id:+res.matchId, start:(b && b.start) || (row && row.start) || Math.round(file.lastModified / 1000), dur:res.dur || (b && b.dur) || 0,
     rw:res.winner ? res.winner === 2 : !!(b && b.rw), parsed:true, src:"replay", ga:fullGa, xa:res.xa || [], players}, "replay", heroKey);

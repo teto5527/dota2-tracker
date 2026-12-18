@@ -39,8 +39,9 @@ self.onmessage = async ev => {
 async function parseDemo(file, onPct){
   const parser = new D.Parser();
   const per = new Map(), kills = [], ga = [], xa = [];
+  let nextAssist = -Infinity;
   let info = null, nextMin = 0, nextPos = 60, lastPct = -1;
-  const P = pid => { if(!per.has(pid)) per.set(pid, { kda: [], g: [], x: [], lht: [], dnt: [], pos: { top: 0, mid: 0, bot: 0, jng: 0, base: 0 } }); return per.get(pid); };
+  const P = pid => { if(!per.has(pid)) per.set(pid, { assistWindows: [], kda: [], g: [], x: [], lht: [], dnt: [], pos: { top: 0, mid: 0, bot: 0, jng: 0, base: 0 } }); return per.get(pid); };
   const players = demo => {
     const res = demo.getEntitiesByClassName("CDOTA_PlayerResource")[0]; if(!res) return [];
     const pd = res.getField("m_vecPlayerData") || [], td = res.getField("m_vecPlayerTeamData") || [], out = [];
@@ -56,7 +57,19 @@ async function parseDemo(file, onPct){
   parser.registerPostInterceptor(D.InterceptorStage.DEMO_PACKET, dp => {
     if(dp.type === D.DemoPacketType.DEM_FILE_INFO){ info = dp.data; return; }
     const demo = parser.getDemo(), s = clock(demo);
-    if(s == null || s < 0) return;
+    if(s == null) return;
+    if(s >= nextAssist){
+      nextAssist = Math.floor(s)+1;
+      for(const q of players(demo)){
+        const state = P(q.pid), count = q.b.m_iAssists;
+        if(!Number.isInteger(count)) continue;
+        if(count === state.assists+1 && s-state.at <= 1.5)
+          state.assistWindows.push([state.at,s]);
+        state.assists = count;
+        state.at = s;
+      }
+    }
+    if(s < 0) return;
     if(s <= 600 && s >= nextPos){
       while(nextPos <= s) nextPos += 5;
       for(const q of players(demo)){ const xy = q.hero && readPos(q.hero); if(xy) P(q.pid).pos[classify(xy[0], xy[1])]++; }
@@ -97,7 +110,7 @@ async function parseDemo(file, onPct){
     out.players.push({ pid: q.pid, team: q.team, slot: q.b.m_iTeamSlot, hero: q.b.m_nSelectedHeroID, name: q.a.m_iszPlayerName || "", steam: steam != null ? String(steam) : null,
       k: q.b.m_iKills, d: q.b.m_iDeaths, a: q.b.m_iAssists, lh: q.d ? q.d.m_iLastHitCount : null, dn: q.d ? q.d.m_iDenyCount : null, nw: q.d ? q.d.m_iNetWorth : null,
       hd: q.d ? q.d.m_flHeroDamage : null, td: q.d ? q.d.m_flTowerDamage : null, gold: q.d ? q.d.m_iTotalEarnedGold : null, xp: q.d ? q.d.m_iTotalEarnedXP : null,
-      items, nt, kda: o.kda, g: o.g, x: o.x, lht: o.lht, dnt: o.dnt, pos: o.pos });
+      items, nt, assistWindows:o.assistWindows, kda: o.kda, g: o.g, x: o.x, lht: o.lht, dnt: o.dnt, pos: o.pos });
   }
   await parser.dispose();
   return out;
