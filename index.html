@@ -546,7 +546,8 @@ button{font:inherit;cursor:pointer;border:0;border-radius:6px}
 .mtool{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 2px 10px;font-size:12.5px}
 .dtabs .cpy{margin-left:4px;font-weight:600;color:var(--gilt)}
 .tchips{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,max-content));gap:12px 32px;margin:2px 0 12px}
-@media (max-width:640px){.tchips{grid-template-columns:1fr 1fr;gap:12px 16px}.tchips .tchip:nth-child(3){grid-column:1/-1}.tchip{min-width:0}}
+@media (max-width:640px){.tchips{grid-template-columns:1fr 1fr;gap:12px 16px}.tchips .tchip:nth-child(3){grid-column:1/-1}.tchips .tchip{min-width:0;column-gap:4px}}
+@media(max-width:380px){.tchips{grid-template-columns:1fr}.tchips .tchip{grid-template-columns:auto 1fr;column-gap:10px}}
 .tchip{display:grid;grid-template-columns:auto auto;align-items:baseline;column-gap:10px;min-width:150px}
 .tchip .l{grid-column:1/-1;font-size:12px;color:var(--mist)}
 .tchip > b{font-size:30px;line-height:1.1;font-weight:700}
@@ -638,8 +639,6 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}
 <style>
 /* 解析进度 */
 .pbn{background:linear-gradient(180deg,#172833,#14232d);border:1px solid rgba(52,80,95,.5);border-radius:14px;padding:14px 18px 12px;margin-bottom:18px}
-.pbn-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin-bottom:10px;font-size:13px}
-.pbn-h b{font-size:15px}
 .pbn-bar{display:flex;gap:2px;height:8px;border-radius:4px;overflow:hidden;background:var(--well)}
 .pbn-bar i{display:block;height:100%}
 .pbn-bar i.run{background-image:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.35),rgba(255,255,255,0))!important;background-color:#62a8dc;background-size:60px 100%;background-repeat:repeat-y;animation:slide 1.6s linear infinite}
@@ -672,13 +671,8 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}
   body.has-data:not(.edit-form) .whobar{display:flex}
   .brand svg{width:34px;height:34px}.brand h1{font-size:18px}
   .prof{gap:14px;padding:6px 0 14px}.pf-stat b{font-size:36px}
-  .imp .path,.imp > p{display:none}
-  @media (pointer:coarse){.imp.idle{display:none}}
   .pbn{padding:12px 14px 10px}
 }
-.why{margin-top:8px;font-size:12px;color:var(--mist)}
-.why summary{cursor:pointer;color:var(--mist)}.why summary:hover{color:var(--bone)}
-.why p{margin:6px 0 0;max-width:62em}
 .more{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;margin:4px 0 18px;padding:12px;border:1px dashed var(--ridge2);border-radius:12px;background:rgba(255,255,255,.02);color:var(--bone);font-size:14px;font-weight:600}
 .more span{font-size:12px;color:var(--mist);font-weight:400}
 .more:hover{border-color:var(--river)}
@@ -728,8 +722,9 @@ a.btn{text-decoration:none;display:inline-block}
 .mr-why.w b{background:rgba(87,201,159,.16);color:var(--jade)}.mr-why.l b{background:rgba(229,101,78,.16);color:#f48a75}
 .swing{margin:8px 0 0;font-size:12.5px;color:var(--mist);line-height:1.6}
 .swing b{margin-right:8px;font-weight:700}.swing.w b{color:var(--jade)}.swing.l b{color:var(--ember)}
-.insmore{display:none;margin-top:10px;font-size:13px}
-@media (max-width:640px){.ins.clip .ins-i.cut,.ins.clip .ins-grp.allcut{display:none}.ins.clip .insmore{display:inline-block}.ins-g{grid-template-columns:1fr}}
+.insmore{display:inline-block;margin-top:10px;font-size:13px}
+.ins.clip .ins-i.cut,.ins.clip .ins-grp.allcut{display:none}
+@media (max-width:640px){.ins-g{grid-template-columns:1fr}}
 .sx{position:relative}
 .sx::after,.sx::before{content:"";position:absolute;top:0;bottom:0;width:34px;pointer-events:none;opacity:0;transition:opacity .2s;z-index:2}
 .sx::after{right:0;background:linear-gradient(90deg,rgba(21,37,47,0),var(--stone) 85%)}
@@ -746,14 +741,14 @@ a.btn{text-decoration:none;display:inline-block}
 @media (max-width:1100px){.mr.has-why{grid-template-areas:"art res kda stats map lane" "art why why why why why"}}
 @media (max-width:760px){.mr.has-why{grid-template-areas:"art res map" "art kda map" "lane lane lane" "stats stats stats" "why why why"}.mr-why{margin:2px 0 4px}}
 /* 点击区域：文字链接看起来不变，但可点的范围至少 24px；触屏和手机上约 40px */
-.ext a,.ext .lnk,.pbn .why summary,.help summary,.help .ver a,.whobar .lnk,.mtool .lnk,.mr-pending .lnk,.oncebtn,.rcx,.thr summary,.imp .lnk,.dtabs a{display:inline-block;padding-top:4px;padding-bottom:4px}
+.ext a,.ext .lnk,.help summary,.help .ver a,.whobar .lnk,.mtool .lnk,.mr-pending .lnk,.oncebtn,.rcx,.thr summary,.imp .lnk,.dtabs a{display:inline-block;padding-top:4px;padding-bottom:4px}
 .insmore{padding-top:4px;padding-bottom:4px}
 @media (max-width:640px),(pointer:coarse){
   .ext a,.ext .lnk,.help .ver a,.whobar .lnk,.mtool .lnk,.mr-pending .lnk,.oncebtn,.insmore,.rcx{padding:11px 6px;margin:-11px -6px}
   .pf-meta .ext a{margin:-11px -6px}
   .dtabs a,.dtabs .lnk{padding:11px 8px;margin:-11px 0}
   .ext{gap:4px 14px}.ext .lnk[data-card]{margin:0;padding:8px 14px}.ext .lg{display:none}
-  .pbn .why summary,.help summary{padding:10px 0;margin:-10px 0}
+  .help summary{padding:10px 0;margin:-10px 0}
   .whobar #refresh{min-height:40px}
 }
 /* 手机欢迎页：地图居中、放大 */
@@ -796,7 +791,6 @@ a.btn{text-decoration:none;display:inline-block}
 .srch-i img,.srch-i .ph0{grid-row:1/3;width:48px;height:48px;border-radius:10px;background:var(--well);object-fit:cover}
 .srch-i .nm{font-weight:600;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.srch-i .mist{font-size:12px}
 /* 手机首屏：资料卡、解析面板压缩，让分析内容尽快出现 */
-.pbn-s{display:none}
 @media (max-width:640px){
   .statusline{font-size:12px;margin-top:6px}
   .pf-id .av{width:48px;height:48px;font-size:22px;border-radius:12px}
@@ -807,9 +801,7 @@ a.btn{text-decoration:none;display:inline-block}
   .pf-form{grid-column:1;justify-self:stretch;gap:3px}.pf-form .ribbon{height:40px}.pf-form .mist{font-size:11px}
   .pf-stats{grid-column:2;gap:14px;text-align:right}
   .pf-stat b{font-size:28px}.pf-stat b small{font-size:14px}.pf-stat span{font-size:11px;display:block;max-width:6.5em;margin-left:auto;line-height:1.3}
-  .pbn{padding:10px 14px 8px}.pbn-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.pbn-h b{font-size:13.5px}
-  .pbn-h .mist,.pbn .vkey{display:none}.pbn-s{display:inline;font-size:12px;color:#7cb8e6}
-  .pbn .why{margin-top:6px}
+  .pbn{padding:10px 14px 8px}
 }
 /* 手机细节 */
 .popdone{display:none}
@@ -860,7 +852,23 @@ html{-webkit-tap-highlight-color:transparent}
 .szerr{color:#f08a76!important}
 .imp{border:1px dashed rgba(98,168,220,.45);border-radius:14px;padding:14px 18px;margin-bottom:18px;background:rgba(98,168,220,.04)}
 .imp-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;font-size:13px}
-.imp-h b{font-size:15px}
+.imp-h>button{font-weight:700}
+.imp-h details{margin-left:auto;min-width:0}
+.imp-h details[open]{flex-basis:100%}
+.imp-h summary,.parse-info summary,.state summary{cursor:pointer;color:var(--sand);padding:5px 0}
+.imp-h .path,.pbn .szerr{overflow-wrap:anywhere}
+.parse-info summary{font-size:13px}
+.parse-info summary b,.state summary{color:var(--bone)}
+.parse-info summary span,.state summary span{margin-left:12px;font-size:12px}
+.parse-info .queue-count{color:#89caff}
+.pbn .parse-info[open] .vkey{display:flex;flex-wrap:wrap}
+.pbn .pbn-bar{height:5px;margin-top:7px}
+.state summary{font-size:16px;font-weight:700}
+@media(max-width:640px){
+  .imp-h{gap:4px 8px;font-size:12px}
+  .imp-h details{margin-left:0}
+  .parse-info summary span{margin-left:7px}
+}
 .imp-h .path{color:var(--mist);font-size:12px;font-family:ui-monospace,Consolas,monospace;margin-left:auto}
 .imp p{margin:8px 0 0;font-size:12px;color:var(--mist)}
 .jobs{margin-top:10px;display:flex;flex-direction:column;gap:6px}
@@ -2189,11 +2197,9 @@ function trendPane(F){
   const recent = list.slice(-N), before = list.slice(0, -N);
   const chip = (l, a, b, note) => { const d = a != null && b != null ? Math.round(a * 100) - Math.round(b * 100) : null;
     return `<div class="tchip"><span class="l">${l}</span><b class="n">${pct100(a)}</b>${d == null ? "" : `<span class="d ${cls(d)}">${d > 0 ? "▲ " : d < 0 ? "▼ " : ""}${d ? Math.abs(d) + "%" : "持平"}</span>`}<small>${note}</small></div>`; };
-  const L = laneRs(list), good = L.filter(r => GOODV(r.an.v)), badL = L.filter(r => BADV(r.an.v));
-  const lw = rate(good, r => r.win), lb = rate(badL, r => r.win);
+  const L = laneRs(list);
   const chips = chip(`最近 ${N} 场胜率`, rate(recent, r => r.win), rate(before, r => r.win), `之前 ${before.length} 场 ${pct100(rate(before, r => r.win))}`) +
-    (L.length >= 5 ? chip(`最近 ${N} 场${MU()}占优`, rate(laneRs(recent), r => GOODV(r.an.v)), rate(laneRs(before), r => GOODV(r.an.v)), `之前 ${pct100(rate(laneRs(before), r => GOODV(r.an.v)))}，按 ${tl(S.T)}`) : "") +
-    (false ? `<div class="tchip"><span class="l">${MU()}占优时胜率</span><b class="n up">${pct100(lw)}</b><small>${good.length} 场；${MU()}劣势时 <b class="n down">${pct100(lb)}</b>（${badL.length} 场）</small></div>` : "");
+    (L.length >= 5 ? chip(`最近 ${N} 场${MU()}占优`, rate(laneRs(recent), r => GOODV(r.an.v)), rate(laneRs(before), r => GOODV(r.an.v)), `之前 ${pct100(rate(laneRs(before), r => GOODV(r.an.v)))}，按 ${tl(S.T)}`) : "");
   return `<section class="pane stackp"><header class="ph"><h3>走势</h3><span class="aside">最近 ${N} 场滚动</span></header><div class="tchips">${chips}</div>${rollSvg(list, N)}</section>`;
 }
 function rollSvg(list, N){
@@ -2313,7 +2319,10 @@ function render(){
   if(S.tab === "matches" || (S.tab === "overview" && S.imp.length)) h += importHtml();
   if(!F.length && S.tab !== "peers" && S.tab !== "draft") h += '<div class="empty">没有符合筛选条件的比赛。<button type="button" class="lnk" data-reset="1">清除筛选</button></div>';
   else h += views[S.tab](F);
+  // Keep expanded explanations open across asynchronous data refreshes.
+  const opened = new Set(Array.from(out.querySelectorAll("details[data-fold][open]"), el=>el.dataset.fold));
   out.innerHTML = h;
+  for(const el of out.querySelectorAll("details[data-fold]")) el.open = opened.has(el.dataset.fold);
   scrollHints(out);
   syncHash();
   if(S.cu !== S.acc && S.rows.length && S.profile){ S.cu = S.acc; countUp(out); }
@@ -2322,19 +2331,31 @@ function parseBanner(){
   const c = parseCounts(), n = S.rows.length;
   if(!n || (c.done + c.loading === n && !S.szErr)) return "";
   const fromSz = S.rows.filter(r => r.m && r.m.src === "stratz").length, fromRp = S.rows.filter(r => r.m && r.m.src === "replay").length;
-  const srcLine = fromSz || fromRp ? `，其中 ${[fromSz ? fromSz + " 场来自 STRATZ" : "", fromRp ? fromRp + " 场来自本地录像" : ""].filter(Boolean).join("、")}` : "";
-  const seg = [["done", "有详细数据", "#57c99f"], ["wait", "等待解析", "#62a8dc"], ["none", "未请求", "#4a6577"], ["expired", "录像过期", "#34505f"], ["bad", "解析失败", "#e5654e"]];
-  return `<section class="pbn"><div class="pbn-h"><b>${c.done} / ${n} 场有详细数据${srcLine}</b>${c.wait ? `<span class="pbn-s">${c.wait} 场等待解析</span>` : ""}<span class="mist">${c.wait ? `${c.wait} 场等待 OpenDota 解析，完成后自动更新` : S.auto ? "" : "可在「设置」里打开自动请求解析"}</span></div>
-    <div class="pbn-bar">${seg.map(([k, , col]) => c[k] ? `<i class="${k === "wait" ? "run" : ""}" style="width:${(c[k] / n * 100).toFixed(2)}%;background:${col}"></i>` : "").join("")}</div>
-    <div class="vkey">${seg.map(([k, l, col]) => c[k] ? `<span><i style="background:${col}"></i>${l} ${c[k]}</span>` : "").join("")}</div>
+  const sources = [fromSz && `STRATZ ${fromSz}`, fromRp && `本地录像 ${fromRp}`].filter(Boolean);
+  const seg = [["done","已解析","#57c99f"],["loading","读取中","#a2adbc"],["wait","排队","#62a8dc"],["none","未请求","#4a6577"],["expired","可能过期","#34505f"],["bad","失败","#e5654e"]];
+  const active = seg.filter(([key])=>c[key]);
+  return `<section class="pbn">
+    <details class="parse-info" data-fold="parse">
+      <summary><b>已解析 ${c.done}/${n}</b>${c.wait ? `<span class="queue-count">排队 ${c.wait}</span>` : ""}${c.bad ? `<span class="szerr">失败 ${c.bad}</span>` : ""}<span class="parse-toggle">解析详情</span></summary>
+      <div class="vkey">${active.map(([k,l,col])=>`<span><i style="background:${col}"></i>${l} ${c[k]}</span>`).join("")}</div>
+      ${sources.length ? `<p>补充来源 · ${sources.join(" · ")}</p>` : ""}
+      <p>${c.wait ? "OpenDota 解析完成后自动更新，请保持页面打开。" : ""}${!S.auto ? "可在设置中开启自动请求解析。" : ""}录像通常保留约 ${REPLAY_DAYS} 天。缺少数据时，可在比赛页请求解析或导入录像，也可在设置中配置 STRATZ token。</p>
+    </details>
+    <div class="pbn-bar" aria-hidden="true">${active.map(([k,,col])=>`<i class="${k==="wait"?"run":""}" style="width:${(c[k]/n*100).toFixed(2)}%;background:${col}"></i>`).join("")}</div>
     ${S.szErr ? `<p class="szerr">STRATZ 没能补充数据：${esc(S.szErr)}</p>` : ""}
-    <details class="why"><summary>为什么有些比赛没有详细数据</summary><p>每分钟经济、对线这些数据要等 OpenDota 解析录像后才有。它不会主动解析大多数比赛，需要有人提交请求；解析排队通常要几分钟到一小时，录像大约两周后从 Valve 服务器删除，之后就无法再解析。也可以在「设置」里填 STRATZ token，或者在电脑上导入录像。</p></details></section>`;
+  </section>`;
 }
 function importHtml(){
   const jobs = S.imp;
-  return `<section class="imp${jobs.length ? "" : " idle"}"><div class="imp-h"><b>导入录像</b><span>把 .dem 文件拖到页面上，或<button type="button" class="lnk" data-import="1">选择录像文件</button></span><span class="path">Steam\\steamapps\\common\\dota 2 beta\\game\\dota\\replays</span></div>
+  return `<section class="imp"><div class="imp-h">
+    <button type="button" class="lnk" data-import="1">导入录像</button>
+    <span class="mist">.dem · 仅本机解析</span>
+    <details data-fold="import"><summary>录像在哪？</summary>
+      <p>拖入 .dem 文件，或从 Steam 安装目录选择。录像不会上传。</p>
+      <code class="path">steamapps/common/dota 2 beta/game/dota/replays</code>
+    </details></div>
     ${jobs.length ? `<div class="jobs">${jobs.map(j => `<div class="job st-${j.st}" data-imp="${j.id}"><span class="nm">${esc(j.name)}</span>${j.st === "run" || j.st === "wait" ? `<span class="pb"><i style="width:${j.pct}%"></i></span><span class="pc">${j.st === "wait" ? "排队中" : j.pct + "%"}</span>` : `<span class="msg">${esc(j.msg)}</span>`}</div>`).join("")}${jobs.some(j => j.st === "ok" || j.st === "err") ? '<button type="button" class="lnk" data-impclear="1">清除已完成</button>' : ""}</div>` : ""}
-    <p>只在本机解析，不上传。</p></section>`;
+    </section>`;
 }
 function welcomeHtml(){
   return `<section class="welcome">${mapSvg({off:{c:VCOL.win, dir:1}, mid:{c:VCOL.draw, me:1}, safe:{c:VCOL.stomped, dir:-1}}, {big:1, intro:1, label:"示意图"})}
@@ -2394,29 +2415,29 @@ function overviewHtml(F){
     left = `<div><header class="ph"><h3 class="big">我方三路</h3><span class="aside">${T} 分钟，${P.length} 场</span></header>
     <div class="mapwrap">${mapSvg(st, {big:1, intro, label:`我方三路 ${T} 分钟对线结果汇总`})}<div>${ROLES.map(k => { const x = R[k];
       return `<div class="lrow"><div class="lr-h"><b>${ROLE_CN[k]}</b><span class="mist">${x.n} 场</span><span class="n ${cls(Math.round(x.d || 0))}" title="平均经济差">${sign(x.d)}</span></div>${stackBar(x.vc)}
-        <div class="lr-f"><span>占优 <b>${pct100(x.good)}</b></span><span>经验 <b>${sign(x.x)}</b></span><span>我走这路 <b>${x.my.length}</b> 场${x.my.length ? `，占优 <b>${pct100(x.lg)}</b>` : ""}</span></div></div>`; }).join("")}</div></div>
+        <div class="lr-f"><span>占优 <b>${pct100(x.good)}</b></span><span>经验 <b>${sign(x.x)}</b></span><span>我 <b>${x.my.length}</b> 场${x.my.length ? `，占优 <b>${pct100(x.lg)}</b>` : ""}</span></div></div>`; }).join("")}</div></div>
     <div class="foot">${vKey()}</div></div>`;
   }else{
     const R = posAgg(P), most = Math.max(...[1, 2, 3, 4, 5].map(k => R[k].my.length));
     const mine = most ? [1, 2, 3, 4, 5].find(k => R[k].my.length === most) : null;
     const pcA = {}; [1, 2, 3, 4, 5].forEach(k => pcA[k] = {pct:R[k].pct, diff:R[k].d, col:netColor(R[k].net)});
-    left = `<div><header class="ph"><h3 class="big">五个位置对位</h3><span class="aside">${tl(T)}，${P.length} 场</span></header>
+    left = `<div><header class="ph"><h3 class="big">各位置对比</h3><span class="aside">${tl(T)}，${P.length} 场</span></header>
     <div class="mapwrap">${posGlyph(pcA, mine, {big:1, tall:1, scale:Math.max(.06, ...[1, 2, 3, 4, 5].map(k => Math.abs(pcA[k].pct || 0))), label:`五个位置 ${tl(T)} 对位结果汇总`})}<div class="lrows5">${[1, 2, 3, 4, 5].map(k => { const x = R[k];
       return `<div class="lrow"><div class="lr-h">${posB(k)}<span class="mist">${x.n} 场</span><span class="n ${cls(Math.round(x.d || 0))}" title="平均经济差">${sign(x.d)}</span></div>${stackBar(x.vc)}
-        <div class="lr-f"><span>占优 <b>${pct100(x.good)}</b></span><span>经验 <b>${sign(x.x)}</b></span><span>我打这个位置 <b>${x.my.length}</b> 场${x.my.length ? `，占优 <b>${pct100(x.lg)}</b>` : ""}</span></div></div>`; }).join("")}</div></div>
-    <div class="foot">${vKey()}<span><i class="gbox"></i>我最常打的位置</span></div></div>`;
+        <div class="lr-f"><span>占优 <b>${pct100(x.good)}</b></span><span>经验 <b>${sign(x.x)}</b></span><span>我 <b>${x.my.length}</b> 场${x.my.length ? `，占优 <b>${pct100(x.lg)}</b>` : ""}</span></div></div>`; }).join("")}</div></div>
+    <div class="foot">${vKey()}<span><i class="gbox"></i>常用位置</span></div></div>`;
   }
   const opp = P.filter(r => r.an.opp);
   const mA = f => avg(opp.map(r => f(r.an.me, r))), oA = f => avg(opp.map(r => f(r.an.opp, r)));
   const mets = [["经济", (p, r) => vG(r.m, p, T)], ["经验", (p, r) => vX(r.m, p, T)], ["正补", (p, r) => vLH(r.m, p, T)], ["反补", (p, r) => vDN(r.m, p, T)],
     ["击杀", (p, r) => vK(r.m, p, T), 1], ["死亡", (p, r) => vD(r.m, p, T), 1, 1]].concat(T === ALL ? [["助攻", p => p.a, 1]] : []);
-  const right = `<div><header class="ph"><h3 class="big">我和对位</h3><span class="aside">${tl(T)}，${opp.length} 场平均</span></header>
+  const right = `<div><header class="ph"><h3 class="big">个人对位</h3><span class="aside">${tl(T)}，${opp.length} 场平均</span></header>
     ${opp.length ? `<div class="vs-head"><span></span><span>我</span><span></span><span>对位</span></div>${mets.map(([l, f, dec, inv]) => { const a = mA(f), b = oA(f), v = rel(a, b);
       const fm = x => bad(x) ? "—" : dec ? x.toFixed(1) : fmt(x), same = fm(a) === fm(b);
       return `<div class="vsr"><label>${l}</label><span class="n a">${fm(a)}</span>${tug(same ? 0 : inv ? (v == null ? null : -v) : v, .2, "", l + (inv ? "，越少越好" : ""))}<span class="n mist">${fm(b)}</span></div>`; }).join("")}
     <div class="vs-sum"><div><b class="n ${A.laneGood >= .5 ? "up" : "down"}">${pct100(A.laneGood)}</b><span>${MU()}占优</span></div><div><b class="n ${cls(Math.round(A.oppG || 0))}">${sign(A.oppG)}</b><span>经济差（我减对位）</span></div><div><b class="n ${cls(Math.round(A.oppX || 0))}">${sign(A.oppX)}</b><span>经验差（我减对位）</span></div></div>` : '<p class="mist">没有找到对位</p>'}</div>`;
   return tiltHtml() + insightsHtml(F) + `<section class="band">${left}${right}</section>` + recordRow(A, F) + trendPane(F) + statePane(F) +
-    `<section class="pane stackp"><header class="ph"><h3>${laneMode() ? "我所在路的经济差" : "我和对位的经济差"}</h3><span class="aside">${tl(T)}</span></header>${trendSvg(F.slice().reverse())}</section>`;
+    `<section class="pane stackp"><header class="ph"><h3>${laneMode() ? "分路经济差" : "对位经济差"}</h3><span class="aside">${tl(T)}</span></header>${trendSvg(F.slice().reverse())}</section>`;
 }
 /* ---------- 状态：连输之后、一次打太多把、深夜 ----------
    「一次连打」：上一把结束到下一把开始不到 1 小时。连输、连赢只看同一次连打里的前两把。 */
@@ -2475,8 +2496,9 @@ function statePane(F){
     return `<div class="wl"><span>${o.label} <span class="mist n">${o.n}</span></span><span class="wbar st-bar">${o.n ? `<i style="width:${(o.w * 100).toFixed(1)}%"></i>` : ""}<b class="base" style="left:${(sd.base * 100).toFixed(1)}%"></b></span><span class="n" style="text-align:right;font-size:16px">${wr(w, o.n)}</span></div>`; };
   const seq = sd.by.filter(o => o.n), cond = [sd.L2, sd.W2, sd.night].filter(o => o.n >= 4);
   const block = (t, rs) => rs.length ? `<div><div class="wl wl-h"><span>${t}</span><span></span><span>胜率</span></div>${rs.map(row).join("")}</div>` : "";
-  return `<section class="pane stackp state"><header class="ph"><h3>状态</h3><span class="aside">${sd.nS} 次连打，平均每次 ${sd.avgS.toFixed(1)} 把；竖线是平时胜率 ${pc(sd.base)}%</span></header>
-    <div class="st2">${block("一次连打的第几把", seq)}${block(sd.night.n >= 4 ? "连输、连赢和深夜" : "连输、连赢之后", cond)}</div></section>`;
+  return `<section class="pane stackp state"><details data-fold="sessions"><summary>连打状态 <span class="mist">${sd.nS} 次 · 平均 ${sd.avgS.toFixed(1)} 局</span></summary>
+    <p class="mist">竖线为平时胜率 ${pc(sd.base)}%</p>
+    <div class="st2">${block("一次连打的第几把", seq)}${block(sd.night.n >= 4 ? "连输、连赢和深夜" : "连输、连赢之后", cond)}</div></details></section>`;
 }
 /* 最近的输赢是怎么来的：哪一路在 10 分钟被打爆，哪个位置在 20 分钟掌握了节奏 */
 function recentCauses(F){
@@ -2575,8 +2597,8 @@ function insightsHtml(F){
   const grp = (title, note, arr) => arr.length ? `<div class="ins-grp${arr.every(o => o._i >= 3) ? " allcut" : ""}"><h4>${title}<span class="mist">${note}</span></h4><div class="ins-g">${arr.map(item).join("")}</div></div>` : "";
   const clip = L.length > 3 && !S.insAll;
   return `<section class="pane stackp ins${clip ? " clip" : ""}"><header class="ph"><h3>要点</h3></header>
-    ${grp("输赢原因", cx ? `最近 ${cx.n} 场有详细数据的比赛，${cx.w} 胜 ${cx.l} 负` : "", why)}${grp("强项和弱项", `${nP} 场有详细数据的比赛，按 ${tl(S.T)}统计`, tr)}
-    ${clip ? `<button type="button" class="lnk insmore" data-insmore="1">再看 ${L.length - 3} 条</button>` : ""}</section>`;
+    ${grp("输赢原因", cx ? `近 ${cx.n} 场已解析 · ${cx.w} 胜 ${cx.l} 负` : "", why)}${grp("强项和弱项", `已解析 ${nP} 场 · ${tl(S.T)}`, tr)}
+    ${L.length>3 ? `<button type="button" class="lnk insmore" data-insmore="1" aria-expanded="${!clip}">${clip ? "再看 "+(L.length-3)+" 条" : "收起更多"}</button>` : ""}</section>`;
 }
 function recordRow(A, F){
   const T = S.T, P = A.P;
@@ -2589,7 +2611,7 @@ function recordRow(A, F){
   let h = `<div class="g3">
   <section class="pane"><header class="ph"><h3>战绩</h3><span class="aside">${A.n} 场</span></header><div class="rec">${donut(A.w / A.n)}<div><div class="kda n">${fmt1(A.k)}<span class="mist"> / </span><span class="d">${fmt1(A.d)}</span><span class="mist"> / </span>${fmt1(A.a)}</div><div class="cap">场均击杀、死亡、助攻</div><div class="cap">${A.w} 胜 ${A.n - A.w} 负</div></div></div>
     <div class="rec-f"><span>KDA</span><b class="${A.kda >= 3 ? "up" : A.kda < 2 ? "down" : ""}">${A.kda.toFixed(2)}</b><span>参战率</span><b>${pct100(A.kp)}</b><span>GPM / XPM</span><b>${fmt(A.gpm)} / ${fmt(A.xpm)}</b><span>${tl(T)}正补</span><b>${fmt(A.lhT)}</b><span>表现评分</span><b>${A.score == null ? "—" : A.score.toFixed(1)}</b></div></section>
-  <section class="pane"><header class="ph"><h3>能力</h3><span class="aside">同英雄百分位，虚线为 50</span></header>${P.some(r => r.an.me.bm) ? radarSvg(radar) : '<p class="mist">需要已解析的比赛</p>'}</section>
+  <section class="pane"><header class="ph"><h3>能力</h3><span class="aside">同英雄百分位 · 虚线 50</span></header>${P.some(r => r.an.me.bm) ? radarSvg(radar) : '<p class="mist">需要已解析的比赛</p>'}</section>
   <section class="pane"><header class="ph"><h3>${MU()}和胜负</h3><span class="aside">${tl(T)}</span></header>${stackBar(A.vc, 1)}${vKey(A.vc)}
     <div style="margin-top:14px"><div class="wl wl-h"><span></span><span></span><span>胜率</span></div>${groups.map(([l, fn]) => { const rs = A.lanes.filter(fn), w = rs.filter(r => r.win).length;
       return `<div class="wl"><span>${l} <span class="mist n">${rs.length}</span></span>${wbar(w, rs.length)}<span class="n" style="text-align:right;font-size:16px">${wr(w, rs.length)}</span></div>`; }).join("")}</div>
@@ -2623,7 +2645,7 @@ function withDays(F, n){
 }
 function matchesHtml(F){
   const n = Math.min(F.length, S.showN), rest = F.length - n;
-  return `<div class="mtool"><span class="mist">${F.length} 场比赛${F.length < S.rows.length ? `（共 ${S.rows.length} 场，已筛选）` : ""}</span><button type="button" class="lnk" data-csv="1">导出表格（CSV）</button></div>` + withDays(F, n) + (rest > 0 ? `<button type="button" class="more" data-more="1">再显示 ${Math.min(30, rest)} 场<span>还有 ${rest} 场</span></button>` : "");
+  return `<div class="mtool"><span class="mist">${F.length < S.rows.length ? `已筛选 ${F.length}/${S.rows.length} 场` : `共 ${F.length} 场`}</span><button type="button" class="lnk" data-csv="1">导出 CSV</button></div>` + withDays(F, n) + (rest > 0 ? `<button type="button" class="more" data-more="1">加载更多 · 剩余 ${rest} 场</button>` : "");
 }
 const CHEV = '<svg class="mr-arrow" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 /* 每场比赛一句话说明输赢的关键：哪一路在 10 分钟被打爆或打爆对面，哪个位置在 20 分钟领先最多 */
@@ -2631,13 +2653,13 @@ function matchWhy(r){
   const m = r.m, parts = [];
   const lanes = LANES.map(L => ({k:roleKey(L.id, r.rad), c:laneCompare(m, r.rad, L.id, 10)}));
   const bad = lanes.filter(x => x.c.verdict === "stomped").map(x => ROLE_CN[x.k]), good = lanes.filter(x => x.c.verdict === "stomp").map(x => ROLE_CN[x.k]);
-  if(!r.win && bad.length) parts.push(bad.join("、") + " 10 分钟被碾压");
-  if(r.win && good.length) parts.push(good.join("、") + " 10 分钟碾压对面");
+  if(!r.win && bad.length) parts.push(bad.join("、") + " 10′ 被碾压");
+  if(r.win && good.length) parts.push(good.join("、") + " 10′ 碾压");
   const n = Math.min(TMAX, Math.max(...m.players.map(p => p.g.length)) - 1);
   if(n >= 15){
     const pc = posCompare(m, r.rad, Math.min(20, n)); let best = null;
     [1, 2, 3, 4, 5].forEach(k => { const x = pc[k]; if(!x || x.diff == null) return; const v = r.win ? x.diff : -x.diff; if(v > 1000 && (!best || v > best.v)) best = {k, v}; });
-    if(best) parts.push(`${r.win ? "我方" : "对方"} ${best.k} 号位 ${Math.min(20, n)} 分钟领先对位 ${kf(best.v).replace("+", "")}${r.an.me.pos === best.k ? (r.win ? "（你）" : "（压的是你）") : ""}`);
+    if(best) parts.push(`${r.win ? "我方" : "对方"} ${best.k}号位 ${Math.min(20, n)}′ 领先 ${kf(best.v).replace("+", "")}${r.an.me.pos === best.k ? (r.win ? "（你）" : "（你的对位）") : ""}`);
   }
   return parts;
 }
@@ -2651,7 +2673,7 @@ function cardHtml(r){
   if(an && !laneMode()){
     map = `<div class="mr-map">${posGlyph(an.pc, me.pos, {label:"本场五个位置的对位结果"})}</div>`;
     const c = me.pos ? an.pc[me.pos] : null;
-    lane = `<div class="top"><b>${me.pos ? me.pos + "号位对位" : "位置未知"}</b>${c && c.verdict ? vPill(c.verdict) : ""}</div>` +
+    lane = `<div class="top"><b>${me.pos ? me.pos + "号位" : "位置未知"}</b>${c && c.verdict ? vPill(c.verdict) : ""}</div>` +
       (an.opp && c && c.verdict ? `<div class="vsl"><span class="vl">对位</span><span title="对位：${esc(hname(an.opp.hero))}">${himg(an.opp.hero, "hs")}</span>${tug(c.pct, .35, "", "与对位的经济差")}<span class="vn"><span class="mist">经济</span> <b class="n ${cls(Math.round(an.oppG))}">${sign(an.oppG)}</b><span class="mist">经验</span> <b class="n ${cls(Math.round(an.oppX))}">${sign(an.oppX)}</b></span></div>` : '<div class="mist">没有找到同位置的对手</div>');
   }else if(an){
     map = `<div class="mr-map">${matchMap(r)}</div>`;
@@ -2660,11 +2682,11 @@ function cardHtml(r){
     lane = `<div class="top">${k && me.lane <= 3 ? `<b>${ROLE_CN[k]}</b>` : '<b class="mist">野区或游走</b>'}${an.myL ? vPill(an.v) : ""}${an.v && !solo ? `<span class="mist" style="font-size:12px">全路</span><span class="n ${cls(Math.round(an.myL.diff))}">${sign(an.myL.diff)}</span>` : ""}</div>` +
       (an.opp ? `<div class="vsl"><span class="vl">对位</span><span title="对位：${esc(hname(an.opp.hero))}">${himg(an.opp.hero, "hs")}</span>${tug(rel(at(me.g, T), at(an.opp.g, T)), .35, "", "与对位的经济差")}<span class="vn"><span class="mist">经济</span> <b class="n ${cls(Math.round(an.oppG))}">${sign(an.oppG)}</b><span class="mist">经验</span> <b class="n ${cls(Math.round(an.oppX))}">${sign(an.oppX)}</b></span></div>` : '<div class="mist">这一路没有对位</div>');
   }else{ map = `<div class="mr-map ghost">${mapSvg({}, {label:"这场还没有对线数据"})}</div>`; const imp = '<button type="button" class="lnk" data-import="1">导入录像</button>', ps = parseState(r), q = PQ[r.id], btn = t => `<button type="button" class="lnk" data-parse="${r.id}">${t}</button>`;
-    lane = `<div class="mr-pending ps-${ps}">${ps === "wait" ? `<b><i class="pdot"></i>等待 OpenDota 解析</b><span>${Math.max(1, Math.round((nowS() - q.t) / 60))} 分钟前已提交，完成后自动刷新</span>` :
-      ps === "expired" ? `<b>录像大概率已过期</b><span>超过 ${REPLAY_DAYS} 天的比赛通常无法再解析${btn("仍然尝试")}${imp}</span>` :
-      ps === "timeout" ? `<b>等了 ${PARSE_WAIT_MIN} 分钟还没解析完</b><span>OpenDota 可能处理失败了${btn("再试一次")}${imp}</span>` :
-      ps === "refused" ? `<b>OpenDota 没有接受解析请求</b><span>${btn("再试一次")}${imp}</span>` :
-      ps === "none" ? `<b>还没有解析</b><span>${btn("请求解析")}${imp}</span>` : "<span>正在读取详细数据…</span>"}</div>`; }
+    lane = `<div class="mr-pending ps-${ps}">${ps === "wait" ? `<b><i class="pdot"></i>解析排队中</b><span>${Math.max(1, Math.round((nowS() - q.t) / 60))} 分钟前提交 · 自动刷新</span>` :
+      ps === "expired" ? `<b>录像可能过期</b><span>超过 ${REPLAY_DAYS} 天 · ${btn("仍然尝试")}${imp}</span>` :
+      ps === "timeout" ? `<b>解析超时（${PARSE_WAIT_MIN} 分钟）</b><span>${btn("再试一次")}${imp}</span>` :
+      ps === "refused" ? `<b>解析请求被拒绝</b><span>${btn("再试一次")}${imp}</span>` :
+      ps === "none" ? `<b>未解析</b><span>${btn("请求解析")}${imp}</span>` : "<span>正在读取详细数据…</span>"}</div>`; }
   const SRC = {stratz:"STRATZ", replay:"本地录像"};
   const pc = r.an ? paceAt(r, paceT()) : null;
   const tags = (pc != null && Math.abs(pc) >= .08 ? `<span class="tag pace ${pc > 0 ? "up" : "down"}" title="${paceT()} 分钟经济和${esc((ghostOf(r) || {}).label || "平时")}相比">${paceWord(pc)}</span>` : "") + (r.lobby === 7 ? '<span class="tag">天梯</span>' : "") + (r.party > 1 ? `<span class="tag">${r.party} 人组排</span>` : "") + (r.m && SRC[r.m.src] ? `<span class="tag src">${SRC[r.m.src]}</span>` : "");
@@ -2686,7 +2708,7 @@ function detailHtml(r){
   const tabs = [["lane", MU()],["board","计分板"],["curve","曲线"],["perf","表现"]], cur = S.dtab[r.id] || "lane";
   const body = {lane:laneMode() ? laneDetail : posDetail, board:boardDetail, curve:curveDetail, perf:perfDetail}[cur](r);
   return `<div class="dtabs">${tabs.map(t => `<button type="button" data-dtab="${r.id}|${t[0]}" class="${cur === t[0] ? "on" : ""}">${t[1]}</button>`).join("")}
-    <span class="sp"></span><span class="mist" style="font-size:12px">数据来源 ${({stratz:"STRATZ", replay:"本地录像"})[r.m.src] || "OpenDota"}，比赛编号 ${r.id}</span><a href="https://www.opendota.com/matches/${r.id}" target="_blank" rel="noopener">OpenDota</a><a href="https://stratz.com/matches/${r.id}" target="_blank" rel="noopener">STRATZ</a><button type="button" class="lnk cpy" data-poster="${r.id}">生成海报</button><button type="button" class="lnk cpy" data-copy="${r.id}">${S.copied === r.id ? "已复制" : canShare() ? "分享战报" : "复制战报"}</button></div>${body}`;
+    <span class="sp"></span><span class="mist" style="font-size:12px">来源 · ${({stratz:"STRATZ", replay:"本地录像"})[r.m.src] || "OpenDota"} · #${r.id}</span><a href="https://www.opendota.com/matches/${r.id}" target="_blank" rel="noopener">OpenDota</a><a href="https://stratz.com/matches/${r.id}" target="_blank" rel="noopener">STRATZ</a><button type="button" class="lnk cpy" data-poster="${r.id}">生成海报</button><button type="button" class="lnk cpy" data-copy="${r.id}">${S.copied === r.id ? "已复制" : canShare() ? "分享战报" : "复制战报"}</button></div>${body}`;
 }
 function duelSide(r, p, right){
   if(!p) return `<div class="d-side ${right ? "r" : "l"} mist">无人</div>`;
@@ -4095,7 +4117,7 @@ function act(t){
   if((el = q("[data-drm]"))){ S.draft = (S.draft || []).filter(x => x !== +el.dataset.drm); save(K.draft, S.draft); render(); return true; }
   if((el = q("[data-dclear]"))){ S.draft = []; save(K.draft, S.draft); render(); return true; }
   if((el = q("[data-once]"))){ S.once = S.once || {}; S.once[el.dataset.once] = !S.once[el.dataset.once]; render(); return true; }
-  if((el = q("[data-insmore]"))){ S.insAll = true; render(); return true; }
+  if((el = q("[data-insmore]"))){ S.insAll = !S.insAll; render(); return true; }
   if((el = q("[data-tiltx]"))){ S.tiltX = +el.dataset.tiltx; render(); return true; }
   if((el = q("[data-copy]"))){ shareReport(el); return true; }
   if((el = q("[data-poster]"))){ showPoster(el); return true; }

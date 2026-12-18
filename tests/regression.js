@@ -629,3 +629,16 @@ test('position UI keeps five phases, hides breakdowns and avoids repeating cumul
   }
   assert.match(run('S.tempoPeriod=LATE;posHtml([game])'),/比赛已结束/);
 });
+
+test('compact parse summary keeps failures visible and source details expandable',()=>{
+  const {run}=environment();
+  run(read('src/ui/loading.js'));
+  run('const REPLAY_DAYS=14; function parseCounts(){return {done:1,wait:1,bad:1,loading:0,expired:0,none:0}}');
+  const banner=run('S.rows=[{m:{src:"replay"}},{},{}];S.szErr="<offline>";parseBanner()');
+  assert.match(banner,/<summary>.*排队 1.*失败 1.*<\/summary>/);
+  assert.match(banner,/本地录像 1/);
+  assert.ok(banner.indexOf('&lt;offline&gt;')>banner.indexOf('</details>'));
+  const panel=run('S.imp=[];importHtml()');
+  assert.ok(panel.indexOf('data-import=')>=0 && panel.indexOf('data-import=')<panel.indexOf('<details'));
+  assert.match(panel,/仅本机解析/);
+});

@@ -1,5 +1,4 @@
 /* 手机首屏：资料卡、解析面板压缩，让分析内容尽快出现 */
-.pbn-s{display:none}
 @media (max-width:640px){
   .statusline{font-size:12px;margin-top:6px}
   .pf-id .av{width:48px;height:48px;font-size:22px;border-radius:12px}
@@ -10,9 +9,7 @@
   .pf-form{grid-column:1;justify-self:stretch;gap:3px}.pf-form .ribbon{height:40px}.pf-form .mist{font-size:11px}
   .pf-stats{grid-column:2;gap:14px;text-align:right}
   .pf-stat b{font-size:28px}.pf-stat b small{font-size:14px}.pf-stat span{font-size:11px;display:block;max-width:6.5em;margin-left:auto;line-height:1.3}
-  .pbn{padding:10px 14px 8px}.pbn-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.pbn-h b{font-size:13.5px}
-  .pbn-h .mist,.pbn .vkey{display:none}.pbn-s{display:inline;font-size:12px;color:#7cb8e6}
-  .pbn .why{margin-top:6px}
+  .pbn{padding:10px 14px 8px}
 }
 /* 手机细节 */
 .popdone{display:none}

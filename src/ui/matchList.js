@@ -9,7 +9,7 @@ function recordRow(A, F){
   let h = `<div class="g3">
   <section class="pane"><header class="ph"><h3>战绩</h3><span class="aside">${A.n} 场</span></header><div class="rec">${donut(A.w / A.n)}<div><div class="kda n">${fmt1(A.k)}<span class="mist"> / </span><span class="d">${fmt1(A.d)}</span><span class="mist"> / </span>${fmt1(A.a)}</div><div class="cap">场均击杀、死亡、助攻</div><div class="cap">${A.w} 胜 ${A.n - A.w} 负</div></div></div>
     <div class="rec-f"><span>KDA</span><b class="${A.kda >= 3 ? "up" : A.kda < 2 ? "down" : ""}">${A.kda.toFixed(2)}</b><span>参战率</span><b>${pct100(A.kp)}</b><span>GPM / XPM</span><b>${fmt(A.gpm)} / ${fmt(A.xpm)}</b><span>${tl(T)}正补</span><b>${fmt(A.lhT)}</b><span>表现评分</span><b>${A.score == null ? "—" : A.score.toFixed(1)}</b></div></section>
-  <section class="pane"><header class="ph"><h3>能力</h3><span class="aside">同英雄百分位，虚线为 50</span></header>${P.some(r => r.an.me.bm) ? radarSvg(radar) : '<p class="mist">需要已解析的比赛</p>'}</section>
+  <section class="pane"><header class="ph"><h3>能力</h3><span class="aside">同英雄百分位 · 虚线 50</span></header>${P.some(r => r.an.me.bm) ? radarSvg(radar) : '<p class="mist">需要已解析的比赛</p>'}</section>
   <section class="pane"><header class="ph"><h3>${MU()}和胜负</h3><span class="aside">${tl(T)}</span></header>${stackBar(A.vc, 1)}${vKey(A.vc)}
     <div style="margin-top:14px"><div class="wl wl-h"><span></span><span></span><span>胜率</span></div>${groups.map(([l, fn]) => { const rs = A.lanes.filter(fn), w = rs.filter(r => r.win).length;
       return `<div class="wl"><span>${l} <span class="mist n">${rs.length}</span></span>${wbar(w, rs.length)}<span class="n" style="text-align:right;font-size:16px">${wr(w, rs.length)}</span></div>`; }).join("")}</div>
@@ -43,7 +43,7 @@ function withDays(F, n){
 }
 function matchesHtml(F){
   const n = Math.min(F.length, S.showN), rest = F.length - n;
-  return `<div class="mtool"><span class="mist">${F.length} 场比赛${F.length < S.rows.length ? `（共 ${S.rows.length} 场，已筛选）` : ""}</span><button type="button" class="lnk" data-csv="1">导出表格（CSV）</button></div>` + withDays(F, n) + (rest > 0 ? `<button type="button" class="more" data-more="1">再显示 ${Math.min(30, rest)} 场<span>还有 ${rest} 场</span></button>` : "");
+  return `<div class="mtool"><span class="mist">${F.length < S.rows.length ? `已筛选 ${F.length}/${S.rows.length} 场` : `共 ${F.length} 场`}</span><button type="button" class="lnk" data-csv="1">导出 CSV</button></div>` + withDays(F, n) + (rest > 0 ? `<button type="button" class="more" data-more="1">加载更多 · 剩余 ${rest} 场</button>` : "");
 }
 const CHEV = '<svg class="mr-arrow" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 /* 每场比赛一句话说明输赢的关键：哪一路在 10 分钟被打爆或打爆对面，哪个位置在 20 分钟领先最多 */
@@ -51,13 +51,13 @@ function matchWhy(r){
   const m = r.m, parts = [];
   const lanes = LANES.map(L => ({k:roleKey(L.id, r.rad), c:laneCompare(m, r.rad, L.id, 10)}));
   const bad = lanes.filter(x => x.c.verdict === "stomped").map(x => ROLE_CN[x.k]), good = lanes.filter(x => x.c.verdict === "stomp").map(x => ROLE_CN[x.k]);
-  if(!r.win && bad.length) parts.push(bad.join("、") + " 10 分钟被碾压");
-  if(r.win && good.length) parts.push(good.join("、") + " 10 分钟碾压对面");
+  if(!r.win && bad.length) parts.push(bad.join("、") + " 10′ 被碾压");
+  if(r.win && good.length) parts.push(good.join("、") + " 10′ 碾压");
   const n = Math.min(TMAX, Math.max(...m.players.map(p => p.g.length)) - 1);
   if(n >= 15){
     const pc = posCompare(m, r.rad, Math.min(20, n)); let best = null;
     [1, 2, 3, 4, 5].forEach(k => { const x = pc[k]; if(!x || x.diff == null) return; const v = r.win ? x.diff : -x.diff; if(v > 1000 && (!best || v > best.v)) best = {k, v}; });
-    if(best) parts.push(`${r.win ? "我方" : "对方"} ${best.k} 号位 ${Math.min(20, n)} 分钟领先对位 ${kf(best.v).replace("+", "")}${r.an.me.pos === best.k ? (r.win ? "（你）" : "（压的是你）") : ""}`);
+    if(best) parts.push(`${r.win ? "我方" : "对方"} ${best.k}号位 ${Math.min(20, n)}′ 领先 ${kf(best.v).replace("+", "")}${r.an.me.pos === best.k ? (r.win ? "（你）" : "（你的对位）") : ""}`);
   }
   return parts;
 }
@@ -71,7 +71,7 @@ function cardHtml(r){
   if(an && !laneMode()){
     map = `<div class="mr-map">${posGlyph(an.pc, me.pos, {label:"本场五个位置的对位结果"})}</div>`;
     const c = me.pos ? an.pc[me.pos] : null;
-    lane = `<div class="top"><b>${me.pos ? me.pos + "号位对位" : "位置未知"}</b>${c && c.verdict ? vPill(c.verdict) : ""}</div>` +
+    lane = `<div class="top"><b>${me.pos ? me.pos + "号位" : "位置未知"}</b>${c && c.verdict ? vPill(c.verdict) : ""}</div>` +
       (an.opp && c && c.verdict ? `<div class="vsl"><span class="vl">对位</span><span title="对位：${esc(hname(an.opp.hero))}">${himg(an.opp.hero, "hs")}</span>${tug(c.pct, .35, "", "与对位的经济差")}<span class="vn"><span class="mist">经济</span> <b class="n ${cls(Math.round(an.oppG))}">${sign(an.oppG)}</b><span class="mist">经验</span> <b class="n ${cls(Math.round(an.oppX))}">${sign(an.oppX)}</b></span></div>` : '<div class="mist">没有找到同位置的对手</div>');
   }else if(an){
     map = `<div class="mr-map">${matchMap(r)}</div>`;
@@ -80,11 +80,11 @@ function cardHtml(r){
     lane = `<div class="top">${k && me.lane <= 3 ? `<b>${ROLE_CN[k]}</b>` : '<b class="mist">野区或游走</b>'}${an.myL ? vPill(an.v) : ""}${an.v && !solo ? `<span class="mist" style="font-size:12px">全路</span><span class="n ${cls(Math.round(an.myL.diff))}">${sign(an.myL.diff)}</span>` : ""}</div>` +
       (an.opp ? `<div class="vsl"><span class="vl">对位</span><span title="对位：${esc(hname(an.opp.hero))}">${himg(an.opp.hero, "hs")}</span>${tug(rel(at(me.g, T), at(an.opp.g, T)), .35, "", "与对位的经济差")}<span class="vn"><span class="mist">经济</span> <b class="n ${cls(Math.round(an.oppG))}">${sign(an.oppG)}</b><span class="mist">经验</span> <b class="n ${cls(Math.round(an.oppX))}">${sign(an.oppX)}</b></span></div>` : '<div class="mist">这一路没有对位</div>');
   }else{ map = `<div class="mr-map ghost">${mapSvg({}, {label:"这场还没有对线数据"})}</div>`; const imp = '<button type="button" class="lnk" data-import="1">导入录像</button>', ps = parseState(r), q = PQ[r.id], btn = t => `<button type="button" class="lnk" data-parse="${r.id}">${t}</button>`;
-    lane = `<div class="mr-pending ps-${ps}">${ps === "wait" ? `<b><i class="pdot"></i>等待 OpenDota 解析</b><span>${Math.max(1, Math.round((nowS() - q.t) / 60))} 分钟前已提交，完成后自动刷新</span>` :
-      ps === "expired" ? `<b>录像大概率已过期</b><span>超过 ${REPLAY_DAYS} 天的比赛通常无法再解析${btn("仍然尝试")}${imp}</span>` :
-      ps === "timeout" ? `<b>等了 ${PARSE_WAIT_MIN} 分钟还没解析完</b><span>OpenDota 可能处理失败了${btn("再试一次")}${imp}</span>` :
-      ps === "refused" ? `<b>OpenDota 没有接受解析请求</b><span>${btn("再试一次")}${imp}</span>` :
-      ps === "none" ? `<b>还没有解析</b><span>${btn("请求解析")}${imp}</span>` : "<span>正在读取详细数据…</span>"}</div>`; }
+    lane = `<div class="mr-pending ps-${ps}">${ps === "wait" ? `<b><i class="pdot"></i>解析排队中</b><span>${Math.max(1, Math.round((nowS() - q.t) / 60))} 分钟前提交 · 自动刷新</span>` :
+      ps === "expired" ? `<b>录像可能过期</b><span>超过 ${REPLAY_DAYS} 天 · ${btn("仍然尝试")}${imp}</span>` :
+      ps === "timeout" ? `<b>解析超时（${PARSE_WAIT_MIN} 分钟）</b><span>${btn("再试一次")}${imp}</span>` :
+      ps === "refused" ? `<b>解析请求被拒绝</b><span>${btn("再试一次")}${imp}</span>` :
+      ps === "none" ? `<b>未解析</b><span>${btn("请求解析")}${imp}</span>` : "<span>正在读取详细数据…</span>"}</div>`; }
   const SRC = {stratz:"STRATZ", replay:"本地录像"};
   const pc = r.an ? paceAt(r, paceT()) : null;
   const tags = (pc != null && Math.abs(pc) >= .08 ? `<span class="tag pace ${pc > 0 ? "up" : "down"}" title="${paceT()} 分钟经济和${esc((ghostOf(r) || {}).label || "平时")}相比">${paceWord(pc)}</span>` : "") + (r.lobby === 7 ? '<span class="tag">天梯</span>' : "") + (r.party > 1 ? `<span class="tag">${r.party} 人组排</span>` : "") + (r.m && SRC[r.m.src] ? `<span class="tag src">${SRC[r.m.src]}</span>` : "");

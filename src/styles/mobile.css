@@ -9,13 +9,8 @@
   body.has-data:not(.edit-form) .whobar{display:flex}
   .brand svg{width:34px;height:34px}.brand h1{font-size:18px}
   .prof{gap:14px;padding:6px 0 14px}.pf-stat b{font-size:36px}
-  .imp .path,.imp > p{display:none}
-  @media (pointer:coarse){.imp.idle{display:none}}
   .pbn{padding:12px 14px 10px}
 }
-.why{margin-top:8px;font-size:12px;color:var(--mist)}
-.why summary{cursor:pointer;color:var(--mist)}.why summary:hover{color:var(--bone)}
-.why p{margin:6px 0 0;max-width:62em}
 .more{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;margin:4px 0 18px;padding:12px;border:1px dashed var(--ridge2);border-radius:12px;background:rgba(255,255,255,.02);color:var(--bone);font-size:14px;font-weight:600}
 .more span{font-size:12px;color:var(--mist);font-weight:400}
 .more:hover{border-color:var(--river)}
@@ -65,8 +60,9 @@ a.btn{text-decoration:none;display:inline-block}
 .mr-why.w b{background:rgba(87,201,159,.16);color:var(--jade)}.mr-why.l b{background:rgba(229,101,78,.16);color:#f48a75}
 .swing{margin:8px 0 0;font-size:12.5px;color:var(--mist);line-height:1.6}
 .swing b{margin-right:8px;font-weight:700}.swing.w b{color:var(--jade)}.swing.l b{color:var(--ember)}
-.insmore{display:none;margin-top:10px;font-size:13px}
-@media (max-width:640px){.ins.clip .ins-i.cut,.ins.clip .ins-grp.allcut{display:none}.ins.clip .insmore{display:inline-block}.ins-g{grid-template-columns:1fr}}
+.insmore{display:inline-block;margin-top:10px;font-size:13px}
+.ins.clip .ins-i.cut,.ins.clip .ins-grp.allcut{display:none}
+@media (max-width:640px){.ins-g{grid-template-columns:1fr}}
 .sx{position:relative}
 .sx::after,.sx::before{content:"";position:absolute;top:0;bottom:0;width:34px;pointer-events:none;opacity:0;transition:opacity .2s;z-index:2}
 .sx::after{right:0;background:linear-gradient(90deg,rgba(21,37,47,0),var(--stone) 85%)}
@@ -83,14 +79,14 @@ a.btn{text-decoration:none;display:inline-block}
 @media (max-width:1100px){.mr.has-why{grid-template-areas:"art res kda stats map lane" "art why why why why why"}}
 @media (max-width:760px){.mr.has-why{grid-template-areas:"art res map" "art kda map" "lane lane lane" "stats stats stats" "why why why"}.mr-why{margin:2px 0 4px}}
 /* 点击区域：文字链接看起来不变，但可点的范围至少 24px；触屏和手机上约 40px */
-.ext a,.ext .lnk,.pbn .why summary,.help summary,.help .ver a,.whobar .lnk,.mtool .lnk,.mr-pending .lnk,.oncebtn,.rcx,.thr summary,.imp .lnk,.dtabs a{display:inline-block;padding-top:4px;padding-bottom:4px}
+.ext a,.ext .lnk,.help summary,.help .ver a,.whobar .lnk,.mtool .lnk,.mr-pending .lnk,.oncebtn,.rcx,.thr summary,.imp .lnk,.dtabs a{display:inline-block;padding-top:4px;padding-bottom:4px}
 .insmore{padding-top:4px;padding-bottom:4px}
 @media (max-width:640px),(pointer:coarse){
   .ext a,.ext .lnk,.help .ver a,.whobar .lnk,.mtool .lnk,.mr-pending .lnk,.oncebtn,.insmore,.rcx{padding:11px 6px;margin:-11px -6px}
   .pf-meta .ext a{margin:-11px -6px}
   .dtabs a,.dtabs .lnk{padding:11px 8px;margin:-11px 0}
   .ext{gap:4px 14px}.ext .lnk[data-card]{margin:0;padding:8px 14px}.ext .lg{display:none}
-  .pbn .why summary,.help summary{padding:10px 0;margin:-10px 0}
+  .help summary{padding:10px 0;margin:-10px 0}
   .whobar #refresh{min-height:40px}
 }
 /* 手机欢迎页：地图居中、放大 */

@@ -15,7 +15,10 @@ function render(){
   if(S.tab === "matches" || (S.tab === "overview" && S.imp.length)) h += importHtml();
   if(!F.length && S.tab !== "peers" && S.tab !== "draft") h += '<div class="empty">没有符合筛选条件的比赛。<button type="button" class="lnk" data-reset="1">清除筛选</button></div>';
   else h += views[S.tab](F);
+  // Keep expanded explanations open across asynchronous data refreshes.
+  const opened = new Set(Array.from(out.querySelectorAll("details[data-fold][open]"), el=>el.dataset.fold));
   out.innerHTML = h;
+  for(const el of out.querySelectorAll("details[data-fold]")) el.open = opened.has(el.dataset.fold);
   scrollHints(out);
   syncHash();
   if(S.cu !== S.acc && S.rows.length && S.profile){ S.cu = S.acc; countUp(out); }
