@@ -10,7 +10,7 @@ async function run(){
   }
   if(cacheReady) await cacheReady;
   const tok = ++S.run; S.auto = $("autoparse").checked; if(pollT){ clearTimeout(pollT); pollT = null; }
-  Object.assign(S, {acc:id, profile:null, wl:null, peers:null, rows:[], f:{hero:"", pos:"", res:"", lane:""}, offline:0});
+  Object.assign(S, {acc:id, reviewOrigin:null, profile:null, wl:null, peers:null, rows:[], f:{hero:"", pos:"", res:"", lane:""}, offline:0});
   S.open.clear(); saveForm();
   syncHash();
   $("go").disabled = true; setBar(0); S.loading = true; render();
