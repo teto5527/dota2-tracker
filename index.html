@@ -120,8 +120,27 @@ button{font:inherit;cursor:pointer;border:0;border-radius:6px}
 .pace-line{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;font-size:11px;padding:5px}
 .pace-line span:nth-child(3),.pace-line>b{grid-column:1/-1}
 .pace-line>b{margin:0}
-.pace-line span:nth-child(4){grid-column:1/-1}
+.pace-line .gank-line{grid-column:1/-1}
 .pace-line span b{display:block}
+}
+
+.gank-line{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap;flex-basis:100%;border-top:1px solid var(--ridge);padding-top:5px}
+.gank-line .gank-targets{color:var(--sand);overflow-wrap:anywhere}
+@media(max-width:720px){
+.gank-line{display:grid;gap:3px}
+.tempo-picker button{font-size:12px}
+}
+
+.tempo-board .pressure-chip,.tempo-board .pressure-box small{color:var(--ember-t)}
+.tempo-cards .pressure-chip{border-top:1px solid var(--ridge2);padding-top:6px;width:100%}
+.tempo-board .pace-focus{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tempo-board .pressure-box{padding-left:14px;border-left:2px solid var(--ember)}
+.tempo-board .pace-best{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:0;padding:10px 0 0;border-top:1px solid var(--ridge2)}
+.tempo-board .pace-best b{font-size:16px}
+.tempo-person.under-pressure{background:linear-gradient(115deg,#e5654e20,transparent);box-shadow:inset 0 -2px var(--ember)}
+@media(max-width:720px){
+.tempo-board .pressure-box{grid-column:1/-1;padding:8px 0 0;border:0;border-top:1px solid var(--ridge2)}
+.tempo-board .pace-best{display:grid;gap:3px}
 }
 </style>
 </head>
@@ -1232,7 +1251,9 @@ function canonicalPlayer(raw, fixed, heroKey){
     items:Array.isArray(raw.items) ? [...raw.items] : [], nt:raw.nt ?? null, bm:raw.bm ?? null,
     g:series(raw.g), x:series(raw.x), lht:series(raw.lht), dnt:series(raw.dnt),
     kda:Array.isArray(raw.kda) ? raw.kda.map(v=>Array.isArray(v)?series(v):null) : [],
-    hasKills:raw.hasKills ?? Array.isArray(raw.kl), hasDeaths:raw.hasDeaths ?? (Array.isArray(raw.dl) ? true : undefined),
+    hasAssists:raw.hasAssists, hasKills:raw.hasKills ?? Array.isArray(raw.kl), hasDeaths:raw.hasDeaths ?? (Array.isArray(raw.dl) ? true : undefined),
+    assistLog:Array.isArray(raw.assistLog) ? raw.assistLog.filter(e=>
+      Array.isArray(e) && Number.isFinite(e[0]) && Number.isInteger(e[1])) : null,
     kl:Array.isArray(raw.kl) ? raw.kl.filter(e=>Array.isArray(e) && Number.isFinite(e[0])) : [],
     dl:Array.isArray(raw.dl) ? raw.dl.filter(Number.isFinite) : null
   };
@@ -1407,7 +1428,7 @@ function adaptOpenDota(m, heroKey){
     ga:m.radiant_gold_adv || [], xa:m.radiant_xp_adv || [],
     players:ps.map(p => ({slot:p.player_slot, rad:p.player_slot < 128, hero:p.hero_id, name:p.personaname || "", acc:p.account_id || null,
       lane:p.lane || 0, lr:p.lane_role || 0, k:p.kills | 0, d:p.deaths | 0, a:p.assists | 0, lh:p.last_hits | 0, dn:p.denies | 0,
-      gpm:p.gold_per_min, xpm:p.xp_per_min, nw:p.net_worth, level:p.level, hasKills:Array.isArray(p.kills_log), hd:p.hero_damage, td:p.tower_damage,
+      gpm:p.gold_per_min, xpm:p.xp_per_min, nw:p.net_worth, level:p.level, hasAssists:Number.isInteger(p.assists), hasKills:Array.isArray(p.kills_log), hd:p.hero_damage, td:p.tower_damage,
       items:[p.item_0, p.item_1, p.item_2, p.item_3, p.item_4, p.item_5], nt:p.item_neutral, rank:p.rank_tier,
       bm:bm(p.benchmarks), g:cut(p.gold_t), x:cut(p.xp_t), lht:cut(p.lh_t), dnt:cut(p.dn_t),
       kl:(p.kills_log || []).filter(e => Number.isFinite(e.time)).map(e => [e.time, e.key])}))}, "opendota", heroKey);
@@ -1437,7 +1458,7 @@ function adaptStratz(sm, heroKey){
       k:p.kills | 0, d:p.deaths | 0, a:p.assists | 0, lh:p.numLastHits | 0, dn:p.numDenies | 0, gpm:p.goldPerMinute, xpm:p.experiencePerMinute, nw:p.networth, hd:p.heroDamage, td:p.towerDamage,
       items:[p.item0Id, p.item1Id, p.item2Id, p.item3Id, p.item4Id, p.item5Id], nt:p.neutral0Id, rank:null, bm:null,
       g:s.networthPerMinute.slice(0, TMAX + 1), x:cumOf(s.experiencePerMinute), lht:asCum(s.lastHitsPerMinute, p.numLastHits), dnt:asCum(s.deniesPerMinute, p.numDenies),
-      hasKills:Array.isArray(s.killEvents), hasDeaths:Array.isArray(s.deathEvents), kl:(s.killEvents || []).filter(e => e && e.time <= TMAX * 60).map(e => [e.time, null]), dl:(s.deathEvents || []).filter(e => e && e.time <= TMAX * 60).map(e => e.time)};
+      hasAssists:Number.isInteger(p.assists), hasKills:Array.isArray(s.killEvents), hasDeaths:Array.isArray(s.deathEvents), kl:(s.killEvents || []).filter(e => e && e.time <= TMAX * 60).map(e => [e.time, null]), dl:(s.deathEvents || []).filter(e => e && e.time <= TMAX * 60).map(e => e.time)};
   });
   return canonicalMatch({id:sm.id, start:sm.startDateTime, dur:sm.durationSeconds, rw:!!sm.didRadiantWin, parsed:true, src:"stratz", fixedPos:players.every(p => p.declaredPosition),
     ga:sm.radiantNetworthLeads || [], xa:sm.radiantExperienceLeads || [], players}, "stratz", heroKey);
@@ -1455,13 +1476,34 @@ function adaptReplay(res, base, row, file, heroKey, itemId){
       lane, lr:lane === 2 ? 2 : lane === 4 ? 4 : lane === 0 ? 0 : (lane === 1) === rad ? 1 : 3,
       k:bp ? bp.k : p.k | 0, d:bp ? bp.d : p.d | 0, a:bp ? bp.a : p.a | 0, lh:bp ? bp.lh : p.lh | 0, dn:bp ? bp.dn : p.dn | 0,
       gpm:bp ? bp.gpm : p.gold != null ? Math.round(p.gold / durMin) : null, xpm:bp ? bp.xpm : p.xp != null ? Math.round(p.xp / durMin) : null,
-      kda:p.kda, level:bp?.level, totalXp:p.xp, nw:bp ? bp.nw : p.nw, hd:bp ? bp.hd : p.hd, td:bp ? bp.td : p.td,
+      hasAssists:bp?.hasAssists ?? Number.isInteger(p.a), kda:p.kda, level:bp?.level, totalXp:p.xp, nw:bp ? bp.nw : p.nw, hd:bp ? bp.hd : p.hd, td:bp ? bp.td : p.td,
       items:bp ? bp.items : (p.items || []).map(itemId), nt:bp ? bp.nt : itemId(p.nt), rank:bp ? bp.rank : null, bm:bp ? bp.bm : null,
       g:(p.g || []).slice(0, TMAX + 1), x:(p.x || []).slice(0, TMAX + 1), lht:(p.lht || []).slice(0, TMAX + 1), dnt:(p.dnt || []).slice(0, TMAX + 1), kl:[], dl:[]};
     byPid.set(p.pid, o); return o;
   });
   (res.kills || []).forEach(([t, killer, victim]) => { if(!Number.isFinite(t)) return; const v = byPid.get(victim), k = byPid.get(killer);
     if(v) v.dl.push(t); if(k && v && k.rad !== v.rad) k.kl.push([t, "npc_dota_hero_" + heroKey(v.hero)]); });
+  // A counter change alone has no victim. Require one unambiguous enemy death
+  // credited to a teammate in the sample interval (allow 150 ms packet skew).
+  for(const raw of res.players){
+    const player = byPid.get(raw.pid);
+    if(!Array.isArray(raw.assistWindows)) continue;
+    player.assistLog = [];
+    const used = new Set();
+    for(const [from,to] of raw.assistWindows){
+      const nearby = (res.kills || []).filter(([time,,victim])=>{
+        const target = byPid.get(victim);
+        return target && target.rad!==player.rad && Number.isFinite(time) &&
+          time>=from-.15 && time<=to+.15;
+      });
+      if(nearby.length!==1) continue;
+      const [time,killer,victim] = nearby[0];
+      const key = time+":"+victim;
+      if(used.has(key) || killer===raw.pid || byPid.get(killer)?.rad!==player.rad) continue;
+      used.add(key);
+      player.assistLog.push([time,byPid.get(victim).slot]);
+    }
+  }
   const fullGa = res.ga || [];
   return canonicalMatch({id:+res.matchId, start:(b && b.start) || (row && row.start) || Math.round(file.lastModified / 1000), dur:res.dur || (b && b.dur) || 0,
     rw:res.winner ? res.winner === 2 : !!(b && b.rw), parsed:true, src:"replay", ga:fullGa, xa:res.xa || [], players}, "replay", heroKey);
@@ -1785,8 +1827,9 @@ self.onmessage = async ev => {
 async function parseDemo(file, onPct){
   const parser = new D.Parser();
   const per = new Map(), kills = [], ga = [], xa = [];
+  let nextAssist = -Infinity;
   let info = null, nextMin = 0, nextPos = 60, lastPct = -1;
-  const P = pid => { if(!per.has(pid)) per.set(pid, { kda: [], g: [], x: [], lht: [], dnt: [], pos: { top: 0, mid: 0, bot: 0, jng: 0, base: 0 } }); return per.get(pid); };
+  const P = pid => { if(!per.has(pid)) per.set(pid, { assistWindows: [], kda: [], g: [], x: [], lht: [], dnt: [], pos: { top: 0, mid: 0, bot: 0, jng: 0, base: 0 } }); return per.get(pid); };
   const players = demo => {
     const res = demo.getEntitiesByClassName("CDOTA_PlayerResource")[0]; if(!res) return [];
     const pd = res.getField("m_vecPlayerData") || [], td = res.getField("m_vecPlayerTeamData") || [], out = [];
@@ -1802,7 +1845,19 @@ async function parseDemo(file, onPct){
   parser.registerPostInterceptor(D.InterceptorStage.DEMO_PACKET, dp => {
     if(dp.type === D.DemoPacketType.DEM_FILE_INFO){ info = dp.data; return; }
     const demo = parser.getDemo(), s = clock(demo);
-    if(s == null || s < 0) return;
+    if(s == null) return;
+    if(s >= nextAssist){
+      nextAssist = Math.floor(s)+1;
+      for(const q of players(demo)){
+        const state = P(q.pid), count = q.b.m_iAssists;
+        if(!Number.isInteger(count)) continue;
+        if(count === state.assists+1 && s-state.at <= 1.5)
+          state.assistWindows.push([state.at,s]);
+        state.assists = count;
+        state.at = s;
+      }
+    }
+    if(s < 0) return;
     if(s <= 600 && s >= nextPos){
       while(nextPos <= s) nextPos += 5;
       for(const q of players(demo)){ const xy = q.hero && readPos(q.hero); if(xy) P(q.pid).pos[classify(xy[0], xy[1])]++; }
@@ -1843,7 +1898,7 @@ async function parseDemo(file, onPct){
     out.players.push({ pid: q.pid, team: q.team, slot: q.b.m_iTeamSlot, hero: q.b.m_nSelectedHeroID, name: q.a.m_iszPlayerName || "", steam: steam != null ? String(steam) : null,
       k: q.b.m_iKills, d: q.b.m_iDeaths, a: q.b.m_iAssists, lh: q.d ? q.d.m_iLastHitCount : null, dn: q.d ? q.d.m_iDenyCount : null, nw: q.d ? q.d.m_iNetWorth : null,
       hd: q.d ? q.d.m_flHeroDamage : null, td: q.d ? q.d.m_flTowerDamage : null, gold: q.d ? q.d.m_iTotalEarnedGold : null, xp: q.d ? q.d.m_iTotalEarnedXP : null,
-      items, nt, kda: o.kda, g: o.g, x: o.x, lht: o.lht, dnt: o.dnt, pos: o.pos });
+      items, nt, assistWindows:o.assistWindows, kda: o.kda, g: o.g, x: o.x, lht: o.lht, dnt: o.dnt, pos: o.pos });
   }
   await parser.dispose();
   return out;
@@ -2793,7 +2848,7 @@ function tempoPair(left,right){
   }
 }
 
-function tempoFrame(row,minute){
+function tempoFrame(row,minute,previous){
   const m = row.m;
   if(!m?.parsed) return {pairs:[],note:"等待解析"};
   if(minute !== ALL && (m.dur || row.dur) < minute*60) return {pairs:[],note:"比赛已结束"};
@@ -2806,7 +2861,16 @@ function tempoFrame(row,minute){
     tempoPair(ally,enemy);
     return {pos,ally,enemy};
   });
-  return {pairs,...rankTempo(m,pairs.flatMap(pair=>[pair.ally,pair.enemy]),minute)};
+  const frame = {pairs,...rankTempo(m,pairs.flatMap(pair=>[pair.ally,pair.enemy]),minute)};
+  if(minute===ALL && frame.ranked && m.dur>1200){
+    const [early,mid] = previous || [tempoFrame(row,10),tempoFrame(row,20)];
+    const sustained = sustainedPressure(frame,early,mid);
+    if(sustained && (!frame.pressure || frame.pressure.provisional || frame.pressure.entry===sustained.entry)){
+      frame.pressure = sustained;
+      delete frame.pressureNote;
+    }
+  }
+  return frame;
 }
 
 // Windows are [start of game,10], (10,20] and the entire match.
@@ -2822,20 +2886,69 @@ function windowStats(m,side,minute){
   };
   const gpm = full ? p.gpm : rate(p.g);
   const xpm = full ? p.xpm : rate(p.x);
-  const events = (p.kl || []).filter(([time])=>full || (time<=minute*60 && (!start || time>start*60)));
-  // Older cached logs end at minute 20. Never treat missing victims as same-lane kills.
-  let cross = events.length===k && (k===0 || [1,2,3].includes(p.lane)) ? 0 : null;
-  const victims = [];
-  for(const [,key] of events){
-    if(cross==null) break;
+  const inWindow = ([time])=>full || (time<=minute*60 && (!start || time>start*60));
+  const events = (p.kl || []).filter(inWindow);
+  const knownLane = q => [1,2,3].includes(q?.lane);
+  const seen = new Set(), victims = [];
+  let kills = events.length===k && (k===0 || knownLane(p)) ? 0 : null;
+  for(const [time,key] of events){
+    if(kills==null) break;
     const targets = m.players.filter(q=>q.rad!==p.rad && q.heroKey && key==="npc_dota_hero_"+q.heroKey);
-    if(targets.length!==1 || ![1,2,3].includes(targets[0].lane)){
-      cross=null;
+    if(targets.length!==1 || !knownLane(targets[0])){
+      kills=null;
       break;
     }
-    if(targets[0].lane!==p.lane){ cross++; victims.push(targets[0].hero); }
+    const target=targets[0], id=time+":"+target.slot;
+    if(seen.has(id)) continue;
+    seen.add(id);
+    if(target.lane!==p.lane){ kills++; victims.push(target.hero); }
   }
-  return {gpm,xpm,k,d,cross,victims:cross==null?[]:victims};
+  if(kills==null) victims.length=0;
+  // A confirmed zero over the whole match is also zero in any subwindow.
+  const assists = p.hasAssists===false ? null : (delta("a") ?? (p.a===0 && p.hasAssists===true ? 0 : null));
+  let linked=0, assisted=0;
+  for(const [time,slot] of (p.assistLog || []).filter(inWindow)){
+    const id=time+":"+slot;
+    const target=m.players.find(q=>q.slot===slot && q.rad!==p.rad);
+    if(seen.has(id) || !knownLane(target) || !knownLane(p)) continue;
+    seen.add(id);
+    linked++;
+    if(target.lane!==p.lane){ assisted++; victims.push(target.hero); }
+  }
+  const partial = !Number.isFinite(assists) || linked!==assists;
+  const gankAssists = assisted || !partial ? assisted : null;
+  const cross = kills==null ? null : kills+assisted;
+  return {gpm,xpm,k,d,a:assists,cross,gankKills:kills,gankAssists,partial,victims};
+}
+
+// Evaluate poor performance independently of the leader ranking.
+// An unobserved assist can invalidate a candidate, so report it separately.
+function pressurePick(entries,period){
+  const median = metric => {
+    const rates = entries.map(e=>e.window[metric]).sort((a,b)=>a-b);
+    return (rates[4]+rates[5])/2;
+  };
+  const gold = median("gpm"), xp = median("xpm");
+  if(gold<=0 || xp<=0) return {pressureNote:"发育数据不足"};
+  const candidates=[];
+  for(const entry of entries){
+    const w=entry.window;
+    if(w.k!==0 || (w.a!=null && w.a!==0) || w.d<2*period) continue;
+    if(w.gpm>gold*.85 || w.xpm>xp*.85) continue;
+    const rival=entries.find(other=>other.player.rad!==entry.player.rad && other.player.pos===entry.player.pos);
+    const v=rival?.window;
+    if(!v || v.k<2*period || v.gpm<=0 || v.xpm<=0) continue;
+    if(w.gpm>v.gpm*.75 || w.xpm>v.xpm*.75) continue;
+    const deficit = (1-w.gpm/v.gpm + 1-w.xpm/v.xpm)/2;
+    const severity = deficit*50 + 25*Math.min(1,w.d/(5*period)) + 25*Math.min(1,v.k/(5*period));
+    candidates.push({entry,rival,severity,provisional:w.a==null});
+  }
+  candidates.sort((a,b)=>Number(a.provisional)-Number(b.provisional) || b.severity-a.severity);
+  if(!candidates.length) return {pressureNote:"无人符合条件"};
+  const [worst,next]=candidates;
+  if(next && worst.provisional===next.provisional && Math.abs(worst.severity-next.severity)<.001)
+    return {pressureNote:"多人并列"};
+  return {pressure:worst};
 }
 
 function rankTempo(match,players,minute){
@@ -2865,17 +2978,62 @@ function rankTempo(match,players,minute){
   }
   const ranked = [...entries].sort((a,b)=>b.window.score-a.window.score);
   const [first,second] = ranked;
-  const result = {best,crossKnown,ranked};
+  const result = {best,crossKnown,ranked,...pressurePick(entries,period)};
   if(first.window.score-second.window.score<1.99 || first.window.score<35)
     return {...result,note:"无明显主导"};
   return {...result,leader:first};
+}
+
+// Use the player's identity across frames, never the match result or final assist count.
+function sustainedPressure(full,early,mid){
+  if(!early.ranked || !mid.ranked) return null;
+  const lookup = (frame,entry) => frame.ranked.find(e=>e.player===entry.player);
+  const late = entry => {
+    const at20 = lookup(mid,entry);
+    if(!at20) return null;
+    const k = difference(entry.k,at20.k), d = difference(entry.d,at20.d);
+    return k==null || d==null || k<0 || d<0 ? null : {k,d,impact:k/(1+d)};
+  };
+  const candidates=[];
+  for(const entry of full.ranked){
+    const rival=full.ranked.find(e=>e.player.rad!==entry.player.rad && e.player.pos===entry.player.pos);
+    if(!rival || entry===full.leader) continue;
+    const history=[early,mid].map(frame=>{
+      const own=lookup(frame,entry)?.window, opp=lookup(frame,rival)?.window;
+      if(!own || !opp || opp.gpm<=0 || opp.xpm<=0 || opp.k<2) return null;
+      if(frame.ranked.filter(e=>e.window.score>opp.score).length>=3 || opp.score-own.score<20) return null;
+      return {own,opp};
+    });
+    if(history.some(x=>!x)) continue;
+    const [first,second]=history;
+    if(first.own.d<2 || first.own.gpm>first.opp.gpm*.75 || first.own.xpm>first.opp.xpm*.75) continue;
+    if(second.own.score>40 || second.own.k>1 || second.own.cross>0) continue;
+    if(history.some(({own})=>own.k>1 || (own.a!=null && (own.a<0 || own.a>2)))) continue;
+    const ownLate=late(entry);
+    if(!ownLate) continue;
+    const teammates=full.ranked.filter(e=>e.player.rad===entry.player.rad && e!==entry)
+      .map(e=>({entry:e,late:late(e)})).filter(t=>t.late)
+      .sort((a,b)=>b.late.impact-a.late.impact || b.late.k-a.late.k);
+    const teammate=teammates[0];
+    // Require positive evidence of a stronger teammate, not merely a weak lane.
+    if(!teammate || teammate.late.k<2 || teammate.late.impact<=ownLate.impact) continue;
+    if(ownLate.k>=3 && ownLate.impact>=2) continue;
+    candidates.push({entry,rival,history,ownLate,teammate,
+      provisional:history.some(({own})=>own.a==null),
+      severity:history.reduce((sum,h)=>sum+h.opp.score-h.own.score,0)/2});
+  }
+  candidates.sort((a,b)=>Number(a.provisional)-Number(b.provisional)||b.severity-a.severity);
+  const [first,next]=candidates;
+  if(next && next.provisional===first.provisional && next.severity===first.severity) return null;
+  return first || null;
 }
 function posHtml(filteredRows){
   const rows = tempoRows(filteredRows);
   const selected = rows.find(r=>r.id===S.tempoMatch) || rows.find(r=>r.m?.parsed) || rows[0];
   if(!selected) return '<div class="empty">没有比赛</div>';
   const index = rows.indexOf(selected);
-  const frames = TS.map(t=>tempoFrame(selected,t));
+  const frames = [tempoFrame(selected,10),tempoFrame(selected,20)];
+  frames.push(tempoFrame(selected,ALL,frames));
   const current = frames[TS.indexOf(S.T)];
   const options = rows.map((r,i)=>{
     const date = new Date(r.start*1000).toLocaleString("zh-CN",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"});
@@ -2886,12 +3044,13 @@ function posHtml(filteredRows){
   const rateLabel = selected.m?.src==="stratz" && S.T!==ALL ? "净值/分" : "GPM";
   const team = entry => entry.player.rad===selected.rad ? "己方" : "敌方";
   const name = entry => esc(hname(entry.player.hero));
-  const cards = frames.map(({leader,note},i)=>{
+  const cards = frames.map(({leader,note,pressure,pressureNote},i)=>{
     const w = leader?.window;
     return `<button type="button" data-t="${TS[i]}" aria-pressed="${TS[i]===S.T}">
       <small>${periods[i]}</small>
       ${leader ? `<div class="pace-face">${himg(leader.player.hero,"tempo-icon")}<strong>${name(leader)}</strong></div>
         <span>${team(leader)} · ${w.score.toFixed(1)} 分</span>` : `<strong>${note}</strong>`}
+      <small class="pressure-chip">${pressure?.provisional?"疑似背锅位":"背锅位"} · ${pressure ? name(pressure.entry) : (pressureNote || "—")}</small>
     </button>`;
   });
   function leaders(key,title){
@@ -2900,6 +3059,36 @@ function posHtml(filteredRows){
     const top=current.pairs.flatMap(p=>[p.ally,p.enemy]).filter(p=>p?.window[key]===max);
     return `<div class="pace-best"><small>${title} 最高</small><b>${fmt(max)}</b><span>${top.length>1 ? top.length+" 人并列" : team(top[0])+" · "+name(top[0])}</span></div>`;
   }
+  function gankLabel(w){
+    if(w.cross==null || (w.partial && w.cross===0)) return "—";
+    return (w.partial?"≥":"")+w.cross;
+  }
+  function gankTargets(w){
+    const counts = new Map();
+    for(const id of w.victims) counts.set(id,(counts.get(id)||0)+1);
+    return [...counts].map(([id,n])=>esc(hname(id))+(n>1?" ×"+n:"")).join("、");
+  }
+  function pressurePanel(){
+    const pick=current.pressure;
+    if(!pick) return `<div class="pressure-box"><small>背锅位</small><b>${current.pressureNote || "数据不足"}</b></div>`;
+    const {entry,rival,provisional}=pick, w=entry.window, v=rival.window;
+    if(pick.history){
+      const won = entry.player.rad===selected.rad ? selected.win : !selected.win;
+      return `<div class="pressure-box">
+        <small>全局 · ${provisional?"疑似背锅位":"背锅位"} · ${won?"胜方":"负方"}</small>
+        <b>${team(entry)} · ${name(entry)} · ${entry.player.pos} 号位</b>
+        <span>前中期持续受压 · 对位 ${name(rival)}</span>
+        ${pick.history.map(({own,opp},i)=>`<span>${periods[i]}　${own.k}/${own.d}/${own.a ?? "?"}　节奏分 ${own.score.toFixed(1)} 对 ${opp.score.toFixed(1)}</span>`).join("")}
+        <span>20 分钟后　本人 ${pick.ownLate.k} 杀 ${pick.ownLate.d} 死，队友 ${name(pick.teammate.entry)} ${pick.teammate.late.k} 杀 ${pick.teammate.late.d} 死</span>
+      </div>`;
+    }
+    return `<div class="pressure-box">
+      <small>${label} · ${provisional?"疑似背锅位":"背锅位"}</small>
+      <b>${team(entry)} · ${name(entry)} · ${entry.player.pos} 号位</b>
+      <span>0 杀 / ${w.d} 死 / ${provisional?"助攻未知":"0 助"}　对位 ${name(rival)} 拿下 ${v.k} 杀</span>
+      <span>${rateLabel} ${fmt(w.gpm)} 对 ${fmt(v.gpm)}　XPM ${fmt(w.xpm)} 对 ${fmt(v.xpm)}</span>
+    </div>`;
+  }
   function spotlight(){
     if(!current.pairs.length) return "";
     const lead=current.leader, w=lead?.window;
@@ -2907,24 +3096,26 @@ function posHtml(filteredRows){
       w.gpm===current.best.gpm ? rateLabel+" 第一" : "",
       w.xpm===current.best.xpm ? "XPM 第一" : "",
       w.d===0 && w.k>=2 ? w.k+" 杀零阵亡" : w.k+" 杀 "+w.d+" 死",
-      w.cross>0 ? "跨路 "+w.cross+" 杀 · "+[...new Set(w.victims)].map(id=>esc(hname(id))).join("、") : ""
+      w.cross>0 ? "Gank 成功 "+gankLabel(w)+" 次 · "+gankTargets(w) : ""
     ].filter(Boolean).join("　") : "";
     return `<div class="pace-focus">
-      <div class="pace-main"><small>${label} · 节奏掌握者</small>
+      <div class="pace-main"><small>${label} · 节奏掌控者</small>
       ${lead ? `<b>${team(lead)} · ${name(lead)}</b><span>${reason}</span>` : `<b>${current.note}</b>`}</div>
+      ${pressurePanel()}
       ${leaders("gpm",rateLabel)}${leaders("xpm","XPM")}
     </div>
     ${current.ranked ? `<div class="pace-rank">${current.ranked.slice(0,3).map((p,i)=>`
       <div><small>0${i+1}　${team(p)}</small><b>${name(p)}</b><span>${p.window.score.toFixed(1)}</span>
       <i style="--rate:${p.window.score}%;--side:var(--${p.player.rad===selected.rad?"jade":"ember"})"></i></div>`).join("")}</div>` : ""}
-    ${!current.crossKnown ? '<small class="pace-hint">击杀目标或开局分路记录不完整，本时段不计跨路加分。</small>' : ""}`;
+    <small class="pace-hint">Gank 成功按参与击杀估算，击杀和助攻等权。≥ 表示部分助攻无法匹配目标，仅列出已识别次数。</small>
+    ${!current.crossKnown ? '<small class="pace-hint">击杀目标或分路不全，本时段所有人都不计 Gank 加分。</small>' : ""}`;
   }
   function playerCell(p){
     if(!p) return '<div class="tempo-person">无位置数据</div>';
     const hero = p.player.hero, w=p.window;
     const rate = key => Number.isFinite(w[key]) ? `<b class="${w[key]===current.best?.[key]?"pace-first":""}">${fmt(w[key])}</b>` : "—";
     const value = v=>Number.isFinite(v)?v:"—";
-    return `<div class="tempo-person ${current.leader===p?"pacesetter":""}">
+    return `<div class="tempo-person ${current.leader===p?"pacesetter":current.pressure?.entry===p?"under-pressure":""}">
       <div class="tempo-name">${himg(hero,"tempo-icon")}<div><b>${esc(hname(hero))}${p.player.slot===selected.slot?" · 我":""}</b>
       <small>${p.player.positionConfidence==="low"?"位置待确认 · ":""}${esc(p.player.name || "匿名玩家")}</small></div></div>
       <span><small>K / D / A</small>${[p.k,p.d,p.a].map(value).join(" / ")}</span>
@@ -2932,8 +3123,10 @@ function posHtml(filteredRows){
       <span><small>等级</small>${p.estimated && p.level?"≈":""}${value(p.level)}</span>
       <strong><small>对位分</small>${p.rating==null?"—":p.rating.toFixed(2)}</strong>
       <div class="pace-line"><span>${rateLabel} ${rate("gpm")}</span><span>XPM ${rate("xpm")}</span>
-      <span>击杀 / 死亡　${value(w.k)} / ${value(w.d)}</span><span>跨路杀 ${value(w.cross)}</span>
-      <b>节奏 ${w.score?.toFixed(1) ?? "—"}</b></div></div>`;
+      <span>时段 K/D/A　${value(w.k)} / ${value(w.d)} / ${value(w.a)}</span><div class="gank-line"><b>Gank 成功 ${gankLabel(w)}</b>
+        <span>击杀 ${value(w.gankKills)} · 助攻 ${w.partial && w.gankAssists?"≥":""}${value(w.gankAssists)}</span>
+        ${w.victims.length ? `<span class="gank-targets">目标　${gankTargets(w)}</span>` : ""}</div>
+      <b>节奏分 ${w.score?.toFixed(1) ?? "—"}</b></div></div>`;
   }
   const duels = current.pairs.map(({ally,enemy,pos})=>{
     const gap = difference(ally?.gold,enemy?.gold);
@@ -2943,20 +3136,23 @@ function posHtml(filteredRows){
   return `<section class="pane tempo-board">
     <header class="ph"><h3>位置对比</h3><span class="aside">最近 ${rows.length} 场 · ${rows.filter(r=>r.m?.parsed).length} 场有详情</span></header>
     <div class="tempo-picker">
-      <button type="button" data-move="-1" ${index===0?"disabled":""}>较新</button>
+      <button type="button" data-move="-1" ${index===0?"disabled":""}>上一场</button>
       <select aria-label="选择比赛" id="tempo-list">${options.join("")}</select>
-      <button type="button" data-move="1" ${index===rows.length-1?"disabled":""}>较早</button>
+      <button type="button" data-move="1" ${index===rows.length-1?"disabled":""}>下一场</button>
     </div>
-    <div class="tempo-caption">节奏变化<small>比赛 #${esc(selected.id)}</small></div>
+    <div class="tempo-caption">节奏掌控者与背锅位<small>比赛 #${esc(selected.id)}</small></div>
     <div class="tempo-cards">${cards.join("")}</div>
     ${spotlight()}
     <div class="tempo-caption"><b>己方</b><small>${tlb(S.T)} · 己方经济差</small><b>敌方</b></div>
-    ${duels.length ? `<small class="pace-hint">上排为${tlb(S.T)}累计数据，下排为${label}表现。金色数字为十人最高。</small>` : ""}
+    ${duels.length ? `<small class="pace-hint">上排为${tlb(S.T)}累计数据，下排为${label}表现。金色 GPM、XPM 为十人最高。</small>` : ""}
     ${duels.join("") || `<div class="empty">${current.note}，请切换时间点或比赛。</div>`}
     <details><summary>评分、节奏与缺失数据说明</summary>
     同位置双方以 5 分为基准，经济占 30%、等级 20%、击杀 25%、少死 15%、助攻 10%。差距达到双方平均经济的 40%、4 级、5 次击杀、5 次死亡或 8 次助攻时，对应项计满。缺项按剩余权重计算，缺经济不评分。<br>
-    节奏分独立计算。时段经济与经验增速分别占 25、20 分，按与十人最高值的比例计分。击杀占 35 分，跨路击杀额外占 20 分，分别以全场最高次数和每 10 分钟 3 杀、2 次跨路杀中的较大值为满分基准。两项均除以（1 + 每 10 分钟死亡次数）。缺少跨路记录时其余项折算为百分制。<br>
-    最高分至少 35 且领先第二名至少 2 分才显示掌握者。跨路指击杀开局分路不同的敌方英雄，不代表实际击杀地点。0–10 分钟含开局前击杀，10–20 分钟只统计第 10 分钟后新增数据，全局使用整场均值。STRATZ 分时使用净资产增速。<br>
+    节奏分独立计算。时段经济与经验增速分别占 25、20 分，按与十人最高值的比例计分。击杀占 35 分，Gank 参与额外占 20 分，分别以全场最高次数和每 10 分钟 3 杀、2 次成功 Gank中的较大值为满分基准。两项均除以（1 + 每 10 分钟死亡次数）。无法比较 Gank 时，其余项折算为百分制。<br>
+    最高分至少 35 且领先第二名至少 2 分才标出带节奏的英雄。<br>
+    Gank 成功按参与击杀其他路的敌方英雄估算。击杀和助攻在 Gank 项等权，同一玩家对同一次击杀只计一次。按开局分路判断，无法区分主动游走、反蹲或团战。新导入录像用助攻数变化匹配唯一的队友击杀，无法定位目标的助攻不加分。<br>0–10 分钟含开局前击杀，10–20 分钟只统计第 10 分钟后新增数据，全局使用整场均值。STRATZ 分时使用净资产增速。<br>
+    全局还会回看前两个时段，不因赢下比赛或后期补到助攻而清除前期表现。前 10 分钟至少死 2 次、经济和经验增速均不超过对位的 75%，中期节奏分不超过 40 且无已识别的 Gank。两个时段本人各最多 1 杀 2 助，对位各至少 2 杀、节奏前三且领先至少 20 分。20 分钟后需有队友至少 2 杀且击杀数 ÷（1 + 死亡数）更高。本人后期至少 3 杀且该比值达到 2，或成为全局节奏掌控者，不走这条判定。此标签只说明数据差距，不判定胜负责任。<br>
+    常规背锅位需要同时满足零击杀、零助攻，平均每 10 分钟至少死 2 次，对位英雄同期每 10 分钟至少拿 2 杀。经济和经验增速均不高于十人中位数的 85%，且均不高于同位置对手的 75%。多人符合时按发育差距（50%）、阵亡和对手击杀（各 25%）排序。助攻未知仅标疑似，优先显示已知零助攻者。对手击杀数包含其他目标，不代表单杀次数。<br>
     ≈ 为经验推算等级，历史版本可能有差异。— 为缺失值，分时助攻通常仅新导入录像可用。分时经济来自数据源的经济曲线，全局取净资产。按当前筛选显示最近 50 场，未解析场次也占名额。
     </details></section>`;
 }

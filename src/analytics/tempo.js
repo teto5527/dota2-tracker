@@ -47,7 +47,7 @@ function tempoPair(left,right){
   }
 }
 
-function tempoFrame(row,minute){
+function tempoFrame(row,minute,previous){
   const m = row.m;
   if(!m?.parsed) return {pairs:[],note:"等待解析"};
   if(minute !== ALL && (m.dur || row.dur) < minute*60) return {pairs:[],note:"比赛已结束"};
@@ -60,7 +60,16 @@ function tempoFrame(row,minute){
     tempoPair(ally,enemy);
     return {pos,ally,enemy};
   });
-  return {pairs,...rankTempo(m,pairs.flatMap(pair=>[pair.ally,pair.enemy]),minute)};
+  const frame = {pairs,...rankTempo(m,pairs.flatMap(pair=>[pair.ally,pair.enemy]),minute)};
+  if(minute===ALL && frame.ranked && m.dur>1200){
+    const [early,mid] = previous || [tempoFrame(row,10),tempoFrame(row,20)];
+    const sustained = sustainedPressure(frame,early,mid);
+    if(sustained && (!frame.pressure || frame.pressure.provisional || frame.pressure.entry===sustained.entry)){
+      frame.pressure = sustained;
+      delete frame.pressureNote;
+    }
+  }
+  return frame;
 }
 
 // Windows are [start of game,10], (10,20] and the entire match.
@@ -76,20 +85,69 @@ function windowStats(m,side,minute){
   };
   const gpm = full ? p.gpm : rate(p.g);
   const xpm = full ? p.xpm : rate(p.x);
-  const events = (p.kl || []).filter(([time])=>full || (time<=minute*60 && (!start || time>start*60)));
-  // Older cached logs end at minute 20. Never treat missing victims as same-lane kills.
-  let cross = events.length===k && (k===0 || [1,2,3].includes(p.lane)) ? 0 : null;
-  const victims = [];
-  for(const [,key] of events){
-    if(cross==null) break;
+  const inWindow = ([time])=>full || (time<=minute*60 && (!start || time>start*60));
+  const events = (p.kl || []).filter(inWindow);
+  const knownLane = q => [1,2,3].includes(q?.lane);
+  const seen = new Set(), victims = [];
+  let kills = events.length===k && (k===0 || knownLane(p)) ? 0 : null;
+  for(const [time,key] of events){
+    if(kills==null) break;
     const targets = m.players.filter(q=>q.rad!==p.rad && q.heroKey && key==="npc_dota_hero_"+q.heroKey);
-    if(targets.length!==1 || ![1,2,3].includes(targets[0].lane)){
-      cross=null;
+    if(targets.length!==1 || !knownLane(targets[0])){
+      kills=null;
       break;
     }
-    if(targets[0].lane!==p.lane){ cross++; victims.push(targets[0].hero); }
+    const target=targets[0], id=time+":"+target.slot;
+    if(seen.has(id)) continue;
+    seen.add(id);
+    if(target.lane!==p.lane){ kills++; victims.push(target.hero); }
   }
-  return {gpm,xpm,k,d,cross,victims:cross==null?[]:victims};
+  if(kills==null) victims.length=0;
+  // A confirmed zero over the whole match is also zero in any subwindow.
+  const assists = p.hasAssists===false ? null : (delta("a") ?? (p.a===0 && p.hasAssists===true ? 0 : null));
+  let linked=0, assisted=0;
+  for(const [time,slot] of (p.assistLog || []).filter(inWindow)){
+    const id=time+":"+slot;
+    const target=m.players.find(q=>q.slot===slot && q.rad!==p.rad);
+    if(seen.has(id) || !knownLane(target) || !knownLane(p)) continue;
+    seen.add(id);
+    linked++;
+    if(target.lane!==p.lane){ assisted++; victims.push(target.hero); }
+  }
+  const partial = !Number.isFinite(assists) || linked!==assists;
+  const gankAssists = assisted || !partial ? assisted : null;
+  const cross = kills==null ? null : kills+assisted;
+  return {gpm,xpm,k,d,a:assists,cross,gankKills:kills,gankAssists,partial,victims};
+}
+
+// Evaluate poor performance independently of the leader ranking.
+// An unobserved assist can invalidate a candidate, so report it separately.
+function pressurePick(entries,period){
+  const median = metric => {
+    const rates = entries.map(e=>e.window[metric]).sort((a,b)=>a-b);
+    return (rates[4]+rates[5])/2;
+  };
+  const gold = median("gpm"), xp = median("xpm");
+  if(gold<=0 || xp<=0) return {pressureNote:"发育数据不足"};
+  const candidates=[];
+  for(const entry of entries){
+    const w=entry.window;
+    if(w.k!==0 || (w.a!=null && w.a!==0) || w.d<2*period) continue;
+    if(w.gpm>gold*.85 || w.xpm>xp*.85) continue;
+    const rival=entries.find(other=>other.player.rad!==entry.player.rad && other.player.pos===entry.player.pos);
+    const v=rival?.window;
+    if(!v || v.k<2*period || v.gpm<=0 || v.xpm<=0) continue;
+    if(w.gpm>v.gpm*.75 || w.xpm>v.xpm*.75) continue;
+    const deficit = (1-w.gpm/v.gpm + 1-w.xpm/v.xpm)/2;
+    const severity = deficit*50 + 25*Math.min(1,w.d/(5*period)) + 25*Math.min(1,v.k/(5*period));
+    candidates.push({entry,rival,severity,provisional:w.a==null});
+  }
+  candidates.sort((a,b)=>Number(a.provisional)-Number(b.provisional) || b.severity-a.severity);
+  if(!candidates.length) return {pressureNote:"无人符合条件"};
+  const [worst,next]=candidates;
+  if(next && worst.provisional===next.provisional && Math.abs(worst.severity-next.severity)<.001)
+    return {pressureNote:"多人并列"};
+  return {pressure:worst};
 }
 
 function rankTempo(match,players,minute){
@@ -119,8 +177,52 @@ function rankTempo(match,players,minute){
   }
   const ranked = [...entries].sort((a,b)=>b.window.score-a.window.score);
   const [first,second] = ranked;
-  const result = {best,crossKnown,ranked};
+  const result = {best,crossKnown,ranked,...pressurePick(entries,period)};
   if(first.window.score-second.window.score<1.99 || first.window.score<35)
     return {...result,note:"无明显主导"};
   return {...result,leader:first};
+}
+
+// Use the player's identity across frames, never the match result or final assist count.
+function sustainedPressure(full,early,mid){
+  if(!early.ranked || !mid.ranked) return null;
+  const lookup = (frame,entry) => frame.ranked.find(e=>e.player===entry.player);
+  const late = entry => {
+    const at20 = lookup(mid,entry);
+    if(!at20) return null;
+    const k = difference(entry.k,at20.k), d = difference(entry.d,at20.d);
+    return k==null || d==null || k<0 || d<0 ? null : {k,d,impact:k/(1+d)};
+  };
+  const candidates=[];
+  for(const entry of full.ranked){
+    const rival=full.ranked.find(e=>e.player.rad!==entry.player.rad && e.player.pos===entry.player.pos);
+    if(!rival || entry===full.leader) continue;
+    const history=[early,mid].map(frame=>{
+      const own=lookup(frame,entry)?.window, opp=lookup(frame,rival)?.window;
+      if(!own || !opp || opp.gpm<=0 || opp.xpm<=0 || opp.k<2) return null;
+      if(frame.ranked.filter(e=>e.window.score>opp.score).length>=3 || opp.score-own.score<20) return null;
+      return {own,opp};
+    });
+    if(history.some(x=>!x)) continue;
+    const [first,second]=history;
+    if(first.own.d<2 || first.own.gpm>first.opp.gpm*.75 || first.own.xpm>first.opp.xpm*.75) continue;
+    if(second.own.score>40 || second.own.k>1 || second.own.cross>0) continue;
+    if(history.some(({own})=>own.k>1 || (own.a!=null && (own.a<0 || own.a>2)))) continue;
+    const ownLate=late(entry);
+    if(!ownLate) continue;
+    const teammates=full.ranked.filter(e=>e.player.rad===entry.player.rad && e!==entry)
+      .map(e=>({entry:e,late:late(e)})).filter(t=>t.late)
+      .sort((a,b)=>b.late.impact-a.late.impact || b.late.k-a.late.k);
+    const teammate=teammates[0];
+    // Require positive evidence of a stronger teammate, not merely a weak lane.
+    if(!teammate || teammate.late.k<2 || teammate.late.impact<=ownLate.impact) continue;
+    if(ownLate.k>=3 && ownLate.impact>=2) continue;
+    candidates.push({entry,rival,history,ownLate,teammate,
+      provisional:history.some(({own})=>own.a==null),
+      severity:history.reduce((sum,h)=>sum+h.opp.score-h.own.score,0)/2});
+  }
+  candidates.sort((a,b)=>Number(a.provisional)-Number(b.provisional)||b.severity-a.severity);
+  const [first,next]=candidates;
+  if(next && next.provisional===first.provisional && next.severity===first.severity) return null;
+  return first || null;
 }

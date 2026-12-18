@@ -8,7 +8,7 @@ function adaptOpenDota(m, heroKey){
     ga:m.radiant_gold_adv || [], xa:m.radiant_xp_adv || [],
     players:ps.map(p => ({slot:p.player_slot, rad:p.player_slot < 128, hero:p.hero_id, name:p.personaname || "", acc:p.account_id || null,
       lane:p.lane || 0, lr:p.lane_role || 0, k:p.kills | 0, d:p.deaths | 0, a:p.assists | 0, lh:p.last_hits | 0, dn:p.denies | 0,
-      gpm:p.gold_per_min, xpm:p.xp_per_min, nw:p.net_worth, level:p.level, hasKills:Array.isArray(p.kills_log), hd:p.hero_damage, td:p.tower_damage,
+      gpm:p.gold_per_min, xpm:p.xp_per_min, nw:p.net_worth, level:p.level, hasAssists:Number.isInteger(p.assists), hasKills:Array.isArray(p.kills_log), hd:p.hero_damage, td:p.tower_damage,
       items:[p.item_0, p.item_1, p.item_2, p.item_3, p.item_4, p.item_5], nt:p.item_neutral, rank:p.rank_tier,
       bm:bm(p.benchmarks), g:cut(p.gold_t), x:cut(p.xp_t), lht:cut(p.lh_t), dnt:cut(p.dn_t),
       kl:(p.kills_log || []).filter(e => Number.isFinite(e.time)).map(e => [e.time, e.key])}))}, "opendota", heroKey);

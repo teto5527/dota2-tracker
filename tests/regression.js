@@ -119,7 +119,7 @@ function tempoFixture(){
     kda:{10:[1,1,1],20:[2,1,3]},g:Array.from({length:21},(_,t)=>300*t),x:Array.from({length:21},(_,t)=>285*t)
   }));
   context.row={rad:false,m:{src:"replay",parsed:true,dur:1800,players}};
-  return {players,run};
+  return {players,run,context};
 }
 
 test('latest 50 include pending matches and preserve original order',()=>{
@@ -213,4 +213,142 @@ test('missing samples or backwards cumulative deaths do not manufacture an advan
   players[1].kda[20]=[12,1,9];
   players[2].x[10]=null;
   assert.equal(run('tempoFrame(row,20).note'),'数据不足');
+});
+
+test('Gank credit for a support with no last hit, excluding own lane and duplicate events',()=>{
+  const {players,run}=tempoFixture();
+  players.forEach((p,i)=>{
+    p.slot=i<5?i:128+i-5;
+    p.lane=i===6?2:1;
+    p.heroKey='h'+i;
+    p.kl=[];
+    p.kda[10]=[0,0,0];
+    p.kda[20]=[0,0,0];
+  });
+  const support=players[4];
+  support.kda[20]=[0,0,2];
+  support.assistLog=[[600,129],[601,129],[601,129],[800,128],[1201,129]];
+  const f=run('tempoFrame(row,20)');
+  const w=f.pairs[4].enemy.window;
+  assert.equal(w.gankKills,0);
+  assert.equal(w.gankAssists,1);
+  assert.equal(w.cross,1);
+  assert.equal(w.partial,false);
+  assert.ok(w.score>f.pairs[0].enemy.window.score);
+  support.kl=[[601,'npc_dota_hero_h6']];
+  support.kda[20]=[1,0,1];
+  assert.equal(run('tempoFrame(row,20).pairs[4].enemy.window.cross'),1);
+});
+test('ordinary assists without victims never count as Ganks',()=>{
+  const {players,run}=tempoFixture();
+  players[3].kda[10]=[0,0,9];
+  const w=run('tempoFrame(row,10).pairs[3].enemy.window');
+  assert.equal(w.gankAssists,null);
+  assert.equal(w.partial,true);
+  assert.equal(w.cross,0);
+});
+test('Replay adapter rejects ambiguous, own and repeated kill matches',()=>{
+  const {context,run}=environment();
+  context.replay={matchId:1,dur:1800,players:[0,1,2,3].map(pid=>({
+    pid,team:pid<2?2:3,slot:pid%2,hero:pid+1,pos:{mid:4},
+    assistWindows:pid===0?[[99,100],[99,100],[199,200],[299,300]]:[]
+  })),kills:[[99.5,1,2],[199.2,1,2],[199.7,1,3],[299.4,0,2]]};
+  const log=run('adaptReplay(replay,null,null,{lastModified:1000},id=>"h"+id,()=>0).players[0].assistLog');
+  assert.equal(JSON.stringify(log),'[[99.5,128]]');
+});
+
+function pressureFixture(){
+  const {players,run}=tempoFixture();
+  players[0].kda[10]=[0,3,0];
+  players[0].g[10]=1600;
+  players[0].x[10]=1500;
+  players[5].kda[10]=[4,0,0];
+  return {players,run};
+}
+test('pressure requires a dominant counterpart, low growth, repeated deaths and zero participation',()=>{
+  const {players,run}=pressureFixture();
+  const pick=run('tempoFrame(row,10).pressure');
+  assert.equal(pick.entry.player.hero,1);
+  assert.equal(pick.rival.player.hero,6);
+  assert.equal(pick.provisional,false);
+  for(const stats of [[0,3,1],[1,3,0],[0,1,0]]){
+    players[0].kda[10]=stats;
+    assert.equal(run('tempoFrame(row,10).pressure'),undefined);
+  }
+  players[0].kda[10]=[0,3,0];
+  players[5].kda[10]=[1,0,1];
+  assert.equal(run('tempoFrame(row,10).pressure'),undefined);
+  players[5].kda[10]=[5,0,1];
+  players[0].x[10]=2750;
+  assert.equal(run('tempoFrame(row,10).pressure'),undefined);
+  players[0].x[10]=1500;
+  players[5].g[10]=1700;
+  assert.equal(run('tempoFrame(row,10).pressure'),undefined);
+});
+test('unknown assists are provisional, prior kills and assists do not protect the second window',()=>{
+  const {players,run}=pressureFixture();
+  players[0].kda[10]=[0,3];
+  assert.equal(run('tempoFrame(row,10).pressure.provisional'),true);
+  players[0].kda[10]=[2,0,3];
+  players[0].kda[20]=[2,3,3];
+  players[0].g[20]=3100;players[0].x[20]=3000;
+  players[5].kda[20]=[7,0,1];
+  assert.equal(run('tempoFrame(row,20).pressure.entry.player.hero'),1);
+  players[0].kda[20][2]++;
+  assert.equal(run('tempoFrame(row,20).pressure'),undefined);
+});
+test('full game pressure scales by match duration',()=>{
+  const {players,run}=pressureFixture();
+  for(const p of players){p.gpm=450;p.xpm=500;}
+  Object.assign(players[0],{gpm:210,xpm:220,k:0,a:0,d:5});
+  players[5].k=8;
+  assert.equal(run('tempoFrame(row,ALL).pressure'),undefined);
+  players[0].d=6;
+  assert.equal(run('tempoFrame(row,ALL).pressure.entry.player.hero'),1);
+});
+
+function sustainedFixture(){
+  const {players,run,context}=tempoFixture();
+  context.row.win=false; // Radiant wins, viewed from Dire.
+  for(const p of players){
+    Object.assign(p,{gpm:450,xpm:490,k:3,d:2,a:8});
+    p.kda[10]=[1,1,1];p.kda[20]=[2,2,2];
+  }
+  const weak=players[0], rival=players[5];
+  weak.g[10]=weak.x[10]=1300;
+  weak.g[20]=weak.x[20]=2800;
+  weak.kda[10]=[0,3,0];weak.kda[20]=[0,4,1];
+  Object.assign(weak,{k:1,d:5,a:18,gpm:420,xpm:480});
+  rival.kda[10]=[4,0,0];rival.kda[20]=[8,0,1];
+  Object.assign(rival,{k:9,d:6});
+  Object.assign(players[1],{k:12,d:3});
+  return {players,run,context};
+}
+test('winning and late teamfight assists do not erase sustained early pressure',()=>{
+  const {players,run,context}=sustainedFixture();
+  const pick=run('tempoFrame(row,ALL).pressure');
+  assert.equal(pick.entry.player.hero,1);
+  assert.equal(pick.teammate.late.k,10);
+  assert.equal(pick.provisional,false);
+  context.row.win=true;
+  players[0].a=30;
+  assert.equal(run('tempoFrame(row,ALL).pressure.entry.player.hero'),1);
+});
+test('a personal recovery, a quiet opponent or no teammate evidence prevents sustained attribution',()=>{
+  for(const mutate of [
+    ps=>{ps[0].k=6;},
+    ps=>{ps[5].kda[20]=[5,0,1];},
+    ps=>{ps[1].k=3;},
+    ps=>{ps[0].kda[20]=[0,4,6];},
+    ps=>{ps[0].g[10]=null;}
+  ]){
+    const {players,run}=sustainedFixture();
+    mutate(players);
+    assert.equal(run('tempoFrame(row,ALL).pressure'),undefined);
+  }
+});
+test('missing early assists keep the full-game call provisional',()=>{
+  const {players,run}=sustainedFixture();
+  players[0].kda[10]=[0,3];
+  assert.equal(run('tempoFrame(row,ALL).pressure.provisional'),true);
 });

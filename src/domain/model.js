@@ -17,7 +17,9 @@ function canonicalPlayer(raw, fixed, heroKey){
     items:Array.isArray(raw.items) ? [...raw.items] : [], nt:raw.nt ?? null, bm:raw.bm ?? null,
     g:series(raw.g), x:series(raw.x), lht:series(raw.lht), dnt:series(raw.dnt),
     kda:Array.isArray(raw.kda) ? raw.kda.map(v=>Array.isArray(v)?series(v):null) : [],
-    hasKills:raw.hasKills ?? Array.isArray(raw.kl), hasDeaths:raw.hasDeaths ?? (Array.isArray(raw.dl) ? true : undefined),
+    hasAssists:raw.hasAssists, hasKills:raw.hasKills ?? Array.isArray(raw.kl), hasDeaths:raw.hasDeaths ?? (Array.isArray(raw.dl) ? true : undefined),
+    assistLog:Array.isArray(raw.assistLog) ? raw.assistLog.filter(e=>
+      Array.isArray(e) && Number.isFinite(e[0]) && Number.isInteger(e[1])) : null,
     kl:Array.isArray(raw.kl) ? raw.kl.filter(e=>Array.isArray(e) && Number.isFinite(e[0])) : [],
     dl:Array.isArray(raw.dl) ? raw.dl.filter(Number.isFinite) : null
   };
