@@ -38,7 +38,18 @@
 
 ## 开发
 
-- 页面源码在 `src/template.html`，英雄和物品常量在 `src/consts.json`。
+- 页面布局和样式在 `src/template.html`，英雄和物品常量在 `src/consts.json`。
 - 构建：`python3 tools/build.py`，生成根目录的 `index.html` 和离线缓存脚本 `sw.js`（GitHub Pages 直接使用这两个文件，源码是 `src/sw.js`）。
-- 测试：`cd tests && npm install && node test.js`；录像解析测试：`node tests/replay.js 录像.dem`。
+- 测试：`cd tests && npm install && npm test`；录像解析测试：`node tests/replay.js 录像.dem`。
 - 发布新版本：修改 `VERSION`，在 `CHANGELOG.md` 写明改动，然后运行 `tools/release.sh "改动说明"`：它会构建、跑完整测试，全部通过才提交并推送到 `main`。
+
+### 源码与验证
+
+`src/template.html` 中的 include 顺序决定脚本加载顺序。构建后仍为单页，脚本共享作用域。使用 Python 3.10+ 和 Node.js 20+。
+
+- `core` 放配置、共享状态和通用函数，`app` 负责初始化、查询和解析队列。
+- `api` 和 `replay` 处理外部数据，`storage` 管理持久化和备份。
+- `domain` 计算单局表现，`analytics` 负责跨局分析，`ui` 负责页面、事件和导出。
+- `node --test tests/regression.js` 可离线执行。修改源码后运行 `python3 tools/build.py` 再执行完整测试。
+
+10、20 分钟的经济比较要求双方有对应分钟的样本。经验不完整时只比较经济。全局经济统一取 Net Worth，缺失时不参与经济对比。

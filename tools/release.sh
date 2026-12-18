@@ -3,6 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 python3 tools/build.py
+node --test tests/regression.js
 out=$(cd tests && node test.js) || { echo "$out" | grep -E '✗|Error' ; echo "测试没有通过，已停止发布"; exit 1; }
 echo "$out" | tail -1
 v=$(cat VERSION)

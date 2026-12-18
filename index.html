@@ -916,38 +916,62 @@ async function initCache(){
     const [keys, vals] = await Promise.all([idbReq(st.getAllKeys()), idbReq(st.getAll())]);
     cache = {}; keys.forEach((k, i) => { cache[k] = vals[i]; idbSaved.set(String(k), vals[i]); });
     const old = load(K.cache, null);   // 旧版本存在 localStorage 里的缓存，搬过来
-    if(old){ for(const id in old) if(!cache[id]) cache[id] = old[id]; await saveCache(); try{ localStorage.removeItem(K.cache); }catch(e){} }
+    if(old){
+      for(const id in old) if(!cache[id]) cache[id] = old[id];
+      const saved = await saveCache();
+      if(saved && Object.keys(old).every(id => cache[id])){
+        try{ localStorage.removeItem(K.cache); }catch{}
+      }
+    }
   }catch(e){ idb = null; cache = load(K.cache, {}); }
 }
-function trimCache(max){
-  const ids = Object.keys(cache);
-  if(ids.length <= max) return [];
-  const drop = ids.sort((a, b) => (cache[a].start || 0) - (cache[b].start || 0)).slice(0, ids.length - max);
-  drop.forEach(i => delete cache[i]); return drop;
-}
+// Serialize writes so a later deletion cannot race a pending insertion.
+let pendingWrite = Promise.resolve();
 function saveCache(){
+  pendingWrite = pendingWrite.then(flushCache).catch(error => {
+    console.warn("Match storage failed", error);
+    setStatus("比赛数据未能保存，请先导出备份。", true);
+    return false;
+  });
+  return pendingWrite;
+}
+
+async function flushCache(){
+  const limit = idb ? CACHE_MAX : CACHE_MAX_LS;
+  const keys = Object.keys(cache);
+  const dropped = keys.length > limit
+    ? keys.sort((a,b) => (cache[a].start || 0) - (cache[b].start || 0)).slice(0, keys.length - limit)
+    : [];
+  const snapshot = {...cache};
+  const evicted = dropped.map(id => [id, snapshot[id]]);
+  for(const id of dropped) delete snapshot[id];
+
   if(idb){
-    trimCache(CACHE_MAX);
-    const put = [], del = [];
-    for(const id in cache) if(idbSaved.get(id) !== cache[id]) put.push(id);
-    for(const id of idbSaved.keys()) if(!cache[id]) del.push(id);
-    if(!put.length && !del.length) return Promise.resolve();
-    return new Promise(ok => {
-      try{
-        const tx = idb.transaction("matches", "readwrite"), st = tx.objectStore("matches");
-        put.forEach(id => st.put(cache[id], id)); del.forEach(id => st.delete(id));
-        tx.oncomplete = () => { put.forEach(id => idbSaved.set(id, cache[id])); del.forEach(id => idbSaved.delete(id)); ok(); };
-        tx.onerror = tx.onabort = () => ok();
-      }catch(e){ ok(); }
-    });
+    const writes = Object.entries(snapshot).filter(([id, value]) => idbSaved.get(id) !== value);
+    const deletes = [...idbSaved.keys()].filter(id => !Object.hasOwn(snapshot, id));
+    if(writes.length || deletes.length){
+      const tx = idb.transaction("matches", "readwrite");
+      await new Promise((resolve, reject) => {
+        tx.oncomplete = resolve;
+        tx.onabort = tx.onerror = () => reject(tx.error || new Error("Write failed"));
+        try{
+          const store = tx.objectStore("matches");
+          for(const [id, value] of writes) store.put(value, id);
+          for(const id of deletes) store.delete(id);
+        }catch(error){
+          try{ tx.abort(); }catch{}
+          reject(error);
+        }
+      });
+      // Record exactly the references submitted to this transaction.
+      for(const [id, value] of writes) idbSaved.set(id, value);
+      for(const id of deletes) idbSaved.delete(id);
+    }
+  }else if(!save(K.cache, snapshot)){
+    throw new Error("localStorage unavailable or full");
   }
-  trimCache(CACHE_MAX_LS);
-  for(let i = 0; i < 4; i++){
-    if(save(K.cache, cache)) break;
-    const n = Object.keys(cache).length; if(n < 10) break;
-    trimCache(n >> 1);
-  }
-  return Promise.resolve();
+  for(const [id, value] of evicted) if(cache[id] === value) delete cache[id];
+  return true;
 }
 function setStatus(msg, err){ const s = $("status"); s.textContent = msg || ""; s.className = err ? "err" : ""; }
 function setBar(p){ const b = $("bar"); if(p == null){ b.style.display = "none"; return; } b.style.display = "block"; b.firstElementChild.style.width = Math.round(p * 100) + "%"; }
@@ -1124,10 +1148,27 @@ const laneMode = () => S.T === 10;
 const tl = T => T === ALL ? "全场" : T + " 分钟";
 const tlb = T => T === ALL ? "全局" : T + " 分钟";
 const MU = () => laneMode() ? "对线" : "对位";
-function vG(m, p, T){ if(T !== ALL) return at(p.g, T); return m.src === "stratz" ? p.nw : p.gpm != null && m.dur ? Math.round(p.gpm * m.dur / 60) : p.nw; }
-function vX(m, p, T){ if(T !== ALL) return at(p.x, T); return p.xpm != null && m.dur ? Math.round(p.xpm * m.dur / 60) : atn(p.x, TMAX); }
-const vLH = (m, p, T) => T === ALL ? p.lh : atn(p.lht, T);
-const vDN = (m, p, T) => T === ALL ? p.dn : atn(p.dnt, T);
+// A chart can hold its last value. A statistical sample must exist at the requested minute.
+function sampleAt(match, series, minute){
+  if(match.dur > 0 && minute * 60 > match.dur) return null;
+  const value = series?.[minute];
+  return Number.isFinite(value) ? value : null;
+}
+
+function difference(left, right){
+  return Number.isFinite(left) && Number.isFinite(right) ? left - right : null;
+}
+
+function vG(m, p, T){
+  if(T !== ALL) return sampleAt(m, p.g, T);
+  return Number.isFinite(p.nw) ? p.nw : null;
+}
+function vX(m, p, T){
+  if(T !== ALL) return sampleAt(m, p.x, T);
+  return Number.isFinite(p.xpm) && m.dur ? Math.round(p.xpm * m.dur / 60) : null;
+}
+const vLH = (m, p, T) => T === ALL ? p.lh : sampleAt(m, p.lht, T);
+const vDN = (m, p, T) => T === ALL ? p.dn : sampleAt(m, p.dnt, T);
 const vK = (m, p, T) => T === ALL ? p.k : killsAt(p, T);
 const vD = (m, p, T) => T === ALL ? p.d : deathsAt(m, p, T);
 function posCompare(m, myRad, T){
@@ -1135,9 +1176,17 @@ function posCompare(m, myRad, T){
   for(let k = 1; k <= 5; k++){
     const a = m.players.find(p => p.rad === myRad && p.pos === k), b = m.players.find(p => p.rad !== myRad && p.pos === k);
     const c = {k, a:a || null, b:b || null, verdict:null, diff:null, xdiff:null, pct:null};
-    if(a && b){ const ga = vG(m, a, T) || 0, gb = vG(m, b, T) || 0, xa = vX(m, a, T) || 0, xb = vX(m, b, T) || 0;
-      c.diff = ga - gb; c.pct = (ga - gb) / Math.max(ga, gb, 1); c.xdiff = xa - xb; c.xpct = (xa - xb) / Math.max(xa, xb, 1); c.mix = mixPct(c.pct, c.xpct, xa + xb); c.verdict = verdict(c.mix); }
     out[k] = c;
+    if(!a || !b) continue;
+    const ga = vG(m, a, T), gb = vG(m, b, T);
+    if(ga == null || gb == null) continue;
+    const xa = vX(m, a, T), xb = vX(m, b, T);
+    c.diff = ga - gb;
+    c.pct = c.diff / Math.max(ga, gb, 1);
+    c.xdiff = difference(xa, xb);
+    c.xpct = c.xdiff == null ? null : c.xdiff / Math.max(xa, xb, 1);
+    c.mix = mixPct(c.pct, c.xpct, xa + xb);
+    c.verdict = verdict(c.mix);
   }
   return out;
 }
@@ -1146,15 +1195,23 @@ function laneCompare(m, myRad, laneId, t){
   const byG = (a, b) => at(b.g, PAIR_T) - at(a.g, PAIR_T);
   const A = m.players.filter(p => p.rad === myRad && p.lane === laneId).sort(byG);
   const B = m.players.filter(p => p.rad !== myRad && p.lane === laneId).sort(byG);
-  const sum = (ps, f) => ps.reduce((s, p) => s + at(p[f], t), 0);
-  const c = {A, B, sumA:sum(A, "g"), sumB:sum(B, "g"), xA:sum(A, "x"), xB:sum(B, "x"), verdict:null, diff:0, xdiff:0, perHead:false, pairs:[]};
+  const sum = (players, field) => {
+    const values = players.map(player => sampleAt(m, player[field], t));
+    return values.includes(null) ? null : values.reduce((total, value) => total + value, 0);
+  };
+  const c = {A, B, sumA:sum(A, "g"), sumB:sum(B, "g"), xA:sum(A, "x"), xB:sum(B, "x"), verdict:null, diff:null, xdiff:null, perHead:false, pairs:[]};
   A.forEach((p, i) => c.pairs.push([p, B.length ? B[Math.min(i, B.length - 1)] : null]));
   if(A.length) B.slice(A.length).forEach(q => c.pairs.push([A[A.length - 1], q, true]));
   else B.forEach(q => c.pairs.push([null, q]));
-  if(!A.length || !B.length) return c;
+  if(!A.length || !B.length || c.sumA == null || c.sumB == null) return c;
   c.perHead = A.length !== B.length;
   const a = c.perHead ? c.sumA / A.length : c.sumA, b = c.perHead ? c.sumB / B.length : c.sumB;
   c.diff = a - b; c.pct = (a - b) / Math.max(a, b, 1);
+  if(c.xA == null || c.xB == null){
+    c.mix = c.pct;
+    c.verdict = verdict(c.mix);
+    return c;
+  }
   c.xdiff = c.perHead ? c.xA / A.length - c.xB / B.length : c.xA - c.xB;
   const xa = c.perHead ? c.xA / A.length : c.xA, xb = c.perHead ? c.xB / B.length : c.xB;
   c.xpct = (xa - xb) / Math.max(xa, xb, 1); c.mix = mixPct(c.pct, c.xpct, xa + xb);
@@ -1201,11 +1258,16 @@ function analyse(r){
   let opp = null, u = null;
   if(laneMode()){ if(myL){ const pr = myL.pairs.find(x => x[0] === me && !x[2]); opp = pr ? pr[1] : null; } u = myL && myL.verdict ? myL : null; }
   else { const c = me.pos ? pc[me.pos] : null; opp = c ? c.b : null; u = c && c.verdict ? c : null; }
-  const tsum = (f, rad) => m.players.filter(p => p.rad === rad).reduce((s, p) => s + (f(m, p, T) || 0), 0);
+  const teamTotal = (metric, rad) => {
+    const values = m.players.filter(p => p.rad === rad).map(p => metric(m, p, T));
+    return !values.length || values.includes(null) ? null : values.reduce((a,b) => a + b, 0);
+  };
+  const teamGap = metric => difference(teamTotal(metric, r.rad), teamTotal(metric, !r.rad));
+  const opponentGap = metric => opp ? difference(metric(m, me, T), metric(m, opp, T)) : null;
   const tk = r.rad ? m.tkR : m.tkD;
   return {me, opp, lanes, pc, myL, u, v:u ? u.verdict : null, pos:me.pos, score:me.score, mvp:me.mvp,
-    teamG:tsum(vG, r.rad) - tsum(vG, !r.rad), teamX:tsum(vX, r.rad) - tsum(vX, !r.rad),
-    oppG:opp ? (vG(m, me, T) || 0) - (vG(m, opp, T) || 0) : null, oppX:opp ? (vX(m, me, T) || 0) - (vX(m, opp, T) || 0) : null,
+    teamG:teamGap(vG), teamX:teamGap(vX),
+    oppG:opponentGap(vG), oppX:opponentGap(vX),
     kp:tk ? Math.min(1, (me.k + me.a) / tk) : null};
 }
 function rowFrom(x){
@@ -1249,7 +1311,7 @@ async function run(){
     }
     catch(e){
       const sn = load(K.snap, null);
-      if(!/连接/.test(e.message) || !sn || sn.acc !== id || !Array.isArray(sn.list)) throw e;
+      if(!/连接/.test(e.message) || !sn || sn.acc !== id || sn.q !== q || !Array.isArray(sn.list)) throw e;
       ({prof, wl, list} = sn); snapT = sn.t;
     }
     if(tok !== S.run) return;
@@ -1265,6 +1327,7 @@ async function run(){
     if(S.rows.some(r => !HEROES[r.hero] && !EXTRA[r.hero])) try{
       (await api("/heroes")).forEach(h => { if(!HEROES[h.id]) EXTRA[h.id] = [h.localized_name, h.localized_name, (h.name || "").replace("npc_dota_hero_", "")]; });
       save(K.extra, EXTRA); }catch(e){}
+    if(tok !== S.run) return;
     render();
     const pc0 = load(K.peers, null);
     if(pc0 && pc0.acc === id && Date.now() - pc0.t < 6 * 3600000 && Array.isArray(pc0.data)) S.peers = pc0.data;   // 队友数据 6 小时内不重复请求
@@ -1633,7 +1696,7 @@ async function useReplay(j, res){
   const m = fromReplay(res, base, row, j.file);
   if(!m.players.some(p => p.g.length > 1 && p.g[p.g.length - 1])){ j.st = "err"; j.msg = "读完了，但没有拿到每分钟经济数据，解析器可能还不支持这个版本的录像"; return; }
   if(row) attach(row, m); else cache[m.id] = m;
-  saveCache();
+  if(!await saveCache() || cache[m.id] !== m) throw new Error("录像未能持久保存，请保留原文件");
   const lanes = m.players.filter(p => p.lane >= 1 && p.lane <= 3).length;
   j.st = "ok"; j.mid = m.id;
   j.msg = (row ? "已加入比赛列表" : "已保存，这场不在当前列表里") + (lanes < 8 ? `；只识别出 ${lanes} 名玩家的分路` : "");
@@ -3071,10 +3134,24 @@ function exportData(){
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   setStatus(`已导出 ${Object.keys(cache).length} 场比赛的数据。`);
 }
+function validBackup(data){
+  const record = v => v && typeof v === "object" && !Array.isArray(v);
+  const numericKeys = v => record(v) && Object.keys(v).every(k => /^[0-9]+$/.test(k));
+  if(data?.app !== "dota2-tracker" || (data.format ?? 1) !== 1 || !numericKeys(data.matches)) return false;
+  if(![data.parseQueue, data.heroesExtra].every(v => v == null || numericKeys(v))) return false;
+  return Object.entries(data.matches).every(([id, match]) =>
+    record(match) && (match.id == null || String(match.id) === id) &&
+    Array.isArray(match.players) && match.players.length > 0 &&
+    match.players.every(player => record(player) && Number.isInteger(player.slot) &&
+      ["g","x","lht","dnt"].every(key => Array.isArray(player[key]) &&
+        player[key].every(n => n === null || Number.isFinite(n)))));
+}
+
 async function importData(file){
+  if(cacheReady) await cacheReady;
   let data;
   try{ data = JSON.parse(await file.text()); }catch(e){ setStatus("这个文件不是有效的备份：无法读取 JSON", true); return; }
-  if(!data || data.app !== "dota2-tracker" || typeof data.matches !== "object"){ setStatus("这个文件不是本工具导出的备份", true); return; }
+  if(!validBackup(data)){ setStatus("这个文件不是本工具导出的备份", true); return; }
   let added = 0, kept = 0;
   for(const id in data.matches){ const m = data.matches[id];
     if(!m || !Array.isArray(m.players) || !m.players.length) continue;
@@ -3082,7 +3159,11 @@ async function importData(file){
     m._v = 0; cache[id] = m; added++; }
   for(const id in data.parseQueue || {}) if(!PQ[id] && !cache[id]) PQ[id] = data.parseQueue[id];
   for(const id in data.heroesExtra || {}) if(!EXTRA[id]) EXTRA[id] = data.heroesExtra[id];
-  saveCache(); savePQ(); save(K.extra, EXTRA);
+  if(!await saveCache() || !savePQ() || !save(K.extra, EXTRA) ||
+     Object.keys(data.matches).some(id => !cache[id])){
+    setStatus("备份未能完整保存，请保留原文件并检查存储空间。", true);
+    return;
+  }
   if(!load(K.form, null) && data.form) save(K.form, data.form);
   const snap = load(K.snap, null), sn = data.lastList;
   if(sn && Array.isArray(sn.list) && (!snap || (snap.acc === sn.acc && (snap.t || 0) < (sn.t || 0)) || (!S.acc && snap.acc !== sn.acc))) save(K.snap, sn);
