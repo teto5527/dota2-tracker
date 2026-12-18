@@ -112,13 +112,13 @@ function mirrorStats(a,b,full,rateLabel){
   }).join("")}</div>`;
 }
 
-function responsibilityBars(role){
+function responsibilityBars(role,scale){
   if(!role?.components) return "";
   const labels=["职责缺口","对位差距","持续受压","风险","中路失控","贡献减免"];
-  return `<div class="risk-bars"><b>责任分 ${role.responsibility}</b>${role.components.map((n,i)=>n?
-    `<div><span>${labels[i]}</span><i class="${n>0?"cost":"credit"}" style="--points:${Math.min(100,Math.abs(n)*2.5)}%"></i><span>${n>0?"+":""}${n.toFixed(1)}</span></div>`:"").join("")}<small>合计限制在 0–100 分，四舍五入。</small></div>`;
+  return `<div class="risk-bars"><b>责任分 ${role.responsibility}</b>${role.components.map((n,i)=>Math.abs(n)>=.05?
+    `<div><span>${labels[i]}</span><i class="${n>0?"cost":"credit"}" style="--points:${50*Math.abs(n)/scale}%"></i><span>${n>0?"+":""}${n.toFixed(1)}</span></div>`:"").join("")}<small>合计限制在 0–100 分，四舍五入。</small></div>`;
 }
-function bindReview(root){
+function bindReview(root,showFull){
   function selectMinute(input,i){
     const graph=input.closest(".gold-review");
     const label=JSON.parse(input.dataset.readings)[i], note=JSON.parse(input.dataset.notes)[i];
@@ -145,7 +145,7 @@ function bindReview(root){
       input.scrollIntoView({block:"center"});
     }
     if(jump){
-      const board=jump.closest(".tempo-board");
+      const board=showFull ? showFull(jump) : jump.closest(".tempo-board");
       const player=board.querySelector('[data-player="'+jump.dataset.jump+'"]');
       if(!player) return;
       player.closest(".tempo-duel").querySelector("details").open=true;

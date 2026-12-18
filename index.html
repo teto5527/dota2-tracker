@@ -1024,10 +1024,13 @@ button:disabled{cursor:not-allowed}
 .mirror span:last-child:before{left:0;background:var(--negative)}
 .mirror :is(span,b):first-child{text-align:right}
 .mirror :is(span,b):last-child{text-align:left}
+.tempo-board .pressure-chip span{color:inherit}
+.tempo-board .pressure-chip span::after{content:" · "}
 .risk-bars{margin-top:8px;border-top:1px solid var(--edge);padding-top:8px}
 .risk-bars>div{display:grid;align-items:center;grid-template-columns:5em 1fr 3.5em;gap:6px}
-.risk-bars i{width:var(--points);height:6px;border-radius:3px;background:var(--negative)}
-.risk-bars .credit{background:var(--positive)}
+.risk-bars i{height:8px;position:relative;background:linear-gradient(to right,transparent calc(50% - 1px),var(--mist) 50%,transparent calc(50% + 1px))}
+.risk-bars i::before{content:"";position:absolute;left:50%;width:var(--points);height:100%;background:var(--negative);border-radius:0 3px 3px 0}
+.risk-bars .credit::before{left:auto;right:50%;background:var(--positive);border-radius:3px 0 0 3px}
 .risk-bars span:last-child{text-align:right;color:var(--bone)}
 @media(max-width:800px){
  .review-awards{grid-template-columns:1fr 1fr}
@@ -1037,6 +1040,11 @@ button:disabled{cursor:not-allowed}
  .review-score{font-size:13px}
  .tempo-board .tempo-cards button{padding:5px 0}
  .tempo-cards .phase-avatar{flex-direction:column;flex-wrap:nowrap;gap:3px;font-size:11px}
+ .tempo-board .tempo-cards button .pressure-chip{display:block;font-size:11px;overflow-wrap:anywhere;padding-top:4px}
+ .tempo-board .tempo-cards button{text-align:center;align-content:start}
+ .tempo-board .tempo-cards button .phase-avatar b{white-space:normal;overflow-wrap:anywhere}
+ .tempo-board .tempo-cards button .pressure-chip span{display:block;font-size:10px}
+ .tempo-board .pressure-chip span::after{content:none}
  .gold-review{padding:10px}
  .mirror{padding:5px}
  .mirror>*{grid-template-columns:1fr 60px 1fr;gap:3px}
@@ -3690,13 +3698,13 @@ function mirrorStats(a,b,full,rateLabel){
   }).join("")}</div>`;
 }
 
-function responsibilityBars(role){
+function responsibilityBars(role,scale){
   if(!role?.components) return "";
   const labels=["职责缺口","对位差距","持续受压","风险","中路失控","贡献减免"];
-  return `<div class="risk-bars"><b>责任分 ${role.responsibility}</b>${role.components.map((n,i)=>n?
-    `<div><span>${labels[i]}</span><i class="${n>0?"cost":"credit"}" style="--points:${Math.min(100,Math.abs(n)*2.5)}%"></i><span>${n>0?"+":""}${n.toFixed(1)}</span></div>`:"").join("")}<small>合计限制在 0–100 分，四舍五入。</small></div>`;
+  return `<div class="risk-bars"><b>责任分 ${role.responsibility}</b>${role.components.map((n,i)=>Math.abs(n)>=.05?
+    `<div><span>${labels[i]}</span><i class="${n>0?"cost":"credit"}" style="--points:${50*Math.abs(n)/scale}%"></i><span>${n>0?"+":""}${n.toFixed(1)}</span></div>`:"").join("")}<small>合计限制在 0–100 分，四舍五入。</small></div>`;
 }
-function bindReview(root){
+function bindReview(root,showFull){
   function selectMinute(input,i){
     const graph=input.closest(".gold-review");
     const label=JSON.parse(input.dataset.readings)[i], note=JSON.parse(input.dataset.notes)[i];
@@ -3723,7 +3731,7 @@ function bindReview(root){
       input.scrollIntoView({block:"center"});
     }
     if(jump){
-      const board=jump.closest(".tempo-board");
+      const board=showFull ? showFull(jump) : jump.closest(".tempo-board");
       const player=board.querySelector('[data-player="'+jump.dataset.jump+'"]');
       if(!player) return;
       player.closest(".tempo-duel").querySelector("details").open=true;
@@ -3759,13 +3767,14 @@ function posHtml(filteredRows){
   const cards = frames.map(({leader,note,pressure},i)=>{
     if(!available[i]) return "";
     const summary=leader ? team(leader)+" · "+name(leader)+" "+leader.window.score.toFixed(1) : note;
-    const risk=pressure ? (pressure.provisional?"疑似背锅位":"背锅位")+" · "+name(pressure.entry) : "";
+    const riskTitle=pressure?.provisional?"疑似背锅位":"背锅位";
+    const risk=pressure ? riskTitle+" · "+name(pressure.entry) : "";
     return `<button type="button" data-t="${times[i]}" style="--side:${leader?(leader.player.rad===selected.rad?"var(--positive)":"var(--negative)"):"var(--ridge2)"}" aria-pressed="${times[i]===time}"
       aria-label="${periods[i]}，${summary}${risk?"，"+risk:""}">
       <b>${shortPeriods[i]}</b>
       <span class="phase-avatar">${leader?himg(leader.player.hero,"hs"):""}<b>${leader?name(leader):note}</b></span>
       ${leader?`<span class="phase-result">${team(leader)} · ${leader.window.score.toFixed(1)}</span>`:""}
-      ${risk?`<small class="pressure-chip">${risk}</small>`:""}
+      ${risk?`<small class="pressure-chip"><span>${riskTitle}</span>${name(pressure.entry)}</small>`:""}
     </button>`;
   });
   function leaders(key,title){
@@ -3859,13 +3868,15 @@ function posHtml(filteredRows){
   const value = v=>Number.isFinite(v)?v:"—";
   const kda = p=>[p.k,p.d,p.a].map(value).join("/");
   const separateWindow=time!==10 && time!==ALL;
+  const riskScale=Math.max(1,...current.pairs.flatMap(({ally,enemy})=>
+    [ally,enemy].flatMap(p=>p?.role?.components?.map(Math.abs) ?? [])));
   function playerDetail(p){
     if(!p) return "<div>无位置数据</div>";
     const w=p.window;
     return `<div class="role-panel"><b>${name(p)}</b>${p.player.name?" · "+esc(p.player.name):""}
       <div>Gank 击杀 ${value(w.gankKills)} · 助攻 ${w.partial && w.gankAssists?"≥":""}${value(w.gankAssists)}</div>
       ${w.victims.length ? `<div>目标 · ${gankTargets(w)}</div>` : ""}
-      ${responsibilityBars(p.role)}${rolePanel(p)}</div>`;
+      ${responsibilityBars(p.role,riskScale)}${rolePanel(p)}</div>`;
   }
   function playerCell(p){
     if(!p) return '<div class="tempo-person">无位置数据</div>';
@@ -3938,7 +3949,15 @@ function changeTempoMatch(index){
   render();
   $("tempo-list")?.focus({preventScroll:true});
 }
-bindReview($("out"));
+bindReview($("out"),jump=>{
+  const board=jump.closest(".tempo-board");
+  if(board.querySelector(".tempo-cards [aria-pressed=true]").dataset.t===String(ALL)) return board;
+  S.tempoPeriod=null;
+  S.T=ALL;
+  saveForm();
+  render();
+  return $("out").querySelector(".tempo-board");
+});
 $("out").addEventListener("change",event=>{
   if(event.target.id==="tempo-list") changeTempoMatch(event.target.selectedIndex);
 });

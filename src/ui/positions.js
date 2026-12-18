@@ -25,13 +25,14 @@ function posHtml(filteredRows){
   const cards = frames.map(({leader,note,pressure},i)=>{
     if(!available[i]) return "";
     const summary=leader ? team(leader)+" · "+name(leader)+" "+leader.window.score.toFixed(1) : note;
-    const risk=pressure ? (pressure.provisional?"疑似背锅位":"背锅位")+" · "+name(pressure.entry) : "";
+    const riskTitle=pressure?.provisional?"疑似背锅位":"背锅位";
+    const risk=pressure ? riskTitle+" · "+name(pressure.entry) : "";
     return `<button type="button" data-t="${times[i]}" style="--side:${leader?(leader.player.rad===selected.rad?"var(--positive)":"var(--negative)"):"var(--ridge2)"}" aria-pressed="${times[i]===time}"
       aria-label="${periods[i]}，${summary}${risk?"，"+risk:""}">
       <b>${shortPeriods[i]}</b>
       <span class="phase-avatar">${leader?himg(leader.player.hero,"hs"):""}<b>${leader?name(leader):note}</b></span>
       ${leader?`<span class="phase-result">${team(leader)} · ${leader.window.score.toFixed(1)}</span>`:""}
-      ${risk?`<small class="pressure-chip">${risk}</small>`:""}
+      ${risk?`<small class="pressure-chip"><span>${riskTitle}</span>${name(pressure.entry)}</small>`:""}
     </button>`;
   });
   function leaders(key,title){
@@ -125,13 +126,15 @@ function posHtml(filteredRows){
   const value = v=>Number.isFinite(v)?v:"—";
   const kda = p=>[p.k,p.d,p.a].map(value).join("/");
   const separateWindow=time!==10 && time!==ALL;
+  const riskScale=Math.max(1,...current.pairs.flatMap(({ally,enemy})=>
+    [ally,enemy].flatMap(p=>p?.role?.components?.map(Math.abs) ?? [])));
   function playerDetail(p){
     if(!p) return "<div>无位置数据</div>";
     const w=p.window;
     return `<div class="role-panel"><b>${name(p)}</b>${p.player.name?" · "+esc(p.player.name):""}
       <div>Gank 击杀 ${value(w.gankKills)} · 助攻 ${w.partial && w.gankAssists?"≥":""}${value(w.gankAssists)}</div>
       ${w.victims.length ? `<div>目标 · ${gankTargets(w)}</div>` : ""}
-      ${responsibilityBars(p.role)}${rolePanel(p)}</div>`;
+      ${responsibilityBars(p.role,riskScale)}${rolePanel(p)}</div>`;
   }
   function playerCell(p){
     if(!p) return '<div class="tempo-person">无位置数据</div>';
@@ -204,7 +207,15 @@ function changeTempoMatch(index){
   render();
   $("tempo-list")?.focus({preventScroll:true});
 }
-bindReview($("out"));
+bindReview($("out"),jump=>{
+  const board=jump.closest(".tempo-board");
+  if(board.querySelector(".tempo-cards [aria-pressed=true]").dataset.t===String(ALL)) return board;
+  S.tempoPeriod=null;
+  S.T=ALL;
+  saveForm();
+  render();
+  return $("out").querySelector(".tempo-board");
+});
 $("out").addEventListener("change",event=>{
   if(event.target.id==="tempo-list") changeTempoMatch(event.target.selectedIndex);
 });

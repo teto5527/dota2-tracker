@@ -681,6 +681,14 @@ test('review uses our gold perspective and never infers a reversal across a gap'
   assert.match(run('reviewGraph({m:{parsed:true,dur:120,players:[]}},[{},{},{},{}],99)'),/数据不足/);
 });
 
+test('risk bars share a scale and separate costs from mitigation',()=>{
+  const run=replayFixture();
+  run(read('src/ui/review.js'));
+  const html=run('responsibilityBars({components:[20,0,0,0,0,-10],responsibility:10},40)');
+  assert.match(html,/class="cost" style="--points:25%"/);
+  assert.match(html,/class="credit" style="--points:12.5%"/);
+});
+
 test('responsibility breakdown reproduces each displayed score',()=>{
   const run=replayFixture();
   for(const t of [10,20,35,99]){
