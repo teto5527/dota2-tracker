@@ -50,6 +50,7 @@ if((window.matchMedia && matchMedia("(display-mode: standalone)").matches || nav
     const k = Math.min(d, 110); ind.style.transform = `translate(-50%, ${k * .7}px)`; ind.classList.toggle("ready", d > 80); ind.lastChild.textContent = d > 80 ? "松手更新" : "下拉更新"; }, {passive:true});
   window.addEventListener("touchend", () => { if(y0 == null) return; const go = d > 80; y0 = null; ind.style.transform = ""; ind.classList.remove("ready"); if(go) run(); }, {passive:true});
 }
+S.compactMatches = load(K.compact,false)===true;
 const f0 = load(K.form, null);
 if(f0){ $("acc").value = f0.acc || ""; $("limit").value = f0.limit || "50"; $("mode").value = f0.mode || "all";
   if(TS.includes(f0.T)) S.T = f0.T; if(f0.win) S.win = f0.win; if(f0.stomp) S.stomp = f0.stomp; $("autoparse").checked = f0.auto !== false; }

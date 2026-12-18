@@ -1,6 +1,7 @@
 /* ---------- 渲染 ---------- */
 function render(){
   const out = $("out");
+  if(S.tab!=="pos") S.reviewOrigin=null;
   document.body.classList.toggle("has-data", S.rows.length > 0);
   document.body.dataset.view = S.tab;
   const pf = S.profile && S.profile.profile;

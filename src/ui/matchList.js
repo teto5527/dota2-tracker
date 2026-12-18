@@ -62,14 +62,14 @@ function withDays(F, n){
   F.slice(0, n).forEach(r => { const k = dayKey(r.start);
     if(k !== last){ last = k; const o = tally.get(k);
       h += `<div class="dayh"><b>${dayLabel(r.start)}</b><span class="n"><span class="up">${o.w} 胜</span> <span class="down">${o.l} 负</span></span><i style="--w:${(o.w / (o.w + o.l) * 100).toFixed(0)}%"></i></div>`; }
-    if(!S.compactMatches || !r.an) h += cardHtml(r);
+    if(!S.compactMatches) h += cardHtml(r,eligible.has(r.id));
     else {
       const open=S.open.has(r.id);
       h += `<div class="compact-game">
         <button type="button" data-expand="${r.id}" aria-expanded="${open}" aria-label="${open?"收起":"展开"}比赛 ${r.id}">${CHEV}</button>
         ${gameLine(r,eligible.has(r.id))}
       </div>`;
-      if(open) h += `<div class="detail">${detailHtml(r)}</div>`;
+      if(open) h += r.an ? `<div class="detail">${detailHtml(r)}</div>` : cardHtml(r);
     } });
   return h;
 }
@@ -97,7 +97,7 @@ function whyHtml(r){
   const p = matchWhy(r);
   return p.length ? `<div class="mr-why ${r.win ? "w" : "l"}" style="grid-area:why"><b>${r.win ? "赢在" : "输在"}</b>${p.map(esc).join("；")}</div>` : "";
 }
-function cardHtml(r){
+function cardHtml(r,canReview=false){
   const an = r.an, me = an && an.me, T = S.T, open = S.open.has(r.id);
   let lane, map = "";
   if(an && !laneMode()){
@@ -128,7 +128,7 @@ function cardHtml(r){
     <div class="mr-res"><div class="l1"><span class="res">${r.win ? "胜" : "负"}</span><span class="n">${dur(r.dur)}</span></div><div class="md">${esc(modeName(r))}</div><div class="l3">${sideB(r.rad)}<span>${ago(r.start)}</span></div>${tags ? `<div class="tags">${tags}</div>` : ""}</div>
     <div class="mr-kda">${an ? `<div class="rg">${ring(an.score)}<small>评分</small></div>` : ""}<div><div class="k n">${r.k}<i>/</i><span class="d">${r.d}</span><i>/</i>${r.a}</div><small>KDA ${kdaR(r.k, r.d, r.a).toFixed(2)}</small>${an && an.mvp ? `<span class="mvp">${an.mvp}</span>` : ""}</div></div>
     <div class="mr-stats"><div><span>正补</span><b>${fmt(r.lh)}</b>${me && T !== ALL && atn(me.lht, T) != null ? `<i>${T} 分钟 ${atn(me.lht, T)}</i>` : ""}</div><div><span>GPM</span><b>${fmt(r.gpm)}</b><i>XPM ${fmt(r.xpm)}</i></div><div><span>${kp ? "参战" : "伤害"}</span><b>${kp ? Math.round(an.kp * 100) + "%" : kAbs(r.hd)}</b>${kp ? `<i>伤害 ${kAbs(r.hd)}</i>` : ""}</div></div>
-    ${map}<div class="mr-lane">${lane}${gpShow}</div>${why}
+    ${map}<div class="mr-lane">${lane}${gpShow}${canReview && an && r.m?.parsed ? `<button type="button" class="lnk card-review" data-review="${r.id}" aria-label="复盘 ${esc(hname(r.hero))} ${r.id}">复盘 ›</button>` : ""}</div>${why}
     <div class="mr-items">${(me ? me.items : r.items).map(i => iimg(i)).join("")}${me && me.nt ? iimg(me.nt, true) : ""}</div>
     ${an ? CHEV : ""}</article>`;
   if(open && an) h += `<div class="detail">${detailHtml(r)}</div>`;

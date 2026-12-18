@@ -721,3 +721,14 @@ test('overview shows newest five filtered games and routes missing data to the m
   assert.equal(run('recentGames([])'),'');
   assert.doesNotMatch(run('gameLine(rows[0],false)'),/data-review/);
 });
+
+test('compact list defers pending cards until opened and preserves the parse controls',()=>{
+  const {run}=environment();
+  run(read('src/ui/matchList.js'));
+  run('S.compactMatches=true; const pending=[{id:17,start:1,hero:1,k:2,d:3,a:4,dur:1800,win:true}]; cardHtml=()=>"<button data-parse>parse</button>"');
+  const html=run('withDays(pending,1)');
+  assert.match(html,/data-expand="17" aria-expanded="false"/);
+  assert.match(html,/data-locate="17"/);
+  assert.doesNotMatch(html,/data-parse/);
+  assert.match(run('S.open.add(17); withDays(pending,1)'),/data-parse/);
+});

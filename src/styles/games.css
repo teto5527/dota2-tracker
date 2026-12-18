@@ -37,3 +37,7 @@
  .game-action{min-width:54px}
  .mtool{gap:6px}
 }
+.review-back,.mr .card-review{color:var(--gilt);font-size:13px;min-height:32px;cursor:pointer}
+.review-back{background:transparent;border:0;padding:0 4px;margin-bottom:6px}
+.review-back:hover,.mr .card-review:hover{text-decoration:underline}
+@media(max-width:650px){.review-back,.mr .card-review{min-height:40px}}
