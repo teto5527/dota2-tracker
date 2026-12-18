@@ -1,7 +1,7 @@
 /* 表格 */
 table.t{width:100%;border-collapse:collapse;font-size:13px}
 .t th,.t td{padding:9px 10px;text-align:left;border-bottom:1px solid rgba(41,64,79,.7);white-space:nowrap}
-.t th{font-size:12px;color:var(--mist);font-weight:600;border-bottom-color:var(--ridge)}
+.t th{font-size:var(--secondary);color:var(--mist);font-weight:600;border-bottom-color:var(--ridge)}
 .t td.num,.t th.num{text-align:right}
 .t td.num{font-family:var(--num);font-size:14.5px;font-variant-numeric:tabular-nums}
 .t th.sortable{cursor:pointer;user-select:none}.t th.sortable:hover{color:var(--bone)}
@@ -9,7 +9,7 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}
 .t tr.click{cursor:pointer}.t tr.click:hover td{background:rgba(255,255,255,.025)}
 .t tr.me td{background:rgba(220,170,74,.07)}
 .t tr:last-child td{border-bottom:0}
-.empty{padding:28px;text-align:center;color:var(--mist);background:var(--stone);border:1px dashed var(--ridge2);border-radius:10px}
+.empty{padding:clamp(22px,4vw,42px) var(--inset);text-align:center;color:var(--mist);background:var(--surface);border:1px dashed var(--ridge2);border-radius:var(--radius-panel);line-height:1.8;text-wrap:pretty}
 .help{margin:28px 0 40px;font-size:13px;color:var(--mist);border-top:1px solid var(--ridge);padding-top:14px}
 .help summary{cursor:pointer;color:var(--bone);font-weight:600}
 .help p{margin:8px 0;max-width:62em}

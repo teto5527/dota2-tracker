@@ -70,6 +70,8 @@ $("out").addEventListener("change", e => {
 });
 
 /* ---------- 启动 ---------- */
+bindHeroFallback(document);
+bindMetricHelp($("out"));
 EXTRA = load(K.extra, {}); PQ = load(K.pq, {}); cleanPQ();
 const sz0 = load(K.sz, null); if(sz0){ $("sztoken").value = sz0.token || ""; $("szuse").checked = sz0.use !== false; }
 $("sztest").addEventListener("click", stratzTest);

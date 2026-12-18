@@ -616,6 +616,7 @@ test('carry pressure needs sustained deficit and limited team push evidence',()=
 test('position UI keeps five phases, hides breakdowns and avoids repeating cumulative KDA',()=>{
   const run=replayFixture();
   run(read('src/ui/labels.js'));
+  run(read('src/ui/components.js'));
   run(read('src/ui/positions.js').split('function changeTempoMatch')[0]);
   run('Object.assign(game,{id:m.id,hero:6,dur:m.dur,start:1});m.players[0].name="<unsafe>";S.tempoPeriod=null');
   for(const t of [10,20,35,99]){
@@ -641,4 +642,27 @@ test('compact parse summary keeps failures visible and source details expandable
   const panel=run('S.imp=[];importHtml()');
   assert.ok(panel.indexOf('data-import=')>=0 && panel.indexOf('data-import=')<panel.indexOf('<details'));
   assert.match(panel,/仅本机解析/);
+});
+
+test('shared UI components escape labels and keep loading placeholders out of the accessibility tree',()=>{
+  const {run}=environment();
+  run(read('src/ui/components.js'));
+  run(read('src/ui/loading.js'));
+  const hint=run('metricHelp("sample","<name>","<input>")');
+  assert.match(hint,/aria-describedby="hint-sample"/);
+  assert.match(hint,/role="tooltip" id="hint-sample" hidden/);
+  assert.doesNotMatch(hint,/<name>|<input>/);
+  const loading=run('S.acc="<player>";loadingHtml()');
+  assert.match(loading,/role="status"/);
+  assert.match(loading,/class="skeleton" aria-hidden="true"/);
+  assert.match(loading,/&lt;player&gt;/);
+});
+
+test('comparison bars never inherit the position badge class',()=>{
+  const {run}=environment();
+  run(read('src/ui/maps.js').split('function rankHtml')[0]);
+  assert.match(run('posB(1)'),/pos-badge/);
+  const maps=read('src/ui/maps.js');
+  run(maps.slice(maps.indexOf('function tug('),maps.indexOf('const rel =')));
+  assert.doesNotMatch(run('tug(0,1)+mini(.01,1)'),/pos-badge/);
 });

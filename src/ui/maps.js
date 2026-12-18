@@ -3,7 +3,7 @@ const roleKey = (laneId, rad) => laneId === 2 ? "mid" : (laneId === 1) === rad ?
 const ROLE_CN = {off:"劣势路", mid:"中路", safe:"优势路"};
 const ROLES = ["off", "mid", "safe"];
 const LANE_OF = (k, rad) => k === "mid" ? 2 : (k === "safe") === rad ? 1 : 3;
-const posB = p => p ? `<span class="pos p${p}" title="${p}号位，${POSN[p]}（估算）">${p}号位</span>` : "";
+const posB = p => p ? `<span class="pos pos-badge p${p}" title="${p}号位，${POSN[p]}（估算）">${p}号位</span>` : "";
 const vPill = v => v ? `<span class="vp v-${v}">${V[v][0]}</span>` : '<span class="vp v-none">无对线</span>';
 const scB = s => s == null ? '<span class="mist">—</span>' : `<span class="sc ${s >= 7 ? "s1" : s >= 4.5 ? "s2" : "s3"}">${s.toFixed(1)}</span>`;
 const modeName = r => MODES[r.mode] || "其他模式";
@@ -16,9 +16,9 @@ function rankHtml(rt, lb){
 }
 function ring(v, size){
   if(v == null) return "";
-  const r = 15, c = 2 * Math.PI * r, col = v >= 7 ? "#dcaa4a" : v >= 4.5 ? "#e9e4d6" : "#f08a76";
+  const r = 15, c = 2 * Math.PI * r, col = v >= 7 ? "var(--best)" : v >= 4.5 ? "var(--bone)" : "var(--negative)";
   return `<svg class="ring" viewBox="0 0 36 36" width="${size || 40}" height="${size || 40}" role="img" aria-label="表现评分 ${v.toFixed(1)}"><title>表现评分（0–10）</title>` +
-    `<circle cx="18" cy="18" r="${r}" fill="none" stroke="#29404f" stroke-width="3"/>` +
+    `<circle cx="18" cy="18" r="${r}" fill="none" stroke="var(--edge)" stroke-width="3"/>` +
     `<circle cx="18" cy="18" r="${r}" fill="none" stroke="${col}" stroke-width="3" stroke-linecap="round" stroke-dasharray="${(c * v / 10).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 18 18)"/>` +
     `<text x="18" y="22.5" text-anchor="middle" style="font-family:var(--num);font-size:12px;font-weight:700;fill:${col}">${v.toFixed(1)}</text></svg>`;
 }

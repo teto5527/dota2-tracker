@@ -3,7 +3,7 @@ function parseBanner(){
   if(!n || (c.done + c.loading === n && !S.szErr)) return "";
   const fromSz = S.rows.filter(r => r.m && r.m.src === "stratz").length, fromRp = S.rows.filter(r => r.m && r.m.src === "replay").length;
   const sources = [fromSz && `STRATZ ${fromSz}`, fromRp && `本地录像 ${fromRp}`].filter(Boolean);
-  const seg = [["done","已解析","#57c99f"],["loading","读取中","#a2adbc"],["wait","排队","#62a8dc"],["none","未请求","#4a6577"],["expired","可能过期","#34505f"],["bad","失败","#e5654e"]];
+  const seg = [["done","已解析","var(--positive)"],["loading","读取中","#a2adbc"],["wait","排队","var(--info)"],["none","未请求","#4a6577"],["expired","可能过期","var(--ridge2)"],["bad","失败","var(--ember)"]];
   const active = seg.filter(([key])=>c[key]);
   return `<section class="pbn">
     <details class="parse-info" data-fold="parse">
@@ -35,5 +35,5 @@ function welcomeHtml(){
     <p class="mist">好友 ID 在游戏内个人资料页可以找到，也可以直接粘贴 OpenDota、STRATZ 或 Dotabuff 的个人页链接，或者输入玩家名搜索。查询前请在游戏设置里打开「公开比赛数据」。</p></div></section>`;
 }
 function loadingHtml(){
-  return `<div class="loading">${mapSvg({}, {big:1})}<p>正在读取玩家 ${esc(S.acc)} 的比赛</p></div>`;
+  return `<div class="loading" role="status"><p>正在读取玩家 ${esc(S.acc)} 的比赛…</p><div class="skeleton" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>`;
 }

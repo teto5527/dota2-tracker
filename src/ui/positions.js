@@ -107,7 +107,7 @@ function posHtml(filteredRows){
     if(r.source?.count>=2) facts.push("被"+esc(hname(r.source.hero))+"击杀 "+r.source.count+"/"+r.source.deaths+
       (r.source.relief?" · 责任减免 "+r.source.relief:""));
     if(r.teamwork) facts.push("参战率 "+Math.round(100*r.kp)+"% · 协作 +"+r.teamwork);
-    if(r.comeback?.kills) facts.push("逆风击杀 "+r.comeback.kills+" · 其中击杀中期领跑者 "+r.comeback.shutdowns+" · 战场分加成 +"+r.comeback.bonus);
+    if(r.comeback?.kills) facts.push('<span class="comeback-note">逆风击杀 '+r.comeback.kills+" · 其中击杀中期领跑者 "+r.comeback.shutdowns+" · 战场分加成 +"+r.comeback.bonus+"</span>");
     if(r.carry?.underPressure){
       facts.push("20 分钟后有 "+r.carry.behind+" 个整分钟落后至少 3000 经济，侧重伤害与参战");
       if(r.carry.limited) facts.push("全队建筑伤害不超过对手的两成，推塔权重降至 5%");
@@ -153,7 +153,7 @@ function posHtml(filteredRows){
       <div class="duel-breakdown">${playerDetail(ally)}${playerDetail(enemy)}</div></details></div>`;
   });
   return `<section class="pane tempo-board">
-    <header class="ph"><h3>位置对比</h3><span class="aside">已解析 ${rows.filter(r=>r.m?.parsed).length}/${rows.length}</span></header>
+    <header class="ph"><h3>位置对比${metricHelp("scores","评分说明","对位分满分 10 分。节奏、表现和责任满分 100 分。责任越高表示失误风险越高，展开对位详情可查看依据。")}</h3><span class="aside">已解析 ${rows.filter(r=>r.m?.parsed).length}/${rows.length}</span></header>
     <div class="tempo-picker">
       <button type="button" data-move="-1" ${index===0?"disabled":""}>上一场</button>
       <select aria-label="选择比赛" id="tempo-list">${options.join("")}</select>

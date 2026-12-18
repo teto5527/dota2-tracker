@@ -1,21 +1,20 @@
-/* 解析进度 */
-.pbn{background:linear-gradient(180deg,#172833,#14232d);border:1px solid rgba(52,80,95,.5);border-radius:14px;padding:14px 18px 12px;margin-bottom:18px}
+.pbn{padding:var(--s3) var(--inset);margin-bottom:var(--gutter)}
 .pbn-bar{display:flex;gap:2px;height:8px;border-radius:4px;overflow:hidden;background:var(--well)}
 .pbn-bar i{display:block;height:100%}
-.pbn-bar i.run{background-image:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.35),rgba(255,255,255,0))!important;background-color:#62a8dc;background-size:60px 100%;background-repeat:repeat-y;animation:slide 1.6s linear infinite}
+.pbn-bar i.run{background-image:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.35),rgba(255,255,255,0))!important;background-color:var(--info);background-size:60px 100%;background-repeat:repeat-y;animation:slide 1.6s linear infinite}
 @keyframes slide{from{background-position:-60px 0}to{background-position:260px 0}}
 .pbn .vkey{margin-top:8px}
-.pbn p{margin:8px 0 0;font-size:12px;color:var(--mist);max-width:62em}
+.pbn p{margin:8px 0 0;font-size:var(--secondary);color:var(--mist);max-width:62em}
 .mr-pending{display:flex;flex-direction:column;gap:2px;font-size:12.5px;color:var(--mist)}
 .mr-pending b{color:var(--bone);font-weight:600;display:flex;align-items:center;gap:7px}
-.mr-pending.ps-expired b{color:var(--mist)}.mr-pending.ps-timeout b,.mr-pending.ps-refused b{color:#f08a76}
-.pdot{width:7px;height:7px;border-radius:50%;background:#62a8dc;box-shadow:0 0 0 0 rgba(98,168,220,.6);animation:ping 1.6s ease-out infinite}
+.mr-pending.ps-expired b{color:var(--mist)}.mr-pending.ps-timeout b,.mr-pending.ps-refused b{color:var(--negative)}
+.pdot{width:7px;height:7px;border-radius:50%;background:var(--info);box-shadow:0 0 0 0 rgba(98,168,220,.6);animation:ping 1.6s ease-out infinite}
 @keyframes ping{70%{box-shadow:0 0 0 7px rgba(98,168,220,0)}100%{box-shadow:0 0 0 0 rgba(98,168,220,0)}}
 
 /* 位置对位图 */
 .pglyph{display:block;width:100%;height:auto}
 .pg-t{font-family:var(--num);font-size:11px;font-weight:600;fill:var(--mist)}.pg-t.me{fill:var(--gilt);font-weight:700}
-.mr-map .pg-t{font-size:12px}
+.mr-map .pg-t{font-size:var(--secondary)}
 .pg-v{font-family:var(--num);font-size:10px;font-weight:600;fill:var(--bone)}
 .lrows5 .lrow{padding:8px 0}.lrows5 .lr-h{margin-bottom:6px}.lrows5 .lr-h .n{font-size:20px}.lrows5 .lr-f{margin-top:6px}
 .d-mid .vp{margin-bottom:6px}

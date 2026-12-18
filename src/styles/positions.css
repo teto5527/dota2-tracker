@@ -1,14 +1,14 @@
-.tempo-board{padding:clamp(10px,2vw,22px);font-variant-numeric:tabular-nums}
+.tempo-board{padding:var(--inset)}
 .tempo-picker,.tempo-caption{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0}
 .tempo-picker select{flex:1;min-width:0;width:0}
-.tempo-picker button,.tempo-cards button{background:var(--stone2);color:var(--bone);border:1px solid var(--ridge2);border-radius:9px;padding:10px;cursor:pointer}
+.tempo-picker button,.tempo-cards button{background:var(--stone2);color:var(--bone);border:1px solid var(--ridge2);border-radius:var(--radius);padding:10px;cursor:pointer}
 .tempo-picker button:disabled{opacity:.38}
 .tempo-cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 .tempo-cards button{display:grid;justify-items:start;text-align:left;gap:5px;align-content:start}
-.tempo-cards button[aria-pressed=true]{border-color:var(--gilt);background:linear-gradient(115deg,#dcaa4a1c,var(--stone))}
+.tempo-cards button[aria-pressed=true]{border-color:var(--gilt);background:linear-gradient(115deg,color-mix(in srgb,var(--best) 11%,transparent),var(--stone))}
 .tempo-cards button:hover,.tempo-picker button:hover{border-color:var(--sand)}
-.tempo-icon{width:46px;aspect-ratio:1.78;object-fit:cover;border-radius:4px}
-.tempo-board small,.tempo-board details{display:block;font-size:12px;color:var(--mist)}
+.tempo-icon{width:46px;aspect-ratio:1.78}
+.tempo-board small,.tempo-board details{display:block;font-size:var(--secondary);color:var(--mist)}
 .tempo-board details{line-height:1.8;margin-top:18px}
 .tempo-board summary{cursor:pointer;color:var(--sand)}
 .tempo-cards button span,.tempo-person strong{color:var(--gilt);font-size:13px}
@@ -25,11 +25,11 @@
 }
 @media(max-width:650px){
 .tempo-cards{gap:4px}
-.tempo-cards button{padding:7px;font-size:12px;min-width:0}
+.tempo-cards button{padding:7px;font-size:var(--secondary);min-width:0}
 .tempo-cards button span,.tempo-board small{font-size:11px}
 .tempo-duel{grid-template-columns:minmax(0,1fr) 48px minmax(0,1fr)}
 .tempo-gap{font-size:11px;overflow-wrap:anywhere}
-.tempo-person{grid-template-columns:1.2fr 1fr;font-size:12px;gap:6px 2px;padding:10px 4px}
+.tempo-person{grid-template-columns:1.2fr 1fr;font-size:var(--secondary);gap:6px 2px;padding:10px 4px}
 .tempo-icon{width:32px}
 .tempo-name{gap:4px}
 .tempo-picker button{padding:8px 5px}
@@ -38,8 +38,8 @@
 .pace-focus,.pace-rank{display:grid;gap:12px;margin:16px 0}
 .pace-focus{grid-template-columns:repeat(2,minmax(0,1fr));background:linear-gradient(110deg,#253a40,var(--well));padding:18px;border-radius:12px}
 .pace-focus>div{display:grid;align-content:start;gap:5px;min-width:0}
-.pace-focus b{font-size:20px;color:var(--bone)}
-.pace-focus span,.pace-line,.pace-rank{font-size:12px}
+.pace-focus b{font-size:var(--heading);color:var(--bone)}
+.pace-focus span,.pace-line,.pace-rank{font-size:var(--secondary)}
 .pace-best b,.pace-main small,.tempo-board .pace-first{color:var(--gilt)}
 .pace-rank{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
 .pace-rank>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px}
@@ -49,7 +49,7 @@
 .pace-line{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 12px;text-align:left;color:var(--mist);margin-top:6px;background:var(--well);padding:6px 8px;border-radius:5px}
 .pace-line b{color:var(--bone);font-weight:600}
 .tempo-board .pace-hint{margin:8px 0;line-height:1.5}
-.tempo-person.pacesetter{background:linear-gradient(115deg,#dcaa4a22,transparent);box-shadow:inset 0 -2px var(--gilt)}
+.tempo-person.pacesetter{background:linear-gradient(115deg,color-mix(in srgb,var(--best) 13%,transparent),transparent);box-shadow:inset 0 -2px var(--gilt)}
 @media(max-width:720px){
 .tempo-board .tempo-cards span{font-size:11px}
 .pace-rank{gap:8px;font-size:11px}
@@ -57,24 +57,24 @@
 }
 
 @media(max-width:720px){
-.tempo-picker button{font-size:12px}
+.tempo-picker button{font-size:var(--secondary)}
 }
 
 .tempo-board .pressure-chip,.tempo-board .pressure-box small{color:var(--ember-t)}
 .tempo-cards .pressure-chip{border-top:1px solid var(--ridge2);padding-top:6px;width:100%}
 
 .tempo-board .pressure-box{padding-left:14px;border-left:2px solid var(--ember)}
-.tempo-person.under-pressure{background:linear-gradient(115deg,#e5654e20,transparent);box-shadow:inset 0 -2px var(--ember)}
+.tempo-person.under-pressure{background:linear-gradient(115deg,color-mix(in srgb,var(--ember) 13%,transparent),transparent);box-shadow:inset 0 -2px var(--ember)}
 @media(max-width:720px){
 }
 
 
 
 
-.tempo-board :is(summary,button):focus-visible{outline:2px solid var(--gilt);outline-offset:2px}
+.tempo-board :is(summary,button):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .tempo-cards button{min-width:0;overflow-wrap:anywhere;position:relative;overflow:hidden}
 .tempo-cards button[aria-pressed=true] b{color:var(--gilt)}
-.tempo-board .phase-result{color:var(--sand);font-size:12px}
+.tempo-board .phase-result{color:var(--sand);font-size:var(--secondary)}
 .tempo-board .pace-focus{margin:10px 0;padding:14px}
 .pace-focus span{color:var(--sand);line-height:1.55;display:block}
 .tempo-board details:is(.pace-more,.role-award,.duel-more),.pace-focus details{margin:0}
@@ -101,7 +101,7 @@
 .tempo-board .pace-main,.tempo-board .pressure-box{overflow-wrap:anywhere}
 @media(max-width:800px){
   .tempo-board .tempo-cards{gap:4px}
-  .tempo-board .tempo-cards button{justify-items:center;align-content:center;padding:6px 1px;min-height:44px;font-size:12px}
+  .tempo-board .tempo-cards button{justify-items:center;align-content:center;padding:6px 1px;min-height:44px;font-size:var(--secondary)}
   .tempo-board .tempo-cards :is(.phase-result,.pressure-chip){display:none}
   .tempo-board .tempo-cards button b{white-space:nowrap}
   .tempo-board .pace-focus b{font-size:15px}
@@ -117,7 +117,7 @@
   .pace-line span:not(.window-kda) b{display:block}
   .tempo-board .tempo-name{min-height:32px}
   .tempo-board .tempo-icon{flex:none}
-  .tempo-board .pace-line{padding:5px;gap:4px;font-size:12px}
+  .tempo-board .pace-line{padding:5px;gap:4px;font-size:var(--secondary)}
   .total-kda{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:2px 5px}
   .tempo-person>strong{grid-column:1/-1;display:flex;align-items:center;gap:5px}
 }
