@@ -1,6 +1,6 @@
 function overviewHtml(F){
   const A = agg(F), T = S.T, P = A.P;
-  if(!P.length) return `<div class="empty stackp">这些比赛还没有详细数据。${S.loading ? "正在读取，稍等片刻。" : "可以在「比赛」页对未解析的比赛点「请求解析」或导入录像。"}</div>` + recordRow(A, F);
+  if(!P.length) return recentGames(F) + `<div class="empty stackp">这些比赛还没有详细数据。${S.loading ? "正在读取，稍等片刻。" : "可以在「比赛」页对未解析的比赛点「请求解析」或导入录像。"}</div>` + recordRow(A, F);
   let left;
   if(laneMode()){
     const R = roleAgg(P);
@@ -31,6 +31,6 @@ function overviewHtml(F){
       const fm = x => bad(x) ? "—" : dec ? x.toFixed(1) : fmt(x), same = fm(a) === fm(b);
       return `<div class="vsr"><label>${l}</label><span class="n a">${fm(a)}</span>${tug(same ? 0 : inv ? (v == null ? null : -v) : v, .2, "", l + (inv ? "，越少越好" : ""))}<span class="n mist">${fm(b)}</span></div>`; }).join("")}
     <div class="vs-sum"><div><b class="n ${A.laneGood >= .5 ? "up" : "down"}">${pct100(A.laneGood)}</b><span>${MU()}占优</span></div><div><b class="n ${cls(Math.round(A.oppG || 0))}">${sign(A.oppG)}</b><span>经济差（我减对位）</span></div><div><b class="n ${cls(Math.round(A.oppX || 0))}">${sign(A.oppX)}</b><span>经验差（我减对位）</span></div></div>` : '<p class="mist">没有找到对位</p>'}</div>`;
-  return tiltHtml() + insightsHtml(F) + `<section class="band">${left}${right}</section>` + recordRow(A, F) + trendPane(F) + statePane(F) +
+  return tiltHtml() + recentGames(F) + insightsHtml(F) + `<section class="band">${left}${right}</section>` + recordRow(A, F) + trendPane(F) + statePane(F) +
     `<section class="pane stackp"><header class="ph"><h3>${laneMode() ? "分路经济差" : "对位经济差"}</h3><span class="aside">${tl(T)}</span></header>${trendSvg(F.slice().reverse())}</section>`;
 }

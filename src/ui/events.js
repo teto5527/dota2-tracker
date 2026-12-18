@@ -20,6 +20,40 @@ function countUp(root){
 function act(t){
   const q = s => t.closest(s);
   let el;
+  if(q("[data-density]")){
+    S.compactMatches=!S.compactMatches;
+    render();
+    document.querySelector("[data-density]")?.focus({preventScroll:true});
+    return true;
+  }
+  if((el=q("[data-expand]"))){
+    const id=Number(el.dataset.expand);
+    S.open.has(id) ? S.open.delete(id) : S.open.add(id);
+    render();
+    document.querySelector(`[data-expand="${id}"]`)?.focus({preventScroll:true});
+    return true;
+  }
+  if((el=q("[data-review],[data-locate]"))){
+    const id=Number(el.dataset.review ?? el.dataset.locate);
+    const rows=filtered(), index=rows.findIndex(r=>r.id===id);
+    if(index<0) return false;
+    const review=el.hasAttribute("data-review") && tempoRows(rows).some(r=>r.id===id && r.m?.parsed);
+    if(review){
+      S.tempoMatch=id;
+      S.tab="pos";
+    }else{
+      S.tab="matches";
+      S.showN=Math.max(S.showN,index+1);
+      if(rows[index].an) S.open.add(id);
+    }
+    render();
+    const target=review ? $("tempo-list") : document.querySelector(`[data-expand="${id}"],.mr[data-id="${id}"]`);
+    if(target){
+      target.scrollIntoView({block:"center"});
+      (target.querySelector("button") || target).focus({preventScroll:true});
+    }
+    return true;
+  }
   if((el = q("[data-tab]"))){ if(S.tab !== el.dataset.tab) S.showN = 30; S.tab = el.dataset.tab; vt(render); if(window.scrollY > $("out").offsetTop) window.scrollTo(0, $("out").offsetTop); return true; }
   if((el = q("[data-t]"))){
     const time=+el.dataset.t;

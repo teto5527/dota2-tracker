@@ -709,3 +709,15 @@ test('responsibility breakdown reproduces each displayed score',()=>{
     }
   }
 });
+
+test('overview shows newest five filtered games and routes missing data to the match list',()=>{
+  const {run}=environment();
+  run(read('src/ui/matchList.js'));
+  run('const rows=Array.from({length:7},(_,i)=>({id:i+1,start:i,hero:1,dur:1800,k:2,d:1,a:3,win:true,m:{parsed:i!==5}}))');
+  const html=run('recentGames(rows)');
+  assert.deepEqual([...html.matchAll(/data-(?:review|locate)="(\d+)"/g)].map(m=>m[1]),['7','6','5','4','3']);
+  assert.match(html,/data-locate="6"/);
+  assert.match(html,/data-review="7"/);
+  assert.equal(run('recentGames([])'),'');
+  assert.doesNotMatch(run('gameLine(rows[0],false)'),/data-review/);
+});

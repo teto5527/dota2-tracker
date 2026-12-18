@@ -1050,6 +1050,45 @@ button:disabled{cursor:not-allowed}
  .mirror>*{grid-template-columns:1fr 60px 1fr;gap:3px}
 }
 @media(max-width:360px){.review-awards .hs{display:none}}
+.recent-games{margin-bottom:14px}
+.recent-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.game-line,.compact-game,.game-main{display:flex;align-items:center;gap:10px;min-width:0}
+.game-line,.game-main,.game-name{flex:1}
+.game-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.game-line{font-size:13px;font-variant-numeric:tabular-nums}
+.game-line .hs{width:38px;height:24px;border-radius:4px;object-fit:cover}
+.game-main .n{min-width:5em;text-align:center}
+.game-action,.mtool [data-density],.compact-game [data-expand]{border:1px solid var(--ridge2);border-radius:6px;background:var(--stone2);color:var(--sand);padding:0 10px;min-height:36px;cursor:pointer}
+.game-action:hover,.mtool [data-density][aria-pressed=true],.compact-game [aria-expanded=true]{color:var(--gilt);border-color:var(--gilt)}
+.compact-game{background:var(--well);padding:6px 10px;border-bottom:1px solid var(--edge)}
+.compact-game .mr-arrow{position:static;display:block;transform:none}
+.compact-game [aria-expanded=true] .mr-arrow{transform:rotate(180deg)}
+.game-extra{min-width:7em;text-align:right}
+.mtool{align-items:center;flex-wrap:wrap}
+.mtool [data-density]{margin-left:auto}
+@media(min-width:1001px){
+ .recent-grid .game-line{display:grid;grid-template-columns:auto 1fr auto;background:var(--well);border-radius:8px;padding:10px;gap:6px}
+ .recent-grid .game-main{display:contents}
+ .recent-grid .game-main .mist.n{justify-self:end}
+ .recent-grid .game-main .n{min-width:0;text-align:left}
+ .recent-grid .game-main .game-kda{grid-column:span 2}
+ .recent-grid .game-extra{grid-row:3;grid-column:1/3;text-align:left;font-size:12px}
+ .recent-grid .game-action{grid-column:3;grid-row:3;padding:0 5px}
+}
+@media(max-width:1000px){
+ .recent-grid{grid-template-columns:1fr;gap:0}
+ .recent-grid .game-line{padding:4px 0;border-top:1px solid var(--edge)}
+}
+@media(max-width:650px){
+ .game-line,.compact-game,.game-main{gap:5px;font-size:12px}
+ .game-extra,.game-main .mist.n{display:none}
+ .compact-game{padding:4px}
+ .game-action,.compact-game [data-expand]{padding:0 7px;min-height:40px}
+ .game-line .hs{width:30px;height:20px}
+ .game-main .n{min-width:5em}
+ .game-action{min-width:54px}
+ .mtool{gap:6px}
+}
 </style>
 
 <button type="button" id="totop" aria-label="回到顶部"><svg viewBox="0 0 12 12" width="14" height="14" aria-hidden="true"><path d="M2.5 7.5 6 4l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -2590,7 +2629,7 @@ function navHtml(F){
 /* 概览 */
 function overviewHtml(F){
   const A = agg(F), T = S.T, P = A.P;
-  if(!P.length) return `<div class="empty stackp">这些比赛还没有详细数据。${S.loading ? "正在读取，稍等片刻。" : "可以在「比赛」页对未解析的比赛点「请求解析」或导入录像。"}</div>` + recordRow(A, F);
+  if(!P.length) return recentGames(F) + `<div class="empty stackp">这些比赛还没有详细数据。${S.loading ? "正在读取，稍等片刻。" : "可以在「比赛」页对未解析的比赛点「请求解析」或导入录像。"}</div>` + recordRow(A, F);
   let left;
   if(laneMode()){
     const R = roleAgg(P);
@@ -2621,7 +2660,7 @@ function overviewHtml(F){
       const fm = x => bad(x) ? "—" : dec ? x.toFixed(1) : fmt(x), same = fm(a) === fm(b);
       return `<div class="vsr"><label>${l}</label><span class="n a">${fm(a)}</span>${tug(same ? 0 : inv ? (v == null ? null : -v) : v, .2, "", l + (inv ? "，越少越好" : ""))}<span class="n mist">${fm(b)}</span></div>`; }).join("")}
     <div class="vs-sum"><div><b class="n ${A.laneGood >= .5 ? "up" : "down"}">${pct100(A.laneGood)}</b><span>${MU()}占优</span></div><div><b class="n ${cls(Math.round(A.oppG || 0))}">${sign(A.oppG)}</b><span>经济差（我减对位）</span></div><div><b class="n ${cls(Math.round(A.oppX || 0))}">${sign(A.oppX)}</b><span>经验差（我减对位）</span></div></div>` : '<p class="mist">没有找到对位</p>'}</div>`;
-  return tiltHtml() + insightsHtml(F) + `<section class="band">${left}${right}</section>` + recordRow(A, F) + trendPane(F) + statePane(F) +
+  return tiltHtml() + recentGames(F) + insightsHtml(F) + `<section class="band">${left}${right}</section>` + recordRow(A, F) + trendPane(F) + statePane(F) +
     `<section class="pane stackp"><header class="ph"><h3>${laneMode() ? "分路经济差" : "对位经济差"}</h3><span class="aside">${tl(T)}</span></header>${trendSvg(F.slice().reverse())}</section>`;
 }
 /* ---------- 状态：连输之后、一次打太多把、深夜 ----------
@@ -2819,18 +2858,50 @@ function dayLabel(t){
   const wd = "日一二三四五六"[d.getDay()];
   return (d.getFullYear() !== now.getFullYear() ? d.getFullYear() + " 年 " : "") + `${d.getMonth() + 1} 月 ${d.getDate()} 日，星期${wd}`;
 }
+function gameLine(r,canReview){
+  const unknown=r.m?.winnerKnown===false;
+  const result=unknown?"未知":r.win?"胜":"负";
+  const tone=unknown?"mist":r.win?"up":"down";
+  const label=esc(hname(r.hero));
+  const summary=`${himg(r.hero,"hs")}<b class="game-name">${label}</b><b class="${tone}">${result}</b>
+    <span class="game-kda n">${r.k}/${r.d}/${r.a}</span><span class="mist n">${dur(r.dur)}</span>`;
+  const review=canReview && r.m?.parsed;
+  return `<div class="game-line">
+    <div class="game-main">${summary}<span class="game-extra mist">${ago(r.start)}</span></div>
+    ${review ? `<button class="game-action" type="button" data-review="${r.id}" aria-label="复盘 ${label} ${r.id}">复盘</button>`
+      : `<button class="game-action" type="button" data-locate="${r.id}" aria-label="${r.m?.parsed?"详情":"未解析"}，查看比赛 ${r.id}">${r.m?.parsed?"详情":"未解析"}</button>`}
+  </div>`;
+}
+
+function recentGames(F){
+  const rows=tempoRows(F).slice(0,5);
+  if(!rows.length) return "";
+  return `<section class="pane recent-games"><header class="ph"><h3>最近 ${rows.length} 场</h3>
+    <button type="button" class="lnk" data-tab="matches">查看比赛 ›</button></header>
+    <div class="recent-grid">${rows.map(r=>gameLine(r,true)).join("")}</div></section>`;
+}
+
 function withDays(F, n){
+  const eligible=new Set(tempoRows(F).map(r=>r.id));
   const tally = new Map(); F.forEach(r => { const k = dayKey(r.start), o = tally.get(k) || {w:0, l:0}; r.win ? o.w++ : o.l++; tally.set(k, o); });
   let last = null, h = "";
   F.slice(0, n).forEach(r => { const k = dayKey(r.start);
     if(k !== last){ last = k; const o = tally.get(k);
       h += `<div class="dayh"><b>${dayLabel(r.start)}</b><span class="n"><span class="up">${o.w} 胜</span> <span class="down">${o.l} 负</span></span><i style="--w:${(o.w / (o.w + o.l) * 100).toFixed(0)}%"></i></div>`; }
-    h += cardHtml(r); });
+    if(!S.compactMatches || !r.an) h += cardHtml(r);
+    else {
+      const open=S.open.has(r.id);
+      h += `<div class="compact-game">
+        <button type="button" data-expand="${r.id}" aria-expanded="${open}" aria-label="${open?"收起":"展开"}比赛 ${r.id}">${CHEV}</button>
+        ${gameLine(r,eligible.has(r.id))}
+      </div>`;
+      if(open) h += `<div class="detail">${detailHtml(r)}</div>`;
+    } });
   return h;
 }
 function matchesHtml(F){
   const n = Math.min(F.length, S.showN), rest = F.length - n;
-  return `<div class="mtool"><span class="mist">${F.length < S.rows.length ? `已筛选 ${F.length}/${S.rows.length} 场` : `共 ${F.length} 场`}</span><button type="button" class="lnk" data-csv="1">导出 CSV</button></div>` + withDays(F, n) + (rest > 0 ? `<button type="button" class="more" data-more="1">加载更多 · 剩余 ${rest} 场</button>` : "");
+  return `<div class="mtool"><span class="mist">${F.length < S.rows.length ? `已筛选 ${F.length}/${S.rows.length} 场` : `共 ${F.length} 场`}</span><button type="button" data-density aria-pressed="${!!S.compactMatches}">紧凑列表</button><button type="button" class="lnk" data-csv="1">导出 CSV</button></div>` + withDays(F, n) + (rest > 0 ? `<button type="button" class="more" data-more="1">加载更多 · 剩余 ${rest} 场</button>` : "");
 }
 const CHEV = '<svg class="mr-arrow" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 /* 每场比赛一句话说明输赢的关键：哪一路在 10 分钟被打爆或打爆对面，哪个位置在 20 分钟领先最多 */
@@ -4461,6 +4532,40 @@ function countUp(root){
 function act(t){
   const q = s => t.closest(s);
   let el;
+  if(q("[data-density]")){
+    S.compactMatches=!S.compactMatches;
+    render();
+    document.querySelector("[data-density]")?.focus({preventScroll:true});
+    return true;
+  }
+  if((el=q("[data-expand]"))){
+    const id=Number(el.dataset.expand);
+    S.open.has(id) ? S.open.delete(id) : S.open.add(id);
+    render();
+    document.querySelector(`[data-expand="${id}"]`)?.focus({preventScroll:true});
+    return true;
+  }
+  if((el=q("[data-review],[data-locate]"))){
+    const id=Number(el.dataset.review ?? el.dataset.locate);
+    const rows=filtered(), index=rows.findIndex(r=>r.id===id);
+    if(index<0) return false;
+    const review=el.hasAttribute("data-review") && tempoRows(rows).some(r=>r.id===id && r.m?.parsed);
+    if(review){
+      S.tempoMatch=id;
+      S.tab="pos";
+    }else{
+      S.tab="matches";
+      S.showN=Math.max(S.showN,index+1);
+      if(rows[index].an) S.open.add(id);
+    }
+    render();
+    const target=review ? $("tempo-list") : document.querySelector(`[data-expand="${id}"],.mr[data-id="${id}"]`);
+    if(target){
+      target.scrollIntoView({block:"center"});
+      (target.querySelector("button") || target).focus({preventScroll:true});
+    }
+    return true;
+  }
   if((el = q("[data-tab]"))){ if(S.tab !== el.dataset.tab) S.showN = 30; S.tab = el.dataset.tab; vt(render); if(window.scrollY > $("out").offsetTop) window.scrollTo(0, $("out").offsetTop); return true; }
   if((el = q("[data-t]"))){
     const time=+el.dataset.t;

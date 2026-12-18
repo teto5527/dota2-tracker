@@ -1,0 +1,39 @@
+.recent-games{margin-bottom:14px}
+.recent-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.game-line,.compact-game,.game-main{display:flex;align-items:center;gap:10px;min-width:0}
+.game-line,.game-main,.game-name{flex:1}
+.game-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.game-line{font-size:13px;font-variant-numeric:tabular-nums}
+.game-line .hs{width:38px;height:24px;border-radius:4px;object-fit:cover}
+.game-main .n{min-width:5em;text-align:center}
+.game-action,.mtool [data-density],.compact-game [data-expand]{border:1px solid var(--ridge2);border-radius:6px;background:var(--stone2);color:var(--sand);padding:0 10px;min-height:36px;cursor:pointer}
+.game-action:hover,.mtool [data-density][aria-pressed=true],.compact-game [aria-expanded=true]{color:var(--gilt);border-color:var(--gilt)}
+.compact-game{background:var(--well);padding:6px 10px;border-bottom:1px solid var(--edge)}
+.compact-game .mr-arrow{position:static;display:block;transform:none}
+.compact-game [aria-expanded=true] .mr-arrow{transform:rotate(180deg)}
+.game-extra{min-width:7em;text-align:right}
+.mtool{align-items:center;flex-wrap:wrap}
+.mtool [data-density]{margin-left:auto}
+@media(min-width:1001px){
+ .recent-grid .game-line{display:grid;grid-template-columns:auto 1fr auto;background:var(--well);border-radius:8px;padding:10px;gap:6px}
+ .recent-grid .game-main{display:contents}
+ .recent-grid .game-main .mist.n{justify-self:end}
+ .recent-grid .game-main .n{min-width:0;text-align:left}
+ .recent-grid .game-main .game-kda{grid-column:span 2}
+ .recent-grid .game-extra{grid-row:3;grid-column:1/3;text-align:left;font-size:12px}
+ .recent-grid .game-action{grid-column:3;grid-row:3;padding:0 5px}
+}
+@media(max-width:1000px){
+ .recent-grid{grid-template-columns:1fr;gap:0}
+ .recent-grid .game-line{padding:4px 0;border-top:1px solid var(--edge)}
+}
+@media(max-width:650px){
+ .game-line,.compact-game,.game-main{gap:5px;font-size:12px}
+ .game-extra,.game-main .mist.n{display:none}
+ .compact-game{padding:4px}
+ .game-action,.compact-game [data-expand]{padding:0 7px;min-height:40px}
+ .game-line .hs{width:30px;height:20px}
+ .game-main .n{min-width:5em}
+ .game-action{min-width:54px}
+ .mtool{gap:6px}
+}

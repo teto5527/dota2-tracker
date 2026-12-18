@@ -32,18 +32,50 @@ function dayLabel(t){
   const wd = "日一二三四五六"[d.getDay()];
   return (d.getFullYear() !== now.getFullYear() ? d.getFullYear() + " 年 " : "") + `${d.getMonth() + 1} 月 ${d.getDate()} 日，星期${wd}`;
 }
+function gameLine(r,canReview){
+  const unknown=r.m?.winnerKnown===false;
+  const result=unknown?"未知":r.win?"胜":"负";
+  const tone=unknown?"mist":r.win?"up":"down";
+  const label=esc(hname(r.hero));
+  const summary=`${himg(r.hero,"hs")}<b class="game-name">${label}</b><b class="${tone}">${result}</b>
+    <span class="game-kda n">${r.k}/${r.d}/${r.a}</span><span class="mist n">${dur(r.dur)}</span>`;
+  const review=canReview && r.m?.parsed;
+  return `<div class="game-line">
+    <div class="game-main">${summary}<span class="game-extra mist">${ago(r.start)}</span></div>
+    ${review ? `<button class="game-action" type="button" data-review="${r.id}" aria-label="复盘 ${label} ${r.id}">复盘</button>`
+      : `<button class="game-action" type="button" data-locate="${r.id}" aria-label="${r.m?.parsed?"详情":"未解析"}，查看比赛 ${r.id}">${r.m?.parsed?"详情":"未解析"}</button>`}
+  </div>`;
+}
+
+function recentGames(F){
+  const rows=tempoRows(F).slice(0,5);
+  if(!rows.length) return "";
+  return `<section class="pane recent-games"><header class="ph"><h3>最近 ${rows.length} 场</h3>
+    <button type="button" class="lnk" data-tab="matches">查看比赛 ›</button></header>
+    <div class="recent-grid">${rows.map(r=>gameLine(r,true)).join("")}</div></section>`;
+}
+
 function withDays(F, n){
+  const eligible=new Set(tempoRows(F).map(r=>r.id));
   const tally = new Map(); F.forEach(r => { const k = dayKey(r.start), o = tally.get(k) || {w:0, l:0}; r.win ? o.w++ : o.l++; tally.set(k, o); });
   let last = null, h = "";
   F.slice(0, n).forEach(r => { const k = dayKey(r.start);
     if(k !== last){ last = k; const o = tally.get(k);
       h += `<div class="dayh"><b>${dayLabel(r.start)}</b><span class="n"><span class="up">${o.w} 胜</span> <span class="down">${o.l} 负</span></span><i style="--w:${(o.w / (o.w + o.l) * 100).toFixed(0)}%"></i></div>`; }
-    h += cardHtml(r); });
+    if(!S.compactMatches || !r.an) h += cardHtml(r);
+    else {
+      const open=S.open.has(r.id);
+      h += `<div class="compact-game">
+        <button type="button" data-expand="${r.id}" aria-expanded="${open}" aria-label="${open?"收起":"展开"}比赛 ${r.id}">${CHEV}</button>
+        ${gameLine(r,eligible.has(r.id))}
+      </div>`;
+      if(open) h += `<div class="detail">${detailHtml(r)}</div>`;
+    } });
   return h;
 }
 function matchesHtml(F){
   const n = Math.min(F.length, S.showN), rest = F.length - n;
-  return `<div class="mtool"><span class="mist">${F.length < S.rows.length ? `已筛选 ${F.length}/${S.rows.length} 场` : `共 ${F.length} 场`}</span><button type="button" class="lnk" data-csv="1">导出 CSV</button></div>` + withDays(F, n) + (rest > 0 ? `<button type="button" class="more" data-more="1">加载更多 · 剩余 ${rest} 场</button>` : "");
+  return `<div class="mtool"><span class="mist">${F.length < S.rows.length ? `已筛选 ${F.length}/${S.rows.length} 场` : `共 ${F.length} 场`}</span><button type="button" data-density aria-pressed="${!!S.compactMatches}">紧凑列表</button><button type="button" class="lnk" data-csv="1">导出 CSV</button></div>` + withDays(F, n) + (rest > 0 ? `<button type="button" class="more" data-more="1">加载更多 · 剩余 ${rest} 场</button>` : "");
 }
 const CHEV = '<svg class="mr-arrow" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 /* 每场比赛一句话说明输赢的关键：哪一路在 10 分钟被打爆或打爆对面，哪个位置在 20 分钟领先最多 */
