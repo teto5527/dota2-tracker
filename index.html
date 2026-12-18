@@ -64,10 +64,9 @@ button{font:inherit;cursor:pointer;border:0;border-radius:6px}
 .tempo-board summary{cursor:pointer;color:var(--sand)}
 .tempo-cards button span,.tempo-person strong{color:var(--gilt);font-size:13px}
 .tempo-duel{display:grid;grid-template-columns:minmax(0,1fr) 82px minmax(0,1fr);border-top:1px solid var(--ridge);align-items:stretch}
-.tempo-person{display:grid;grid-template-columns:minmax(0,1fr) 85px 62px 42px 48px;align-items:center;text-align:right;padding:12px 6px;gap:4px;font-size:13px}
-.tempo-person.pacesetter{background:#dcaa4a12;box-shadow:inset 0 -2px var(--gilt)}
+.tempo-person{display:grid;grid-template-columns:minmax(0,1fr) 74px 60px 40px 44px;align-items:center;text-align:right;padding:12px 6px;gap:4px;font-size:13px}
 .tempo-name{display:flex;align-items:center;gap:7px;text-align:left;min-width:0}
-.tempo-name div,.tempo-name small,.tempo-name b{min-width:0;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tempo-name div,.tempo-name small,.tempo-name b{min-width:0;display:block}
 .tempo-gap{display:grid;place-content:center;text-align:center;gap:5px;background:var(--well);font-size:13px}
 .tempo-caption b:first-child{color:var(--jade)}
 .tempo-caption b:last-child{color:var(--ember-t)}
@@ -81,21 +80,17 @@ button{font:inherit;cursor:pointer;border:0;border-radius:6px}
 .tempo-cards button span,.tempo-board small{font-size:11px}
 .tempo-duel{grid-template-columns:minmax(0,1fr) 48px minmax(0,1fr)}
 .tempo-gap{font-size:11px;overflow-wrap:anywhere}
-.tempo-person{grid-template-columns:1.3fr 1fr;font-size:11px;gap:6px 2px;padding:10px 4px}
+.tempo-person{grid-template-columns:1.2fr 1fr;font-size:12px;gap:6px 2px;padding:10px 4px}
 .tempo-icon{width:32px}
 .tempo-name{gap:4px}
 .tempo-picker button{padding:8px 5px}
 }
-.tempo-board .tempo-cards button{min-width:0;gap:8px;padding:14px;position:relative;overflow:hidden}
 .tempo-cards button[aria-pressed=true]::after{content:"";position:absolute;inset:auto 0 0;height:3px;background:var(--gilt)}
-.pace-face{display:flex;align-items:center;gap:10px;min-width:0}
-.pace-face .tempo-icon{width:58px;border-radius:5px}
 .pace-focus,.pace-rank{display:grid;gap:12px;margin:16px 0}
-.pace-focus{grid-template-columns:2fr 1fr 1fr;background:linear-gradient(110deg,#253a40,var(--well));padding:18px;border-radius:12px}
+.pace-focus{grid-template-columns:repeat(2,minmax(0,1fr));background:linear-gradient(110deg,#253a40,var(--well));padding:18px;border-radius:12px}
 .pace-focus>div{display:grid;align-content:start;gap:5px;min-width:0}
 .pace-focus b{font-size:20px;color:var(--bone)}
 .pace-focus span,.pace-line,.pace-rank{font-size:12px}
-.pace-focus .pace-best{border-left:1px solid var(--ridge2);padding-left:15px}
 .pace-best b,.pace-main small,.tempo-board .pace-first{color:var(--gilt)}
 .pace-rank{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
 .pace-rank>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px}
@@ -104,59 +99,85 @@ button{font:inherit;cursor:pointer;border:0;border-radius:6px}
 .pace-rank i{height:4px;border-radius:3px;background:linear-gradient(90deg,var(--side) var(--rate),var(--ridge) var(--rate))}
 .pace-line{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 12px;text-align:left;color:var(--mist);margin-top:6px;background:var(--well);padding:6px 8px;border-radius:5px}
 .pace-line b{color:var(--bone);font-weight:600}
-.pace-line>b{margin-left:auto}
 .tempo-board .pace-hint{margin:8px 0;line-height:1.5}
 .tempo-person.pacesetter{background:linear-gradient(115deg,#dcaa4a22,transparent);box-shadow:inset 0 -2px var(--gilt)}
 @media(max-width:720px){
-.tempo-board .tempo-cards button{padding:8px;gap:6px}
-.pace-face{display:grid;gap:6px}
-.pace-face .tempo-icon{width:46px}
 .tempo-board .tempo-cards span{font-size:11px}
-.pace-focus{grid-template-columns:1fr 1fr;padding:12px}
-.pace-focus .pace-main{grid-column:1/-1}
-.pace-focus .pace-best{padding-left:0;border:0}
-.pace-focus b{font-size:17px}
 .pace-rank{gap:8px;font-size:11px}
 .pace-line{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;font-size:11px;padding:5px}
-.pace-line span:nth-child(3),.pace-line>b{grid-column:1/-1}
-.pace-line>b{margin:0}
-.pace-line .gank-line{grid-column:1/-1}
-.pace-line span b{display:block}
 }
 
-.gank-line{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap;flex-basis:100%;border-top:1px solid var(--ridge);padding-top:5px}
-.gank-line .gank-targets{color:var(--sand);overflow-wrap:anywhere}
 @media(max-width:720px){
-.gank-line{display:grid;gap:3px}
 .tempo-picker button{font-size:12px}
 }
 
 .tempo-board .pressure-chip,.tempo-board .pressure-box small{color:var(--ember-t)}
 .tempo-cards .pressure-chip{border-top:1px solid var(--ridge2);padding-top:6px;width:100%}
-.tempo-board .pace-focus{grid-template-columns:repeat(2,minmax(0,1fr))}
+
 .tempo-board .pressure-box{padding-left:14px;border-left:2px solid var(--ember)}
-.tempo-board .pace-best{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:0;padding:10px 0 0;border-top:1px solid var(--ridge2)}
-.tempo-board .pace-best b{font-size:16px}
 .tempo-person.under-pressure{background:linear-gradient(115deg,#e5654e20,transparent);box-shadow:inset 0 -2px var(--ember)}
 @media(max-width:720px){
-.tempo-board .pressure-box{grid-column:1/-1;padding:8px 0 0;border:0;border-top:1px solid var(--ridge2)}
-.tempo-board .pace-best{display:grid;gap:3px}
 }
 
-.role-panel{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;padding:5px 7px}
-.role-panel>div{flex:none;font-size:12px}
-.role-panel b{color:var(--bone);font-size:15px}
-.role-panel .risk{color:var(--ember-t)}
-.role-panel small{line-height:1.5}
-@media(max-width:720px){.role-panel{display:block;padding:4px}.role-panel b{font-size:13px}}
 
-.role-award{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0;padding:10px 12px;background:var(--stone2);border-radius:8px;font-size:13px}
-.role-award b{color:var(--gilt)}
-.role-award span{color:var(--mist);margin-left:auto}
 
-@media(max-width:900px){
-  .tempo-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .tempo-cards button:last-child{grid-column:1/-1}
+
+.tempo-board :is(summary,button):focus-visible{outline:2px solid var(--gilt);outline-offset:2px}
+.tempo-cards button{min-width:0;overflow-wrap:anywhere;position:relative;overflow:hidden}
+.tempo-cards button[aria-pressed=true] b{color:var(--gilt)}
+.tempo-board .phase-result{color:var(--sand);font-size:12px}
+.tempo-board .pace-focus{margin:10px 0;padding:14px}
+.pace-focus span{color:var(--sand);line-height:1.55;display:block}
+.tempo-board details:is(.pace-more,.role-award,.duel-more),.pace-focus details{margin:0}
+.tempo-board summary{padding:5px 0}
+.tempo-board details[open]>summary{color:var(--gilt)}
+.awards,.pace-leaders,.duel-breakdown{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.awards{margin-top:6px}
+.awards:empty{display:none}
+.role-award,.pace-best,.role-panel{background:var(--well);padding:6px 12px;border-radius:7px;overflow-wrap:anywhere}
+.role-award b,.pace-best b{color:var(--gilt)}
+.pace-best{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}
+.tempo-board .risk{color:var(--ember-t)}
+.tempo-board .pace-line{gap:6px 14px;line-height:1.5}
+.tempo-board .pace-line span{white-space:nowrap}
+.tempo-board .pace-line :is(.window-kda,.role-missing){grid-column:1/-1;white-space:normal}
+.tempo-board .duel-more{grid-column:1/-1;text-align:center}
+.duel-breakdown{text-align:left;margin-bottom:10px}
+.role-panel b{color:var(--bone)}
+.role-panel ul{padding-left:16px;margin:4px 0}
+.tempo-board .tempo-caption{margin:10px 0 6px}
+.tempo-board .tempo-name b{overflow-wrap:anywhere}
+.tempo-board .role-missing{color:var(--mist)}
+.tempo-board .pace-line b{white-space:nowrap}
+.tempo-board .pace-main,.tempo-board .pressure-box{overflow-wrap:anywhere}
+@media(max-width:800px){
+  .tempo-board .tempo-cards{gap:4px}
+  .tempo-board .tempo-cards button{justify-items:center;align-content:center;padding:6px 1px;min-height:44px;font-size:12px}
+  .tempo-board .tempo-cards :is(.phase-result,.pressure-chip){display:none}
+  .tempo-board .tempo-cards button b{white-space:nowrap}
+  .tempo-board .pace-focus b{font-size:15px}
+  .tempo-board .pace-focus{gap:8px;padding:10px}
+  .tempo-board .pressure-box{padding-left:8px}
+  .tempo-board .pace-line{gap:4px 8px}
+  .tempo-board summary{padding:8px 0}
+  .tempo-board .role-award{padding:0 8px}
+}
+@media(max-width:650px){
+  .awards,.duel-breakdown{grid-template-columns:1fr}
+  .tempo-person{align-content:start}
+  .pace-line span:not(.window-kda) b{display:block}
+  .tempo-board .tempo-name{min-height:32px}
+  .tempo-board .tempo-icon{flex:none}
+  .tempo-board .pace-line{padding:5px;gap:4px;font-size:12px}
+  .total-kda{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:2px 5px}
+  .tempo-person>strong{grid-column:1/-1;display:flex;align-items:center;gap:5px}
+}
+@media(max-width:360px){
+  .tempo-board .tempo-cards button{font-size:11px}
+  .tempo-board .pace-line{font-size:11px}
+  .tempo-board .window-kda b{display:block;white-space:nowrap}
+  .tempo-board .tempo-name .tempo-icon{display:none}
+  .tempo-board .tempo-person{font-size:11px}
 }
 </style>
 </head>
@@ -2344,7 +2365,7 @@ function navHtml(F){
   const noF = S.tab === "peers" || S.tab === "draft";
   if(!noF){ const nf = ["hero", "pos", "res", "lane"].filter(k => S.f[k]).length;
     h += `<button type="button" class="fbtn${S.fOpen ? " on" : ""}" data-ftoggle="1" aria-expanded="${S.fOpen}">筛选${nf ? `<b>${nf}</b>` : ""}</button>`; }
-  if(!noF) h += `<div class="seg" role="group" aria-label="对比的时间点">${TS.map(x => `<button type="button" data-t="${x}" aria-pressed="${S.T === x}" class="${S.T === x ? "on" : ""}" title="${S.tab === "pos" ? "按相同位置比较" : x === 10 ? "对线期，按分路比较" : x === ALL ? "整场比赛结束时，按位置比较" : "前期，按位置比较"}">${tlb(x)}</button>`).join("")}</div>`;
+  if(!noF && S.tab!=="pos") h += `<div class="seg" role="group" aria-label="对比的时间点">${TS.map(x => `<button type="button" data-t="${x}" aria-pressed="${S.T === x}" class="${S.T === x ? "on" : ""}" title="${x === 10 ? "对线期，按分路比较" : x === ALL ? "整场比赛结束时，按位置比较" : "前期，按位置比较"}">${tlb(x)}</button>`).join("")}</div>`;
   h += "</div>";
   if(!noF){
     const hs = [...groupBy(S.rows, r => r.hero)].sort((a, b) => b[1].length - a[1].length);
@@ -3384,17 +3405,17 @@ function posHtml(filteredRows){
     return `<option value="${i}" ${r===selected?"selected":""}>#${i+1} · ${date} · ${esc(hname(r.hero))} · ${r.win?"胜":"负"} · ${dur(r.dur)}${r.m?.parsed?"":" · 未解析"}</option>`;
   });
   const periods = ["0–10 分钟","10–20 分钟",selected.dur<2100?"20 分钟至结束":"20–35 分钟","35 分钟后","全局"];
-  const label = periods[times.indexOf(time)];
   const rateLabel = selected.m?.src==="stratz" && time!==ALL ? "净值/分" : "GPM";
   const team = entry => entry.player.rad===selected.rad ? "己方" : "敌方";
   const name = entry => esc(hname(entry.player.hero));
-  const cards = frames.map(({leader,note,pressure,pressureNote},i)=>{
-    const w = leader?.window;
-    return `<button type="button" data-t="${times[i]}" aria-pressed="${times[i]===time}">
-      <small>${periods[i]}</small>
-      ${leader ? `<div class="pace-face">${himg(leader.player.hero,"tempo-icon")}<strong>${name(leader)}</strong></div>
-        <span>${team(leader)} · ${w.score.toFixed(1)} 分</span>` : `<strong>${note}</strong>`}
-      <small class="pressure-chip">${pressure?.provisional?"疑似背锅位":"背锅位"} · ${pressure ? name(pressure.entry) : (pressureNote || "—")}</small>
+  const shortPeriods=["0–10′","10–20′",selected.dur<2100?"20′起":"20–35′","35′+","全局"];
+  const cards = frames.map(({leader,note,pressure},i)=>{
+    const summary=leader ? team(leader)+" · "+name(leader)+" "+leader.window.score.toFixed(1) : note;
+    const risk=pressure ? (pressure.provisional?"疑似背锅位":"背锅位")+" · "+name(pressure.entry) : "";
+    return `<button type="button" data-t="${times[i]}" aria-pressed="${times[i]===time}"
+      aria-label="${periods[i]}，${summary}${risk?"，"+risk:""}">
+      <b>${shortPeriods[i]}</b><span class="phase-result">${summary}</span>
+      ${risk?`<small class="pressure-chip">${risk}</small>`:""}
     </button>`;
   });
   function leaders(key,title){
@@ -3415,26 +3436,23 @@ function posHtml(filteredRows){
   function pressurePanel(){
     const pick=current.pressure;
     if(!pick) return `<div class="pressure-box"><small>背锅位</small><b>${current.pressureNote || "数据不足"}</b></div>`;
-    const {entry,rival,provisional}=pick, w=entry.window, v=rival.window;
+    const {entry,rival,provisional}=pick;
     const why = `<span>${pick.reason} · 责任分 ${pick.responsibility} · 对位 ${name(rival)}</span>`+
-      (entry.role.midCase ? `<span>中期反制减免 ${entry.role.midCase.counter} 分 · 持续项 ${entry.role.midCase.streak} 分</span>` : "")+
-      (provisional ? "<span>助攻记录或位置判定不确定，仅作参考</span>" : "");
+      (provisional ? "<span>助攻或位置待确认</span>" : "");
     if(pick.history){
       const won = entry.player.rad===selected.rad ? selected.win : !selected.win;
       return `<div class="pressure-box">
-        <small>全局 · ${provisional?"疑似背锅位":"背锅位"} · ${won?"胜方":"负方"}</small>
-        <b>${team(entry)} · ${name(entry)} · ${entry.player.pos} 号位</b>
+        <small>${provisional?"疑似背锅位":"背锅位"} · ${entry.player.pos}号位 · ${won?"胜方":"负方"}</small>
+        <b>${team(entry)} · ${name(entry)}</b>
         ${why}
-        ${pick.history.map(({own,opp},i)=>`<span>${periods[i]}　${own.k}/${own.d}/${own.a ?? "?"}　节奏分 ${own.score.toFixed(1)} 对 ${opp.score.toFixed(1)}</span>`).join("")}
-        <span>20 分钟后　本人 ${pick.ownLate.k} 杀 ${pick.ownLate.d} 死，队友 ${name(pick.teammate.entry)} ${pick.teammate.late.k} 杀 ${pick.teammate.late.d} 死</span>
+        <details><summary>前中期对比</summary>${pick.history.map(({own,opp},i)=>`<span>${periods[i]}　${own.k}/${own.d}/${own.a ?? "?"}　节奏分 ${own.score.toFixed(1)} 对 ${opp.score.toFixed(1)}</span>`).join("")}
+        <span>20 分钟后　本人 ${pick.ownLate.k} 杀 ${pick.ownLate.d} 死，队友 ${name(pick.teammate.entry)} ${pick.teammate.late.k} 杀 ${pick.teammate.late.d} 死</span></details>
       </div>`;
     }
     return `<div class="pressure-box">
-      <small>${label} · ${provisional?"疑似背锅位":"背锅位"}</small>
-      <b>${team(entry)} · ${name(entry)} · ${entry.player.pos} 号位</b>
+      <small>${provisional?"疑似背锅位":"背锅位"} · ${entry.player.pos}号位</small>
+      <b>${team(entry)} · ${name(entry)}</b>
       ${why}
-      <span>${w.k} 杀 / ${w.d} 死 / ${w.a==null?"助攻未知":w.a+" 助"}　对位 ${name(rival)} 拿下 ${v.k} 杀</span>
-      <span>${rateLabel} ${fmt(w.gpm)} 对 ${fmt(v.gpm)}　XPM ${fmt(w.xpm)} 对 ${fmt(v.xpm)}</span>
     </div>`;
   }
   function spotlight(){
@@ -3444,23 +3462,24 @@ function posHtml(filteredRows){
       w.gpm===current.best.gpm ? rateLabel+" 第一" : "",
       w.xpm===current.best.xpm ? "XPM 第一" : "",
       w.d===0 && w.k>=2 ? w.k+" 杀零阵亡" : w.k+" 杀 "+w.d+" 死",
-      w.cross>0 ? "Gank 成功 "+gankLabel(w)+" 次 · "+gankTargets(w) : ""
+      w.cross>0 ? "Gank "+gankLabel(w)+" 次" : ""
     ].filter(Boolean).join("　") : "";
     return `<div class="pace-focus">
-      <div class="pace-main"><small>${label} · 节奏掌控者</small>
-      ${lead ? `<b>${team(lead)} · ${name(lead)}</b><span>${reason}</span>` : `<b>${current.note}</b>`}</div>
+      <div class="pace-main"><small>节奏掌控者 · ${shortPeriods[times.indexOf(time)]}</small>
+      ${lead ? `<b>${team(lead)} · ${name(lead)} · ${w.score.toFixed(1)}</b><span>${reason}</span>` : `<b>${current.note}</b>`}</div>
       ${pressurePanel()}
-      ${leaders("gpm",rateLabel)}${leaders("xpm","XPM")}
     </div>
-    ${current.ranked ? `<div class="pace-rank">${current.ranked.slice(0,3).map((p,i)=>`
+    ${current.ranked ? `<details class="pace-more"><summary>节奏排行与发育领先者</summary>
+    <div class="pace-leaders">${leaders("gpm",rateLabel)}${leaders("xpm","XPM")}</div>
+    <div class="pace-rank">${current.ranked.slice(0,3).map((p,i)=>`
       <div><small>0${i+1}　${team(p)}</small><b>${name(p)}</b><span>${p.window.score.toFixed(1)}</span>
-      <i style="--rate:${p.window.score}%;--side:var(--${p.player.rad===selected.rad?"jade":"ember"})"></i></div>`).join("")}</div>` : ""}
-    <small class="pace-hint">Gank 成功按参与击杀估算，击杀和助攻等权。≥ 表示部分助攻无法匹配目标，仅列出已识别次数。</small>
-    ${!current.crossKnown ? '<small class="pace-hint">击杀目标或分路不全，本时段所有人都不计 Gank 加分。</small>' : ""}`;
+      <i style="--rate:${p.window.score}%;--side:var(--${p.player.rad===selected.rad?"jade":"ember"})"></i></div>`).join("")}</div>
+    <small class="pace-hint">Gank 成功按参与击杀估算，击杀和助攻等权。≥ 表示部分助攻无法匹配目标，仅列出已识别次数。</small></details>` : ""}
+    ${current.ranked && !current.crossKnown ? '<small class="pace-hint">本阶段 Gank 数据不完整，未计入节奏分。</small>' : ""}`;
   }
   function rolePanel(p){
     const r=p.role;
-    if(!r) return '<div class="role-panel"><small>职责数据不足</small></div>';
+    if(!r) return "<small>职责数据不足</small>";
     const title=["","核心发育与输出","中路节奏","压制敌方核心","对线与游走","保护核心"][p.player.pos];
     const facts=[title];
     if(r.shared>0) facts.push("同路 "+esc(hname(r.lane.core))+" 优势 · 本阶段基础分 +"+r.shared);
@@ -3485,54 +3504,65 @@ function posHtml(filteredRows){
     if(r.damage!=null) facts.push("伤害转化 "+(r.damage/50).toFixed(2)+"×"+(r.damage===100?" 以上":""));
     if(time===ALL && selected.dur>2100 && r.phases.length<4) facts.push("部分阶段未计分");
     if(r.phases.length) facts.push(r.phases.map(x=>["0–10","10–20","20–35","35+"][x.i]+"′ "+Math.round(x.rating)).join(" · "));
-    return `<div class="role-panel"><div>表现 <b>${r.performance}</b>　责任 <b class="${r.responsibility>=70?"risk":""}">${r.responsibility}</b></div>
-      <small>${facts.join("　")}</small></div>`;
+    return `<ul>${facts.map(f=>`<li>${f}</li>`).join("")}</ul>`;
+  }
+  const value = v=>Number.isFinite(v)?v:"—";
+  const kda = p=>[p.k,p.d,p.a].map(value).join("/");
+  const separateWindow=time!==10 && time!==ALL;
+  function playerDetail(p){
+    if(!p) return "<div>无位置数据</div>";
+    const w=p.window;
+    return `<div class="role-panel"><b>${name(p)}</b>${p.player.name?" · "+esc(p.player.name):""}
+      <div>Gank 击杀 ${value(w.gankKills)} · 助攻 ${w.partial && w.gankAssists?"≥":""}${value(w.gankAssists)}</div>
+      ${w.victims.length ? `<div>目标 · ${gankTargets(w)}</div>` : ""}
+      ${rolePanel(p)}</div>`;
   }
   function playerCell(p){
     if(!p) return '<div class="tempo-person">无位置数据</div>';
-    const hero = p.player.hero, w=p.window;
-    const rate = key => Number.isFinite(w[key]) ? `<b class="${w[key]===current.best?.[key]?"pace-first":""}">${fmt(w[key])}</b>` : "—";
-    const value = v=>Number.isFinite(v)?v:"—";
+    const hero=p.player.hero, w=p.window, r=p.role;
+    const rate=key=>Number.isFinite(w[key]) ? `<b class="${w[key]===current.best?.[key]?"pace-first":""}">${fmt(w[key])}</b>` : "—";
     return `<div class="tempo-person ${current.leader===p?"pacesetter":current.pressure?.entry===p?"under-pressure":""}">
-      <div class="tempo-name">${himg(hero,"tempo-icon")}<div><b>${esc(hname(hero))}${p.player.slot===selected.slot?" · 我":""}</b>
-      <small>${p.player.positionConfidence==="low"?"位置待确认 · ":""}${esc(p.player.name || "匿名玩家")}</small></div></div>
-      <span><small>K / D / A</small>${[p.k,p.d,p.a].map(value).join(" / ")}</span>
+      <div class="tempo-name">${himg(hero,"tempo-icon")}<div><b>${name(p)}${p.player.slot===selected.slot?" · 我":""}</b>
+      ${p.player.positionConfidence==="low"?"<small>位置待确认</small>":""}</div></div>
+      <span class="total-kda"><small>${separateWindow?"累计 ":""}KDA</small>${kda(p)}</span>
       <span><small>经济</small>${p.gold==null?"—":fmt(p.gold)}</span>
       <span><small>等级</small>${p.estimated && p.level?"≈":""}${value(p.level)}</span>
       <strong><small>对位分</small>${p.rating==null?"—":p.rating.toFixed(2)}</strong>
-      <div class="pace-line"><span>${rateLabel} ${rate("gpm")}</span><span>XPM ${rate("xpm")}</span>
-      <span>时段 K/D/A　${value(w.k)} / ${value(w.d)} / ${value(w.a)}</span><div class="gank-line"><b>Gank 成功 ${gankLabel(w)}</b>
-        <span>击杀 ${value(w.gankKills)} · 助攻 ${w.partial && w.gankAssists?"≥":""}${value(w.gankAssists)}</span>
-        ${w.victims.length ? `<span class="gank-targets">目标　${gankTargets(w)}</span>` : ""}</div>
-      <b>节奏分 ${w.score?.toFixed(1) ?? "—"}</b></div>${rolePanel(p)}</div>`;
+      <div class="pace-line">${separateWindow?`<span class="window-kda">阶段 KDA <b>${kda(w)}</b></span>`:""}
+        <span>${rateLabel} ${rate("gpm")}</span><span>XPM ${rate("xpm")}</span>
+        <span>Gank <b>${gankLabel(w)}</b></span><span>节奏 <b>${w.score?.toFixed(1) ?? "—"}</b></span>
+        ${r?`<span>表现 <b>${r.performance}</b></span><span>责任 <b class="${r.responsibility>=70?"risk":""}">${r.responsibility}</b></span>`:'<span class="role-missing">职责数据不足</span>'}
+      </div></div>`;
   }
   const duels = current.pairs.map(({ally,enemy,pos})=>{
     const gap = difference(ally?.gold,enemy?.gold);
     return `<div class="tempo-duel">${playerCell(ally)}
-      <div class="tempo-gap"><b>${pos} 号位</b><span>${gap==null?"—":dv(gap)}</span></div>${playerCell(enemy)}</div>`;
+      <div class="tempo-gap"><b>${pos} 号位</b><span>${gap==null?"—":dv(gap)}</span></div>${playerCell(enemy)}
+      <details class="duel-more"><summary aria-label="${pos} 号位对位详情">对位详情</summary>
+      <div class="duel-breakdown">${playerDetail(ally)}${playerDetail(enemy)}</div></details></div>`;
   });
   return `<section class="pane tempo-board">
-    <header class="ph"><h3>位置对比</h3><span class="aside">最近 ${rows.length} 场 · ${rows.filter(r=>r.m?.parsed).length} 场有详情</span></header>
+    <header class="ph"><h3>位置对比</h3><span class="aside">已解析 ${rows.filter(r=>r.m?.parsed).length}/${rows.length}</span></header>
     <div class="tempo-picker">
       <button type="button" data-move="-1" ${index===0?"disabled":""}>上一场</button>
       <select aria-label="选择比赛" id="tempo-list">${options.join("")}</select>
       <button type="button" data-move="1" ${index===rows.length-1?"disabled":""}>下一场</button>
     </div>
-    <div class="tempo-caption">节奏掌控者与背锅位<small>比赛 #${esc(selected.id)}</small></div>
-    <div class="tempo-cards">${cards.join("")}</div>
+    <div class="tempo-caption">阶段节奏<small>#${esc(selected.id)}</small></div>
+    <div class="tempo-cards" role="group" aria-label="比赛阶段">${cards.join("")}</div>
     ${spotlight()}
-    ${[["幕后功臣",current.helper],["战场主宰",current.dominator]].map(([title,entry])=>{
+    <div class="awards">${[["幕后功臣",current.helper],["战场主宰",current.dominator]].map(([title,entry])=>{
       if(!entry) return "";
       const r=entry.role;
       const why=entry===current.helper
         ? (r.teamwork ? "参战率 "+(100*r.kp).toFixed(1)+"% · "+entry.window.a+" 助攻" : r.shared>=8 ? "同路 "+esc(hname(r.lane.core))+" 取得优势" : "参与 Gank "+entry.window.cross+" 次")
         : "战场分 "+r.battle+" · 英雄伤害 "+fmt(entry.player.hd)+" · 建筑伤害 "+(entry.player.td==null?"—":fmt(entry.player.td));
-      return `<div class="role-award"><b>${title}</b>${himg(entry.player.hero,"tempo-icon")}<strong>${team(entry)} · ${name(entry)}</strong><span>${why} · 表现 ${r.performance}</span></div>`;
-    }).join("")}
+      return `<details class="role-award"><summary><b>${title}</b>　${team(entry)} · ${name(entry)}</summary>${why} · 表现 ${r.performance}</details>`;
+    }).join("")}</div>
     <div class="tempo-caption"><b>己方</b><small>${snapshot} · 己方经济差</small><b>敌方</b></div>
-    ${duels.length ? `<small class="pace-hint">上排为${snapshot}累计数据，下排为${label}表现。金色 GPM、XPM 为十人最高。</small>` : ""}
+    ${duels.length ? `<small class="pace-hint">${separateWindow?"上排累计至"+snapshot+"，下排为本阶段。":""}金色 ${rateLabel} / XPM 为本阶段最高。≥ 表示至少，— 表示缺失。</small>` : ""}
     ${duels.join("") || `<div class="empty">${current.note}，请切换时间点或比赛。</div>`}
-    <details><summary>评分、节奏与缺失数据说明</summary>
+    <details><summary>评分规则与数据说明</summary>
     同位置双方以 5 分为基准，经济占 30%、等级 20%、击杀 25%、少死 15%、助攻 10%。差距达到双方平均经济的 40%、4 级、5 次击杀、5 次死亡或 8 次助攻时，对应项计满。缺项按剩余权重计算，缺经济不评分。<br>
     节奏分独立计算。时段经济与经验增速分别占 25、20 分，按与十人最高值的比例计分。击杀占 35 分，Gank 参与额外占 20 分，分别以全场最高次数和每 10 分钟 3 杀、2 次成功 Gank中的较大值为满分基准。两项均除以（1 + 每 10 分钟死亡次数）。无法比较 Gank 时，其余项折算为百分制。<br>
     最高分至少 35 且领先第二名至少 2 分才标出带节奏的英雄。<br>

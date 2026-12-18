@@ -612,3 +612,20 @@ test('carry pressure needs sustained deficit and limited team push evidence',()=
   run('m.ga.fill(-5000)');
   assert.equal(carry().underPressure,false);
 });
+
+test('position UI keeps five phases, hides breakdowns and avoids repeating cumulative KDA',()=>{
+  const run=replayFixture();
+  run(read('src/ui/labels.js'));
+  run(read('src/ui/positions.js').split('function changeTempoMatch')[0]);
+  run('Object.assign(game,{id:m.id,hero:6,dur:m.dur,start:1});m.players[0].name="<unsafe>";S.tempoPeriod=null');
+  for(const t of [10,20,35,99]){
+    const html=run('S.T='+t+';posHtml([game])');
+    assert.equal((html.match(/data-t="/g)||[]).length,5);
+    assert.equal((html.match(/<details class="duel-more">/g)||[]).length,5);
+    assert.equal((html.match(/class="window-kda"/g)||[]).length,t===10||t===99?0:10);
+    assert.ok(!html.includes('<unsafe>'));
+    assert.match(html,/&lt;unsafe&gt;/);
+    assert.doesNotMatch(html,/undefined|NaN/);
+  }
+  assert.match(run('S.tempoPeriod=LATE;posHtml([game])'),/比赛已结束/);
+});
