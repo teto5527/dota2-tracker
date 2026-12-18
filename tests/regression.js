@@ -554,3 +554,61 @@ test('comeback uses pre-kill snapshots and a complete log',()=>{
   assert.equal(run('p.rad=false;comebackImpact(m,p).bonus'),0);
   assert.equal(run('p.k=2;comebackImpact(m,p)'),null);
 });
+
+function replayFixture(){
+  const {run,context}=environment();
+  context.demo=JSON.parse(read('tests/fixtures/9147168490.json'));
+  context.names=JSON.parse(read('src/consts.json')).h;
+  run('const m=adaptReplay(demo,null,null,{lastModified:0},id=>names[id][2],()=>0), game={m,rad:false,slot:131}');
+  return run;
+}
+
+test('reconcile kill counters without dropping deaths or guessing between simultaneous targets',()=>{
+  const source=read('src/replay/import.js');
+  const reconcile=vm.runInNewContext('('+source.slice(source.indexOf('function reconcileKills('),
+    source.indexOf('async function parseDemo('))+')');
+  const players=[{pid:0,team:2,k:1},{pid:1,team:3,k:0},{pid:2,team:3,k:0}];
+  const events=[[11.5,0,1],[13.5,0,2]];
+  const states=new Map([[0,{killWindows:[[13,14,1]]}]]);
+  reconcile(events,players,states);
+  assert.deepEqual(events,[[11.5,null,1],[13.5,0,2]]);
+  const ambiguous=[[13.3,0,1],[13.5,0,2]];
+  reconcile(ambiguous,players,states);
+  assert.deepEqual(ambiguous,[[13.3,null,1],[13.5,null,2]]);
+  const unchanged=[[2,0,1]];
+  reconcile(unchanged,players,states);
+  assert.equal(unchanged[0][1],0);
+});
+
+test('9147168490: preserve both uncredited deaths without personal kill credit',()=>{
+  const run=replayFixture();
+  assert.equal(run('m.players.reduce((n,p)=>n+p.dl.length,0)'),52);
+  assert.equal(run('m.players.reduce((n,p)=>n+p.kl.length,0)'),50);
+  assert.ok(run('m.players.every(p=>p.kl.length===p.k && p.dl.length===p.d)'));
+});
+
+test('9147168490: repeated lane kills count even without an early global leader',()=>{
+  const run=replayFixture();
+  assert.equal(run('tempoFrame(game,10).leader'),undefined);
+  const mid=run('tempoFrame(game,20)'), full=run('tempoFrame(game,ALL)');
+  assert.equal(mid.pressure.entry.player.hero,75);
+  assert.equal(mid.pressure.entry.role.midCase.streak,10);
+  assert.equal(full.pressure.entry.player.hero,75);
+  assert.equal(full.pressure.entry.role.midCase.laneKills,3);
+  assert.equal(full.pressure.entry.role.midCase.streak,20);
+  assert.equal(full.dominator.player.hero,13);
+  assert.equal(full.helper.player.hero,26);
+  assert.equal(run('m.players.find(p=>p.hero===13).kl.pop();tempoFrame(game,ALL).pairs[1].ally.role.midCase.streak'),0);
+});
+
+test('carry pressure needs sustained deficit and limited team push evidence',()=>{
+  const run=replayFixture();
+  const carry=()=>run('tempoFrame(game,ALL).pairs[0].ally.role.carry');
+  assert.equal(carry().limited,true);
+  run('m.players[0].td=null');
+  assert.equal(carry().limited,false);
+  run('m.players[0].td=3000; m.ga.fill(0); m.ga.fill(5000,20,24)');
+  assert.equal(carry().underPressure,false);
+  run('m.ga.fill(-5000)');
+  assert.equal(carry().underPressure,false);
+});

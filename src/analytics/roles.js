@@ -49,6 +49,18 @@ function conversion(entry,entries,metric){
   return roleClamp(50*entry.player[metric]*wealth/(output*entry.player.nw));
 }
 
+// Team tower damage is a proxy for access to buildings, not a count of pushes.
+function carryContext(match,entry,entries){
+  const rad=entry.player.rad, sign=rad?1:-1;
+  const samples=(match.ga || []).slice(20,Math.floor(match.dur/60)+1).filter(Number.isFinite);
+  const behind=samples.filter(g=>sign*g<=-3000).length;
+  const underPressure=behind>=5 && behind*2>=samples.length;
+  const total=side=>entries.filter(e=>e.player.rad===side).reduce((n,e)=>n+e.player.td,0);
+  const complete=entries.every(e=>Number.isFinite(e.player.td) && e.player.td>=0);
+  const limited=underPressure && complete && total(!rad)>0 && total(rad)<=total(!rad)*.2;
+  return {underPressure,limited,behind};
+}
+
 function rolePerformance(entry,rival,frame,context){
   const {lane,period,final}=context;
   const w=entry.window, v=rival.window, pos=entry.player.pos;
@@ -62,8 +74,11 @@ function rolePerformance(entry,rival,frame,context){
   const tower=final ? conversion(entry,frame.ranked,"td") : null;
   const laneResult=weighted([[lane.advantage,1],[lane.denial,1]]);
   const supportPath=Math.max(laneResult??0,roam??0) || (laneResult??roam);
+  const carry=context.carry;
   const weights={
-    1:[[farm,45],[damage,20],[tower,15],[survival,10],[participation,10]],
+    1:carry?.underPressure
+      ? [[farm,30],[damage,30],[tower,carry.limited?5:15],[survival,10],[participation,carry.limited?25:15]]
+      : [[farm,45],[damage,20],[tower,15],[survival,10],[participation,10]],
     2:[[farm,20],[w.score,25],[roam,20],[100-v.score,20],[survival,10],[participation,5]],
     3:[[lane.denial,30],[farm,15],[participation,35],[tower,10],[survival,10]],
     4:[[supportPath,40],[participation,40],[damage,10],[survival,10]],
@@ -123,7 +138,14 @@ function midPressure(entry,rival,early,mid,full){
   const actions=w=>w.k+(assists ? .65*w.a : 0)+(mid.crossKnown ? .5*w.cross : 0);
   const ratio=Math.min(1,actions(own.window)/Math.max(1,actions(enemy.window)));
   const counter=Math.round(20*ratio);
-  const consecutive=early.leader===b && mid.leader===enemy;
+  // Check direct lane kills even when another lane leads the early scoreboard.
+  const target=a.player.heroKey;
+  const reliable=target && early.ranked.filter(e=>e.player.heroKey===target).length===1 &&
+    b.player.hasKills!==false && b.player.kl?.length===b.player.k;
+  const laneKills=reliable ? new Set(b.player.kl.filter(([t,key])=>
+    t<=600 && key==="npc_dota_hero_"+target).map(([t])=>t)).size : 0;
+  const direct=(gold || levels) && laneKills>=2 && laneKills<=a.window.d && laneKills<=b.window.k;
+  const consecutive=(early.leader===b || direct) && mid.leader===enemy;
   const lateKills=full ? difference(rival.k,enemy.k) : null;
   const continued=full && full.leader===rival && lateKills>=2;
   const streak=consecutive ? (continued ? 20 : 10) : 0;
@@ -132,7 +154,7 @@ function midPressure(entry,rival,early,mid,full){
     (mid.crossKnown && enemy.window.cross>=3?10:0);
   // Continuity belongs to the 20-point persistence component only.
   const penalty=Math.max(0,Math.min(40,base+gap)-counter);
-  return {collapse,penalty,counter,streak,gap,continued,ratio};
+  return {direct,laneKills,collapse,penalty,counter,streak,gap,continued,ratio};
 }
 
 // Do not infer a cause of death from the scoreboard. Require a matching
@@ -179,7 +201,8 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
     for(const [entry,rival] of [[pair.ally,pair.enemy],[pair.enemy,pair.ally]]){
       const p=entry.player, w=entry.window, v=rival.window;
       const lane=minute===35 || minute===LATE ? {} : laneEvidence(early,p);
-      const metrics=rolePerformance(entry,rival,frame,{lane,period,final:full});
+      const carry=full && p.pos===1 ? carryContext(match,entry,frame.ranked) : null;
+      const metrics=rolePerformance(entry,rival,frame,{lane,period,final:full,carry});
       const weights=ROLE_PHASES[p.pos];
       const phases=[];
       if(full){
@@ -214,7 +237,8 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
       const relieved=(helper && (lane.shared>0 || w.cross>=2)) ||
         (p.pos===3 && lane.denial>=70);
       const wastedFarm=p.pos===1 && full && metrics.damage!=null && metrics.tower!=null &&
-        metrics.damage<25 && metrics.tower<25 && entry.gold>=rival.gold && w.d>=2*period;
+        metrics.damage<25 && metrics.tower<25 && entry.gold>=rival.gold && w.d>=2*period &&
+        (!carry.limited || (teamKills>=5 && Number.isFinite(w.a) && kp<.35));
       const impact=roleClamp((v.score-w.score)*(midCase?1:1.6));
       const failure=wastedFarm ? 100 : roleClamp((60-performance)*2);
       const persistence=previous ? 100 : midCase ? midCase.streak*5 :
@@ -232,7 +256,7 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
       const responsibility=Math.round(roleClamp(.35*Math.max(failure,earlyGap)+
         .25*Math.max(impact,earlyGap)+.20*persistence+
         .20*Math.max(exposure,earlyGap)+penalty-mitigation));
-      entry.role={comeback,performance,responsibility,penalty,midCase,source,teamwork,kp,phases,lane,...metrics};
+      entry.role={carry,comeback,performance,responsibility,penalty,midCase,source,teamwork,kp,phases,lane,...metrics};
       const snowball=(penalty>=28 || (midCase?.collapse && penalty>=20)) && !recovery && (!full || (frame.ranked.slice(0,3).includes(rival) &&
         v.score>=w.score+15));
       if(entry===frame.leader || relieved || recovery) continue;
