@@ -1840,12 +1840,29 @@ self.onmessage = async ev => {
     self.postMessage({ type: "done", id, res: await parseDemo(file, pct => self.postMessage({ type: "progress", id, pct })) });
   }catch(e){ self.postMessage({ type: "error", id, code: String(e && e.message || e) }); }
 };
+// Death notifications can name a player even when their kill counter did
+// not advance. Preserve the death, but never guess between nearby victims.
+function reconcileKills(events,players,states){
+  const teams=new Map(players.map(p=>[p.pid,p.team]));
+  for(const p of players){
+    const claims=events.filter(([,killer,victim])=>killer===p.pid &&
+      teams.has(victim) && teams.get(victim)!==p.team);
+    if(!Number.isInteger(p.k) || claims.length<=p.k) continue;
+    const windows=states.get(p.pid)?.killWindows || [];
+    const confirmed=new Set();
+    for(const [from,to,count] of windows){
+      const candidates=claims.filter(([time])=>time>=from-.15 && time<=to+.15);
+      if(candidates.length===count) for(const e of candidates) confirmed.add(e);
+    }
+    for(const e of claims) if(confirmed.size>p.k || !confirmed.has(e)) e[1]=null;
+  }
+}
 async function parseDemo(file, onPct){
   const parser = new D.Parser();
   const per = new Map(), kills = [], ga = [], xa = [];
   let nextAssist = -Infinity;
   let info = null, nextMin = 0, nextPos = 60, lastPct = -1;
-  const P = pid => { if(!per.has(pid)) per.set(pid, { assistWindows: [], kda: [], g: [], x: [], lht: [], dnt: [], pos: { top: 0, mid: 0, bot: 0, jng: 0, base: 0 } }); return per.get(pid); };
+  const P = pid => { if(!per.has(pid)) per.set(pid, { killWindows: [], assistWindows: [], kda: [], g: [], x: [], lht: [], dnt: [], pos: { top: 0, mid: 0, bot: 0, jng: 0, base: 0 } }); return per.get(pid); };
   const players = demo => {
     const res = demo.getEntitiesByClassName("CDOTA_PlayerResource")[0]; if(!res) return [];
     const pd = res.getField("m_vecPlayerData") || [], td = res.getField("m_vecPlayerTeamData") || [], out = [];
@@ -1866,6 +1883,13 @@ async function parseDemo(file, onPct){
       nextAssist = Math.floor(s)+1;
       for(const q of players(demo)){
         const state = P(q.pid), count = q.b.m_iAssists;
+        const killsNow=q.b.m_iKills;
+        if(Number.isInteger(killsNow)){
+          if(killsNow>state.killCount && s-state.killAt<=1.5)
+            state.killWindows.push([state.killAt,s,killsNow-state.killCount]);
+          state.killAt=s;
+          state.killCount=killsNow;
+        }
         if(!Number.isInteger(count)) continue;
         if(count === state.assists+1 && s-state.at <= 1.5)
           state.assistWindows.push([state.at,s]);
@@ -1916,6 +1940,7 @@ async function parseDemo(file, onPct){
       hd: q.d ? q.d.m_flHeroDamage : null, td: q.d ? q.d.m_flTowerDamage : null, gold: q.d ? q.d.m_iTotalEarnedGold : null, xp: q.d ? q.d.m_iTotalEarnedXP : null,
       items, nt, assistWindows:o.assistWindows, kda: o.kda, g: o.g, x: o.x, lht: o.lht, dnt: o.dnt, pos: o.pos });
   }
+  reconcileKills(kills,out.players,per);
   await parser.dispose();
   return out;
 }`;
@@ -1971,6 +1996,8 @@ async function useReplay(j, res){
   const lanes = m.players.filter(p => p.lane >= 1 && p.lane <= 3).length;
   j.st = "ok"; j.mid = m.id;
   j.msg = (row ? "已加入比赛列表" : "已保存，这场不在当前列表里") + (lanes < 8 ? `；只识别出 ${lanes} 名玩家的分路` : "");
+  const uncredited = (res.kills || []).filter(([,killer])=>killer===null).length;
+  if(uncredited) j.msg += " · "+uncredited+" 次死亡未归入个人击杀";
   setStatus(parseSummary());
 }
 
@@ -2866,6 +2893,18 @@ function conversion(entry,entries,metric){
   return roleClamp(50*entry.player[metric]*wealth/(output*entry.player.nw));
 }
 
+// Team tower damage is a proxy for access to buildings, not a count of pushes.
+function carryContext(match,entry,entries){
+  const rad=entry.player.rad, sign=rad?1:-1;
+  const samples=(match.ga || []).slice(20,Math.floor(match.dur/60)+1).filter(Number.isFinite);
+  const behind=samples.filter(g=>sign*g<=-3000).length;
+  const underPressure=behind>=5 && behind*2>=samples.length;
+  const total=side=>entries.filter(e=>e.player.rad===side).reduce((n,e)=>n+e.player.td,0);
+  const complete=entries.every(e=>Number.isFinite(e.player.td) && e.player.td>=0);
+  const limited=underPressure && complete && total(!rad)>0 && total(rad)<=total(!rad)*.2;
+  return {underPressure,limited,behind};
+}
+
 function rolePerformance(entry,rival,frame,context){
   const {lane,period,final}=context;
   const w=entry.window, v=rival.window, pos=entry.player.pos;
@@ -2879,8 +2918,11 @@ function rolePerformance(entry,rival,frame,context){
   const tower=final ? conversion(entry,frame.ranked,"td") : null;
   const laneResult=weighted([[lane.advantage,1],[lane.denial,1]]);
   const supportPath=Math.max(laneResult??0,roam??0) || (laneResult??roam);
+  const carry=context.carry;
   const weights={
-    1:[[farm,45],[damage,20],[tower,15],[survival,10],[participation,10]],
+    1:carry?.underPressure
+      ? [[farm,30],[damage,30],[tower,carry.limited?5:15],[survival,10],[participation,carry.limited?25:15]]
+      : [[farm,45],[damage,20],[tower,15],[survival,10],[participation,10]],
     2:[[farm,20],[w.score,25],[roam,20],[100-v.score,20],[survival,10],[participation,5]],
     3:[[lane.denial,30],[farm,15],[participation,35],[tower,10],[survival,10]],
     4:[[supportPath,40],[participation,40],[damage,10],[survival,10]],
@@ -2940,7 +2982,14 @@ function midPressure(entry,rival,early,mid,full){
   const actions=w=>w.k+(assists ? .65*w.a : 0)+(mid.crossKnown ? .5*w.cross : 0);
   const ratio=Math.min(1,actions(own.window)/Math.max(1,actions(enemy.window)));
   const counter=Math.round(20*ratio);
-  const consecutive=early.leader===b && mid.leader===enemy;
+  // Check direct lane kills even when another lane leads the early scoreboard.
+  const target=a.player.heroKey;
+  const reliable=target && early.ranked.filter(e=>e.player.heroKey===target).length===1 &&
+    b.player.hasKills!==false && b.player.kl?.length===b.player.k;
+  const laneKills=reliable ? new Set(b.player.kl.filter(([t,key])=>
+    t<=600 && key==="npc_dota_hero_"+target).map(([t])=>t)).size : 0;
+  const direct=(gold || levels) && laneKills>=2 && laneKills<=a.window.d && laneKills<=b.window.k;
+  const consecutive=(early.leader===b || direct) && mid.leader===enemy;
   const lateKills=full ? difference(rival.k,enemy.k) : null;
   const continued=full && full.leader===rival && lateKills>=2;
   const streak=consecutive ? (continued ? 20 : 10) : 0;
@@ -2949,7 +2998,7 @@ function midPressure(entry,rival,early,mid,full){
     (mid.crossKnown && enemy.window.cross>=3?10:0);
   // Continuity belongs to the 20-point persistence component only.
   const penalty=Math.max(0,Math.min(40,base+gap)-counter);
-  return {collapse,penalty,counter,streak,gap,continued,ratio};
+  return {direct,laneKills,collapse,penalty,counter,streak,gap,continued,ratio};
 }
 
 // Do not infer a cause of death from the scoreboard. Require a matching
@@ -2996,7 +3045,8 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
     for(const [entry,rival] of [[pair.ally,pair.enemy],[pair.enemy,pair.ally]]){
       const p=entry.player, w=entry.window, v=rival.window;
       const lane=minute===35 || minute===LATE ? {} : laneEvidence(early,p);
-      const metrics=rolePerformance(entry,rival,frame,{lane,period,final:full});
+      const carry=full && p.pos===1 ? carryContext(match,entry,frame.ranked) : null;
+      const metrics=rolePerformance(entry,rival,frame,{lane,period,final:full,carry});
       const weights=ROLE_PHASES[p.pos];
       const phases=[];
       if(full){
@@ -3031,7 +3081,8 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
       const relieved=(helper && (lane.shared>0 || w.cross>=2)) ||
         (p.pos===3 && lane.denial>=70);
       const wastedFarm=p.pos===1 && full && metrics.damage!=null && metrics.tower!=null &&
-        metrics.damage<25 && metrics.tower<25 && entry.gold>=rival.gold && w.d>=2*period;
+        metrics.damage<25 && metrics.tower<25 && entry.gold>=rival.gold && w.d>=2*period &&
+        (!carry.limited || (teamKills>=5 && Number.isFinite(w.a) && kp<.35));
       const impact=roleClamp((v.score-w.score)*(midCase?1:1.6));
       const failure=wastedFarm ? 100 : roleClamp((60-performance)*2);
       const persistence=previous ? 100 : midCase ? midCase.streak*5 :
@@ -3049,7 +3100,7 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
       const responsibility=Math.round(roleClamp(.35*Math.max(failure,earlyGap)+
         .25*Math.max(impact,earlyGap)+.20*persistence+
         .20*Math.max(exposure,earlyGap)+penalty-mitigation));
-      entry.role={comeback,performance,responsibility,penalty,midCase,source,teamwork,kp,phases,lane,...metrics};
+      entry.role={carry,comeback,performance,responsibility,penalty,midCase,source,teamwork,kp,phases,lane,...metrics};
       const snowball=(penalty>=28 || (midCase?.collapse && penalty>=20)) && !recovery && (!full || (frame.ranked.slice(0,3).includes(rival) &&
         v.score>=w.score+15));
       if(entry===frame.leader || relieved || recovery) continue;
@@ -3418,12 +3469,19 @@ function posHtml(filteredRows){
       const c=r.midCase;
       facts.push("中路失控净加 "+r.penalty+" 分（反制减免 "+c.counter+"）");
       if(c.gap) facts.push("20 分钟经济落后至少一半");
-      if(c.streak) facts.push((c.continued?"对手三榜领跑":"对手前两段领跑")+" · 持续项 "+c.streak);
+      if(c.streak){
+        const lane=c.direct?"前十分钟被对位击杀 "+c.laneKills+" 次":"对手前期领跑";
+        facts.push(lane+"，对手中期"+(c.continued?"及全局":"")+"领跑 · 持续项 "+c.streak);
+      }
     }
     if(r.source?.count>=2) facts.push("被"+esc(hname(r.source.hero))+"击杀 "+r.source.count+"/"+r.source.deaths+
       (r.source.relief?" · 责任减免 "+r.source.relief:""));
     if(r.teamwork) facts.push("参战率 "+Math.round(100*r.kp)+"% · 协作 +"+r.teamwork);
     if(r.comeback?.kills) facts.push("逆风击杀 "+r.comeback.kills+" · 其中击杀中期领跑者 "+r.comeback.shutdowns+" · 战场分加成 +"+r.comeback.bonus);
+    if(r.carry?.underPressure){
+      facts.push("20 分钟后有 "+r.carry.behind+" 个整分钟落后至少 3000 经济，侧重伤害与参战");
+      if(r.carry.limited) facts.push("全队建筑伤害不超过对手的两成，推塔权重降至 5%");
+    }
     if(r.damage!=null) facts.push("伤害转化 "+(r.damage/50).toFixed(2)+"×"+(r.damage===100?" 以上":""));
     if(time===ALL && selected.dur>2100 && r.phases.length<4) facts.push("部分阶段未计分");
     if(r.phases.length) facts.push(r.phases.map(x=>["0–10","10–20","20–35","35+"][x.i]+"′ "+Math.round(x.rating)).join(" · "));
@@ -3483,7 +3541,8 @@ function posHtml(filteredRows){
     幕后功臣需辅助表现至少 65 分，有同路优势或有效 Gank，并有至少 2 助或 2 次 Gank 参与。全局另有协作路径，至少 8 助、参战率至少 55%、助攻达到死亡次数的 4 倍，可获得 4–8 分奖励。战场主宰只在全局评选，需核心表现至少 55 分、击杀多于死亡、有伤害转化数据且推塔转化达标或至少 5 杀。战场分按英雄伤害 30%、建筑伤害 20%、节奏 25%、伤害转化 10%、表现 15% 计，至少 50 分且唯一领先。<br>
     20 分钟后按击杀前最近整分钟判断，己方落后至少 3000 经济时每杀加 1，击杀中期节奏掌控者另加 2，15 秒内接连击杀另加 1，最多加 12 分。终局阶段增速由全场均值估算。<br>
     全局表现结合整场指标和可用阶段，阶段权重按位置和时长调整。旧缓存缺少对应时间点时跳过该阶段。责任分由职责缺口 35%、对位差距 25%、劣势持续 20% 和团队风险估计 20% 构成，另计中路失控和反制减免。胜负不参与评分。<br>
-    中单反制按 10–20 分钟双方有效行动的比例减免，最多 20 分。击杀计 1、双方均有记录时助攻计 0.65、可比的 Gank 额外计 0.5。连续领跑以持续项计入一次。非中单被领跑的敌方中单击杀至少 3 次、占死亡至少 60%、节奏分落后至少 20 分且击杀记录完整时，责任最多减免 12 分，不转嫁给其他玩家。<br>
+    中单反制按 10–20 分钟双方有效行动的比例减免，最多 20 分。击杀计 1、双方均有记录时助攻计 0.65、可比的 Gank 额外计 0.5。对线大幅落后且前十分钟被对位击杀至少两次，对手中期领跑时也计入持续项。全局领跑且 20 分钟后再拿至少两杀时，持续项从 10 提至 20。<br>
+    一号位在第 20 分钟起至少五个整分钟落后 3000 经济且占有效采样至少一半时，降低发育权重。全队建筑伤害不超过对方两成时，以伤害、参战为主，建筑伤害仅占 5%。<br>非中单被领跑的敌方中单击杀至少 3 次、占死亡至少 60%、节奏分落后至少 20 分且击杀记录完整时，责任最多减免 12 分，不转嫁给其他玩家。<br>
     背锅位需符合位置条件、责任至少 70 分且领先其他候选至少 8 分。中路对线大幅落后、敌方中单中期至少 3 杀且节奏前三时加重责任。对线未大幅落后时，若中期敌方中单至少 5 杀、至多 1 死、至少 3 次 Gank 参与、领先 40 节奏分且己方中单至少 3 死，也检查中期失控。辅助必须同时有同路核心严重受压及自身多次死亡且零参战的证据，中期不单独评辅助背锅。位置或助攻不确定时标疑似。标签不代表胜负因果。<br>
     ≈ 为经验推算等级，历史版本可能有差异。— 为缺失值，分时助攻通常仅新导入录像可用。分时经济来自数据源的经济曲线，全局取净资产。按当前筛选显示最近 50 场，未解析场次也占名额。
     </details></section>`;

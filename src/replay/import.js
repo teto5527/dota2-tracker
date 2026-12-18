@@ -36,12 +36,29 @@ self.onmessage = async ev => {
     self.postMessage({ type: "done", id, res: await parseDemo(file, pct => self.postMessage({ type: "progress", id, pct })) });
   }catch(e){ self.postMessage({ type: "error", id, code: String(e && e.message || e) }); }
 };
+// Death notifications can name a player even when their kill counter did
+// not advance. Preserve the death, but never guess between nearby victims.
+function reconcileKills(events,players,states){
+  const teams=new Map(players.map(p=>[p.pid,p.team]));
+  for(const p of players){
+    const claims=events.filter(([,killer,victim])=>killer===p.pid &&
+      teams.has(victim) && teams.get(victim)!==p.team);
+    if(!Number.isInteger(p.k) || claims.length<=p.k) continue;
+    const windows=states.get(p.pid)?.killWindows || [];
+    const confirmed=new Set();
+    for(const [from,to,count] of windows){
+      const candidates=claims.filter(([time])=>time>=from-.15 && time<=to+.15);
+      if(candidates.length===count) for(const e of candidates) confirmed.add(e);
+    }
+    for(const e of claims) if(confirmed.size>p.k || !confirmed.has(e)) e[1]=null;
+  }
+}
 async function parseDemo(file, onPct){
   const parser = new D.Parser();
   const per = new Map(), kills = [], ga = [], xa = [];
   let nextAssist = -Infinity;
   let info = null, nextMin = 0, nextPos = 60, lastPct = -1;
-  const P = pid => { if(!per.has(pid)) per.set(pid, { assistWindows: [], kda: [], g: [], x: [], lht: [], dnt: [], pos: { top: 0, mid: 0, bot: 0, jng: 0, base: 0 } }); return per.get(pid); };
+  const P = pid => { if(!per.has(pid)) per.set(pid, { killWindows: [], assistWindows: [], kda: [], g: [], x: [], lht: [], dnt: [], pos: { top: 0, mid: 0, bot: 0, jng: 0, base: 0 } }); return per.get(pid); };
   const players = demo => {
     const res = demo.getEntitiesByClassName("CDOTA_PlayerResource")[0]; if(!res) return [];
     const pd = res.getField("m_vecPlayerData") || [], td = res.getField("m_vecPlayerTeamData") || [], out = [];
@@ -62,6 +79,13 @@ async function parseDemo(file, onPct){
       nextAssist = Math.floor(s)+1;
       for(const q of players(demo)){
         const state = P(q.pid), count = q.b.m_iAssists;
+        const killsNow=q.b.m_iKills;
+        if(Number.isInteger(killsNow)){
+          if(killsNow>state.killCount && s-state.killAt<=1.5)
+            state.killWindows.push([state.killAt,s,killsNow-state.killCount]);
+          state.killAt=s;
+          state.killCount=killsNow;
+        }
         if(!Number.isInteger(count)) continue;
         if(count === state.assists+1 && s-state.at <= 1.5)
           state.assistWindows.push([state.at,s]);
@@ -112,6 +136,7 @@ async function parseDemo(file, onPct){
       hd: q.d ? q.d.m_flHeroDamage : null, td: q.d ? q.d.m_flTowerDamage : null, gold: q.d ? q.d.m_iTotalEarnedGold : null, xp: q.d ? q.d.m_iTotalEarnedXP : null,
       items, nt, assistWindows:o.assistWindows, kda: o.kda, g: o.g, x: o.x, lht: o.lht, dnt: o.dnt, pos: o.pos });
   }
+  reconcileKills(kills,out.players,per);
   await parser.dispose();
   return out;
 }`;
@@ -167,5 +192,7 @@ async function useReplay(j, res){
   const lanes = m.players.filter(p => p.lane >= 1 && p.lane <= 3).length;
   j.st = "ok"; j.mid = m.id;
   j.msg = (row ? "已加入比赛列表" : "已保存，这场不在当前列表里") + (lanes < 8 ? `；只识别出 ${lanes} 名玩家的分路` : "");
+  const uncredited = (res.kills || []).filter(([,killer])=>killer===null).length;
+  if(uncredited) j.msg += " · "+uncredited+" 次死亡未归入个人击杀";
   setStatus(parseSummary());
 }
