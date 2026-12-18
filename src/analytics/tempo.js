@@ -47,45 +47,59 @@ function tempoPair(left,right){
   }
 }
 
+const LATE = -1;
+function tempoRange(m,t){
+  const start=t===LATE ? 35 : t===35 ? 20 : t===20 ? 10 : 0;
+  const end=t===ALL || t===LATE ? m.dur/60 : Math.min(t,m.dur/60);
+  return {start,end,period:Math.max(t===ALL?1:.1,(end-start)/10)};
+}
+
 function tempoFrame(row,minute,previous){
   const m = row.m;
   if(!m?.parsed) return {pairs:[],note:"等待解析"};
-  if(minute !== ALL && (m.dur || row.dur) < minute*60) return {pairs:[],note:"比赛已结束"};
+  const {start,end}=tempoRange(m,minute);
+  const terminal=minute===LATE || (minute===35 && end<35);
+  if(terminal && end-start<1) return {pairs:[],note:end<=start?"比赛已结束":"不足一分钟"};
+  if(!terminal && minute !== ALL && (m.dur || row.dur) < minute*60) return {pairs:[],note:"比赛已结束"};
   const pairs = [1,2,3,4,5].map(pos=>{
     const side = rad => {
       const player = m.players.find(p=>p.pos===pos && p.rad===rad);
-      return player ? tempoPlayer(m,player,minute) : null;
+      return player ? tempoPlayer(m,player,terminal?ALL:minute) : null;
     };
     const ally=side(row.rad), enemy=side(!row.rad);
     tempoPair(ally,enemy);
     return {pos,ally,enemy};
   });
   const frame = {pairs,...rankTempo(m,pairs.flatMap(pair=>[pair.ally,pair.enemy]),minute)};
-  if(minute===ALL && frame.ranked && m.dur>1200){
-    const [early,mid] = previous || [tempoFrame(row,10),tempoFrame(row,20)];
-    const sustained = sustainedPressure(frame,early,mid);
-    if(sustained && (!frame.pressure || frame.pressure.provisional || frame.pressure.entry===sustained.entry)){
-      frame.pressure = sustained;
-      delete frame.pressureNote;
-    }
+  if(frame.ranked){
+    const early=minute===10 ? frame : previous?.[0] || tempoFrame(row,10);
+    const mid=minute===20 ? frame : minute===ALL && m.dur>=1200
+      ? previous?.[1] || tempoFrame(row,20,[early]) : null;
+    evaluateRoles(m,frame,minute,early,mid,previous);
   }
   return frame;
 }
 
-// Windows are [start of game,10], (10,20] and the entire match.
+// Intervals are open on the left except for the first window.
 // Keep cumulative scoreboard numbers separate from window deltas.
 function windowStats(m,side,minute){
-  const p = side.player, full = minute===ALL, start = minute===20 ? 10 : 0;
+  const p = side.player, full = minute===ALL;
+  const {start,end}=tempoRange(m,minute);
+  const terminal=minute===LATE || (minute===35 && end<35);
   const before = start ? tempoPlayer(m,p,start) : null;
   const delta = key => start ? difference(side[key],before[key]) : side[key];
   const k = delta("k"), d = delta("d");
   const rate = series => {
-    const value = difference(sampleAt(m,series,minute),sampleAt(m,series,start));
-    return value==null ? null : value/(minute-start);
+    const avg=series===p.g ? p.gpm : p.xpm;
+    const last=!terminal ? sampleAt(m,series,minute) :
+      series===p.g && m.src==="stratz" ? p.nw :
+      Number.isFinite(avg) ? avg*end : null;
+    const value=difference(last,sampleAt(m,series,start));
+    return value==null || (value<0 && !(series===p.g && m.src==="stratz")) ? null : value/(end-start);
   };
   const gpm = full ? p.gpm : rate(p.g);
   const xpm = full ? p.xpm : rate(p.x);
-  const inWindow = ([time])=>full || (time<=minute*60 && (!start || time>start*60));
+  const inWindow = ([time])=>full || (time<=Math.round(end*60) && (!start || time>start*60));
   const events = (p.kl || []).filter(inWindow);
   const knownLane = q => [1,2,3].includes(q?.lane);
   const seen = new Set(), victims = [];
@@ -122,13 +136,13 @@ function windowStats(m,side,minute){
 
 // Evaluate poor performance independently of the leader ranking.
 // An unobserved assist can invalidate a candidate, so report it separately.
-function pressurePick(entries,period){
+function severeDeficits(entries,period){
   const median = metric => {
     const rates = entries.map(e=>e.window[metric]).sort((a,b)=>a-b);
     return (rates[4]+rates[5])/2;
   };
   const gold = median("gpm"), xp = median("xpm");
-  if(gold<=0 || xp<=0) return {pressureNote:"发育数据不足"};
+  if(gold<=0 || xp<=0) return [];
   const candidates=[];
   for(const entry of entries){
     const w=entry.window;
@@ -142,17 +156,16 @@ function pressurePick(entries,period){
     const severity = deficit*50 + 25*Math.min(1,w.d/(5*period)) + 25*Math.min(1,v.k/(5*period));
     candidates.push({entry,rival,severity,provisional:w.a==null});
   }
-  candidates.sort((a,b)=>Number(a.provisional)-Number(b.provisional) || b.severity-a.severity);
-  if(!candidates.length) return {pressureNote:"无人符合条件"};
-  const [worst,next]=candidates;
-  if(next && worst.provisional===next.provisional && Math.abs(worst.severity-next.severity)<.001)
-    return {pressureNote:"多人并列"};
-  return {pressure:worst};
+  return candidates;
 }
 
 function rankTempo(match,players,minute){
   const entries = players.filter(Boolean);
   for(const entry of entries) entry.window = windowStats(match,entry,minute);
+  return scoreTempoEntries(entries,tempoRange(match,minute).period);
+}
+
+function scoreTempoEntries(entries,period){
   const complete = key => entries.length===10 && entries.every(e=>Number.isFinite(e.window[key]));
   const best = {};
   for(const key of ["gpm","xpm"]){
@@ -163,7 +176,6 @@ function rankTempo(match,players,minute){
      || !complete("gpm") || !complete("xpm")){
     return {best,crossKnown,note:"数据不足"};
   }
-  const period = minute===ALL ? Math.max(1,match.dur/600) : 1;
   const ratio = (value,maximum) => maximum>0 ? Math.max(0,value)/maximum : 0;
   const killScale = Math.max(3*period,...entries.map(e=>e.window.k));
   const crossScale = Math.max(2*period,...entries.map(e=>e.window.cross ?? 0));
@@ -177,7 +189,7 @@ function rankTempo(match,players,minute){
   }
   const ranked = [...entries].sort((a,b)=>b.window.score-a.window.score);
   const [first,second] = ranked;
-  const result = {best,crossKnown,ranked,...pressurePick(entries,period)};
+  const result = {best,crossKnown,ranked};
   if(first.window.score-second.window.score<1.99 || first.window.score<35)
     return {...result,note:"无明显主导"};
   return {...result,leader:first};
@@ -185,7 +197,7 @@ function rankTempo(match,players,minute){
 
 // Use the player's identity across frames, never the match result or final assist count.
 function sustainedPressure(full,early,mid){
-  if(!early.ranked || !mid.ranked) return null;
+  if(!early.ranked || !mid.ranked) return [];
   const lookup = (frame,entry) => frame.ranked.find(e=>e.player===entry.player);
   const late = entry => {
     const at20 = lookup(mid,entry);
@@ -221,8 +233,5 @@ function sustainedPressure(full,early,mid){
       provisional:history.some(({own})=>own.a==null),
       severity:history.reduce((sum,h)=>sum+h.opp.score-h.own.score,0)/2});
   }
-  candidates.sort((a,b)=>Number(a.provisional)-Number(b.provisional)||b.severity-a.severity);
-  const [first,next]=candidates;
-  if(next && next.provisional===first.provisional && next.severity===first.severity) return null;
-  return first || null;
+  return candidates;
 }

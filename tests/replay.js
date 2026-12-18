@@ -5,7 +5,7 @@ const path = require('path');
 const dota2 = require('../vendor/deadem-dota2.min.js');
 const tpl = fs.readFileSync(path.join(__dirname, '../src/replay/import.js'), 'utf8');
 let src = tpl.slice(tpl.indexOf('const WORKER_JS = `') + 'const WORKER_JS = `'.length);
-src = src.slice(0, src.indexOf('`;\nlet demoWorker')).replace('${TMAX}', '20');
+src = src.slice(0, src.indexOf('`;\nlet demoWorker')).replace('${ROLE_MAX}', '35');
 globalThis.self = { deadem: { dota2 }, postMessage() {} };
 const parseDemo = new Function(src + '\nreturn parseDemo;')();
 (async () => {

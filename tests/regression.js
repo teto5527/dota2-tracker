@@ -12,7 +12,7 @@ function environment(){
   const run = source => vm.runInContext(source, context);
   for(const file of ['domain/rules','core/state','core/helpers','storage/cache','domain/positions','domain/model',
     'domain/match','domain/comparison','domain/analysis','adapters/opendota','adapters/stratz',
-    'adapters/replay','ui/status','app/matches','analytics/tempo']){
+    'adapters/replay','ui/status','app/matches','analytics/roles','analytics/tempo']){
     run(read('src/'+file+'.js'));
   }
   context.setStatus = ()=>{};
@@ -351,4 +351,206 @@ test('missing early assists keep the full-game call provisional',()=>{
   const {players,run}=sustainedFixture();
   players[0].kda[10]=[0,3];
   assert.equal(run('tempoFrame(row,ALL).pressure.provisional'),true);
+});
+
+function roleFixture(){
+  const f=tempoFixture();
+  f.players.forEach((p,i)=>{
+    p.lane=[1,2,3,3,1,3,2,1,1,3][i];
+    p.gpm=400;p.xpm=450;p.hd=10000;p.td=1000;
+    p.kda[20]=[2,2,2];p.d=3;
+  });
+  return f;
+}
+
+test('five shares a strong carry lane only when actually on the same lane',()=>{
+  const {players,run}=roleFixture();
+  const score=()=>run('tempoFrame(row,10).pairs[4].enemy.role');
+  players[4].kda[10]=[0,3,4];
+  const before=score();
+  players[0].g[10]=5500;players[0].x[10]=4900;players[0].kda[10]=[4,0,0];
+  const after=score();
+  assert.ok(after.shared>0 && after.performance>before.performance);
+  players[4].lane=3;
+  assert.equal(score().shared,0);
+});
+
+test('passive supports cannot be blamed for low farm and no mid-game kills',()=>{
+  for(const index of [3,4]){
+    const {players,run}=roleFixture();
+    players[index].kda[20]=[1,6,1];
+    players[index].g[20]=3500;players[index].x[20]=3300;
+    players[index+5].kda[20]=[7,1,1];
+    assert.equal(run('tempoFrame(row,20).pressure'),undefined);
+  }
+});
+
+test('snowballing mid punished even when the losing mid accumulates assists and wins',()=>{
+  const {players,run}=roleFixture();
+  const me=players[1], enemy=players[6];
+  me.g[10]=1300;me.x[10]=1100;me.g[20]=2900;me.x[20]=2700;
+  me.kda[10]=[0,2,0];me.kda[20]=[0,4,1];
+  Object.assign(me,{k:4,d:8,a:15,gpm:330,xpm:340});
+  enemy.kda[10]=[3,0,0];enemy.kda[20]=[10,0,4];
+  Object.assign(enemy,{k:21,d:2,a:14,gpm:740,xpm:820});
+  const mid=run('tempoFrame(row,20)');
+  assert.ok(mid.pairs[1].enemy.role.penalty>=28);
+  assert.equal(mid.pressure.entry.player.hero,2);
+  assert.equal(run('tempoFrame(row,ALL).pressure.entry.player.hero'),2);
+  me.kda[20]=[3,2,6];
+  assert.ok(run('tempoFrame(row,20).pairs[1].enemy.role.penalty')<28);
+  assert.equal(run('tempoFrame(row,20).pressure'),undefined);
+});
+
+test('a mid with a strong opponent but no prior lane deficit receives no snowball penalty',()=>{
+  const {players,run}=roleFixture();
+  players[6].kda[20]=[10,1,1];
+  assert.equal(run('tempoFrame(row,20).pairs[1].enemy.role.penalty'),0);
+});
+
+test('offlane and four benefit from suppressing enemy carry, even without a rotation',()=>{
+  const {players,run}=roleFixture();
+  const early=()=>run('tempoFrame(row,10).pairs');
+  const before=early();
+  players[5].g[10]=1300;players[5].x[10]=1400;
+  const after=early();
+  for(const i of [2,3]) assert.ok(after[i].enemy.role.performance>before[i].enemy.role.performance);
+});
+test('damage conversion affects carry and only final data is used for final scores',()=>{
+  const {players,run}=roleFixture();
+  const score=t=>run('tempoFrame(row,'+t+').pairs[0].enemy.role.performance');
+  const before=[score(10),score(99)];
+  players[0].hd=60000;players[0].td=9000;
+  assert.equal(score(10),before[0]);
+  assert.ok(score(99)>before[1]);
+});
+test('responsibility requires 70 and an eight point lead',()=>{
+  const {run}=roleFixture();
+  assert.equal(run('selectResponsibility([{responsibility:69}]).pressure'),undefined);
+  assert.equal(run('selectResponsibility([{responsibility:82},{responsibility:75}]).pressure'),undefined);
+  assert.equal(run('selectResponsibility([{responsibility:82},{responsibility:74}]).pressure.responsibility'),82);
+});
+
+test('support credit is not based on proximity alone for the accolade',()=>{
+  const {players,run}=roleFixture();
+  players[0].g[10]=5600;players[0].x[10]=5400;players[0].kda[10]=[5,0,0];
+  players[4].kda[10]=[0,2,0];
+  assert.equal(run('tempoFrame(row,10).helper?.player.hero'),undefined);
+  players[4].kda[10]=[0,2,4];
+  assert.equal(run('tempoFrame(row,10).helper.player.hero'),5);
+});
+test('late phases use 35 minute evidence only when present',()=>{
+  const {players,run,context}=roleFixture();
+  context.row.m.dur=2400;
+  const stages=()=>run('tempoFrame(row,ALL).pairs[0].enemy.role.phases.map(x=>x.i).join()');
+  assert.equal(stages(),'0,1');
+  for(const p of players){
+    p.g[35]=12000;p.x[35]=13500;p.kda[35]=[3,3,3];
+    p.k=5;p.d=4;
+  }
+  assert.equal(stages(),'0,1,2,3');
+});
+test('late carry with high resource conversion qualifies for dominator',()=>{
+  const {players,run}=roleFixture();
+  Object.assign(players[0],{hd:75000,td:8000,k:12,d:2,gpm:750,xpm:800});
+  assert.equal(run('tempoFrame(row,ALL).dominator.player.hero'),1);
+  assert.equal(run('tempoFrame(row,20).dominator'),undefined);
+});
+
+// Captured public match. No account IDs, chat, player names or result-specific
+// code paths in production. Keep event attribution tests separate from awards.
+function realFixture(){
+  const {run,context}=environment();
+  context.payload=JSON.parse(read('tests/fixtures/9151153252.json'));
+  context.names=JSON.parse(read('src/consts.json')).h;
+  run('const real=adaptOpenDota(payload,id=>names[id][2]);const game={m:real,rad:false,slot:128,win:false}');
+  return run;
+}
+test('9151153252: two rotations only partly offset a nine-kill enemy mid',()=>{
+  const run=realFixture();
+  const mid=run('tempoFrame(game,20)'), full=run('tempoFrame(game,ALL)');
+  const tiny=mid.pairs[1].ally;
+  assert.equal(tiny.player.hero,19);
+  assert.equal(tiny.window.cross,2);
+  assert.equal(mid.pairs[1].enemy.window.k,9);
+  assert.equal(mid.leader.player.hero,7);
+  assert.equal(tiny.role.midCase.counter,5);
+  assert.equal(tiny.role.midCase.streak,10);
+  assert.equal(full.pairs[1].ally.role.midCase.streak,20);
+  assert.equal(full.pressure.entry.player.hero,19);
+  assert.equal(full.pressure.provisional,true);
+  assert.equal(full.helper.player.hero,74);
+  assert.equal(full.dominator.player.hero,7);
+  assert.equal(run('game.win=true;game.rad=true;tempoFrame(game,ALL).pressure.entry.player.hero'),19);
+});
+test('9151153252: 6 of 7 PA deaths to the same mid, incomplete log removes relief',()=>{
+  const run=realFixture();
+  const source=run('tempoFrame(game,ALL).pairs[0].ally.role.source');
+  assert.equal(source.hero,7);
+  assert.equal(source.count,6);
+  assert.equal(source.deaths,7);
+  assert.equal(source.relief,10);
+  assert.equal(run('real.players.find(p=>p.hero===7).kl.pop();tempoFrame(game,ALL).pairs[0].ally.role.source'),null);
+});
+test('9151153252: late kills, not cumulative leadership alone, sustain the extra penalty',()=>{
+  const run=realFixture();
+  run('const es=real.players.find(p=>p.hero===7);es.kl=es.kl.filter(([t])=>t<=1200);es.k=es.kl.length');
+  assert.equal(run('tempoFrame(game,ALL).pairs[1].ally.role.midCase.continued'),false);
+  assert.equal(run('tempoFrame(game,ALL).pairs[1].ally.role.midCase.streak'),10);
+});
+test('support bonus needs both participation and survival',()=>{
+  const run=realFixture();
+  assert.equal(run('tempoFrame(game,ALL).pairs[3].enemy.role.teamwork'),5);
+  assert.equal(run('real.players.find(p=>p.hero===74).d=12;tempoFrame(game,ALL).pairs[3].enemy.role.teamwork'),0);
+});
+
+function comebackFixture(){
+  const {run,context}=environment();
+  context.payload=JSON.parse(read('tests/fixtures/9147270603.json'));
+  context.names=JSON.parse(read('src/consts.json')).h;
+  run('const real=adaptOpenDota(payload,id=>names[id][2]), game={m:real,rad:false,slot:129,win:true}');
+  return run;
+}
+test('9147270603: a close lane can collapse in midgame without deciding the final award',()=>{
+  const run=comebackFixture();
+  const mid=run('tempoFrame(game,20)');
+  assert.equal(mid.pressure.entry.player.hero,14);
+  assert.equal(mid.pressure.entry.role.midCase.collapse,true);
+  assert.equal(mid.pressure.provisional,true);
+  assert.equal(mid.leader.player.hero,74);
+  assert.equal(run('tempoFrame(game,ALL).pressure'),undefined);
+  assert.equal(run('real.players.forEach(p=>p.lane=0);tempoFrame(game,20).pressure'),undefined);
+});
+test('9147270603: personal comeback credit and battle score do not depend on victory',()=>{
+  const run=comebackFixture();
+  for(const win of [true,false]){
+    const f=run('game.win=real.rw='+win+';tempoFrame(game,ALL)');
+    assert.equal(f.dominator.player.hero,44);
+    assert.equal(f.helper.player.hero,5);
+    const c=f.dominator.role.comeback;
+    assert.equal(c.kills,8);
+    assert.equal(c.shutdowns,2);
+    assert.equal(c.bonus,12);
+  }
+  assert.equal(run('real.ga=[];tempoFrame(game,ALL).pairs[0].ally.role.comeback'),null);
+});
+test('9147270603: non-overlapping windows reconcile kills and deaths across both teams',()=>{
+  const run=comebackFixture();
+  const frames=run('[10,20,35,LATE,ALL].map(t=>tempoFrame(game,t))');
+  assert.equal(frames[3].leader.player.hero,44);
+  assert.equal(frames[3].leader.window.k,18);
+  for(const e of frames[4].ranked){
+    for(const key of ['k','d']){
+      const sum=frames.slice(0,4).reduce((n,f)=>n+f.ranked.find(x=>x.player===e.player).window[key],0);
+      assert.equal(sum,e.window[key]);
+    }
+  }
+  assert.equal(run('real.dur=2100;tempoFrame(game,LATE).pairs.length'),0);
+});
+test('comeback uses pre-kill snapshots and a complete log',()=>{
+  const {run}=environment();
+  run('const p={hasKills:true,k:1,rad:true,kl:[[1260,"x"]]}, m={ga:[]};m.ga[20]=-3000;m.ga[21]=500');
+  assert.equal(run('comebackImpact(m,p).bonus'),1);
+  assert.equal(run('p.rad=false;comebackImpact(m,p).bonus'),0);
+  assert.equal(run('p.k=2;comebackImpact(m,p)'),null);
 });

@@ -21,7 +21,12 @@ function act(t){
   const q = s => t.closest(s);
   let el;
   if((el = q("[data-tab]"))){ if(S.tab !== el.dataset.tab) S.showN = 30; S.tab = el.dataset.tab; vt(render); if(window.scrollY > $("out").offsetTop) window.scrollTo(0, $("out").offsetTop); return true; }
-  if((el = q("[data-t]"))){ S.T = +el.dataset.t; saveForm(); vt(render); return true; }
+  if((el = q("[data-t]"))){
+    const time=+el.dataset.t;
+    S.tempoPeriod=TS.includes(time) ? null : time;
+    if(TS.includes(time)){ S.T=time; saveForm(); }
+    vt(render); return true;
+  }
   if((el = q("[data-reset]"))){ S.f = {hero:"", pos:"", res:"", lane:""}; S.showN = 30; render(); return true; }
   if((el = q("[data-more]"))){ S.showN += 30; render(); return true; }
   if((el = q("[data-ftoggle]"))){ S.fOpen = !S.fOpen; render(); return true; }
