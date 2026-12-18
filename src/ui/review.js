@@ -47,10 +47,12 @@ function reviewHeader(row,full){
     return victims.length===5 && victims.every(p=>Number.isInteger(p.d)&&p.d>=0)
       ? victims.reduce((n,p)=>n+p.d,0) : "—";
   };
+  const result=m.winnerKnown===false || m.rw==null ? "胜负未知" : m.rw?"天辉胜":"夜魇胜";
+  const scoreNote=official?"终场比分":[score(true),score(false)].includes("—")?"比分不完整":"按对方死亡数估算";
   const side=rad=>`<div class="review-side ${rad?"up":"down"}"><span>${rad?"天辉":"夜魇"}${rad===row.rad?" · 我":""}</span><b>${score(rad)}</b></div>`;
   const awards=[["节奏掌控者",full.leader],["战场主宰",full.dominator],["幕后功臣",full.helper],
     [full.pressure?.provisional?"疑似背锅位":"背锅位",full.pressure?.entry]];
-  return `<div class="review-score">${side(true)}<div><b>${m.rw?"天辉":"夜魇"}胜 · ${dur(Math.round(m.dur))}</b><small>${official?"终场比分":"按对方死亡数估算"}</small></div>${side(false)}</div>
+  return `<div class="review-score">${side(true)}<div><b>${result} · ${m.dur>0?dur(Math.round(m.dur)):"时长未知"}</b><small>${scoreNote}</small></div>${side(false)}</div>
     <div class="review-awards" aria-label="全局荣誉">${awards.map(([title,e])=>e?
       `<button type="button" data-jump="${e.player.slot}">${himg(e.player.hero,"hs")}<span><small>全局 · ${title}</small>${esc(hname(e.player.hero))}</span></button>`:
       `<div><small>全局 · ${title}</small>${title==="背锅位" && full.pressureNote==="责任接近"?"责任接近":"—"}</div>`).join("")}</div>`;
@@ -91,11 +93,11 @@ function reviewGraph(row,frames,time){
         <path d="${path}" fill="none" stroke="url(#${gradient})" stroke-width="2" vector-effect="non-scaling-stroke"/>
       </svg>
       ${values.map((v,i)=>v!=null && (marked.has(i)||values[i-1]==null&&values[i+1]==null)?`<i style="left:${100*i/end}%;top:${y(v)/1.4}%"></i>`:"").join("")}
-      <input type="range" min="0" max="${end}" value="${stop}" aria-label="查看每分钟经济差" aria-valuetext="${labels[stop]}" data-readings="${esc(JSON.stringify(labels))}" data-notes="${esc(JSON.stringify(notes))}">
+      <input type="range" data-cursor="${gradient}" min="0" max="${end}" value="${stop}" aria-label="查看每分钟经济差" aria-valuetext="${labels[stop]}" data-readings="${esc(JSON.stringify(labels))}" data-notes="${esc(JSON.stringify(notes))}">
     </div>
     <div class="gold-ticks">${ticks.map(i=>`<span style="left:${100*i/end}%">${i}′</span>`).join("")}</div>
     <div class="gold-note">${esc(notes[stop])}</div>
-    ${events.length?`<details><summary>关键节点 · ${events.length}　最大领先 ${fmt(high)} / 落后 ${fmt(Math.abs(low))}</summary>
+    ${events.length?`<details data-fold="events-${esc(row.id)}"><summary>关键节点 · ${events.length}　最大领先 ${fmt(high)} / 落后 ${fmt(Math.abs(low))}</summary>
     <div class="gold-events">${events.map(e=>`<button type="button" data-minute="${e.minute}">${e.minute}′ · ${esc(e.label)}</button>`).join("")}</div></details>`:""}
     </section>`;
 }
@@ -123,6 +125,7 @@ function bindReview(root,showFull){
     const graph=input.closest(".gold-review");
     const label=JSON.parse(input.dataset.readings)[i], note=JSON.parse(input.dataset.notes)[i];
     input.value=i;
+    input.dataset.inspected="true";
     input.setAttribute("aria-valuetext",label+" "+note);
     graph.querySelector("output").textContent=label;
     graph.querySelector(".gold-note").textContent=note;

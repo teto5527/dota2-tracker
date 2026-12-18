@@ -17,6 +17,6 @@ function adaptStratz(sm, heroKey){
       g:s.networthPerMinute.slice(0, ROLE_MAX + 1), x:cumOf(s.experiencePerMinute), lht:asCum(s.lastHitsPerMinute, p.numLastHits), dnt:asCum(s.deniesPerMinute, p.numDenies),
       hasAssists:Number.isInteger(p.assists), hasKills:Array.isArray(s.killEvents), hasDeaths:Array.isArray(s.deathEvents), kl:(s.killEvents || []).filter(e => e && e.time <= ROLE_MAX * 60).map(e => [e.time, null]), dl:(s.deathEvents || []).filter(e => e && e.time <= ROLE_MAX * 60).map(e => e.time)};
   });
-  return canonicalMatch({id:sm.id, start:sm.startDateTime, dur:sm.durationSeconds, rw:!!sm.didRadiantWin, parsed:true, src:"stratz", fixedPos:players.every(p => p.declaredPosition),
+  return canonicalMatch({id:sm.id, start:sm.startDateTime, dur:sm.durationSeconds, rw:sm.didRadiantWin, parsed:true, src:"stratz", fixedPos:players.every(p => p.declaredPosition),
     ga:sm.radiantNetworthLeads || [], xa:sm.radiantExperienceLeads || [], players}, "stratz", heroKey);
 }

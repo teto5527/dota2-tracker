@@ -15,7 +15,7 @@ function posHtml(filteredRows){
   const current = frames[times.indexOf(time)];
   const options = rows.map((r,i)=>{
     const date = new Date(r.start*1000).toLocaleString("zh-CN",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"});
-    return `<option value="${i}" ${r===selected?"selected":""}>#${i+1} · ${date} · ${esc(hname(r.hero))} · ${r.win?"胜":"负"} · ${dur(Math.round(r.dur))}${r.m?.parsed?"":" · 未解析"}</option>`;
+    return `<option value="${i}" ${r===selected?"selected":""}>#${i+1} · ${date} · ${esc(hname(r.hero))} · ${r.m?.winnerKnown===false?"胜负未知":r.win?"胜":"负"} · ${dur(Math.round(r.dur))}${r.m?.parsed?"":" · 未解析"}</option>`;
   });
   const periods = ["0–10 分钟","10–20 分钟",selected.dur<2100?"20 分钟至结束":"20–35 分钟","35 分钟后","全局"];
   const rateLabel = selected.m?.src==="stratz" && time!==ALL ? "净值/分" : "GPM";
@@ -62,7 +62,7 @@ function posHtml(filteredRows){
         <small>${provisional?"疑似背锅位":"背锅位"} · ${entry.player.pos}号位 · ${won?"胜方":"负方"}</small>
         <b>${team(entry)} · ${name(entry)}</b>
         ${why}
-        <details><summary>前中期对比</summary>${pick.history.map(({own,opp},i)=>`<span>${periods[i]}　${own.k}/${own.d}/${own.a ?? "?"}　节奏分 ${own.score.toFixed(1)} 对 ${opp.score.toFixed(1)}</span>`).join("")}
+        <details data-fold="history-${esc(selected.id)}-${time}"><summary>前中期对比</summary>${pick.history.map(({own,opp},i)=>`<span>${periods[i]}　${own.k}/${own.d}/${own.a ?? "?"}　节奏分 ${own.score.toFixed(1)} 对 ${opp.score.toFixed(1)}</span>`).join("")}
         <span>20 分钟后　本人 ${pick.ownLate.k} 杀 ${pick.ownLate.d} 死，队友 ${name(pick.teammate.entry)} ${pick.teammate.late.k} 杀 ${pick.teammate.late.d} 死</span></details>
       </div>`;
     }
@@ -157,7 +157,7 @@ function posHtml(filteredRows){
     const gap = difference(ally?.gold,enemy?.gold);
     return `<div class="tempo-duel">${playerCell(ally)}
       <div class="tempo-gap"><b>${pos} 号位</b><span>${gap==null?"—":dv(gap)}</span></div>${playerCell(enemy)}
-      <details class="duel-more"><summary aria-label="${pos} 号位对位详情">对位详情</summary>
+      <details class="duel-more" data-fold="duel-${esc(selected.id)}-${pos}"><summary aria-label="${pos} 号位对位详情">对位详情</summary>
       ${mirrorStats(ally,enemy,time===ALL,rateLabel)}
       <div class="duel-breakdown">${playerDetail(ally)}${playerDetail(enemy)}</div></details></div>`;
   });
@@ -184,7 +184,7 @@ function posHtml(filteredRows){
     <div class="tempo-caption"><b>己方</b><small>${snapshot} · 己方经济差</small><b>敌方</b></div>
     ${duels.length ? `<small class="pace-hint">${separateWindow?"上排累计至"+snapshot+"，下排为本阶段。":""}金色 ${rateLabel} / XPM 为本阶段最高。≥ 表示至少，— 表示缺失。</small>` : ""}
     ${duels.join("") || `<div class="empty">${current.note}，请切换时间点或比赛。</div>`}
-    <details><summary>评分规则与数据说明</summary>
+    <details data-fold="tempo-rules"><summary>评分规则与数据说明</summary>
     同位置双方以 5 分为基准，经济占 30%、等级 20%、击杀 25%、少死 15%、助攻 10%。差距达到双方平均经济的 40%、4 级、5 次击杀、5 次死亡或 8 次助攻时，对应项计满。缺项按剩余权重计算，缺经济不评分。<br>
     节奏分独立计算。时段经济与经验增速分别占 25、20 分，按与十人最高值的比例计分。击杀占 35 分，Gank 参与额外占 20 分，分别以全场最高次数和每 10 分钟 3 杀、2 次成功 Gank中的较大值为满分基准。两项均除以（1 + 每 10 分钟死亡次数）。无法比较 Gank 时，其余项折算为百分制。<br>
     最高分至少 35 且领先第二名至少 2 分才标出带节奏的英雄。<br>

@@ -623,7 +623,7 @@ test('position UI hides unreachable phases, hides breakdowns and avoids repeatin
   for(const t of [10,20,35,99]){
     const html=run('S.T='+t+';posHtml([game])');
     assert.equal((html.match(/data-t="/g)||[]).length,4);
-    assert.equal((html.match(/<details class="duel-more">/g)||[]).length,5);
+    assert.equal((html.match(/<details class="duel-more" data-fold="duel-/g)||[]).length,5);
     assert.equal((html.match(/class="window-kda"/g)||[]).length,t===10||t===99?0:10);
     assert.ok(!html.includes('<unsafe>'));
     assert.match(html,/&lt;unsafe&gt;/);
@@ -679,6 +679,15 @@ test('review uses our gold perspective and never infers a reversal across a gap'
   assert.equal(result.values[4],null);
   assert.deepEqual(Array.from(result.events.filter(e=>e.label.includes('反超')),e=>e.minute),[3]);
   assert.match(run('reviewGraph({m:{parsed:true,dur:120,players:[]}},[{},{},{},{}],99)'),/数据不足/);
+});
+
+test('review distinguishes an unknown winner from a Dire victory',()=>{
+  const run=replayFixture();
+  run(read('src/ui/review.js'));
+  run('const withoutWinner=adaptReplay({...demo,winner:0},null,null,{lastModified:0},id=>names[id][2],()=>0)');
+  assert.equal(run('withoutWinner.winnerKnown'),false);
+  assert.match(run('reviewHeader({m:withoutWinner},{})'),/胜负未知/);
+  assert.match(run('reviewHeader({m:{...m,winnerKnown:true,rw:false,radiantScore:0,direScore:2}},{})'),/夜魇胜.*终场比分/);
 });
 
 test('risk bars share a scale and separate costs from mitigation',()=>{

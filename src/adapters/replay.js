@@ -42,5 +42,5 @@ function adaptReplay(res, base, row, file, heroKey, itemId){
   const fullGa = res.ga || [];
   return canonicalMatch({id:+res.matchId, start:(b && b.start) || (row && row.start) || Math.round(file.lastModified / 1000), dur:res.dur || (b && b.dur) || 0,
     radiantScore:b?.radiantScore,direScore:b?.direScore,
-    rw:res.winner ? res.winner === 2 : !!(b && b.rw), parsed:true, src:"replay", ga:fullGa, xa:res.xa || [], players}, "replay", heroKey);
+    rw:[2,3].includes(res.winner) ? res.winner === 2 : b?.winnerKnown ? b.rw : null, parsed:true, src:"replay", ga:fullGa, xa:res.xa || [], players}, "replay", heroKey);
 }
