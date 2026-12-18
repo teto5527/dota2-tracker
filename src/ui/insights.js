@@ -94,6 +94,6 @@ function insightsHtml(F){
   const grp = (title, note, arr) => arr.length ? `<div class="ins-grp${arr.every(o => o._i >= 3) ? " allcut" : ""}"><h4>${title}<span class="mist">${note}</span></h4><div class="ins-g">${arr.map(item).join("")}</div></div>` : "";
   const clip = L.length > 3 && !S.insAll;
   return `<section class="pane stackp ins${clip ? " clip" : ""}"><header class="ph"><h3>要点</h3></header>
-    ${grp("输赢原因", cx ? `最近 ${cx.n} 场有详细数据的比赛，${cx.w} 胜 ${cx.l} 负` : "", why)}${grp("强项和弱项", `${nP} 场有详细数据的比赛，按 ${tl(S.T)}统计`, tr)}
-    ${clip ? `<button type="button" class="lnk insmore" data-insmore="1">再看 ${L.length - 3} 条</button>` : ""}</section>`;
+    ${grp("输赢原因", cx ? `近 ${cx.n} 场已解析 · ${cx.w} 胜 ${cx.l} 负` : "", why)}${grp("强项和弱项", `已解析 ${nP} 场 · ${tl(S.T)}`, tr)}
+    ${L.length>3 ? `<button type="button" class="lnk insmore" data-insmore="1" aria-expanded="${!clip}">${clip ? "再看 "+(L.length-3)+" 条" : "收起更多"}</button>` : ""}</section>`;
 }

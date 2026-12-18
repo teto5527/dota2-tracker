@@ -612,3 +612,57 @@ test('carry pressure needs sustained deficit and limited team push evidence',()=
   run('m.ga.fill(-5000)');
   assert.equal(carry().underPressure,false);
 });
+
+test('position UI keeps five phases, hides breakdowns and avoids repeating cumulative KDA',()=>{
+  const run=replayFixture();
+  run(read('src/ui/labels.js'));
+  run(read('src/ui/components.js'));
+  run(read('src/ui/positions.js').split('function changeTempoMatch')[0]);
+  run('Object.assign(game,{id:m.id,hero:6,dur:m.dur,start:1});m.players[0].name="<unsafe>";S.tempoPeriod=null');
+  for(const t of [10,20,35,99]){
+    const html=run('S.T='+t+';posHtml([game])');
+    assert.equal((html.match(/data-t="/g)||[]).length,5);
+    assert.equal((html.match(/<details class="duel-more">/g)||[]).length,5);
+    assert.equal((html.match(/class="window-kda"/g)||[]).length,t===10||t===99?0:10);
+    assert.ok(!html.includes('<unsafe>'));
+    assert.match(html,/&lt;unsafe&gt;/);
+    assert.doesNotMatch(html,/undefined|NaN/);
+  }
+  assert.match(run('S.tempoPeriod=LATE;posHtml([game])'),/比赛已结束/);
+});
+
+test('compact parse summary keeps failures visible and source details expandable',()=>{
+  const {run}=environment();
+  run(read('src/ui/loading.js'));
+  run('const REPLAY_DAYS=14; function parseCounts(){return {done:1,wait:1,bad:1,loading:0,expired:0,none:0}}');
+  const banner=run('S.rows=[{m:{src:"replay"}},{},{}];S.szErr="<offline>";parseBanner()');
+  assert.match(banner,/<summary>.*排队 1.*失败 1.*<\/summary>/);
+  assert.match(banner,/本地录像 1/);
+  assert.ok(banner.indexOf('&lt;offline&gt;')>banner.indexOf('</details>'));
+  const panel=run('S.imp=[];importHtml()');
+  assert.ok(panel.indexOf('data-import=')>=0 && panel.indexOf('data-import=')<panel.indexOf('<details'));
+  assert.match(panel,/仅本机解析/);
+});
+
+test('shared UI components escape labels and keep loading placeholders out of the accessibility tree',()=>{
+  const {run}=environment();
+  run(read('src/ui/components.js'));
+  run(read('src/ui/loading.js'));
+  const hint=run('metricHelp("sample","<name>","<input>")');
+  assert.match(hint,/aria-describedby="hint-sample"/);
+  assert.match(hint,/role="tooltip" id="hint-sample" hidden/);
+  assert.doesNotMatch(hint,/<name>|<input>/);
+  const loading=run('S.acc="<player>";loadingHtml()');
+  assert.match(loading,/role="status"/);
+  assert.match(loading,/class="skeleton" aria-hidden="true"/);
+  assert.match(loading,/&lt;player&gt;/);
+});
+
+test('comparison bars never inherit the position badge class',()=>{
+  const {run}=environment();
+  run(read('src/ui/maps.js').split('function rankHtml')[0]);
+  assert.match(run('posB(1)'),/pos-badge/);
+  const maps=read('src/ui/maps.js');
+  run(maps.slice(maps.indexOf('function tug('),maps.indexOf('const rel =')));
+  assert.doesNotMatch(run('tug(0,1)+mini(.01,1)'),/pos-badge/);
+});

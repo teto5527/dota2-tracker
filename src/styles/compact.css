@@ -1,7 +1,6 @@
 /* 手机首屏：资料卡、解析面板压缩，让分析内容尽快出现 */
-.pbn-s{display:none}
 @media (max-width:640px){
-  .statusline{font-size:12px;margin-top:6px}
+  .statusline{font-size:var(--secondary);margin-top:6px}
   .pf-id .av{width:48px;height:48px;font-size:22px;border-radius:12px}
   .pf-id h2{font-size:20px}
   .pf-meta{margin-top:3px;gap:4px 10px}
@@ -9,10 +8,8 @@
   .pf-id{grid-column:1/-1;align-items:flex-start}.rib-x{display:none}
   .pf-form{grid-column:1;justify-self:stretch;gap:3px}.pf-form .ribbon{height:40px}.pf-form .mist{font-size:11px}
   .pf-stats{grid-column:2;gap:14px;text-align:right}
-  .pf-stat b{font-size:28px}.pf-stat b small{font-size:14px}.pf-stat span{font-size:11px;display:block;max-width:6.5em;margin-left:auto;line-height:1.3}
-  .pbn{padding:10px 14px 8px}.pbn-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.pbn-h b{font-size:13.5px}
-  .pbn-h .mist,.pbn .vkey{display:none}.pbn-s{display:inline;font-size:12px;color:#7cb8e6}
-  .pbn .why{margin-top:6px}
+  .pf-stat b{font-size:var(--hero-size)}.pf-stat b small{font-size:var(--body-size)}.pf-stat span{font-size:11px;display:block;max-width:6.5em;margin-left:auto;line-height:1.3}
+  .pbn{padding:10px 14px 8px}
 }
 /* 手机细节 */
 .popdone{display:none}
@@ -31,7 +28,7 @@ html{-webkit-tap-highlight-color:transparent}
   .mr[tabindex]:active,.li.click:active,.tabs button:active,.seg button:active,.btn:active,.fbtn:active,.more:active{transform:scale(.985);transition:transform .08s}
   .tabs button,.seg button,.fbtn,.lnk{touch-action:manipulation}
 }
-.ext [data-card]{margin-left:12px;padding:2px 10px;border:1px solid rgba(220,170,74,.45);border-radius:999px;font-size:12px}
+.ext [data-card]{margin-left:12px;padding:2px 10px;border:1px solid rgba(220,170,74,.45);border-radius:999px;font-size:var(--secondary)}
 @media (max-width:640px){
   /* 非概览页签把资料卡收成一行，内容更快出现 */
   body:not([data-view="overview"]) .pf-form,body:not([data-view="overview"]) .pf-stats{display:none}

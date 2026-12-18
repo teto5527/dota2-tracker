@@ -7,7 +7,12 @@ const hname = id => hero(id)[0];
 const HIDE = `onerror="this.style.visibility='hidden'"`;
 function himg(id, c){
   const h = hero(id);
-  return h[2] ? `<img class="${c || "hi"}" loading="lazy" alt="" title="${esc(h[0] + " / " + h[1])}" src="${CDN}heroes/${h[2]}.png" ${HIDE}>` : `<span class="${c || "hi"}"></span>`;
+  const label=esc(h[0]+" / "+h[1]);
+  const words=h[1].trim().split(/\s+/);
+  const short=words.length===1 ? words[0].slice(0,3) : words.slice(0,3).map(word=>word[0]).join("");
+  const initials=esc(short.toUpperCase() || "?");
+  if(!h[2]) return `<span class="${c || "hi"} hero-fallback" title="${label}">${initials}</span>`;
+  return `<img class="${c || "hi"}" loading="lazy" alt="" title="${label}" data-initials="${initials}" src="${CDN}heroes/${h[2]}.png">`;
 }
 const hcell = id => `<span class="hero">${himg(id)}<span>${esc(hname(id))}</span></span>`;
 function iimg(id, nt){

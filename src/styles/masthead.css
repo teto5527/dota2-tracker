@@ -10,7 +10,7 @@
 #form summary{list-style:none;cursor:pointer;color:var(--mist);font-size:12.5px;padding:7px 6px}
 #form summary::-webkit-details-marker{display:none}
 #form details[open] .pop{display:flex}
-.pop{position:absolute;right:0;top:36px;z-index:20;background:var(--stone2);border:1px solid var(--ridge2);border-radius:10px;padding:12px 14px;display:none;flex-direction:column;gap:12px;font-size:12px;color:var(--mist);width:270px;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+.pop{position:absolute;right:0;top:36px;z-index:20;background:var(--stone2);border:1px solid var(--ridge2);border-radius:10px;padding:12px 14px;display:none;flex-direction:column;gap:12px;font-size:var(--secondary);color:var(--mist);width:270px;box-shadow:0 12px 30px rgba(0,0,0,.35)}
 .pop label{display:flex;flex-direction:column;gap:5px}
 .pop .chk{flex-direction:row;align-items:flex-start;gap:8px;color:var(--bone);line-height:1.45;cursor:pointer}
 .pop .chk input{margin:2px 0 0;accent-color:var(--gilt)}

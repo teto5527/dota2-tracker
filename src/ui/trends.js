@@ -4,11 +4,9 @@ function trendPane(F){
   const recent = list.slice(-N), before = list.slice(0, -N);
   const chip = (l, a, b, note) => { const d = a != null && b != null ? Math.round(a * 100) - Math.round(b * 100) : null;
     return `<div class="tchip"><span class="l">${l}</span><b class="n">${pct100(a)}</b>${d == null ? "" : `<span class="d ${cls(d)}">${d > 0 ? "▲ " : d < 0 ? "▼ " : ""}${d ? Math.abs(d) + "%" : "持平"}</span>`}<small>${note}</small></div>`; };
-  const L = laneRs(list), good = L.filter(r => GOODV(r.an.v)), badL = L.filter(r => BADV(r.an.v));
-  const lw = rate(good, r => r.win), lb = rate(badL, r => r.win);
+  const L = laneRs(list);
   const chips = chip(`最近 ${N} 场胜率`, rate(recent, r => r.win), rate(before, r => r.win), `之前 ${before.length} 场 ${pct100(rate(before, r => r.win))}`) +
-    (L.length >= 5 ? chip(`最近 ${N} 场${MU()}占优`, rate(laneRs(recent), r => GOODV(r.an.v)), rate(laneRs(before), r => GOODV(r.an.v)), `之前 ${pct100(rate(laneRs(before), r => GOODV(r.an.v)))}，按 ${tl(S.T)}`) : "") +
-    (false ? `<div class="tchip"><span class="l">${MU()}占优时胜率</span><b class="n up">${pct100(lw)}</b><small>${good.length} 场；${MU()}劣势时 <b class="n down">${pct100(lb)}</b>（${badL.length} 场）</small></div>` : "");
+    (L.length >= 5 ? chip(`最近 ${N} 场${MU()}占优`, rate(laneRs(recent), r => GOODV(r.an.v)), rate(laneRs(before), r => GOODV(r.an.v)), `之前 ${pct100(rate(laneRs(before), r => GOODV(r.an.v)))}，按 ${tl(S.T)}`) : "");
   return `<section class="pane stackp"><header class="ph"><h3>走势</h3><span class="aside">最近 ${N} 场滚动</span></header><div class="tchips">${chips}</div>${rollSvg(list, N)}</section>`;
 }
 function rollSvg(list, N){

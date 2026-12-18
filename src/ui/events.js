@@ -40,7 +40,7 @@ function act(t){
   if((el = q("[data-drm]"))){ S.draft = (S.draft || []).filter(x => x !== +el.dataset.drm); save(K.draft, S.draft); render(); return true; }
   if((el = q("[data-dclear]"))){ S.draft = []; save(K.draft, S.draft); render(); return true; }
   if((el = q("[data-once]"))){ S.once = S.once || {}; S.once[el.dataset.once] = !S.once[el.dataset.once]; render(); return true; }
-  if((el = q("[data-insmore]"))){ S.insAll = true; render(); return true; }
+  if((el = q("[data-insmore]"))){ S.insAll = !S.insAll; render(); return true; }
   if((el = q("[data-tiltx]"))){ S.tiltX = +el.dataset.tiltx; render(); return true; }
   if((el = q("[data-copy]"))){ shareReport(el); return true; }
   if((el = q("[data-poster]"))){ showPoster(el); return true; }
@@ -70,6 +70,8 @@ $("out").addEventListener("change", e => {
 });
 
 /* ---------- 启动 ---------- */
+bindHeroFallback(document);
+bindMetricHelp($("out"));
 EXTRA = load(K.extra, {}); PQ = load(K.pq, {}); cleanPQ();
 const sz0 = load(K.sz, null); if(sz0){ $("sztoken").value = sz0.token || ""; $("szuse").checked = sz0.use !== false; }
 $("sztest").addEventListener("click", stratzTest);

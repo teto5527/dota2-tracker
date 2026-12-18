@@ -3,8 +3,6 @@
 .welcome h2{font-size:30px;line-height:1.25;margin-bottom:12px;letter-spacing:.02em}
 .welcome p{max-width:34em;margin:0 0 10px;color:#cfd6d6}
 .welcome p.mist{color:var(--mist);font-size:13px}
-.loading{padding:60px 0;text-align:center;color:var(--mist)}
-.loading .map{width:120px;margin:0 auto 14px;display:block}
 @media (max-width:640px){.welcome{grid-template-columns:1fr;gap:18px}.welcome .map{width:160px}}
 
 /* 名片 */
@@ -13,8 +11,8 @@
 .av{width:68px;height:68px;border-radius:12px;background:var(--stone2);object-fit:cover;flex:none;border:1px solid var(--ridge2)}
 .pf-id h2{font-size:24px;line-height:1.2;overflow-wrap:anywhere}
 .pf-meta{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:6px;font-size:12.5px}
-.pf-meta .ext a{margin-right:10px}
-.rank{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;line-height:20px;padding:0 8px;border-radius:4px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+.pf-meta .ext{display:inline-flex;align-items:center;gap:var(--s3);flex-wrap:wrap}
+.rank{display:inline-flex;align-items:center;gap:6px;font-size:var(--secondary);font-weight:700;line-height:20px;padding:0 8px;border-radius:4px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
 .pips{display:inline-flex;gap:2.5px}.pips i{width:4px;height:4px;border-radius:50%;background:currentColor}
 .rank .lb{font-family:var(--num);opacity:.85}
 .av.mono{display:grid;place-items:center;font-size:30px;font-weight:700;color:var(--gilt);background:linear-gradient(135deg,#1f3a47,#2a2a33)}
@@ -28,9 +26,9 @@
 @keyframes growY{from{transform:scaleY(0)}to{transform:none}}
 .pf-form .mist{font-size:11.5px}
 .pf-stats{display:flex;gap:28px;text-align:right}
-.pf-stat b{display:block;font-size:40px;line-height:1;font-weight:700}
+.pf-stat b{display:block;font-size:var(--hero-size);line-height:1;font-weight:700}
 .pf-stat b small{font-size:20px;margin-left:2px;color:var(--mist)}
-.pf-stat span{font-size:12px;color:var(--mist)}
+.pf-stat span{font-size:var(--secondary);color:var(--mist)}
 @media (max-width:900px){.prof{grid-template-columns:1fr}.pf-form{justify-self:start}.pf-stats{text-align:left}}
 
 /* 导航 */
@@ -39,9 +37,9 @@
 .tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
 .tabs button{background:none;color:var(--mist);padding:13px 14px 11px;font-size:14.5px;font-weight:600;border-bottom:2px solid transparent;border-radius:0;white-space:nowrap}
 .tabs button:hover{color:var(--bone)}
-.tabs button.on{color:var(--bone);border-bottom-color:var(--gilt)}
+.tabs button.on{color:var(--best);border-bottom-color:var(--best);background:linear-gradient(transparent,#edbd6412)}
 .nav-in .sp{flex:1}
-.seg{display:inline-flex;background:var(--well);border:1px solid var(--ridge);border-radius:7px;padding:2px;flex:none}
+.seg{display:inline-flex;background:var(--well);border:1px solid var(--ridge);border-radius:var(--radius);padding:2px;flex:none}
 .seg button{background:none;color:var(--mist);padding:4px 11px;font-size:13px;border-radius:5px}
 .seg button.on{background:var(--stone2);color:var(--gilt);font-weight:700}
 .filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:0 0 10px;font-size:13px}
@@ -51,8 +49,8 @@
 .thr summary{cursor:pointer;color:var(--mist);font-size:12.5px}
 .thr .in{display:flex;gap:8px;align-items:center;margin-top:6px;font-size:12.5px;color:var(--mist)}
 .thr input{width:56px;padding:4px 6px}
-.fbtn{display:none;background:var(--well);border:1px solid var(--ridge);color:var(--bone);border-radius:7px;padding:5px 12px;font-size:13px;margin-right:8px}
-.fbtn b{display:inline-block;margin-left:6px;min-width:18px;line-height:18px;border-radius:9px;background:var(--gilt);color:#1b1406;font-size:11px;text-align:center}
+.fbtn{display:none;background:var(--well);border:1px solid var(--ridge);color:var(--bone);border-radius:var(--radius);padding:5px 12px;font-size:13px;margin-right:8px}
+.fbtn b{display:inline-block;margin-left:6px;min-width:18px;line-height:18px;border-radius:9px;background:var(--gilt);color:var(--ink);font-size:11px;text-align:center}
 .fbtn.on{border-color:var(--gilt);color:var(--gilt)}
 @media (max-width:640px){
   .nav{margin:0 -20px 14px}.nav-in{flex-wrap:wrap;gap:0}.nav-in .sp{flex:1;display:block}

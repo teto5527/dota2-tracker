@@ -1,0 +1,17 @@
+:root{
+  --night:#0f1b23;--stone:#15252f;--stone2:#1c303d;--well:#0b151c;--ridge:#263c4b;--ridge2:#34505f;
+  --bone:#f1eee6;--mist:#a0b3bf;--jade:#57c99f;--jade2:#2e9c74;--ember:#e5654e;--ember2:#b9402c;--gilt:#edbd64;--river:#80c2f2;--sand:#c8b37c;--ember-t:#ff917c;
+  --num:"Saira Condensed","Bahnschrift SemiCondensed","Bahnschrift","DIN Alternate","DIN Condensed","Arial Narrow",sans-serif;
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans SC","Segoe UI",sans-serif;
+
+  --positive:var(--jade);--negative:var(--ember-t);--best:var(--gilt);--info:var(--river);--special:#d0aeff;
+  --surface:#152630;--raised:#1c3240;--edge:#304754;--focus:#ffe09b;--ink:#1b1406;
+  --hero-size:clamp(32px,3vw,36px);--heading:clamp(18px,1.6vw,20px);
+  --metric:clamp(16px,1.4vw,18px);--body-size:14px;--secondary:12px;
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:20px;
+  --gutter:clamp(12px,1.6vw,18px);--inset:clamp(12px,2vw,20px);
+  --radius-sm:4px;--radius:8px;--radius-panel:14px;--bar:6px;
+  --panel-border:1px solid var(--edge);
+  --panel-shadow:0 6px 18px -12px #0009;
+  color-scheme:dark;
+}
