@@ -1,0 +1,77 @@
+function detailHtml(r){
+  const tabs = [["lane", MU()],["board","计分板"],["curve","曲线"],["perf","表现"]], cur = S.dtab[r.id] || "lane";
+  const body = {lane:laneMode() ? laneDetail : posDetail, board:boardDetail, curve:curveDetail, perf:perfDetail}[cur](r);
+  return `<div class="dtabs">${tabs.map(t => `<button type="button" data-dtab="${r.id}|${t[0]}" class="${cur === t[0] ? "on" : ""}">${t[1]}</button>`).join("")}
+    <span class="sp"></span><span class="mist" style="font-size:12px">数据来源 ${({stratz:"STRATZ", replay:"本地录像"})[r.m.src] || "OpenDota"}，比赛编号 ${r.id}</span><a href="https://www.opendota.com/matches/${r.id}" target="_blank" rel="noopener">OpenDota</a><a href="https://stratz.com/matches/${r.id}" target="_blank" rel="noopener">STRATZ</a><button type="button" class="lnk cpy" data-poster="${r.id}">生成海报</button><button type="button" class="lnk cpy" data-copy="${r.id}">${S.copied === r.id ? "已复制" : canShare() ? "分享战报" : "复制战报"}</button></div>${body}`;
+}
+function duelSide(r, p, right){
+  if(!p) return `<div class="d-side ${right ? "r" : "l"} mist">无人</div>`;
+  const who = p.slot === r.slot ? "<b style='color:var(--gilt)'>我</b>" : esc((p.name || "匿名").slice(0, 10));
+  return `<div class="d-side ${right ? "r" : "l"}">${hcell(p.hero)}<span class="who">${posB(p.pos)}${who}</span></div>`;
+}
+function duelStats(r, p, right){
+  if(!p) return `<div class="d-stats ${right ? "r" : "l"}"></div>`;
+  const T = S.T, m = r.m, lh = vLH(m, p, T), dn = vDN(m, p, T), d = vD(m, p, T);
+  const cells = [[fmt(vG(m, p, T)), "经济"], [fmt(vX(m, p, T)), "经验"],
+    [T === ALL ? `${p.k}/${p.d}/${p.a}` : vK(m, p, T) + "/" + (d == null ? "?" : d), T === ALL ? "杀/死/助" : "杀/死"],
+    [lh == null ? "—" : lh + "/" + (dn == null ? "—" : dn), "正/反补"]];
+  return `<div class="d-stats ${right ? "r" : "l"}">${cells.map(c => `<div><span class="n">${c[0]}</span><small>${c[1]}</small></div>`).join("")}</div>`;
+}
+function posDetail(r){
+  const an = r.an, T = S.T;
+  let h = `<div class="ld"><div class="ld-map">${posGlyph(an.pc, an.me.pos, {big:1})}<p>${tl(T)}经济差</p></div><div><section class="lane"><header><b>五个位置对位</b><span class="mist">${tl(T)}，我方每个位置和对方同位置比较</span></header>`;
+  for(let k = 1; k <= 5; k++){
+    const c = an.pc[k], p = c.a, q = c.b;
+    const mid = p && q ? `<div class="d-mid">${vPill(c.verdict)}${tug(c.pct, .4)}<span class="n"><span class="mist">经济</span> <span class="${cls(Math.round(c.diff))}">${sign(c.diff)}</span>　<span class="mist">经验</span> <span class="${cls(Math.round(c.xdiff))}">${sign(c.xdiff)}</span></span></div>` : '<div class="d-mid mist">—</div>';
+    h += `<div class="duel${p && p.slot === r.slot ? " me" : ""}">${duelSide(r, p)}${duelStats(r, p)}${mid}${duelStats(r, q, true)}${duelSide(r, q, true)}</div>`;
+    if(p && p.slot === r.slot){ const gt = gapText(laneGap(c, r.m, an.me, T)); if(gt) h += `<p class="gapd"><b>差多少能赢线</b>${esc(gt)}</p>`; }
+  }
+  return h + "</section></div></div>";
+}
+function laneDetail(r){
+  const an = r.an, T = S.T;
+  let h = `<div class="ld"><div class="ld-map">${matchMap(r, true)}<p>${T} 分钟经济差</p></div><div>`;
+  ROLES.forEach(k => {
+    const L = LANES.find(l => l.id === LANE_OF(k, r.rad)), c = an.lanes[L.id];
+    const gpL = an.me.lane === L.id ? gapText(laneGap(c, r.m, an.me, T)) : "";
+    h += `<section class="lane${gpL ? " has-gap" : ""}"><header><b>${ROLE_CN[k]}</b><span class="mist">${L.name}</span>${vPill(c.verdict)}<span class="sp"></span>` +
+      (c.verdict ? `<span>经济 <span class="n ${cls(Math.round(c.diff))}">${sign(c.diff)}</span></span><span>经验 <span class="n ${cls(Math.round(c.xdiff))}">${sign(c.xdiff)}</span></span>${c.perHead ? `<span class="mist">${c.A.length} 打 ${c.B.length}，按人均算</span>` : ""}` : "") + "</header>";
+    if(c.verdict) h += tug(c.pct, .4, "lg", "这一路的经济领先比例");
+    if(gpL) h += `<p class="gapd"><b>差多少能赢线</b>${esc(gapText(laneGap(c, r.m, an.me, T)))}</p>`;
+    c.pairs.forEach(([p, q, extra]) => {
+      const dg = p && q ? at(p.g, T) - at(q.g, T) : null, dx = p && q ? at(p.x, T) - at(q.x, T) : null;
+      const mid = p && q ? `<div class="d-mid">${tug(rel(at(p.g, T), at(q.g, T)), .4)}<span class="n"><span class="mist">经济</span> <span class="${cls(dg)}">${sign(dg)}</span>　<span class="mist">经验</span> <span class="${cls(dx)}">${sign(dx)}</span></span>${extra ? `<span class="mist" style="font-size:11px">和 ${esc(hname(p.hero))} 比</span>` : ""}</div>` : '<div class="d-mid mist">—</div>';
+      h += `<div class="duel${p && p.slot === r.slot && !extra ? " me" : ""}">${extra ? '<div class="d-extra">多出的对手</div>' : duelSide(r, p) + duelStats(r, p)}${mid}${duelStats(r, q, true)}${duelSide(r, q, true)}</div>`;
+    });
+    h += "</section>";
+  });
+  const others = r.m.players.filter(p => ![1, 2, 3].includes(p.lane));
+  if(others.length) h += `<p class="roam">在野区或游走、没有算进三路的：${others.map(p => `${p.rad === r.rad ? "我方" : "对方"}${esc(hname(p.hero))}（${T} 分钟经济 ${fmt(at(p.g, T))}）`).join("，")}</p>`;
+  return h + "</div></div>";
+}
+function boardDetail(r){
+  const m = r.m; let h = '<div class="board">';
+  [r.rad, !r.rad].forEach(rad => {
+    const ps = m.players.filter(p => p.rad === rad).sort((a, b) => (a.pos || 9) - (b.pos || 9)), tk = rad ? m.tkR : m.tkD;
+    h += `<h4>${rad === r.rad ? "我方" : "对方"}${sideB(rad)}${rad === m.rw ? '<span class="up">胜利</span>' : '<span class="down">失败</span>'}<span class="mist" style="font-weight:400">击杀 ${tk}</span></h4>`;
+    h += table("b" + (rad ? "r" : "d"), [
+      {k:"h", l:"英雄", f:p => `${hcell(p.hero)}<div style="font-size:11.5px;margin-top:3px;display:flex;gap:6px;align-items:center">${posB(p.pos)}<span class="mist">${p.slot === r.slot ? "我" : esc((p.name || "匿名").slice(0, 14))}</span>${p.rank ? rankHtml(p.rank) : ""}</div>`},
+      {k:"kda", l:"击杀 / 死亡 / 助攻", num:1, f:p => `${p.k} / <span class="down">${p.d}</span> / ${p.a}`},
+      {k:"kp", l:"参战", num:1, f:p => tk ? Math.min(100, Math.round((p.k + p.a) / tk * 100)) + "%" : "—"},
+      {k:"lh", l:"正 / 反补", num:1, f:p => `${p.lh} / ${p.dn}`},
+      {k:"gx", l:"GPM / XPM", num:1, f:p => `${fmt(p.gpm)} / ${fmt(p.xpm)}`},
+      {k:"nw", l:"身价", num:1, f:p => fmt(p.nw)},
+      {k:"hd", l:"英雄伤害", num:1, f:p => fmt(p.hd)},
+      {k:"td", l:"建筑伤害", num:1, f:p => fmt(p.td)},
+      {k:"it", l:"装备", f:p => `<div class="itd">${(p.items || []).map(i => iimg(i)).join("")}${p.nt ? iimg(p.nt, true) : ""}</div>`},
+      {k:"sc", l:"评分", num:1, f:p => `${scB(p.score)}${p.mvp ? `<div><span class="mvp">${p.mvp}</span></div>` : ""}`}], ps, p => p.slot === r.slot ? ' class="me"' : "");
+  });
+  return h + "</div>";
+}
+/* 只出现 1 次的英雄默认收起，至少有 3 行多场数据时才收 */
+function onceRows(key, data){
+  const multi = data.filter(d => d.n >= 2), once = data.length - multi.length;
+  if(multi.length < 3 || !once || (S.once && S.once[key])) return {rows:data, btn:once && multi.length >= 3 ? `<button type="button" class="lnk oncebtn" data-once="${key}">收起只出现 1 次的</button>` : ""};
+  return {rows:multi, btn:`<button type="button" class="lnk oncebtn" data-once="${key}">再显示 ${once} 个只出现 1 次的</button>`};
+}
+/* 劣势局差在哪：少死 1 次、多补 10 刀以内、还是差距本身就大 */

@@ -1,0 +1,99 @@
+function recentCauses(F){
+  const out = [];
+  const _push = out.push.bind(out); out.push = o => _push(Object.assign({grp:"why"}, o));
+  const R = F.filter(r => r.an).slice(0, CAUSE_N), Ls = R.filter(r => !r.win), Ws = R.filter(r => r.win);
+  out.ctx = {n:R.length, w:Ws.length, l:Ls.length};
+  const b = v => `<b class="n">${v}</b>`, head = rs => `${rs === Ls ? "输" : "赢"}的 ${rs.length} 场里，`;
+  if(Ls.length >= 3){
+    const cnt = {off:0, mid:0, safe:0}, mine = {off:0, mid:0, safe:0};
+    Ls.forEach(r => LANES.forEach(L => { const c = laneCompare(r.m, r.rad, L.id, 10); if(c.verdict === "stomped"){ const k = roleKey(L.id, r.rad); cnt[k]++; if(r.an.me.lane === L.id) mine[k]++; } }));
+    const top = ROLES.slice().sort((x, y) => cnt[y] - cnt[x])[0], tot = ROLES.reduce((s, k) => s + cnt[k], 0);
+    if(cnt[top] >= 2 && cnt[top] >= Ls.length * .4)
+      out.push({t:"bad", h:`输的比赛常从${ROLE_CN[top]}崩开`, d:`${head(Ls)}${b(cnt[top])} 场${ROLE_CN[top]}在 10 分钟被碾压${mine[top] ? `，${b(mine[top])} 场是你走的这一路` : "，都不是你走的路"}`});
+    else if(tot <= Ls.length * .3)
+      out.push({t:"", h:"输的比赛多半不是输在对线", d:`${head(Ls)}10 分钟被碾压的路一共只有 ${b(tot)} 次，差距主要是中后期拉开的`});
+  }
+  // 输的比赛通常在哪个时段被拉开
+  if(Ls.length >= 3){
+    const bk = [[0, 10, "前 10 分钟"], [10, 20, "10–20 分钟"], [20, 30, "20–30 分钟"], [30, 45, "30–45 分钟"], [45, 999, "45 分钟以后"]], cnt = bk.map(() => 0);
+    let got = 0;
+    Ls.forEach(r => { const sw = r.m.ga && r.m.ga.length ? keySwing(r.m.ga.map(v => v * (r.rad ? 1 : -1)), false) : null; if(!sw) return; got++;
+      const mid = (sw.a + sw.b) / 2, i = bk.findIndex(([a, z]) => mid >= a && mid < z); if(i >= 0) cnt[i]++; });
+    const i = cnt.indexOf(Math.max(...cnt));
+    if(got >= 3 && cnt[i] >= 2 && cnt[i] >= got * .4)
+      out.push({t:"bad", h:`输的比赛多在${bk[i][2]}被拉开`, d:`${head(Ls)}${b(cnt[i])} 场全队经济变化最大的一段落在${bk[i][2]}${i === 0 ? "，对线期就已经落后" : i >= 3 ? "，大后期的团战和决策是关键" : ""}`});
+  }
+  // 节奏：每场比赛里 20 分钟经济领先对位最多的那个位置
+  const tempo = (rs, win) => { const c = {}, me = {};
+    rs.forEach(r => { const pc = posCompare(r.m, r.rad, 20); let best = null;
+      [1, 2, 3, 4, 5].forEach(k => { const x = pc[k]; if(!x || x.diff == null) return; const v = win ? x.diff : -x.diff; if(v > 300 && (!best || v > best.v)) best = {k, v}; });
+      if(best){ c[best.k] = (c[best.k] || 0) + 1; if(r.an.me.pos === best.k) me[best.k] = (me[best.k] || 0) + 1; } });
+    const k = Object.keys(c).sort((x, y) => c[y] - c[x])[0]; return k ? {k:+k, n:c[k], me:me[k] || 0} : null; };
+  if(Ws.length >= 3){ const t = tempo(Ws, true);
+    if(t && t.n >= 2 && t.n >= Ws.length * .35) out.push({t:"good", h:t.me * 2 >= t.n ? `赢的比赛常是你在带节奏` : `赢的比赛靠我方 ${t.k} 号位带节奏`,
+      d:`${head(Ws)}${b(t.n)} 场是我方 ${t.k} 号位在 20 分钟领先对位最多${t.me ? `，${b(t.me)} 场就是你` : ""}`}); }
+  if(Ls.length >= 3){ const t = tempo(Ls, false);
+    if(t && t.n >= 2 && t.n >= Ls.length * .35) out.push({t:"bad", h:`输的比赛常被对方 ${t.k} 号位带走节奏`,
+      d:`${head(Ls)}${b(t.n)} 场是对方 ${t.k} 号位在 20 分钟领先对位最多${t.me ? `，${b(t.me)} 场他压的正是你` : ""}`}); }
+  return out;
+}
+/* 要点：从数据里挑出最值得注意的几条 */
+function insights(F){
+  const T = S.T, P = F.filter(r => r.an), out = recentCauses(F).slice(), MIN = 3;
+  if(P.length < 6) return out;
+  const b = v => `<b class="n">${v}</b>`, pc = v => Math.round(v * 100) + "%";
+  // 最近 10 场的前期节奏，和自己平时比
+  { const rec = P.slice(0, 10).map(r => paceAt(r, 10)).filter(v => v != null);
+    if(rec.length >= 6){ const md = median(rec), slow = rec.filter(v => v <= -.05).length, fast = rec.filter(v => v >= .05).length;
+      if(md <= -.07) out.push({t:"bad", h:"最近前期发育比平时慢", d:`最近 ${rec.length} 场里 ${b(slow)} 场 10 分钟经济低于你平时的水平，中位数慢 ${b(Math.round(-md * 100) + "%")}`});
+      else if(md >= .07) out.push({t:"good", h:"最近前期发育比平时快", d:`最近 ${rec.length} 场里 ${b(fast)} 场 10 分钟经济高于你平时的水平，中位数快 ${b(Math.round(md * 100) + "%")}`});
+    } }
+  // 状态：连输之后、一次打太多把、深夜，挑掉得最多的一条
+  { const si = stateInsight(F); if(si) out.push(si); }
+  // 1. 最稳和最难的路 / 位置
+  const groups = laneMode() ? ROLES.map(k => ({nm:ROLE_CN[k], verb:"走", x:roleAgg(P)[k]})) : [1, 2, 3, 4, 5].map(k => ({nm:k + " 号位", verb:"打", x:posAgg(P)[k]}));
+  const g = groups.filter(o => o.x.my.length >= MIN && o.x.lg != null).sort((a, b) => b.x.lg - a.x.lg);
+  if(g.length >= 2 && g[0].x.lg - g[g.length - 1].x.lg >= .15){
+    const hi = g[0], lo = g[g.length - 1];
+    out.push({t:"good", h:`${hi.verb}${hi.nm}时${MU()}最稳`, d:`${hi.x.my.length} 场里占优 ${b(pc(hi.x.lg))}；${lo.verb}${lo.nm}时只有 ${b(pc(lo.x.lg))}（${lo.x.my.length} 场）`});
+  }else if(g.length === 1 || (g.length && g[0].x.my.length >= P.length * .6)){
+    const o = g[0]; out.push({t:o.x.lg >= .5 ? "good" : "bad", h:`主要${o.verb}${o.nm}`, d:`${o.x.my.length} 场里${MU()}占优 ${b(pc(o.x.lg))}，平均经济差 ${b(sign(o.x.og))}`});
+  }
+  // 2. 最难对付的对位英雄
+  const mu = [...groupBy(P.filter(r => r.an.opp && r.an.oppG != null), r => r.an.opp.hero)].map(([id, rs]) => ({id, n:rs.length, og:avg(rs.map(r => r.an.oppG))})).filter(o => o.n >= 2);
+  const worst = mu.filter(o => o.og < -300).sort((a, b) => a.og - b.og)[0];
+  if(worst) out.push({t:"bad", h:`最难对付：${esc(hname(worst.id))}`, d:`遇到 ${worst.n} 次，${tl(T)}平均比对位少 ${b(fmt(Math.abs(worst.og)))} 经济`, hero:worst.id});
+  // 3. 前期阵亡和正补
+  if(T !== ALL){
+    const opp = P.filter(r => r.an.opp);
+    const md = avg(opp.map(r => vD(r.m, r.an.me, T))), od = avg(opp.map(r => vD(r.m, r.an.opp, T)));
+    if(md != null && od != null && opp.length >= MIN && Math.abs(md - od) >= .3)
+      out.push({t:md > od ? "bad" : "good", h:md > od ? `${T} 分钟前死得比对位多` : `${T} 分钟前比对位活得久`, d:`平均阵亡 ${b(md.toFixed(1))} 次，对位 ${b(od.toFixed(1))} 次`});
+    const ld = avg(opp.map(r => { const a = vLH(r.m, r.an.me, T), c = vLH(r.m, r.an.opp, T); return a == null || c == null ? null : a - c; }));
+    if(ld != null && Math.abs(ld) >= 3 && opp.length >= MIN)
+      out.push({t:ld > 0 ? "good" : "bad", h:ld > 0 ? "补刀压过对位" : "补刀被对位压制", d:`${T} 分钟平均正补比对位${ld > 0 ? "多" : "少"} ${b(Math.abs(Math.round(ld)))} 个`});
+  }
+  // 劣势局差在哪
+  { const st = gapStats(P, T);
+    if(st.n >= 4){
+      if(st.d1 >= st.n * .5) out.push({t:"bad", h:`${MU()}劣势多半差在阵亡`, d:`${st.n} 场${MU()}劣势里，${b(st.d1)} 场少死 1 次就能拉回均势`});
+      else if(st.l10 >= st.n * .5) out.push({t:"bad", h:`${MU()}劣势多半差在补刀`, d:`${st.n} 场${MU()}劣势里，${b(st.l10)} 场再补 10 刀以内就能拉回均势`});
+      else if(st.big >= st.n * .5) out.push({t:"", h:`${MU()}劣势通常不是一两次失误`, d:`${st.n} 场${MU()}劣势里，${b(st.big)} 场差距超过 1 次阵亡和 15 刀，更可能是英雄或组合被克制`});
+    } }
+  // 4. 对线最稳的英雄
+  const hs = [...groupBy(P.filter(r => r.an.v), r => r.hero)].map(([id, rs]) => ({id, n:rs.length, lg:rs.filter(r => GOODV(r.an.v)).length / rs.length})).filter(o => o.n >= MIN && o.lg >= .6).sort((a, b) => b.lg - a.lg || b.n - a.n)[0];
+  if(hs) out.push({t:"good", h:`${MU()}最稳的英雄：${esc(hname(hs.id))}`, d:`${hs.n} 场里占优 ${b(pc(hs.lg))}`, hero:hs.id});
+  return out.slice(0, 6);
+}
+function insightsHtml(F){
+  const L = insights(F);
+  if(!L.length) return "";
+  const why = L.filter(o => o.grp === "why"), tr = L.filter(o => o.grp !== "why"), cx = recentCauses(F).ctx, nP = F.filter(r => r.an).length;
+  L.forEach((o, i) => o._i = i);
+  const item = o => `<div class="ins-i ${o.t}${o._i >= 3 ? " cut" : ""}"><b class="ins-h">${o.hero ? himg(o.hero) : ""}<span>${o.h}</span></b><p>${o.d}</p></div>`;
+  const grp = (title, note, arr) => arr.length ? `<div class="ins-grp${arr.every(o => o._i >= 3) ? " allcut" : ""}"><h4>${title}<span class="mist">${note}</span></h4><div class="ins-g">${arr.map(item).join("")}</div></div>` : "";
+  const clip = L.length > 3 && !S.insAll;
+  return `<section class="pane stackp ins${clip ? " clip" : ""}"><header class="ph"><h3>要点</h3></header>
+    ${grp("输赢原因", cx ? `最近 ${cx.n} 场有详细数据的比赛，${cx.w} 胜 ${cx.l} 负` : "", why)}${grp("强项和弱项", `${nP} 场有详细数据的比赛，按 ${tl(S.T)}统计`, tr)}
+    ${clip ? `<button type="button" class="lnk insmore" data-insmore="1">再看 ${L.length - 3} 条</button>` : ""}</section>`;
+}

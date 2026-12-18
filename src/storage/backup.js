@@ -20,7 +20,7 @@ function validBackup(data){
   if(data?.app !== "dota2-tracker" || (data.format ?? 1) !== 1 || !numericKeys(data.matches)) return false;
   if(![data.parseQueue, data.heroesExtra].every(v => v == null || numericKeys(v))) return false;
   return Object.entries(data.matches).every(([id, match]) =>
-    record(match) && (match.id == null || String(match.id) === id) &&
+    record(match) && [undefined,"opendota","stratz","replay"].includes(match.src) && (match.id == null || String(match.id) === id) &&
     Array.isArray(match.players) && match.players.length > 0 &&
     match.players.every(player => record(player) && Number.isInteger(player.slot) &&
       ["g","x","lht","dnt"].every(key => Array.isArray(player[key]) &&
@@ -36,7 +36,7 @@ async function importData(file){
   for(const id in data.matches){ const m = data.matches[id];
     if(!m || !Array.isArray(m.players) || !m.players.length) continue;
     if(cache[id]){ kept++; continue; }
-    m._v = 0; cache[id] = m; added++; }
+    cache[id] = canonicalMatch(m,m.src || "opendota",heroKeyFor); added++; }
   for(const id in data.parseQueue || {}) if(!PQ[id] && !cache[id]) PQ[id] = data.parseQueue[id];
   for(const id in data.heroesExtra || {}) if(!EXTRA[id]) EXTRA[id] = data.heroesExtra[id];
   if(!await saveCache() || !savePQ() || !save(K.extra, EXTRA) ||

@@ -10,9 +10,12 @@ function environment(){
     localStorage:{setItem(){},getItem(){return null}}, setStatus(){}});
   context.window = context;
   const run = source => vm.runInContext(source, context);
-  for(const file of ['core/state','core/helpers','storage/cache','domain/match','domain/comparison','domain/analysis','analytics/tempo']){
+  for(const file of ['domain/rules','core/state','core/helpers','storage/cache','domain/positions','domain/model',
+    'domain/match','domain/comparison','domain/analysis','adapters/opendota','adapters/stratz',
+    'adapters/replay','ui/status','app/matches','analytics/tempo']){
     run(read('src/'+file+'.js'));
   }
+  context.setStatus = ()=>{};
   const backup = read('src/storage/backup.js');
   run(backup.slice(backup.indexOf('function validBackup'),backup.indexOf('async function importData')));
   return {context, run};
@@ -113,7 +116,7 @@ function tempoFixture(){
   const {context,run}=environment();
   const players=Array.from({length:10},(_,i)=>({
     rad:i<5,pos:i%5+1,hero:i+1,k:2,d:1,a:3,nw:5000,level:12,
-    kda:{10:[1,1,1],20:[2,1,3]},g:Array(21).fill(3000),x:Array(21).fill(2850)
+    kda:{10:[1,1,1],20:[2,1,3]},g:Array.from({length:21},(_,t)=>300*t),x:Array.from({length:21},(_,t)=>285*t)
   }));
   context.row={rad:false,m:{src:"replay",parsed:true,dur:1800,players}};
   return {players,run};
@@ -138,7 +141,8 @@ test('leader must clearly beat second place and can switch teams',()=>{
   const {run,players}=tempoFixture();
   assert.equal(run('tempoFrame(row,10).leader'),undefined);
   players[5].kda[10]=[6,0,5];
-  players[0].kda[20]=[9,0,8];
+  players[5].kda[20]=[6,1,5];
+  players[0].kda[20]=[9,1,8];
   assert.equal(run('tempoFrame(row,10).leader.player.hero'),6);
   assert.equal(run('tempoFrame(row,20).leader.player.hero'),1);
   players[6].kda[10]=[6,0,5];
@@ -158,4 +162,55 @@ test('absent assists are not counted as zero and missing kills block leadership'
   delete players[1].kda;
   assert.equal(run('tempoFrame(row,10).pairs[1].enemy.a'),undefined);
   assert.equal(run('tempoFrame(row,10).leader'),undefined);
+});
+
+test('second period ranks new growth, excluding earlier kills and most cumulative gold',()=>{
+  const {run,players}=tempoFixture();
+  players[0].g[10]=9000;
+  players[0].g[20]=11000;
+  players[1].g[20]=10000;
+  players[1].x[20]=9850;
+  const f=run('tempoFrame(row,20)');
+  assert.equal(f.leader.player.hero,2);
+  assert.equal(f.leader.window.gpm,700);
+  assert.equal(f.leader.window.xpm,700);
+  assert.equal(f.leader.window.k,1);
+});
+test('zero deaths and killing heroes from other lanes win otherwise equal windows',()=>{
+  const {run,players}=tempoFixture();
+  players.forEach((p,i)=>{
+    p.heroKey='h'+i;
+    p.lane=i===6?2:1;
+    p.kda[10]=[0,0,0];
+    p.kda[20]=[0,0,0];
+    p.kl=[];
+  });
+  for(const i of [0,1,2]){
+    players[i].kda[20]=[3,i===2?1:0,0];
+    players[i].kl=[600,601,800,1200].map(t=>[t,'npc_dota_hero_h'+(i===0?5:6)]);
+  }
+  const f=run('tempoFrame(row,20)');
+  assert.equal(f.crossKnown,true);
+  assert.equal(f.leader.player.hero,2);
+  assert.equal(f.leader.window.cross,3);
+  assert.equal(f.pairs[0].enemy.window.cross,0);
+  assert.ok(f.leader.window.score>f.pairs[2].enemy.window.score);
+  players[1].kl[1][1]=null;
+  assert.equal(run('tempoFrame(row,20).crossKnown'),false);
+});
+test('full game compares reported rates and incomplete legacy logs disable cross-lane scoring',()=>{
+  const {run,players}=tempoFixture();
+  players.forEach((p,i)=>{p.gpm=i===8?790:410;p.xpm=i===8?860:390;});
+  const f=run('tempoFrame(row,ALL)');
+  assert.equal(f.leader.player.hero,9);
+  assert.equal(f.crossKnown,false);
+  assert.equal(f.best.xpm,860);
+});
+test('missing samples or backwards cumulative deaths do not manufacture an advantage',()=>{
+  const {run,players}=tempoFixture();
+  players[1].kda[20]=[12,0,9];
+  assert.equal(run('tempoFrame(row,20).note'),'数据不足');
+  players[1].kda[20]=[12,1,9];
+  players[2].x[10]=null;
+  assert.equal(run('tempoFrame(row,20).note'),'数据不足');
 });

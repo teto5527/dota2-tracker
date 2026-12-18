@@ -1,11 +1,6 @@
 /* 对线结果综合经济和经验：两项领先比例取平均。经济领先但经验落后差不多时就是均势；没有经验数据时只看经济 */
-const mixPct = (gp, xp, xsum) => xsum > 0 && !bad(xp) ? (gp + xp) / 2 : gp;
-function verdict(pct){ const w = S.win / 100, s = S.stomp / 100; return pct >= s ? "stomp" : pct >= w ? "win" : pct <= -s ? "stomped" : pct <= -w ? "lose" : "draw"; }
-/* 10 分钟按分路比（对线对位）；20 分钟和全局按位置比（1 号位对 1 号位） */
-const laneMode = () => S.T === 10;
-const tl = T => T === ALL ? "全场" : T + " 分钟";
-const tlb = T => T === ALL ? "全局" : T + " 分钟";
-const MU = () => laneMode() ? "对线" : "对位";
+const mixPct = (gp, xp, xsum) => xsum > 0 && Number.isFinite(xp) ? (gp + xp) / 2 : gp;
+function classify(pct, rules){ const w = rules.win / 100, s = rules.stomp / 100; return pct >= s ? "stomp" : pct >= w ? "win" : pct <= -s ? "stomped" : pct <= -w ? "lose" : "draw"; }
 // A chart can hold its last value. A statistical sample must exist at the requested minute.
 function sampleAt(match, series, minute){
   if(match.dur > 0 && minute * 60 > match.dur) return null;
@@ -29,7 +24,8 @@ const vLH = (m, p, T) => T === ALL ? p.lh : sampleAt(m, p.lht, T);
 const vDN = (m, p, T) => T === ALL ? p.dn : sampleAt(m, p.dnt, T);
 const vK = (m, p, T) => T === ALL ? p.k : killsAt(p, T);
 const vD = (m, p, T) => T === ALL ? p.d : deathsAt(m, p, T);
-function posCompare(m, myRad, T){
+function comparePositions(m, myRad, T, rules){
+  const verdict = pct => classify(pct, rules);
   const out = {};
   for(let k = 1; k <= 5; k++){
     const a = m.players.find(p => p.rad === myRad && p.pos === k), b = m.players.find(p => p.rad !== myRad && p.pos === k);
@@ -49,8 +45,9 @@ function posCompare(m, myRad, T){
   return out;
 }
 
-function laneCompare(m, myRad, laneId, t){
-  const byG = (a, b) => at(b.g, PAIR_T) - at(a.g, PAIR_T);
+function compareLane(m, myRad, laneId, t, rules){
+  const verdict = pct => classify(pct, rules);
+  const byG = (a, b) => (b.g[PAIR_T] ?? 0) - (a.g[PAIR_T] ?? 0);
   const A = m.players.filter(p => p.rad === myRad && p.lane === laneId).sort(byG);
   const B = m.players.filter(p => p.rad !== myRad && p.lane === laneId).sort(byG);
   const sum = (players, field) => {
@@ -80,7 +77,8 @@ function laneCompare(m, myRad, laneId, t){
    估算口径：一个正补约 40 经济；少死一次约等于自己多 300 经济、200 经验，对手少 170 经济、150 经验（复活和走回线上的损失加上对手的击杀奖励）。 */
 const LH_GOLD = 40, DEATH_SWING = {g:300, x:200, og:170, ox:150};
 const VRANK = {stomped:-2, lose:-1, draw:0, win:1, stomp:2};
-function laneGap(c, m, me, T){
+function estimateGap(c, m, me, T, rules){
+  const verdict = pct => classify(pct, rules);
   if(!c || !c.verdict || !me || VRANK[c.verdict] >= 1) return null;
   const target = c.verdict === "draw" ? "win" : "draw", lane = !!c.A;
   if(!lane && !(c.a && c.b)) return null;
@@ -95,14 +93,9 @@ function laneGap(c, m, me, T){
   for(let k = 1; k <= Math.min(dm, 3); k++) if(ok(k * DEATH_SWING.g, k * DEATH_SWING.x, k * DEATH_SWING.og, k * DEATH_SWING.ox)){ deaths = k; break; }
   return {target, g, lh:g == null ? null : Math.max(1, Math.ceil(g / LH_GOLD)), deaths, dm, sup:me.pos >= 4};
 }
-const myGap = (r, T) => { const an = r.an; if(!an || !an.me) return null; return laneMode() ? laneGap(an.myL, r.m, an.me, T) : laneGap(an.me.pos ? an.pc[an.me.pos] : null, r.m, an.me, T); };
-function gapText(g, short){
-  if(!g) return "";
-  const lhOk = !g.sup && g.lh != null && g.lh <= 60, parts = [];
-  if(g.deaths) parts.push(`少死 ${g.deaths} 次`);
-  if(lhOk) parts.push(short ? `再补 ${g.lh} 刀` : `再补 ${g.lh} 刀（约 ${fmt(g.g)} 经济）`);
-  if(!parts.length) return short ? "" : g.sup && g.g != null && g.g <= 2400 ? `这一路要多约 ${fmt(g.g)} 经济才到${V[g.target][0]}` : `差距较大：这一路要多约 ${fmt(g.g || 8000)} 经济才到${V[g.target][0]}`;
-  return parts.join("或") + ` → ${V[g.target][0]}`;
+function estimatePlayerGap(row, minute, rules){
+  const analysis = row.an;
+  if(!analysis?.me) return null;
+  const comparison = minute === 10 ? analysis.myL : analysis.pc[analysis.me.pos];
+  return estimateGap(comparison, row.m, analysis.me, minute, rules);
 }
-/* 我方视角：下路=天辉优势路/夜魇劣势路，上路相反 */
-const roleOf = (laneId, rad) => laneId === 2 ? "中路" : (laneId === 1) === rad ? "优势路" : "劣势路";

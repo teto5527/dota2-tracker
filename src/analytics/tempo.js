@@ -60,11 +60,67 @@ function tempoFrame(row,minute){
     tempoPair(ally,enemy);
     return {pos,ally,enemy};
   });
-  const ranked = pairs.flatMap(p=>[p.ally,p.enemy]).filter(p=>p?.rating!=null).sort((a,b)=>b.rating-a.rating);
-  if(ranked.length!==10 || ranked.some(p=>!Number.isFinite(p.k) || !Number.isFinite(p.d)))
-    return {pairs,note:"数据不足"};
+  return {pairs,...rankTempo(m,pairs.flatMap(pair=>[pair.ally,pair.enemy]),minute)};
+}
+
+// Windows are [start of game,10], (10,20] and the entire match.
+// Keep cumulative scoreboard numbers separate from window deltas.
+function windowStats(m,side,minute){
+  const p = side.player, full = minute===ALL, start = minute===20 ? 10 : 0;
+  const before = start ? tempoPlayer(m,p,start) : null;
+  const delta = key => start ? difference(side[key],before[key]) : side[key];
+  const k = delta("k"), d = delta("d");
+  const rate = series => {
+    const value = difference(sampleAt(m,series,minute),sampleAt(m,series,start));
+    return value==null ? null : value/(minute-start);
+  };
+  const gpm = full ? p.gpm : rate(p.g);
+  const xpm = full ? p.xpm : rate(p.x);
+  const events = (p.kl || []).filter(([time])=>full || (time<=minute*60 && (!start || time>start*60)));
+  // Older cached logs end at minute 20. Never treat missing victims as same-lane kills.
+  let cross = events.length===k && (k===0 || [1,2,3].includes(p.lane)) ? 0 : null;
+  const victims = [];
+  for(const [,key] of events){
+    if(cross==null) break;
+    const targets = m.players.filter(q=>q.rad!==p.rad && q.heroKey && key==="npc_dota_hero_"+q.heroKey);
+    if(targets.length!==1 || ![1,2,3].includes(targets[0].lane)){
+      cross=null;
+      break;
+    }
+    if(targets[0].lane!==p.lane){ cross++; victims.push(targets[0].hero); }
+  }
+  return {gpm,xpm,k,d,cross,victims:cross==null?[]:victims};
+}
+
+function rankTempo(match,players,minute){
+  const entries = players.filter(Boolean);
+  for(const entry of entries) entry.window = windowStats(match,entry,minute);
+  const complete = key => entries.length===10 && entries.every(e=>Number.isFinite(e.window[key]));
+  const best = {};
+  for(const key of ["gpm","xpm"]){
+    if(complete(key)) best[key] = Math.max(...entries.map(e=>e.window[key]));
+  }
+  const crossKnown = complete("cross");
+  if(!complete("k") || !complete("d") || entries.some(e=>e.window.k<0 || e.window.d<0)
+     || !complete("gpm") || !complete("xpm")){
+    return {best,crossKnown,note:"数据不足"};
+  }
+  const period = minute===ALL ? Math.max(1,match.dur/600) : 1;
+  const ratio = (value,maximum) => maximum>0 ? Math.max(0,value)/maximum : 0;
+  const killScale = Math.max(3*period,...entries.map(e=>e.window.k));
+  const crossScale = Math.max(2*period,...entries.map(e=>e.window.cross ?? 0));
+  for(const e of entries){
+    const w = e.window;
+    const survival = 1/(1+w.d/period);
+    const kills = w.k/killScale*survival;
+    const cross = crossKnown ? w.cross/crossScale*survival : 0;
+    const total = 25*ratio(w.gpm,best.gpm)+20*ratio(w.xpm,best.xpm)+35*kills+20*cross;
+    w.score = Math.round(total*1000/(crossKnown?100:80))/10;
+  }
+  const ranked = [...entries].sort((a,b)=>b.window.score-a.window.score);
   const [first,second] = ranked;
-  if(first.rating<6 || Math.round((first.rating-second.rating)*100)<30)
-    return {pairs,note:"无明显主导"};
-  return {pairs,leader:first};
+  const result = {best,crossKnown,ranked};
+  if(first.window.score-second.window.score<1.99 || first.window.score<35)
+    return {...result,note:"无明显主导"};
+  return {...result,leader:first};
 }

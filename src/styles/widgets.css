@@ -1,0 +1,21 @@
+/* 小部件 */
+.hi{width:40px;height:22px;border-radius:3px;object-fit:cover;background:var(--stone2);display:inline-block;flex:none;vertical-align:middle}
+.hs{width:32px;height:18px;border-radius:2px;object-fit:cover;background:var(--stone2);display:inline-block;vertical-align:middle}
+.hero{display:inline-flex;align-items:center;gap:8px}
+.it{width:34px;height:25px;border-radius:3px;background:var(--well);display:inline-block;object-fit:cover;vertical-align:middle}
+.it.nt{width:25px;border-radius:50%}
+.pos{display:inline-block;font-size:11px;font-weight:700;line-height:17px;padding:0 6px;border-radius:3px;border:1px solid currentColor;opacity:.95;white-space:nowrap}
+.pos.p1{color:#f0a868}.pos.p2{color:#7cc1f0}.pos.p3{color:#c79bf2}.pos.p4{color:#7fd3a8}.pos.p5{color:#a8b8c6}
+.vp{display:inline-block;font-size:12px;font-weight:700;line-height:20px;padding:0 9px;border-radius:10px;white-space:nowrap}
+.v-stomp{background:#39d395;color:#062b1c}.v-win{background:rgba(87,201,159,.18);color:var(--jade)}.v-draw{background:rgba(141,158,168,.15);color:#b8c4cb}
+.v-lose{background:rgba(229,101,78,.18);color:#f08a76}.v-stomped{background:#ee4f36;color:#2a0905}.v-none{color:var(--mist);padding:0}
+.mvp{display:inline-block;font-size:11px;font-weight:700;line-height:17px;padding:0 6px;border-radius:3px;background:rgba(220,170,74,.16);color:var(--gilt);white-space:nowrap}
+.tag{display:inline-block;font-size:11px;line-height:16px;padding:0 5px;border-radius:3px;background:var(--stone2);color:var(--mist);margin-left:6px;vertical-align:1px}
+.sc{font-family:var(--num);font-weight:700;font-size:15px}
+.sc.s1{color:var(--gilt)}.sc.s3{color:#f08a76}
+.ring{display:block;flex:none}
+.side{font-size:11.5px;font-weight:700}.side.r{color:var(--jade)}.side.d{color:var(--ember-t)}
+.chart text{fill:var(--mist);font-size:11px;font-family:var(--num)}
+@media (max-width:640px){.chart text{font-size:12.5px}}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mist);margin-top:6px}
+.legend i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:5px;vertical-align:3px}

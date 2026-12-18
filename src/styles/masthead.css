@@ -1,0 +1,20 @@
+.mast{padding:22px 0 14px}
+.mast-in{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:flex-end;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:12px}
+.brand svg{width:40px;height:40px;flex:none}
+.brand h1{margin:0;font-size:20px;letter-spacing:.02em}
+.brand p{margin:0;color:var(--mist);font-size:12.5px}
+#form{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#acc{width:230px}
+#form details{position:relative}
+#form summary{list-style:none;cursor:pointer;color:var(--mist);font-size:12.5px;padding:7px 6px}
+#form summary::-webkit-details-marker{display:none}
+#form details[open] .pop{display:flex}
+.pop{position:absolute;right:0;top:36px;z-index:20;background:var(--stone2);border:1px solid var(--ridge2);border-radius:10px;padding:12px 14px;display:none;flex-direction:column;gap:12px;font-size:12px;color:var(--mist);width:270px;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+.pop label{display:flex;flex-direction:column;gap:5px}
+.pop .chk{flex-direction:row;align-items:flex-start;gap:8px;color:var(--bone);line-height:1.45;cursor:pointer}
+.pop .chk input{margin:2px 0 0;accent-color:var(--gilt)}
+.statusline{display:flex;align-items:center;gap:12px;min-height:22px;margin-top:8px;font-size:12.5px;color:var(--mist)}
+#status.err{color:var(--ember)}
+.bar{flex:1;max-width:260px;height:3px;background:var(--ridge);border-radius:2px;overflow:hidden;display:none}
+.bar i{display:block;height:100%;width:0;background:var(--gilt);transition:width .4s}
