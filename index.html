@@ -986,6 +986,62 @@ button:disabled{cursor:not-allowed}
   .pf-meta .ext a{padding:8px 0}
   .tempo-board .tempo-name{min-width:0}
 }
+.review-score,.review-side,.review-awards,.review-awards button,.gold-head,.gold-events{display:flex;align-items:center}
+.review-score{justify-content:center;text-align:center;gap:clamp(12px,4vw,48px);padding:12px 0;border-block:1px solid var(--edge)}
+.review-side{gap:12px;font-weight:700;font-size:var(--body-size)}
+.review-side:last-child{flex-direction:row-reverse}
+.review-side b{font:700 var(--hero-size)/1 var(--num)}
+.review-awards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:12px 0}
+.review-awards>*{padding:8px 12px;background:var(--well);border-radius:var(--radius);text-align:left;font-size:13px;color:var(--mist)}
+.review-awards button{gap:9px;color:var(--bone);font-weight:600;min-height:48px}
+.review-awards button small{color:var(--best);font-weight:400}
+.review-awards button:last-child small{color:var(--negative)}
+.review-awards button:hover,.gold-events button:hover{background:var(--ridge)}
+.tempo-board .tempo-cards{grid-template-columns:repeat(var(--stages),minmax(0,1fr))}
+.tempo-board .tempo-cards button{border-top:3px solid var(--side,var(--ridge2));padding:9px;gap:4px}
+.tempo-cards .phase-avatar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tempo-cards .phase-avatar b{color:var(--side,var(--bone))}
+.tempo-board .tempo-person:focus{outline:2px solid var(--best);outline-offset:-2px}
+.gold-review{margin:12px 0;padding:12px 16px;border-radius:var(--radius);background:var(--well);font-size:13px}
+.gold-head{justify-content:space-between;gap:6px;flex-wrap:wrap}
+.gold-head output{color:var(--best);font-weight:bold}
+.gold-plot{height:126px;position:relative;margin:6px 8px 0}
+.gold-plot svg,.gold-plot input{width:100%;height:100%;position:absolute;inset:0}
+.gold-plot i{position:absolute;transform:translate(-50%,-50%);border-radius:50%;background:var(--best);width:6px;height:6px}
+.gold-plot input{appearance:none;background:transparent;margin:0;padding:0;cursor:crosshair;touch-action:pan-y}
+.gold-plot input::-webkit-slider-thumb{appearance:none;width:2px;height:126px;background:var(--bone)}
+.gold-plot input::-moz-range-thumb{width:2px;height:126px;border:0;background:var(--bone)}
+.gold-ticks{position:relative;height:18px;margin:0 8px;color:var(--mist);font-size:11px}
+.gold-ticks span{position:absolute;transform:translateX(-50%)}
+.gold-note{font-size:12px;min-height:1.5em;color:var(--sand)}
+.gold-review details{margin:0}
+.gold-events{flex-wrap:wrap;gap:6px}
+.gold-events button{padding:7px 9px;color:var(--bone);background:var(--stone2);text-align:left}
+.mirror{padding:8px 12px;margin:auto;max-width:780px}
+.mirror>*{display:grid;grid-template-columns:1fr 80px 1fr;gap:8px;align-items:center;font-size:13px;margin-bottom:6px}
+.mirror span{position:relative;isolation:isolate;padding:2px 6px}
+.mirror span:before{content:"";position:absolute;inset:0 0 0 auto;width:var(--extent);background:var(--positive);opacity:.2;z-index:-1;border-radius:3px}
+.mirror span:last-child:before{left:0;background:var(--negative)}
+.mirror :is(span,b):first-child{text-align:right}
+.mirror :is(span,b):last-child{text-align:left}
+.risk-bars{margin-top:8px;border-top:1px solid var(--edge);padding-top:8px}
+.risk-bars>div{display:grid;align-items:center;grid-template-columns:5em 1fr 3.5em;gap:6px}
+.risk-bars i{width:var(--points);height:6px;border-radius:3px;background:var(--negative)}
+.risk-bars .credit{background:var(--positive)}
+.risk-bars span:last-child{text-align:right;color:var(--bone)}
+@media(max-width:800px){
+ .review-awards{grid-template-columns:1fr 1fr}
+ .review-awards>*{padding:6px 8px;font-size:12px}
+ .review-awards button{gap:5px}
+ .review-side,.review-side:last-child{flex-direction:column;gap:3px;font-size:12px}
+ .review-score{font-size:13px}
+ .tempo-board .tempo-cards button{padding:5px 0}
+ .tempo-cards .phase-avatar{flex-direction:column;flex-wrap:nowrap;gap:3px;font-size:11px}
+ .gold-review{padding:10px}
+ .mirror{padding:5px}
+ .mirror>*{grid-template-columns:1fr 60px 1fr;gap:3px}
+}
+@media(max-width:360px){.review-awards .hs{display:none}}
 </style>
 
 <button type="button" id="totop" aria-label="回到顶部"><svg viewBox="0 0 12 12" width="14" height="14" aria-hidden="true"><path d="M2.5 7.5 6 4l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -1418,6 +1474,7 @@ function canonicalMatch(raw, source, heroKey=()=>""){
   const match = {
     schemaVersion:MATCH_SCHEMA, src:source, id:raw.id, start:raw.start ?? null, dur:raw.dur ?? 0,
     mode:raw.mode ?? null, lobby:raw.lobby ?? null, rw:!!raw.rw, parsed:!!raw.parsed,
+    radiantScore:numeric(raw.radiantScore),direScore:numeric(raw.direScore),
     ga:series(raw.ga), xa:series(raw.xa),
     players:raw.players.map(p=>canonicalPlayer(p,raw.fixedPos,heroKey))
   };
@@ -1577,6 +1634,7 @@ function adaptOpenDota(m, heroKey){
   const bm = b => { if(!b) return null; const o = {}; for(const k in b) if(b[k] && b[k].pct != null) o[k] = Math.round(b[k].pct * 100) / 100; return o; };
   const ps = m.players || [];
   return canonicalMatch({id:m.match_id, start:m.start_time, dur:m.duration, mode:m.game_mode, lobby:m.lobby_type, rw:!!m.radiant_win,
+    radiantScore:m.radiant_score,direScore:m.dire_score,
     parsed:ps.some(p => Array.isArray(p.gold_t) && p.gold_t.length > 1),
     ga:m.radiant_gold_adv || [], xa:m.radiant_xp_adv || [],
     players:ps.map(p => ({slot:p.player_slot, rad:p.player_slot < 128, hero:p.hero_id, name:p.personaname || "", acc:p.account_id || null,
@@ -1659,6 +1717,7 @@ function adaptReplay(res, base, row, file, heroKey, itemId){
   }
   const fullGa = res.ga || [];
   return canonicalMatch({id:+res.matchId, start:(b && b.start) || (row && row.start) || Math.round(file.lastModified / 1000), dur:res.dur || (b && b.dur) || 0,
+    radiantScore:b?.radiantScore,direScore:b?.direScore,
     rw:res.winner ? res.winner === 2 : !!(b && b.rw), parsed:true, src:"replay", ga:fullGa, xa:res.xa || [], players}, "replay", heroKey);
 }
 // Browser boundary: inject preferences, hero metadata and local match lookup.
@@ -3248,10 +3307,10 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
       // Keep the independently observed first two windows when late assists
       // would otherwise erase a sustained deficit in the final averages.
       const earlyGap=previous ? roleClamp(previous.severity*1.5) : 0;
-      const responsibility=Math.round(roleClamp(.35*Math.max(failure,earlyGap)+
-        .25*Math.max(impact,earlyGap)+.20*persistence+
-        .20*Math.max(exposure,earlyGap)+penalty-mitigation));
-      entry.role={carry,comeback,performance,responsibility,penalty,midCase,source,teamwork,kp,phases,lane,...metrics};
+      const components=[.35*Math.max(failure,earlyGap),.25*Math.max(impact,earlyGap),
+        .20*persistence,.20*Math.max(exposure,earlyGap),penalty,-mitigation];
+      const responsibility=Math.round(roleClamp(components.reduce((sum,n)=>sum+n,0)));
+      entry.role={components,carry,comeback,performance,responsibility,penalty,midCase,source,teamwork,kp,phases,lane,...metrics};
       const snowball=(penalty>=28 || (midCase?.collapse && penalty>=20)) && !recovery && (!full || (frame.ranked.slice(0,3).includes(rival) &&
         v.score>=w.score+15));
       if(entry===frame.leader || relieved || recovery) continue;
@@ -3517,6 +3576,162 @@ function sustainedPressure(full,early,mid){
   }
   return candidates;
 }
+// Chart coordinates always use the selected player's perspective.
+function reviewSeries(row,frames){
+  const m=row.m, end=Number.isFinite(m.dur)?Math.min(Math.floor(m.dur/60),1440):0, sign=row.rad?1:-1;
+  const values=Array.from({length:end+1},(_,i)=>Number.isFinite(m.ga?.[i])?m.ga[i]*sign:null);
+  const events=[];
+  const add=(minute,label)=>{ if(minute<=end) events.push({minute,label}); };
+  let high=0,low=0,prior=0;
+  values.forEach((v,i)=>{
+    if(v==null){ prior=0; return; }
+    high=Math.max(high,v);
+    low=Math.min(low,v);
+    if(prior<0 && v>0) add(i,"己方反超");
+    if(prior>0 && v<0) add(i,"敌方反超");
+    if(v) prior=v;
+  });
+  if(high) add(values.indexOf(high),"最大优势");
+  if(low) add(values.indexOf(low),"最大劣势");
+  const boundaries=[0,10,20,35];
+  const phases=frames.slice(0,4);
+  for(let i=1;i<4;i++){
+    const a=phases[i-1].leader, b=phases[i].leader;
+    if(a && b && a.player!==b.player) add(boundaries[i],"阶段领跑 · "+hname(b.player.hero));
+  }
+  for(const p of m.players){
+    if(!p.hasKills || !p.k || p.kl?.length!==p.k) continue;
+    const kills=p.kl.filter(([t])=>t>=0 && t<=m.dur).sort((a,b)=>a[0]-b[0]);
+    for(let i=0;i<kills.length;i++){
+      const [t,key]=kills[i], minute=Math.floor(t/60);
+      const phase=boundaries.filter(b=>t>b*60).length-1;
+      const last=phases[phase-1]?.leader?.player;
+      if(last?.heroKey && p.rad!==last.rad && key==="npc_dota_hero_"+last.heroKey)
+        add(minute,dur(Math.floor(t))+" "+hname(p.hero)+" 击杀上阶段领跑者 "+hname(last.hero));
+      if(i>=2 && t-kills[i-2][0]<=15 && !(kills[i+1]?.[0]-kills[i-1][0]<=15))
+        add(minute,dur(Math.floor(t))+" "+hname(p.hero)+" 15 秒内至少三杀");
+    }
+  }
+  return {values,events:events.sort((a,b)=>a.minute-b.minute),high,low};
+}
+
+function reviewHeader(row,full){
+  const m=row.m;
+  if(!m?.parsed) return "";
+  const official=[m.radiantScore,m.direScore].every(x=>Number.isInteger(x)&&x>=0);
+  const score=rad=>{
+    if(official) return rad?m.radiantScore:m.direScore;
+    const victims=m.players.filter(p=>p.rad!==rad);
+    return victims.length===5 && victims.every(p=>Number.isInteger(p.d)&&p.d>=0)
+      ? victims.reduce((n,p)=>n+p.d,0) : "—";
+  };
+  const side=rad=>`<div class="review-side ${rad?"up":"down"}"><span>${rad?"天辉":"夜魇"}${rad===row.rad?" · 我":""}</span><b>${score(rad)}</b></div>`;
+  const awards=[["节奏掌控者",full.leader],["战场主宰",full.dominator],["幕后功臣",full.helper],
+    [full.pressure?.provisional?"疑似背锅位":"背锅位",full.pressure?.entry]];
+  return `<div class="review-score">${side(true)}<div><b>${m.rw?"天辉":"夜魇"}胜 · ${dur(Math.round(m.dur))}</b><small>${official?"终场比分":"按对方死亡数估算"}</small></div>${side(false)}</div>
+    <div class="review-awards" aria-label="全局荣誉">${awards.map(([title,e])=>e?
+      `<button type="button" data-jump="${e.player.slot}">${himg(e.player.hero,"hs")}<span><small>全局 · ${title}</small>${esc(hname(e.player.hero))}</span></button>`:
+      `<div><small>全局 · ${title}</small>${title==="背锅位" && full.pressureNote==="责任接近"?"责任接近":"—"}</div>`).join("")}</div>`;
+}
+
+function reviewGraph(row,frames,time){
+  if(!row.m?.parsed) return "";
+  const {values,events,high,low}=reviewSeries(row,frames);
+  if(values.filter(Number.isFinite).length<2) return '<small class="pace-hint">经济曲线数据不足</small>';
+  const gradient="gold-side-"+Number(row.id)+"-"+time;
+  const end=values.length-1, scale=Math.max(1,high,-low);
+  const x=i=>+(i/end*900).toFixed(2),y=v=>+(70-60*v/scale).toFixed(2);
+  const range=tempoRange(row.m,time);
+  const start=Math.min(end,range.start),stop=Math.min(end,Math.floor(range.end));
+  const marked=new Set(events.map(e=>e.minute));
+  let path="",areas="",segment=[];
+  function finish(){
+    if(!segment.length) return;
+    const line="M"+segment.join(" L");
+    path+=line;
+    areas+=line+" V70 H"+segment[0].split(" ")[0]+" Z";
+    segment=[];
+  }
+  values.forEach((v,i)=>{ if(v==null)finish();else segment.push(x(i)+" "+y(v)); });
+  finish();
+  const labels=values.map((v,i)=>i+"′ · "+(v==null?"缺少数据":v===0?"经济持平":(v>0?"领先 ":"落后 ")+fmt(Math.abs(v))));
+  const notes=values.map((_,i)=>events.filter(e=>e.minute===i).map(e=>e.label).join(" · "));
+  const ticks=[0,10,20,35,end].filter((n,i)=>i===0||i===4||n<end*.92);
+  return `<section class="gold-review">
+    <div class="gold-head"><b>己方经济差</b><output>${labels[stop]}</output></div>
+    <div class="gold-plot">
+      <svg viewBox="0 0 900 140" preserveAspectRatio="none" aria-hidden="true">
+        <defs><linearGradient id="${gradient}" x1="0" y1="0" x2="0" y2="140" gradientUnits="userSpaceOnUse">
+          <stop offset=".5" stop-color="var(--jade)"/><stop offset=".5" stop-color="var(--ember-t)"/></linearGradient></defs>
+        <rect x="${x(start)}" width="${x(stop)-x(start)}" height="140" fill="var(--info)" opacity=".055"/>
+        <path d="M0 70H900" stroke="var(--ridge2)" stroke-dasharray="4 4"/>
+        <path d="${areas}" fill="url(#${gradient})" opacity=".18"/>
+        <path d="${path}" fill="none" stroke="url(#${gradient})" stroke-width="2" vector-effect="non-scaling-stroke"/>
+      </svg>
+      ${values.map((v,i)=>v!=null && (marked.has(i)||values[i-1]==null&&values[i+1]==null)?`<i style="left:${100*i/end}%;top:${y(v)/1.4}%"></i>`:"").join("")}
+      <input type="range" min="0" max="${end}" value="${stop}" aria-label="查看每分钟经济差" aria-valuetext="${labels[stop]}" data-readings="${esc(JSON.stringify(labels))}" data-notes="${esc(JSON.stringify(notes))}">
+    </div>
+    <div class="gold-ticks">${ticks.map(i=>`<span style="left:${100*i/end}%">${i}′</span>`).join("")}</div>
+    <div class="gold-note">${esc(notes[stop])}</div>
+    ${events.length?`<details><summary>关键节点 · ${events.length}　最大领先 ${fmt(high)} / 落后 ${fmt(Math.abs(low))}</summary>
+    <div class="gold-events">${events.map(e=>`<button type="button" data-minute="${e.minute}">${e.minute}′ · ${esc(e.label)}</button>`).join("")}</div></details>`:""}
+    </section>`;
+}
+
+function mirrorStats(a,b,full,rateLabel){
+  if(!a||!b) return "";
+  const rows=[["击杀",a.window.k,b.window.k],["死亡",a.window.d,b.window.d],["助攻",a.window.a,b.window.a],
+    [rateLabel,a.window.gpm,b.window.gpm],["XPM",a.window.xpm,b.window.xpm],[full?"净资产":"累计经济",a.gold,b.gold]];
+  if(full) rows.push(["英雄伤害",a.player.hd,b.player.hd],["建筑伤害",a.player.td,b.player.td]);
+  return `<div class="mirror"><header><b>${esc(hname(a.player.hero))}</b><small>阶段对比</small><b>${esc(hname(b.player.hero))}</b></header>${rows.map(([label,l,r])=>{
+    const max=Math.max(1,Math.abs(l),Math.abs(r));
+    const cell=v=>Number.isFinite(v)?`<span style="--extent:${Math.abs(v)/max*100}%">${fmt(Math.round(v))}</span>`:"<span>—</span>";
+    return `<div>${cell(l)}<small>${label}</small>${cell(r)}</div>`;
+  }).join("")}</div>`;
+}
+
+function responsibilityBars(role){
+  if(!role?.components) return "";
+  const labels=["职责缺口","对位差距","持续受压","风险","中路失控","贡献减免"];
+  return `<div class="risk-bars"><b>责任分 ${role.responsibility}</b>${role.components.map((n,i)=>n?
+    `<div><span>${labels[i]}</span><i class="${n>0?"cost":"credit"}" style="--points:${Math.min(100,Math.abs(n)*2.5)}%"></i><span>${n>0?"+":""}${n.toFixed(1)}</span></div>`:"").join("")}<small>合计限制在 0–100 分，四舍五入。</small></div>`;
+}
+function bindReview(root){
+  function selectMinute(input,i){
+    const graph=input.closest(".gold-review");
+    const label=JSON.parse(input.dataset.readings)[i], note=JSON.parse(input.dataset.notes)[i];
+    input.value=i;
+    input.setAttribute("aria-valuetext",label+" "+note);
+    graph.querySelector("output").textContent=label;
+    graph.querySelector(".gold-note").textContent=note;
+  }
+  root.addEventListener("input",e=>{
+    if(e.target.matches("[data-readings]")) selectMinute(e.target,+e.target.value);
+  });
+  root.addEventListener("pointermove",e=>{
+    if(e.pointerType!=="mouse" || e.buttons || !e.target.matches("[data-readings]")) return;
+    const input=e.target, box=input.getBoundingClientRect();
+    const i=Math.max(0,Math.min(+input.max,Math.round((e.clientX-box.left)/box.width*input.max)));
+    if(+input.value!==i) selectMinute(input,i);
+  });
+  root.addEventListener("click",e=>{
+    const jump=e.target.closest("[data-jump]"), event=e.target.closest("[data-minute]");
+    if(event){
+      const input=event.closest(".gold-review").querySelector("input");
+      selectMinute(input,+event.dataset.minute);
+      input.focus({preventScroll:true});
+      input.scrollIntoView({block:"center"});
+    }
+    if(jump){
+      const board=jump.closest(".tempo-board");
+      const player=board.querySelector('[data-player="'+jump.dataset.jump+'"]');
+      if(!player) return;
+      player.closest(".tempo-duel").querySelector("details").open=true;
+      player.focus({preventScroll:true});
+      player.scrollIntoView({block:"center"});
+    }
+  });
+}
 function posHtml(filteredRows){
   const rows = tempoRows(filteredRows);
   const selected = rows.find(r=>r.id===S.tempoMatch) || rows.find(r=>r.m?.parsed) || rows[0];
@@ -3527,12 +3742,14 @@ function posHtml(filteredRows){
   frames.push(tempoFrame(selected,35,frames));
   frames.push(tempoFrame(selected,LATE,frames));
   frames.push(tempoFrame(selected,ALL,frames));
-  const times=[10,20,35,LATE,ALL], time=S.tempoPeriod ?? S.T;
+  const times=[10,20,35,LATE,ALL], requested=S.tempoPeriod ?? S.T;
+  const available=times.map((t,i)=>t===ALL || (selected.m?.parsed && frames[i].pairs.length>0));
+  const time=available[times.indexOf(requested)] ? requested : ALL;
   const snapshot=time===LATE || (time===35 && selected.dur<2100) ? "终局" : time===35 ? "35 分钟" : tlb(time);
   const current = frames[times.indexOf(time)];
   const options = rows.map((r,i)=>{
     const date = new Date(r.start*1000).toLocaleString("zh-CN",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"});
-    return `<option value="${i}" ${r===selected?"selected":""}>#${i+1} · ${date} · ${esc(hname(r.hero))} · ${r.win?"胜":"负"} · ${dur(r.dur)}${r.m?.parsed?"":" · 未解析"}</option>`;
+    return `<option value="${i}" ${r===selected?"selected":""}>#${i+1} · ${date} · ${esc(hname(r.hero))} · ${r.win?"胜":"负"} · ${dur(Math.round(r.dur))}${r.m?.parsed?"":" · 未解析"}</option>`;
   });
   const periods = ["0–10 分钟","10–20 分钟",selected.dur<2100?"20 分钟至结束":"20–35 分钟","35 分钟后","全局"];
   const rateLabel = selected.m?.src==="stratz" && time!==ALL ? "净值/分" : "GPM";
@@ -3540,11 +3757,14 @@ function posHtml(filteredRows){
   const name = entry => esc(hname(entry.player.hero));
   const shortPeriods=["0–10′","10–20′",selected.dur<2100?"20′起":"20–35′","35′+","全局"];
   const cards = frames.map(({leader,note,pressure},i)=>{
+    if(!available[i]) return "";
     const summary=leader ? team(leader)+" · "+name(leader)+" "+leader.window.score.toFixed(1) : note;
     const risk=pressure ? (pressure.provisional?"疑似背锅位":"背锅位")+" · "+name(pressure.entry) : "";
-    return `<button type="button" data-t="${times[i]}" aria-pressed="${times[i]===time}"
+    return `<button type="button" data-t="${times[i]}" style="--side:${leader?(leader.player.rad===selected.rad?"var(--positive)":"var(--negative)"):"var(--ridge2)"}" aria-pressed="${times[i]===time}"
       aria-label="${periods[i]}，${summary}${risk?"，"+risk:""}">
-      <b>${shortPeriods[i]}</b><span class="phase-result">${summary}</span>
+      <b>${shortPeriods[i]}</b>
+      <span class="phase-avatar">${leader?himg(leader.player.hero,"hs"):""}<b>${leader?name(leader):note}</b></span>
+      ${leader?`<span class="phase-result">${team(leader)} · ${leader.window.score.toFixed(1)}</span>`:""}
       ${risk?`<small class="pressure-chip">${risk}</small>`:""}
     </button>`;
   });
@@ -3645,13 +3865,13 @@ function posHtml(filteredRows){
     return `<div class="role-panel"><b>${name(p)}</b>${p.player.name?" · "+esc(p.player.name):""}
       <div>Gank 击杀 ${value(w.gankKills)} · 助攻 ${w.partial && w.gankAssists?"≥":""}${value(w.gankAssists)}</div>
       ${w.victims.length ? `<div>目标 · ${gankTargets(w)}</div>` : ""}
-      ${rolePanel(p)}</div>`;
+      ${responsibilityBars(p.role)}${rolePanel(p)}</div>`;
   }
   function playerCell(p){
     if(!p) return '<div class="tempo-person">无位置数据</div>';
     const hero=p.player.hero, w=p.window, r=p.role;
     const rate=key=>Number.isFinite(w[key]) ? `<b class="${w[key]===current.best?.[key]?"pace-first":""}">${fmt(w[key])}</b>` : "—";
-    return `<div class="tempo-person ${current.leader===p?"pacesetter":current.pressure?.entry===p?"under-pressure":""}">
+    return `<div tabindex="-1" data-player="${p.player.slot}" class="tempo-person ${current.leader===p?"pacesetter":current.pressure?.entry===p?"under-pressure":""}">
       <div class="tempo-name">${himg(hero,"tempo-icon")}<div><b>${name(p)}${p.player.slot===selected.slot?" · 我":""}</b>
       ${p.player.positionConfidence==="low"?"<small>位置待确认</small>":""}</div></div>
       <span class="total-kda"><small>${separateWindow?"累计 ":""}KDA</small>${kda(p)}</span>
@@ -3669,6 +3889,7 @@ function posHtml(filteredRows){
     return `<div class="tempo-duel">${playerCell(ally)}
       <div class="tempo-gap"><b>${pos} 号位</b><span>${gap==null?"—":dv(gap)}</span></div>${playerCell(enemy)}
       <details class="duel-more"><summary aria-label="${pos} 号位对位详情">对位详情</summary>
+      ${mirrorStats(ally,enemy,time===ALL,rateLabel)}
       <div class="duel-breakdown">${playerDetail(ally)}${playerDetail(enemy)}</div></details></div>`;
   });
   return `<section class="pane tempo-board">
@@ -3678,8 +3899,10 @@ function posHtml(filteredRows){
       <select aria-label="选择比赛" id="tempo-list">${options.join("")}</select>
       <button type="button" data-move="1" ${index===rows.length-1?"disabled":""}>下一场</button>
     </div>
+    ${reviewHeader(selected,frames[4])}
     <div class="tempo-caption">阶段节奏<small>#${esc(selected.id)}</small></div>
-    <div class="tempo-cards" role="group" aria-label="比赛阶段">${cards.join("")}</div>
+    <div class="tempo-cards" style="--stages:${available.filter(Boolean).length}" role="group" aria-label="比赛阶段">${cards.join("")}</div>
+    ${reviewGraph(selected,frames,time)}
     ${spotlight()}
     <div class="awards">${[["幕后功臣",current.helper],["战场主宰",current.dominator]].map(([title,entry])=>{
       if(!entry) return "";
@@ -3715,6 +3938,7 @@ function changeTempoMatch(index){
   render();
   $("tempo-list")?.focus({preventScroll:true});
 }
+bindReview($("out"));
 $("out").addEventListener("change",event=>{
   if(event.target.id==="tempo-list") changeTempoMatch(event.target.selectedIndex);
 });

@@ -8,12 +8,14 @@ function posHtml(filteredRows){
   frames.push(tempoFrame(selected,35,frames));
   frames.push(tempoFrame(selected,LATE,frames));
   frames.push(tempoFrame(selected,ALL,frames));
-  const times=[10,20,35,LATE,ALL], time=S.tempoPeriod ?? S.T;
+  const times=[10,20,35,LATE,ALL], requested=S.tempoPeriod ?? S.T;
+  const available=times.map((t,i)=>t===ALL || (selected.m?.parsed && frames[i].pairs.length>0));
+  const time=available[times.indexOf(requested)] ? requested : ALL;
   const snapshot=time===LATE || (time===35 && selected.dur<2100) ? "终局" : time===35 ? "35 分钟" : tlb(time);
   const current = frames[times.indexOf(time)];
   const options = rows.map((r,i)=>{
     const date = new Date(r.start*1000).toLocaleString("zh-CN",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"});
-    return `<option value="${i}" ${r===selected?"selected":""}>#${i+1} · ${date} · ${esc(hname(r.hero))} · ${r.win?"胜":"负"} · ${dur(r.dur)}${r.m?.parsed?"":" · 未解析"}</option>`;
+    return `<option value="${i}" ${r===selected?"selected":""}>#${i+1} · ${date} · ${esc(hname(r.hero))} · ${r.win?"胜":"负"} · ${dur(Math.round(r.dur))}${r.m?.parsed?"":" · 未解析"}</option>`;
   });
   const periods = ["0–10 分钟","10–20 分钟",selected.dur<2100?"20 分钟至结束":"20–35 分钟","35 分钟后","全局"];
   const rateLabel = selected.m?.src==="stratz" && time!==ALL ? "净值/分" : "GPM";
@@ -21,11 +23,14 @@ function posHtml(filteredRows){
   const name = entry => esc(hname(entry.player.hero));
   const shortPeriods=["0–10′","10–20′",selected.dur<2100?"20′起":"20–35′","35′+","全局"];
   const cards = frames.map(({leader,note,pressure},i)=>{
+    if(!available[i]) return "";
     const summary=leader ? team(leader)+" · "+name(leader)+" "+leader.window.score.toFixed(1) : note;
     const risk=pressure ? (pressure.provisional?"疑似背锅位":"背锅位")+" · "+name(pressure.entry) : "";
-    return `<button type="button" data-t="${times[i]}" aria-pressed="${times[i]===time}"
+    return `<button type="button" data-t="${times[i]}" style="--side:${leader?(leader.player.rad===selected.rad?"var(--positive)":"var(--negative)"):"var(--ridge2)"}" aria-pressed="${times[i]===time}"
       aria-label="${periods[i]}，${summary}${risk?"，"+risk:""}">
-      <b>${shortPeriods[i]}</b><span class="phase-result">${summary}</span>
+      <b>${shortPeriods[i]}</b>
+      <span class="phase-avatar">${leader?himg(leader.player.hero,"hs"):""}<b>${leader?name(leader):note}</b></span>
+      ${leader?`<span class="phase-result">${team(leader)} · ${leader.window.score.toFixed(1)}</span>`:""}
       ${risk?`<small class="pressure-chip">${risk}</small>`:""}
     </button>`;
   });
@@ -126,13 +131,13 @@ function posHtml(filteredRows){
     return `<div class="role-panel"><b>${name(p)}</b>${p.player.name?" · "+esc(p.player.name):""}
       <div>Gank 击杀 ${value(w.gankKills)} · 助攻 ${w.partial && w.gankAssists?"≥":""}${value(w.gankAssists)}</div>
       ${w.victims.length ? `<div>目标 · ${gankTargets(w)}</div>` : ""}
-      ${rolePanel(p)}</div>`;
+      ${responsibilityBars(p.role)}${rolePanel(p)}</div>`;
   }
   function playerCell(p){
     if(!p) return '<div class="tempo-person">无位置数据</div>';
     const hero=p.player.hero, w=p.window, r=p.role;
     const rate=key=>Number.isFinite(w[key]) ? `<b class="${w[key]===current.best?.[key]?"pace-first":""}">${fmt(w[key])}</b>` : "—";
-    return `<div class="tempo-person ${current.leader===p?"pacesetter":current.pressure?.entry===p?"under-pressure":""}">
+    return `<div tabindex="-1" data-player="${p.player.slot}" class="tempo-person ${current.leader===p?"pacesetter":current.pressure?.entry===p?"under-pressure":""}">
       <div class="tempo-name">${himg(hero,"tempo-icon")}<div><b>${name(p)}${p.player.slot===selected.slot?" · 我":""}</b>
       ${p.player.positionConfidence==="low"?"<small>位置待确认</small>":""}</div></div>
       <span class="total-kda"><small>${separateWindow?"累计 ":""}KDA</small>${kda(p)}</span>
@@ -150,6 +155,7 @@ function posHtml(filteredRows){
     return `<div class="tempo-duel">${playerCell(ally)}
       <div class="tempo-gap"><b>${pos} 号位</b><span>${gap==null?"—":dv(gap)}</span></div>${playerCell(enemy)}
       <details class="duel-more"><summary aria-label="${pos} 号位对位详情">对位详情</summary>
+      ${mirrorStats(ally,enemy,time===ALL,rateLabel)}
       <div class="duel-breakdown">${playerDetail(ally)}${playerDetail(enemy)}</div></details></div>`;
   });
   return `<section class="pane tempo-board">
@@ -159,8 +165,10 @@ function posHtml(filteredRows){
       <select aria-label="选择比赛" id="tempo-list">${options.join("")}</select>
       <button type="button" data-move="1" ${index===rows.length-1?"disabled":""}>下一场</button>
     </div>
+    ${reviewHeader(selected,frames[4])}
     <div class="tempo-caption">阶段节奏<small>#${esc(selected.id)}</small></div>
-    <div class="tempo-cards" role="group" aria-label="比赛阶段">${cards.join("")}</div>
+    <div class="tempo-cards" style="--stages:${available.filter(Boolean).length}" role="group" aria-label="比赛阶段">${cards.join("")}</div>
+    ${reviewGraph(selected,frames,time)}
     ${spotlight()}
     <div class="awards">${[["幕后功臣",current.helper],["战场主宰",current.dominator]].map(([title,entry])=>{
       if(!entry) return "";
@@ -196,6 +204,7 @@ function changeTempoMatch(index){
   render();
   $("tempo-list")?.focus({preventScroll:true});
 }
+bindReview($("out"));
 $("out").addEventListener("change",event=>{
   if(event.target.id==="tempo-list") changeTempoMatch(event.target.selectedIndex);
 });

@@ -613,22 +613,25 @@ test('carry pressure needs sustained deficit and limited team push evidence',()=
   assert.equal(carry().underPressure,false);
 });
 
-test('position UI keeps five phases, hides breakdowns and avoids repeating cumulative KDA',()=>{
+test('position UI hides unreachable phases, hides breakdowns and avoids repeating cumulative KDA',()=>{
   const run=replayFixture();
   run(read('src/ui/labels.js'));
   run(read('src/ui/components.js'));
+  run(read('src/ui/review.js'));
   run(read('src/ui/positions.js').split('function changeTempoMatch')[0]);
   run('Object.assign(game,{id:m.id,hero:6,dur:m.dur,start:1});m.players[0].name="<unsafe>";S.tempoPeriod=null');
   for(const t of [10,20,35,99]){
     const html=run('S.T='+t+';posHtml([game])');
-    assert.equal((html.match(/data-t="/g)||[]).length,5);
+    assert.equal((html.match(/data-t="/g)||[]).length,4);
     assert.equal((html.match(/<details class="duel-more">/g)||[]).length,5);
     assert.equal((html.match(/class="window-kda"/g)||[]).length,t===10||t===99?0:10);
     assert.ok(!html.includes('<unsafe>'));
     assert.match(html,/&lt;unsafe&gt;/);
     assert.doesNotMatch(html,/undefined|NaN/);
   }
-  assert.match(run('S.tempoPeriod=LATE;posHtml([game])'),/比赛已结束/);
+  const fallback=run('S.tempoPeriod=LATE;posHtml([game])');
+  assert.doesNotMatch(fallback,/data-t="-1"/);
+  assert.match(fallback,/data-t="99"[^>]*aria-pressed="true"/);
 });
 
 test('compact parse summary keeps failures visible and source details expandable',()=>{
@@ -665,4 +668,27 @@ test('comparison bars never inherit the position badge class',()=>{
   const maps=read('src/ui/maps.js');
   run(maps.slice(maps.indexOf('function tug('),maps.indexOf('const rel =')));
   assert.doesNotMatch(run('tug(0,1)+mini(.01,1)'),/pos-badge/);
+});
+
+test('review uses our gold perspective and never infers a reversal across a gap',()=>{
+  const run=replayFixture();
+  run(read('src/ui/review.js'));
+  const result=run('reviewSeries({rad:false,m:{dur:360,players:[],ga:[100,50,0,-5,null,88,120]}},[{}, {}, {}, {}])');
+  assert.equal(result.high,5);
+  assert.equal(result.low,-120);
+  assert.equal(result.values[4],null);
+  assert.deepEqual(Array.from(result.events.filter(e=>e.label.includes('反超')),e=>e.minute),[3]);
+  assert.match(run('reviewGraph({m:{parsed:true,dur:120,players:[]}},[{},{},{},{}],99)'),/数据不足/);
+});
+
+test('responsibility breakdown reproduces each displayed score',()=>{
+  const run=replayFixture();
+  for(const t of [10,20,35,99]){
+    const players=run('tempoFrame(game,'+t+').ranked');
+    assert.equal(players.length,10);
+    for(const {role} of players){
+      const total=role.components.reduce((a,b)=>a+b,0);
+      assert.equal(role.responsibility,Math.round(Math.min(100,Math.max(0,total))));
+    }
+  }
 });

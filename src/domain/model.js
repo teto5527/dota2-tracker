@@ -31,6 +31,7 @@ function canonicalMatch(raw, source, heroKey=()=>""){
   const match = {
     schemaVersion:MATCH_SCHEMA, src:source, id:raw.id, start:raw.start ?? null, dur:raw.dur ?? 0,
     mode:raw.mode ?? null, lobby:raw.lobby ?? null, rw:!!raw.rw, parsed:!!raw.parsed,
+    radiantScore:numeric(raw.radiantScore),direScore:numeric(raw.direScore),
     ga:series(raw.ga), xa:series(raw.xa),
     players:raw.players.map(p=>canonicalPlayer(p,raw.fixedPos,heroKey))
   };

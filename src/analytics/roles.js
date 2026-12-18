@@ -253,10 +253,10 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
       // Keep the independently observed first two windows when late assists
       // would otherwise erase a sustained deficit in the final averages.
       const earlyGap=previous ? roleClamp(previous.severity*1.5) : 0;
-      const responsibility=Math.round(roleClamp(.35*Math.max(failure,earlyGap)+
-        .25*Math.max(impact,earlyGap)+.20*persistence+
-        .20*Math.max(exposure,earlyGap)+penalty-mitigation));
-      entry.role={carry,comeback,performance,responsibility,penalty,midCase,source,teamwork,kp,phases,lane,...metrics};
+      const components=[.35*Math.max(failure,earlyGap),.25*Math.max(impact,earlyGap),
+        .20*persistence,.20*Math.max(exposure,earlyGap),penalty,-mitigation];
+      const responsibility=Math.round(roleClamp(components.reduce((sum,n)=>sum+n,0)));
+      entry.role={components,carry,comeback,performance,responsibility,penalty,midCase,source,teamwork,kp,phases,lane,...metrics};
       const snowball=(penalty>=28 || (midCase?.collapse && penalty>=20)) && !recovery && (!full || (frame.ranked.slice(0,3).includes(rival) &&
         v.score>=w.score+15));
       if(entry===frame.leader || relieved || recovery) continue;

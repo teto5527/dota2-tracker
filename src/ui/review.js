@@ -1,0 +1,156 @@
+// Chart coordinates always use the selected player's perspective.
+function reviewSeries(row,frames){
+  const m=row.m, end=Number.isFinite(m.dur)?Math.min(Math.floor(m.dur/60),1440):0, sign=row.rad?1:-1;
+  const values=Array.from({length:end+1},(_,i)=>Number.isFinite(m.ga?.[i])?m.ga[i]*sign:null);
+  const events=[];
+  const add=(minute,label)=>{ if(minute<=end) events.push({minute,label}); };
+  let high=0,low=0,prior=0;
+  values.forEach((v,i)=>{
+    if(v==null){ prior=0; return; }
+    high=Math.max(high,v);
+    low=Math.min(low,v);
+    if(prior<0 && v>0) add(i,"己方反超");
+    if(prior>0 && v<0) add(i,"敌方反超");
+    if(v) prior=v;
+  });
+  if(high) add(values.indexOf(high),"最大优势");
+  if(low) add(values.indexOf(low),"最大劣势");
+  const boundaries=[0,10,20,35];
+  const phases=frames.slice(0,4);
+  for(let i=1;i<4;i++){
+    const a=phases[i-1].leader, b=phases[i].leader;
+    if(a && b && a.player!==b.player) add(boundaries[i],"阶段领跑 · "+hname(b.player.hero));
+  }
+  for(const p of m.players){
+    if(!p.hasKills || !p.k || p.kl?.length!==p.k) continue;
+    const kills=p.kl.filter(([t])=>t>=0 && t<=m.dur).sort((a,b)=>a[0]-b[0]);
+    for(let i=0;i<kills.length;i++){
+      const [t,key]=kills[i], minute=Math.floor(t/60);
+      const phase=boundaries.filter(b=>t>b*60).length-1;
+      const last=phases[phase-1]?.leader?.player;
+      if(last?.heroKey && p.rad!==last.rad && key==="npc_dota_hero_"+last.heroKey)
+        add(minute,dur(Math.floor(t))+" "+hname(p.hero)+" 击杀上阶段领跑者 "+hname(last.hero));
+      if(i>=2 && t-kills[i-2][0]<=15 && !(kills[i+1]?.[0]-kills[i-1][0]<=15))
+        add(minute,dur(Math.floor(t))+" "+hname(p.hero)+" 15 秒内至少三杀");
+    }
+  }
+  return {values,events:events.sort((a,b)=>a.minute-b.minute),high,low};
+}
+
+function reviewHeader(row,full){
+  const m=row.m;
+  if(!m?.parsed) return "";
+  const official=[m.radiantScore,m.direScore].every(x=>Number.isInteger(x)&&x>=0);
+  const score=rad=>{
+    if(official) return rad?m.radiantScore:m.direScore;
+    const victims=m.players.filter(p=>p.rad!==rad);
+    return victims.length===5 && victims.every(p=>Number.isInteger(p.d)&&p.d>=0)
+      ? victims.reduce((n,p)=>n+p.d,0) : "—";
+  };
+  const side=rad=>`<div class="review-side ${rad?"up":"down"}"><span>${rad?"天辉":"夜魇"}${rad===row.rad?" · 我":""}</span><b>${score(rad)}</b></div>`;
+  const awards=[["节奏掌控者",full.leader],["战场主宰",full.dominator],["幕后功臣",full.helper],
+    [full.pressure?.provisional?"疑似背锅位":"背锅位",full.pressure?.entry]];
+  return `<div class="review-score">${side(true)}<div><b>${m.rw?"天辉":"夜魇"}胜 · ${dur(Math.round(m.dur))}</b><small>${official?"终场比分":"按对方死亡数估算"}</small></div>${side(false)}</div>
+    <div class="review-awards" aria-label="全局荣誉">${awards.map(([title,e])=>e?
+      `<button type="button" data-jump="${e.player.slot}">${himg(e.player.hero,"hs")}<span><small>全局 · ${title}</small>${esc(hname(e.player.hero))}</span></button>`:
+      `<div><small>全局 · ${title}</small>${title==="背锅位" && full.pressureNote==="责任接近"?"责任接近":"—"}</div>`).join("")}</div>`;
+}
+
+function reviewGraph(row,frames,time){
+  if(!row.m?.parsed) return "";
+  const {values,events,high,low}=reviewSeries(row,frames);
+  if(values.filter(Number.isFinite).length<2) return '<small class="pace-hint">经济曲线数据不足</small>';
+  const gradient="gold-side-"+Number(row.id)+"-"+time;
+  const end=values.length-1, scale=Math.max(1,high,-low);
+  const x=i=>+(i/end*900).toFixed(2),y=v=>+(70-60*v/scale).toFixed(2);
+  const range=tempoRange(row.m,time);
+  const start=Math.min(end,range.start),stop=Math.min(end,Math.floor(range.end));
+  const marked=new Set(events.map(e=>e.minute));
+  let path="",areas="",segment=[];
+  function finish(){
+    if(!segment.length) return;
+    const line="M"+segment.join(" L");
+    path+=line;
+    areas+=line+" V70 H"+segment[0].split(" ")[0]+" Z";
+    segment=[];
+  }
+  values.forEach((v,i)=>{ if(v==null)finish();else segment.push(x(i)+" "+y(v)); });
+  finish();
+  const labels=values.map((v,i)=>i+"′ · "+(v==null?"缺少数据":v===0?"经济持平":(v>0?"领先 ":"落后 ")+fmt(Math.abs(v))));
+  const notes=values.map((_,i)=>events.filter(e=>e.minute===i).map(e=>e.label).join(" · "));
+  const ticks=[0,10,20,35,end].filter((n,i)=>i===0||i===4||n<end*.92);
+  return `<section class="gold-review">
+    <div class="gold-head"><b>己方经济差</b><output>${labels[stop]}</output></div>
+    <div class="gold-plot">
+      <svg viewBox="0 0 900 140" preserveAspectRatio="none" aria-hidden="true">
+        <defs><linearGradient id="${gradient}" x1="0" y1="0" x2="0" y2="140" gradientUnits="userSpaceOnUse">
+          <stop offset=".5" stop-color="var(--jade)"/><stop offset=".5" stop-color="var(--ember-t)"/></linearGradient></defs>
+        <rect x="${x(start)}" width="${x(stop)-x(start)}" height="140" fill="var(--info)" opacity=".055"/>
+        <path d="M0 70H900" stroke="var(--ridge2)" stroke-dasharray="4 4"/>
+        <path d="${areas}" fill="url(#${gradient})" opacity=".18"/>
+        <path d="${path}" fill="none" stroke="url(#${gradient})" stroke-width="2" vector-effect="non-scaling-stroke"/>
+      </svg>
+      ${values.map((v,i)=>v!=null && (marked.has(i)||values[i-1]==null&&values[i+1]==null)?`<i style="left:${100*i/end}%;top:${y(v)/1.4}%"></i>`:"").join("")}
+      <input type="range" min="0" max="${end}" value="${stop}" aria-label="查看每分钟经济差" aria-valuetext="${labels[stop]}" data-readings="${esc(JSON.stringify(labels))}" data-notes="${esc(JSON.stringify(notes))}">
+    </div>
+    <div class="gold-ticks">${ticks.map(i=>`<span style="left:${100*i/end}%">${i}′</span>`).join("")}</div>
+    <div class="gold-note">${esc(notes[stop])}</div>
+    ${events.length?`<details><summary>关键节点 · ${events.length}　最大领先 ${fmt(high)} / 落后 ${fmt(Math.abs(low))}</summary>
+    <div class="gold-events">${events.map(e=>`<button type="button" data-minute="${e.minute}">${e.minute}′ · ${esc(e.label)}</button>`).join("")}</div></details>`:""}
+    </section>`;
+}
+
+function mirrorStats(a,b,full,rateLabel){
+  if(!a||!b) return "";
+  const rows=[["击杀",a.window.k,b.window.k],["死亡",a.window.d,b.window.d],["助攻",a.window.a,b.window.a],
+    [rateLabel,a.window.gpm,b.window.gpm],["XPM",a.window.xpm,b.window.xpm],[full?"净资产":"累计经济",a.gold,b.gold]];
+  if(full) rows.push(["英雄伤害",a.player.hd,b.player.hd],["建筑伤害",a.player.td,b.player.td]);
+  return `<div class="mirror"><header><b>${esc(hname(a.player.hero))}</b><small>阶段对比</small><b>${esc(hname(b.player.hero))}</b></header>${rows.map(([label,l,r])=>{
+    const max=Math.max(1,Math.abs(l),Math.abs(r));
+    const cell=v=>Number.isFinite(v)?`<span style="--extent:${Math.abs(v)/max*100}%">${fmt(Math.round(v))}</span>`:"<span>—</span>";
+    return `<div>${cell(l)}<small>${label}</small>${cell(r)}</div>`;
+  }).join("")}</div>`;
+}
+
+function responsibilityBars(role){
+  if(!role?.components) return "";
+  const labels=["职责缺口","对位差距","持续受压","风险","中路失控","贡献减免"];
+  return `<div class="risk-bars"><b>责任分 ${role.responsibility}</b>${role.components.map((n,i)=>n?
+    `<div><span>${labels[i]}</span><i class="${n>0?"cost":"credit"}" style="--points:${Math.min(100,Math.abs(n)*2.5)}%"></i><span>${n>0?"+":""}${n.toFixed(1)}</span></div>`:"").join("")}<small>合计限制在 0–100 分，四舍五入。</small></div>`;
+}
+function bindReview(root){
+  function selectMinute(input,i){
+    const graph=input.closest(".gold-review");
+    const label=JSON.parse(input.dataset.readings)[i], note=JSON.parse(input.dataset.notes)[i];
+    input.value=i;
+    input.setAttribute("aria-valuetext",label+" "+note);
+    graph.querySelector("output").textContent=label;
+    graph.querySelector(".gold-note").textContent=note;
+  }
+  root.addEventListener("input",e=>{
+    if(e.target.matches("[data-readings]")) selectMinute(e.target,+e.target.value);
+  });
+  root.addEventListener("pointermove",e=>{
+    if(e.pointerType!=="mouse" || e.buttons || !e.target.matches("[data-readings]")) return;
+    const input=e.target, box=input.getBoundingClientRect();
+    const i=Math.max(0,Math.min(+input.max,Math.round((e.clientX-box.left)/box.width*input.max)));
+    if(+input.value!==i) selectMinute(input,i);
+  });
+  root.addEventListener("click",e=>{
+    const jump=e.target.closest("[data-jump]"), event=e.target.closest("[data-minute]");
+    if(event){
+      const input=event.closest(".gold-review").querySelector("input");
+      selectMinute(input,+event.dataset.minute);
+      input.focus({preventScroll:true});
+      input.scrollIntoView({block:"center"});
+    }
+    if(jump){
+      const board=jump.closest(".tempo-board");
+      const player=board.querySelector('[data-player="'+jump.dataset.jump+'"]');
+      if(!player) return;
+      player.closest(".tempo-duel").querySelector("details").open=true;
+      player.focus({preventScroll:true});
+      player.scrollIntoView({block:"center"});
+    }
+  });
+}
