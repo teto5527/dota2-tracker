@@ -48,6 +48,45 @@ button{font:inherit;cursor:pointer;border:0;border-radius:6px}
 @keyframes draw{to{stroke-dashoffset:0}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.map.intro .ln{stroke-dashoffset:0!important}html{scroll-behavior:auto}}
 </style>
+<style>
+.tempo-board{padding:clamp(10px,2vw,22px);font-variant-numeric:tabular-nums}
+.tempo-picker,.tempo-caption{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0}
+.tempo-picker select{flex:1;min-width:0;width:0}
+.tempo-picker button,.tempo-cards button{background:var(--stone2);color:var(--bone);border:1px solid var(--ridge2);border-radius:9px;padding:10px;cursor:pointer}
+.tempo-picker button:disabled{opacity:.38}
+.tempo-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tempo-cards button{display:grid;justify-items:start;text-align:left;gap:5px;align-content:start}
+.tempo-cards button[aria-pressed=true]{border-color:var(--gilt);background:linear-gradient(115deg,#dcaa4a1c,var(--stone))}
+.tempo-cards button:hover,.tempo-picker button:hover{border-color:var(--sand)}
+.tempo-icon{width:46px;aspect-ratio:1.78;object-fit:cover;border-radius:4px}
+.tempo-board small,.tempo-board details{display:block;font-size:12px;color:var(--mist)}
+.tempo-board details{line-height:1.8;margin-top:18px}
+.tempo-board summary{cursor:pointer;color:var(--sand)}
+.tempo-cards button span,.tempo-person strong{color:var(--gilt);font-size:13px}
+.tempo-duel{display:grid;grid-template-columns:minmax(0,1fr) 82px minmax(0,1fr);border-top:1px solid var(--ridge);align-items:stretch}
+.tempo-person{display:grid;grid-template-columns:minmax(0,1fr) 85px 62px 42px 48px;align-items:center;text-align:right;padding:12px 6px;gap:4px;font-size:13px}
+.tempo-person.pacesetter{background:#dcaa4a12;box-shadow:inset 0 -2px var(--gilt)}
+.tempo-name{display:flex;align-items:center;gap:7px;text-align:left;min-width:0}
+.tempo-name div,.tempo-name small,.tempo-name b{min-width:0;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tempo-gap{display:grid;place-content:center;text-align:center;gap:5px;background:var(--well);font-size:13px}
+.tempo-caption b:first-child{color:var(--jade)}
+.tempo-caption b:last-child{color:var(--ember-t)}
+@media(max-width:1050px){
+.tempo-person{grid-template-columns:1.6fr 1fr .7fr .9fr;text-align:left}
+.tempo-name{grid-column:1/-1}
+}
+@media(max-width:650px){
+.tempo-cards{gap:4px}
+.tempo-cards button{padding:7px;font-size:12px;min-width:0}
+.tempo-cards button span,.tempo-board small{font-size:11px}
+.tempo-duel{grid-template-columns:minmax(0,1fr) 48px minmax(0,1fr)}
+.tempo-gap{font-size:11px;overflow-wrap:anywhere}
+.tempo-person{grid-template-columns:1.3fr 1fr;font-size:11px;gap:6px 2px;padding:10px 4px}
+.tempo-icon{width:32px}
+.tempo-name{gap:4px}
+.tempo-picker button{padding:8px 5px}
+}
+</style>
 </head>
 <body>
 <div class="bg" aria-hidden="true"></div>
@@ -1100,7 +1139,7 @@ function slim(m){
     ga:m.radiant_gold_adv || [], xa:m.radiant_xp_adv || [],
     players:ps.map(p => ({slot:p.player_slot, rad:p.player_slot < 128, hero:p.hero_id, name:p.personaname || "", acc:p.account_id || null,
       lane:p.lane || 0, lr:p.lane_role || 0, k:p.kills | 0, d:p.deaths | 0, a:p.assists | 0, lh:p.last_hits | 0, dn:p.denies | 0,
-      gpm:p.gold_per_min, xpm:p.xp_per_min, nw:p.net_worth, hd:p.hero_damage, td:p.tower_damage,
+      gpm:p.gold_per_min, xpm:p.xp_per_min, nw:p.net_worth, level:p.level, hasKills:Array.isArray(p.kills_log), hd:p.hero_damage, td:p.tower_damage,
       items:[p.item_0, p.item_1, p.item_2, p.item_3, p.item_4, p.item_5], nt:p.item_neutral, rank:p.rank_tier,
       bm:bm(p.benchmarks), g:cut(p.gold_t), x:cut(p.xp_t), lht:cut(p.lh_t), dnt:cut(p.dn_t),
       kl:(p.kills_log || []).filter(e => e.time <= TMAX * 60).map(e => [e.time, e.key])}))};
@@ -1491,7 +1530,7 @@ function fromStratz(sm){
       k:p.kills | 0, d:p.deaths | 0, a:p.assists | 0, lh:p.numLastHits | 0, dn:p.numDenies | 0, gpm:p.goldPerMinute, xpm:p.experiencePerMinute, nw:p.networth, hd:p.heroDamage, td:p.towerDamage,
       items:[p.item0Id, p.item1Id, p.item2Id, p.item3Id, p.item4Id, p.item5Id], nt:p.neutral0Id, rank:null, bm:null,
       g:s.networthPerMinute.slice(0, TMAX + 1), x:cumOf(s.experiencePerMinute), lht:asCum(s.lastHitsPerMinute, p.numLastHits), dnt:asCum(s.deniesPerMinute, p.numDenies),
-      kl:(s.killEvents || []).filter(e => e && e.time <= TMAX * 60).map(e => [e.time, null]), dl:(s.deathEvents || []).filter(e => e && e.time <= TMAX * 60).map(e => e.time)};
+      hasKills:Array.isArray(s.killEvents), hasDeaths:Array.isArray(s.deathEvents), kl:(s.killEvents || []).filter(e => e && e.time <= TMAX * 60).map(e => [e.time, null]), dl:(s.deathEvents || []).filter(e => e && e.time <= TMAX * 60).map(e => e.time)};
   });
   return {id:sm.id, start:sm.startDateTime, dur:sm.durationSeconds, rw:!!sm.didRadiantWin, parsed:true, src:"stratz", fixedPos:players.every(p => p.pos),
     ga:sm.radiantNetworthLeads || [], xa:sm.radiantExperienceLeads || [], players};
@@ -1561,7 +1600,7 @@ async function parseDemo(file, onPct){
   const parser = new D.Parser();
   const per = new Map(), kills = [], ga = [], xa = [];
   let info = null, nextMin = 0, nextPos = 60, lastPct = -1;
-  const P = pid => { if(!per.has(pid)) per.set(pid, { g: [], x: [], lht: [], dnt: [], pos: { top: 0, mid: 0, bot: 0, jng: 0, base: 0 } }); return per.get(pid); };
+  const P = pid => { if(!per.has(pid)) per.set(pid, { kda: [], g: [], x: [], lht: [], dnt: [], pos: { top: 0, mid: 0, bot: 0, jng: 0, base: 0 } }); return per.get(pid); };
   const players = demo => {
     const res = demo.getEntitiesByClassName("CDOTA_PlayerResource")[0]; if(!res) return [];
     const pd = res.getField("m_vecPlayerData") || [], td = res.getField("m_vecPlayerTeamData") || [], out = [];
@@ -1587,7 +1626,7 @@ async function parseDemo(file, onPct){
       for(const q of players(demo)){
         const gold = q.d ? (q.d.m_iTotalEarnedGold != null ? q.d.m_iTotalEarnedGold : q.d.m_iNetWorth) : null;
         const xp = q.d && q.d.m_iTotalEarnedXP != null ? q.d.m_iTotalEarnedXP : q.hero ? q.hero.getField("m_iCurrentXP") : null;
-        if(nextMin <= TMAX){ const o = P(q.pid); o.g[nextMin] = gold; o.x[nextMin] = xp; o.lht[nextMin] = q.d ? q.d.m_iLastHitCount : null; o.dnt[nextMin] = q.d ? q.d.m_iDenyCount : null; }
+        if(nextMin <= TMAX){ const o = P(q.pid); o.kda[nextMin] = [q.b.m_iKills, q.b.m_iDeaths, q.b.m_iAssists]; o.g[nextMin] = gold; o.x[nextMin] = xp; o.lht[nextMin] = q.d ? q.d.m_iLastHitCount : null; o.dnt[nextMin] = q.d ? q.d.m_iDenyCount : null; }
         const nw = q.d ? q.d.m_iNetWorth || 0 : 0;
         if(q.team === 2){ rg += nw; rx += xp || 0; } else { dg += nw; dx += xp || 0; }
       }
@@ -1618,7 +1657,7 @@ async function parseDemo(file, onPct){
     out.players.push({ pid: q.pid, team: q.team, slot: q.b.m_iTeamSlot, hero: q.b.m_nSelectedHeroID, name: q.a.m_iszPlayerName || "", steam: steam != null ? String(steam) : null,
       k: q.b.m_iKills, d: q.b.m_iDeaths, a: q.b.m_iAssists, lh: q.d ? q.d.m_iLastHitCount : null, dn: q.d ? q.d.m_iDenyCount : null, nw: q.d ? q.d.m_iNetWorth : null,
       hd: q.d ? q.d.m_flHeroDamage : null, td: q.d ? q.d.m_flTowerDamage : null, gold: q.d ? q.d.m_iTotalEarnedGold : null, xp: q.d ? q.d.m_iTotalEarnedXP : null,
-      items, nt, g: o.g, x: o.x, lht: o.lht, dnt: o.dnt, pos: o.pos });
+      items, nt, kda: o.kda, g: o.g, x: o.x, lht: o.lht, dnt: o.dnt, pos: o.pos });
   }
   await parser.dispose();
   return out;
@@ -1644,7 +1683,7 @@ function fromReplay(res, base, row, file){
       lane, lr:lane === 2 ? 2 : lane === 4 ? 4 : lane === 0 ? 0 : (lane === 1) === rad ? 1 : 3,
       k:bp ? bp.k : p.k | 0, d:bp ? bp.d : p.d | 0, a:bp ? bp.a : p.a | 0, lh:bp ? bp.lh : p.lh | 0, dn:bp ? bp.dn : p.dn | 0,
       gpm:bp ? bp.gpm : p.gold != null ? Math.round(p.gold / durMin) : null, xpm:bp ? bp.xpm : p.xp != null ? Math.round(p.xp / durMin) : null,
-      nw:bp ? bp.nw : p.nw, hd:bp ? bp.hd : p.hd, td:bp ? bp.td : p.td,
+      kda:p.kda, level:bp?.level, totalXp:p.xp, nw:bp ? bp.nw : p.nw, hd:bp ? bp.hd : p.hd, td:bp ? bp.td : p.td,
       items:bp ? bp.items : (p.items || []).map(itemId), nt:bp ? bp.nt : itemId(p.nt), rank:bp ? bp.rank : null, bm:bp ? bp.bm : null,
       g:dense(p.g, TMAX + 1), x:dense(p.x, TMAX + 1), lht:dense(p.lht, TMAX + 1), dnt:dense(p.dnt, TMAX + 1), kl:[], dl:[]};
     byPid.set(p.pid, o); return o;
@@ -1990,7 +2029,7 @@ function render(){
   const F = filtered();
   const views = {overview:overviewHtml, matches:matchesHtml, heroes:heroesHtml, pos:posHtml, lane:laneHtml, draft:draftHtml, peers:peersHtml};
   let h = profileHtml() + navHtml(F);
-  if(S.tab === "overview" || S.tab === "matches") h += parseBanner();
+  if(S.tab === "overview" || S.tab === "matches" || S.tab === "pos") h += parseBanner();
   if(S.tab === "matches" || (S.tab === "overview" && S.imp.length)) h += importHtml();
   if(!F.length && S.tab !== "peers" && S.tab !== "draft") h += '<div class="empty">没有符合筛选条件的比赛。<button type="button" class="lnk" data-reset="1">清除筛选</button></div>';
   else h += views[S.tab](F);
@@ -2046,7 +2085,7 @@ function navHtml(F){
   const noF = S.tab === "peers" || S.tab === "draft";
   if(!noF){ const nf = ["hero", "pos", "res", "lane"].filter(k => S.f[k]).length;
     h += `<button type="button" class="fbtn${S.fOpen ? " on" : ""}" data-ftoggle="1" aria-expanded="${S.fOpen}">筛选${nf ? `<b>${nf}</b>` : ""}</button>`; }
-  if(!noF) h += `<div class="seg" role="group" aria-label="对比的时间点">${TS.map(x => `<button type="button" data-t="${x}" aria-pressed="${S.T === x}" class="${S.T === x ? "on" : ""}" title="${x === 10 ? "对线期，按分路比较" : x === ALL ? "整场比赛结束时，按位置比较" : "前期，按位置比较"}">${tlb(x)}</button>`).join("")}</div>`;
+  if(!noF) h += `<div class="seg" role="group" aria-label="对比的时间点">${TS.map(x => `<button type="button" data-t="${x}" aria-pressed="${S.T === x}" class="${S.T === x ? "on" : ""}" title="${S.tab === "pos" ? "按相同位置比较" : x === 10 ? "对线期，按分路比较" : x === ALL ? "整场比赛结束时，按位置比较" : "前期，按位置比较"}">${tlb(x)}</button>`).join("")}</div>`;
   h += "</div>";
   if(!noF){
     const hs = [...groupBy(S.rows, r => r.hero)].sort((a, b) => b[1].length - a[1].length);
@@ -2547,6 +2586,144 @@ function csvExport(F){
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   setStatus(`已导出 ${F.length} 场比赛（${tl(T)}的数据）。`);
 }
+// Cumulative XP approximation. https://dota2-tools.com/gpm-xpm-calculator/
+const TEMPO_XP = [0,250,650,1200,2000,2850,3775,4825,5975,7200,8500,9875,11325,12850,14450,
+  16125,17875,19700,21600,23600,25800,28200,30800,33600,36600,40600,45600,51600,58600,66600];
+
+function tempoRows(rows){
+  return [...rows].sort((a,b) => b.start - a.start).slice(0,50);
+}
+
+function tempoPlayer(match, player, minute){
+  const end = minute === ALL;
+  let k, d, a;
+  if(end){
+    [k,d,a] = [player.k,player.d,player.a];
+  }else if(match.src === "replay"){
+    [k,d,a] = player.kda?.[minute] ?? [];
+  }else{
+    if(player.hasKills !== false && Array.isArray(player.kl)) k = killsAt(player,minute);
+    if(player.hasDeaths !== false && (player.dl || match.players.every(p => p.hasKills !== false && Array.isArray(p.kl)))){
+      d = deathsAt(match,player,minute);
+    }
+  }
+  const xp = end ? (player.totalXp ?? vX(match,player,minute)) : vX(match,player,minute);
+  const exact = end && Number.isInteger(player.level) && player.level > 0;
+  const level = exact ? player.level : Number.isFinite(xp) && xp >= 0 ? TEMPO_XP.filter(t => t <= xp).length : null;
+  return {player,k,d,a,level,estimated:!exact,gold:vG(match,player,minute),rating:null};
+}
+
+// Only compare metrics available to both players. Contributions are symmetric.
+function tempoPair(left,right){
+  if(!left || !right || ![left.gold,right.gold].every(Number.isFinite)) return;
+  const both = key => [left[key],right[key]].every(Number.isFinite);
+  const parts = [];
+  const add = (label,weight,delta) => parts.push({label,weight,delta:Math.max(-1,Math.min(1,delta))});
+  add("经济",30,(left.gold-right.gold)/Math.max(1,(left.gold+right.gold)*.2));
+  if(both("level")) add("等级",20,(left.level-right.level)/4);
+  if(both("k")) add("击杀",25,(left.k-right.k)/5);
+  if(both("d")) add("生存",15,(right.d-left.d)/5);
+  if(both("a")) add("助攻",10,(left.a-right.a)/8);
+  const weight = parts.reduce((s,p)=>s+p.weight,0);
+  const delta = parts.reduce((s,p)=>s+p.weight*p.delta,0)/weight;
+  for(const side of [left,right]){
+    const sign = side === left ? 1 : -1;
+    side.rating = Math.round(500+500*sign*delta)/100;
+    side.reasons = parts.filter(p=>sign*p.delta>0)
+      .sort((a,b)=>Math.abs(b.weight*b.delta)-Math.abs(a.weight*a.delta))
+      .map(p=>p.label).slice(0,2);
+  }
+}
+
+function tempoFrame(row,minute){
+  const m = row.m;
+  if(!m?.parsed) return {pairs:[],note:"等待解析"};
+  if(minute !== ALL && (m.dur || row.dur) < minute*60) return {pairs:[],note:"比赛已结束"};
+  const pairs = [1,2,3,4,5].map(pos=>{
+    const side = rad => {
+      const player = m.players.find(p=>p.pos===pos && p.rad===rad);
+      return player ? tempoPlayer(m,player,minute) : null;
+    };
+    const ally=side(row.rad), enemy=side(!row.rad);
+    tempoPair(ally,enemy);
+    return {pos,ally,enemy};
+  });
+  const ranked = pairs.flatMap(p=>[p.ally,p.enemy]).filter(p=>p?.rating!=null).sort((a,b)=>b.rating-a.rating);
+  if(ranked.length!==10 || ranked.some(p=>!Number.isFinite(p.k) || !Number.isFinite(p.d)))
+    return {pairs,note:"数据不足"};
+  const [first,second] = ranked;
+  if(first.rating<6 || Math.round((first.rating-second.rating)*100)<30)
+    return {pairs,note:"无明显主导"};
+  return {pairs,leader:first};
+}
+function posHtml(filteredRows){
+  const rows = tempoRows(filteredRows);
+  const selected = rows.find(r=>r.id===S.tempoMatch) || rows.find(r=>r.m?.parsed) || rows[0];
+  if(!selected) return '<div class="empty">没有比赛</div>';
+  const index = rows.indexOf(selected);
+  const frames = TS.map(t=>tempoFrame(selected,t));
+  const current = frames[TS.indexOf(S.T)];
+  const options = rows.map((r,i)=>{
+    const date = new Date(r.start*1000).toLocaleString("zh-CN",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"});
+    return `<option value="${i}" ${r===selected?"selected":""}>#${i+1} · ${date} · ${esc(hname(r.hero))} · ${r.win?"胜":"负"} · ${dur(r.dur)}${r.m?.parsed?"":" · 未解析"}</option>`;
+  });
+  const cards = frames.map(({leader,note},i)=>{
+    const ally = leader && leader.player.rad === selected.rad;
+    return `<button type="button" data-t="${TS[i]}" aria-pressed="${TS[i]===S.T}">
+      <small>${tlb(TS[i])} · ${leader?(ally?"己方":"敌方"):"节奏"}</small>
+      ${leader ? `${himg(leader.player.hero,"tempo-icon")}<strong>${esc(hname(leader.player.hero))}</strong>
+      <span>${leader.rating.toFixed(2)} · ${leader.reasons.join("、")}领先</span>` : `<strong>${note}</strong>`}
+    </button>`;
+  });
+  function playerCell(p){
+    if(!p) return '<div class="tempo-person">无位置数据</div>';
+    const hero = p.player.hero;
+    const value = v=>Number.isFinite(v)?v:"—";
+    return `<div class="tempo-person ${current.leader===p?"pacesetter":""}">
+      <div class="tempo-name">${himg(hero,"tempo-icon")}<div><b>${esc(hname(hero))}${p.player.slot===selected.slot?" · 我":""}</b>
+      <small>${esc(p.player.name || "匿名玩家")}</small></div></div>
+      <span><small>K / D / A</small>${[p.k,p.d,p.a].map(value).join(" / ")}</span>
+      <span><small>经济</small>${p.gold==null?"—":fmt(p.gold)}</span>
+      <span><small>等级</small>${p.estimated && p.level?"≈":""}${value(p.level)}</span>
+      <strong><small>评分</small>${p.rating==null?"—":p.rating.toFixed(2)}</strong></div>`;
+  }
+  const duels = current.pairs.map(({ally,enemy,pos})=>{
+    const gap = difference(ally?.gold,enemy?.gold);
+    return `<div class="tempo-duel">${playerCell(ally)}
+      <div class="tempo-gap"><b>${pos} 号位</b><span>${gap==null?"—":dv(gap)}</span></div>${playerCell(enemy)}</div>`;
+  });
+  return `<section class="pane tempo-board">
+    <header class="ph"><h3>位置对比</h3><span class="aside">最近 ${rows.length} 场 · ${rows.filter(r=>r.m?.parsed).length} 场有详情</span></header>
+    <div class="tempo-picker">
+      <button type="button" data-move="-1" ${index===0?"disabled":""}>较新</button>
+      <select aria-label="选择比赛" id="tempo-list">${options.join("")}</select>
+      <button type="button" data-move="1" ${index===rows.length-1?"disabled":""}>较早</button>
+    </div>
+    <div class="tempo-caption">谁在掌握节奏？<small>比赛 #${esc(selected.id)}</small></div>
+    <div class="tempo-cards">${cards.join("")}</div>
+    <div class="tempo-caption"><b>己方</b><small>${tlb(S.T)} · 己方经济差</small><b>敌方</b></div>
+    ${duels.join("") || `<div class="empty">${current.note}，请切换时间点或比赛。</div>`}
+    <details><summary>评分、节奏与缺失数据说明</summary>
+    同位置双方以 5 分为基准，经济占 30%、等级 20%、击杀 25%、少死 15%、助攻 10%。差距达到双方平均经济的 40%、4 级、5 次击杀、5 次死亡或 8 次助攻时，对应项计满。缺项按剩余权重计算，缺经济不评分。<br>
+    十人均有评分和击杀、死亡数据，最高分达到 6 且领先第二名至少 0.30，才标记节奏英雄。该指标反映截至该时点的对位优势，未计入推塔、视野和控图。位置可能由分路及经济推断。<br>
+    ≈ 为经验推算等级，历史版本可能有差异。— 为缺失值，分时助攻通常仅新导入录像可用。分时经济来自数据源的经济曲线，全局取净资产。按当前筛选显示最近 50 场，未解析场次也占名额。
+    </details></section>`;
+}
+
+function changeTempoMatch(index){
+  const row = tempoRows(filtered())[index];
+  if(!row) return;
+  S.tempoMatch = row.id;
+  render();
+  $("tempo-list")?.focus({preventScroll:true});
+}
+$("out").addEventListener("change",event=>{
+  if(event.target.id==="tempo-list") changeTempoMatch(event.target.selectedIndex);
+});
+$("out").addEventListener("click",event=>{
+  const button=event.target.closest(".tempo-picker [data-move]");
+  if(button) changeTempoMatch($("tempo-list").selectedIndex + Number(button.dataset.move));
+});
 /* ---------- 战报海报：用 canvas 画一张 1080×1440 的竖图，可保存或分享 ---------- */
 const PF = {num:'"Saira Condensed","Bahnschrift SemiCondensed","Arial Narrow",sans-serif', cn:'-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif'};
 function loadImg(src){ return new Promise(ok => { const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => ok(im); im.onerror = () => ok(null); setTimeout(() => ok(null), 3000); im.src = src; }); }
@@ -2859,24 +3036,6 @@ function heroesHtml(F){
     {k:"last", l:"最近一场", num:1, f:d => `<span class="mist">${ago(d.last)}</span>`, v:d => d.last}], hr.rows, d => ` class="click" data-hero="${d.id}"`)}${hr.btn}</section>`;
 }
 /* 位置 */
-function posHtml(F){
-  const T = S.T, P = F.filter(r => r.an);
-  if(!P.length) return '<div class="empty">需要已解析的比赛</div>';
-  const data = [1, 2, 3, 4, 5].map(p => Object.assign(agg(P.filter(r => r.an.pos === p)), {p})).filter(d => d.n);
-  return `<section class="pane"><header class="ph"><h3>位置</h3><span class="aside">按经济和分路估算</span></header>${table("pos", [
-    {k:"p", l:"位置", f:d => posB(d.p) + ` <span class="mist">${POSN[d.p]}</span>`, v:d => d.p},
-    {k:"n", l:"场次", num:1, f:d => d.n, v:d => d.n},
-    {k:"w", l:"胜率", num:1, f:d => wr(d.w, d.n), v:d => d.w / d.n},
-    {k:"kda", l:"KDA", num:1, f:d => d.kda.toFixed(2), v:d => d.kda},
-    {k:"gpm", l:"GPM", num:1, f:d => fmt(d.gpm), v:d => d.gpm},
-    {k:"g", l:`${tl(T)}经济`, num:1, f:d => fmt(d.gT), v:d => d.gT},
-    {k:"lh", l:`${tl(T)}正补`, num:1, f:d => fmt(d.lhT), v:d => d.lhT},
-    {k:"og", l:"对位经济差", num:1, f:d => dv(d.oppG) + mini(d.oppG, 1500), v:d => d.oppG},
-    {k:"ox", l:"对位经验差", num:1, f:d => dv(d.oppX), v:d => d.oppX},
-    {k:"lg", l:MU() + "占优", num:1, f:d => pct100(d.laneGood), v:d => d.laneGood},
-    {k:"kp", l:"参战率", num:1, f:d => pct100(d.kp), v:d => d.kp},
-    {k:"sc", l:"评分", num:1, f:d => scB(d.score), v:d => d.score}], data, d => ` class="click" data-posf="${d.p}"`)}</section>`;
-}
 /* 对线 */
 function laneHtml(F){
   const T = S.T, P = F.filter(r => r.an);

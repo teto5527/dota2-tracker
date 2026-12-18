@@ -40,7 +40,7 @@ async function parseDemo(file, onPct){
   const parser = new D.Parser();
   const per = new Map(), kills = [], ga = [], xa = [];
   let info = null, nextMin = 0, nextPos = 60, lastPct = -1;
-  const P = pid => { if(!per.has(pid)) per.set(pid, { g: [], x: [], lht: [], dnt: [], pos: { top: 0, mid: 0, bot: 0, jng: 0, base: 0 } }); return per.get(pid); };
+  const P = pid => { if(!per.has(pid)) per.set(pid, { kda: [], g: [], x: [], lht: [], dnt: [], pos: { top: 0, mid: 0, bot: 0, jng: 0, base: 0 } }); return per.get(pid); };
   const players = demo => {
     const res = demo.getEntitiesByClassName("CDOTA_PlayerResource")[0]; if(!res) return [];
     const pd = res.getField("m_vecPlayerData") || [], td = res.getField("m_vecPlayerTeamData") || [], out = [];
@@ -66,7 +66,7 @@ async function parseDemo(file, onPct){
       for(const q of players(demo)){
         const gold = q.d ? (q.d.m_iTotalEarnedGold != null ? q.d.m_iTotalEarnedGold : q.d.m_iNetWorth) : null;
         const xp = q.d && q.d.m_iTotalEarnedXP != null ? q.d.m_iTotalEarnedXP : q.hero ? q.hero.getField("m_iCurrentXP") : null;
-        if(nextMin <= TMAX){ const o = P(q.pid); o.g[nextMin] = gold; o.x[nextMin] = xp; o.lht[nextMin] = q.d ? q.d.m_iLastHitCount : null; o.dnt[nextMin] = q.d ? q.d.m_iDenyCount : null; }
+        if(nextMin <= TMAX){ const o = P(q.pid); o.kda[nextMin] = [q.b.m_iKills, q.b.m_iDeaths, q.b.m_iAssists]; o.g[nextMin] = gold; o.x[nextMin] = xp; o.lht[nextMin] = q.d ? q.d.m_iLastHitCount : null; o.dnt[nextMin] = q.d ? q.d.m_iDenyCount : null; }
         const nw = q.d ? q.d.m_iNetWorth || 0 : 0;
         if(q.team === 2){ rg += nw; rx += xp || 0; } else { dg += nw; dx += xp || 0; }
       }
@@ -97,7 +97,7 @@ async function parseDemo(file, onPct){
     out.players.push({ pid: q.pid, team: q.team, slot: q.b.m_iTeamSlot, hero: q.b.m_nSelectedHeroID, name: q.a.m_iszPlayerName || "", steam: steam != null ? String(steam) : null,
       k: q.b.m_iKills, d: q.b.m_iDeaths, a: q.b.m_iAssists, lh: q.d ? q.d.m_iLastHitCount : null, dn: q.d ? q.d.m_iDenyCount : null, nw: q.d ? q.d.m_iNetWorth : null,
       hd: q.d ? q.d.m_flHeroDamage : null, td: q.d ? q.d.m_flTowerDamage : null, gold: q.d ? q.d.m_iTotalEarnedGold : null, xp: q.d ? q.d.m_iTotalEarnedXP : null,
-      items, nt, g: o.g, x: o.x, lht: o.lht, dnt: o.dnt, pos: o.pos });
+      items, nt, kda: o.kda, g: o.g, x: o.x, lht: o.lht, dnt: o.dnt, pos: o.pos });
   }
   await parser.dispose();
   return out;
@@ -123,7 +123,7 @@ function fromReplay(res, base, row, file){
       lane, lr:lane === 2 ? 2 : lane === 4 ? 4 : lane === 0 ? 0 : (lane === 1) === rad ? 1 : 3,
       k:bp ? bp.k : p.k | 0, d:bp ? bp.d : p.d | 0, a:bp ? bp.a : p.a | 0, lh:bp ? bp.lh : p.lh | 0, dn:bp ? bp.dn : p.dn | 0,
       gpm:bp ? bp.gpm : p.gold != null ? Math.round(p.gold / durMin) : null, xpm:bp ? bp.xpm : p.xp != null ? Math.round(p.xp / durMin) : null,
-      nw:bp ? bp.nw : p.nw, hd:bp ? bp.hd : p.hd, td:bp ? bp.td : p.td,
+      kda:p.kda, level:bp?.level, totalXp:p.xp, nw:bp ? bp.nw : p.nw, hd:bp ? bp.hd : p.hd, td:bp ? bp.td : p.td,
       items:bp ? bp.items : (p.items || []).map(itemId), nt:bp ? bp.nt : itemId(p.nt), rank:bp ? bp.rank : null, bm:bp ? bp.bm : null,
       g:dense(p.g, TMAX + 1), x:dense(p.x, TMAX + 1), lht:dense(p.lht, TMAX + 1), dnt:dense(p.dnt, TMAX + 1), kl:[], dl:[]};
     byPid.set(p.pid, o); return o;

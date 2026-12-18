@@ -51,7 +51,7 @@ function fromStratz(sm){
       k:p.kills | 0, d:p.deaths | 0, a:p.assists | 0, lh:p.numLastHits | 0, dn:p.numDenies | 0, gpm:p.goldPerMinute, xpm:p.experiencePerMinute, nw:p.networth, hd:p.heroDamage, td:p.towerDamage,
       items:[p.item0Id, p.item1Id, p.item2Id, p.item3Id, p.item4Id, p.item5Id], nt:p.neutral0Id, rank:null, bm:null,
       g:s.networthPerMinute.slice(0, TMAX + 1), x:cumOf(s.experiencePerMinute), lht:asCum(s.lastHitsPerMinute, p.numLastHits), dnt:asCum(s.deniesPerMinute, p.numDenies),
-      kl:(s.killEvents || []).filter(e => e && e.time <= TMAX * 60).map(e => [e.time, null]), dl:(s.deathEvents || []).filter(e => e && e.time <= TMAX * 60).map(e => e.time)};
+      hasKills:Array.isArray(s.killEvents), hasDeaths:Array.isArray(s.deathEvents), kl:(s.killEvents || []).filter(e => e && e.time <= TMAX * 60).map(e => [e.time, null]), dl:(s.deathEvents || []).filter(e => e && e.time <= TMAX * 60).map(e => e.time)};
   });
   return {id:sm.id, start:sm.startDateTime, dur:sm.durationSeconds, rw:!!sm.didRadiantWin, parsed:true, src:"stratz", fixedPos:players.every(p => p.pos),
     ga:sm.radiantNetworthLeads || [], xa:sm.radiantExperienceLeads || [], players};

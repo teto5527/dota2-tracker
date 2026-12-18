@@ -310,24 +310,6 @@ function heroesHtml(F){
     {k:"last", l:"最近一场", num:1, f:d => `<span class="mist">${ago(d.last)}</span>`, v:d => d.last}], hr.rows, d => ` class="click" data-hero="${d.id}"`)}${hr.btn}</section>`;
 }
 /* 位置 */
-function posHtml(F){
-  const T = S.T, P = F.filter(r => r.an);
-  if(!P.length) return '<div class="empty">需要已解析的比赛</div>';
-  const data = [1, 2, 3, 4, 5].map(p => Object.assign(agg(P.filter(r => r.an.pos === p)), {p})).filter(d => d.n);
-  return `<section class="pane"><header class="ph"><h3>位置</h3><span class="aside">按经济和分路估算</span></header>${table("pos", [
-    {k:"p", l:"位置", f:d => posB(d.p) + ` <span class="mist">${POSN[d.p]}</span>`, v:d => d.p},
-    {k:"n", l:"场次", num:1, f:d => d.n, v:d => d.n},
-    {k:"w", l:"胜率", num:1, f:d => wr(d.w, d.n), v:d => d.w / d.n},
-    {k:"kda", l:"KDA", num:1, f:d => d.kda.toFixed(2), v:d => d.kda},
-    {k:"gpm", l:"GPM", num:1, f:d => fmt(d.gpm), v:d => d.gpm},
-    {k:"g", l:`${tl(T)}经济`, num:1, f:d => fmt(d.gT), v:d => d.gT},
-    {k:"lh", l:`${tl(T)}正补`, num:1, f:d => fmt(d.lhT), v:d => d.lhT},
-    {k:"og", l:"对位经济差", num:1, f:d => dv(d.oppG) + mini(d.oppG, 1500), v:d => d.oppG},
-    {k:"ox", l:"对位经验差", num:1, f:d => dv(d.oppX), v:d => d.oppX},
-    {k:"lg", l:MU() + "占优", num:1, f:d => pct100(d.laneGood), v:d => d.laneGood},
-    {k:"kp", l:"参战率", num:1, f:d => pct100(d.kp), v:d => d.kp},
-    {k:"sc", l:"评分", num:1, f:d => scB(d.score), v:d => d.score}], data, d => ` class="click" data-posf="${d.p}"`)}</section>`;
-}
 /* 对线 */
 function laneHtml(F){
   const T = S.T, P = F.filter(r => r.an);

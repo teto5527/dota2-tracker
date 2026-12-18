@@ -48,6 +48,45 @@ button{font:inherit;cursor:pointer;border:0;border-radius:6px}
 @keyframes draw{to{stroke-dashoffset:0}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.map.intro .ln{stroke-dashoffset:0!important}html{scroll-behavior:auto}}
 </style>
+<style>
+.tempo-board{padding:clamp(10px,2vw,22px);font-variant-numeric:tabular-nums}
+.tempo-picker,.tempo-caption{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0}
+.tempo-picker select{flex:1;min-width:0;width:0}
+.tempo-picker button,.tempo-cards button{background:var(--stone2);color:var(--bone);border:1px solid var(--ridge2);border-radius:9px;padding:10px;cursor:pointer}
+.tempo-picker button:disabled{opacity:.38}
+.tempo-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tempo-cards button{display:grid;justify-items:start;text-align:left;gap:5px;align-content:start}
+.tempo-cards button[aria-pressed=true]{border-color:var(--gilt);background:linear-gradient(115deg,#dcaa4a1c,var(--stone))}
+.tempo-cards button:hover,.tempo-picker button:hover{border-color:var(--sand)}
+.tempo-icon{width:46px;aspect-ratio:1.78;object-fit:cover;border-radius:4px}
+.tempo-board small,.tempo-board details{display:block;font-size:12px;color:var(--mist)}
+.tempo-board details{line-height:1.8;margin-top:18px}
+.tempo-board summary{cursor:pointer;color:var(--sand)}
+.tempo-cards button span,.tempo-person strong{color:var(--gilt);font-size:13px}
+.tempo-duel{display:grid;grid-template-columns:minmax(0,1fr) 82px minmax(0,1fr);border-top:1px solid var(--ridge);align-items:stretch}
+.tempo-person{display:grid;grid-template-columns:minmax(0,1fr) 85px 62px 42px 48px;align-items:center;text-align:right;padding:12px 6px;gap:4px;font-size:13px}
+.tempo-person.pacesetter{background:#dcaa4a12;box-shadow:inset 0 -2px var(--gilt)}
+.tempo-name{display:flex;align-items:center;gap:7px;text-align:left;min-width:0}
+.tempo-name div,.tempo-name small,.tempo-name b{min-width:0;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tempo-gap{display:grid;place-content:center;text-align:center;gap:5px;background:var(--well);font-size:13px}
+.tempo-caption b:first-child{color:var(--jade)}
+.tempo-caption b:last-child{color:var(--ember-t)}
+@media(max-width:1050px){
+.tempo-person{grid-template-columns:1.6fr 1fr .7fr .9fr;text-align:left}
+.tempo-name{grid-column:1/-1}
+}
+@media(max-width:650px){
+.tempo-cards{gap:4px}
+.tempo-cards button{padding:7px;font-size:12px;min-width:0}
+.tempo-cards button span,.tempo-board small{font-size:11px}
+.tempo-duel{grid-template-columns:minmax(0,1fr) 48px minmax(0,1fr)}
+.tempo-gap{font-size:11px;overflow-wrap:anywhere}
+.tempo-person{grid-template-columns:1.3fr 1fr;font-size:11px;gap:6px 2px;padding:10px 4px}
+.tempo-icon{width:32px}
+.tempo-name{gap:4px}
+.tempo-picker button{padding:8px 5px}
+}
+</style>
 </head>
 <body>
 <div class="bg" aria-hidden="true"></div>
@@ -865,6 +904,8 @@ body.nav-hide .nav{transform:translateY(-100%)}
 /*@include analytics/sessions.js*/
 /*@include ui/details.js*/
 /*@include ui/export.js*/
+/*@include analytics/tempo.js*/
+/*@include ui/positions.js*/
 /*@include ui/poster.js*/
 /*@include analytics/draft.js*/
 
