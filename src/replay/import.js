@@ -1,7 +1,7 @@
 /* ---------- 导入本地录像：在浏览器后台线程里解析 .dem ---------- */
 const WORKER_JS = `
 const D = self.deadem.dota2;
-const TMAX = ${TMAX};
+const TMAX = ${ROLE_MAX};
 function clock(demo){
   const g = demo.getEntitiesByClassName("CDOTAGamerulesProxy")[0];
   if(!g || demo.server == null || demo.serverTick == null) return null;

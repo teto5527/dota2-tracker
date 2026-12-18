@@ -1,6 +1,6 @@
 /* ---------- 数据整理 ---------- */
 function adaptOpenDota(m, heroKey){
-  const cut = a => (a || []).slice(0, TMAX + 1);
+  const cut = a => (a || []).slice(0, ROLE_MAX + 1);
   const bm = b => { if(!b) return null; const o = {}; for(const k in b) if(b[k] && b[k].pct != null) o[k] = Math.round(b[k].pct * 100) / 100; return o; };
   const ps = m.players || [];
   return canonicalMatch({id:m.match_id, start:m.start_time, dur:m.duration, mode:m.game_mode, lobby:m.lobby_type, rw:!!m.radiant_win,

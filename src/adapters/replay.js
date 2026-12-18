@@ -13,7 +13,7 @@ function adaptReplay(res, base, row, file, heroKey, itemId){
       gpm:bp ? bp.gpm : p.gold != null ? Math.round(p.gold / durMin) : null, xpm:bp ? bp.xpm : p.xp != null ? Math.round(p.xp / durMin) : null,
       hasAssists:bp?.hasAssists ?? Number.isInteger(p.a), kda:p.kda, level:bp?.level, totalXp:p.xp, nw:bp ? bp.nw : p.nw, hd:bp ? bp.hd : p.hd, td:bp ? bp.td : p.td,
       items:bp ? bp.items : (p.items || []).map(itemId), nt:bp ? bp.nt : itemId(p.nt), rank:bp ? bp.rank : null, bm:bp ? bp.bm : null,
-      g:(p.g || []).slice(0, TMAX + 1), x:(p.x || []).slice(0, TMAX + 1), lht:(p.lht || []).slice(0, TMAX + 1), dnt:(p.dnt || []).slice(0, TMAX + 1), kl:[], dl:[]};
+      g:(p.g || []).slice(0, ROLE_MAX + 1), x:(p.x || []).slice(0, ROLE_MAX + 1), lht:(p.lht || []).slice(0, ROLE_MAX + 1), dnt:(p.dnt || []).slice(0, ROLE_MAX + 1), kl:[], dl:[]};
     byPid.set(p.pid, o); return o;
   });
   (res.kills || []).forEach(([t, killer, victim]) => { if(!Number.isFinite(t)) return; const v = byPid.get(victim), k = byPid.get(killer);
