@@ -1,0 +1,43 @@
+/* ---------- 汇总 ---------- */
+function filtered(){
+  const f = S.f;
+  return S.rows.filter(r => (!f.hero || r.hero === +f.hero) && (!f.res || (f.res === "w") === r.win) &&
+    (!f.pos || (r.an && r.an.pos === +f.pos)) &&
+    (!f.lane || (r.an && r.an.v && (f.lane === "good" ? GOODV(r.an.v) : f.lane === "bad" ? BADV(r.an.v) : r.an.v === "draw"))));
+}
+function agg(rows){
+  const P = rows.filter(r => r.an), T = S.T;
+  const sk = rows.reduce((s, r) => s + r.k, 0), sd = rows.reduce((s, r) => s + r.d, 0), sa = rows.reduce((s, r) => s + r.a, 0);
+  const lanes = P.filter(r => r.an.v), opp = P.filter(r => r.an.opp);
+  const vc = {}; lanes.forEach(r => vc[r.an.v] = (vc[r.an.v] || 0) + 1);
+  return {n:rows.length, w:rows.filter(r => r.win).length, P, k:sk / (rows.length || 1), d:sd / (rows.length || 1), a:sa / (rows.length || 1), kda:(sk + sa) / Math.max(1, sd),
+    gpm:avg(rows.map(r => r.gpm)), xpm:avg(rows.map(r => r.xpm)), kp:avg(P.map(r => r.an.kp)), score:avg(P.map(r => r.an.score)),
+    lanes, vc, laneGood:lanes.length ? lanes.filter(r => GOODV(r.an.v)).length / lanes.length : null,
+    oppG:avg(opp.map(r => r.an.oppG)), oppX:avg(opp.map(r => r.an.oppX)),
+    lhT:avg(P.map(r => vLH(r.m, r.an.me, T))), gT:avg(P.map(r => vG(r.m, r.an.me, T))), xT:avg(P.map(r => vX(r.m, r.an.me, T)))};
+}
+function roleAgg(P){
+  const o = {}; ROLES.forEach(k => o[k] = {cs:[], my:[]});
+  P.forEach(r => LANES.forEach(L => { const k = roleKey(L.id, r.rad), c = r.an.lanes[L.id]; if(c.verdict) o[k].cs.push(c); if(r.an.me.lane === L.id) o[k].my.push(r); }));
+  ROLES.forEach(k => { const x = o[k], vc = {}; x.cs.forEach(c => vc[c.verdict] = (vc[c.verdict] || 0) + 1);
+    const g = x.cs.filter(c => GOODV(c.verdict)).length, b = x.cs.filter(c => BADV(c.verdict)).length, myV = x.my.filter(r => r.an.v);
+    Object.assign(x, {vc, n:x.cs.length, net:x.cs.length ? (g - b) / x.cs.length : null, good:x.cs.length ? g / x.cs.length : null,
+      d:avg(x.cs.map(c => c.diff)), x:avg(x.cs.map(c => c.xdiff)), lg:myV.length ? myV.filter(r => GOODV(r.an.v)).length / myV.length : null,
+      og:avg(x.my.map(r => r.an.oppG)), ox:avg(x.my.map(r => r.an.oppX)), w:x.my.filter(r => r.win).length}); });
+  return o;
+}
+function posAgg(P){
+  const o = {};
+  for(let k = 1; k <= 5; k++){
+    const cs = P.map(r => r.an.pc[k]).filter(c => c && c.verdict), my = P.filter(r => r.an.me.pos === k), vc = {};
+    cs.forEach(c => vc[c.verdict] = (vc[c.verdict] || 0) + 1);
+    const g = cs.filter(c => GOODV(c.verdict)).length, b = cs.filter(c => BADV(c.verdict)).length, myV = my.filter(r => r.an.v);
+    o[k] = {k, cs, vc, n:cs.length, net:cs.length ? (g - b) / cs.length : null, good:cs.length ? g / cs.length : null,
+      d:avg(cs.map(c => c.diff)), x:avg(cs.map(c => c.xdiff)), pct:avg(cs.map(c => c.pct)),
+      my, lg:myV.length ? myV.filter(r => GOODV(r.an.v)).length / myV.length : null, og:avg(my.map(r => r.an.oppG)), ox:avg(my.map(r => r.an.oppX)), w:my.filter(r => r.win).length};
+  }
+  return o;
+}
+function groupBy(rows, keyFn){ const g = new Map(); rows.forEach(r => { const k = keyFn(r); if(k == null) return; if(!g.has(k)) g.set(k, []); g.get(k).push(r); }); return g; }
+const wr = (w, n) => n ? `<span class="${w / n >= .5 ? "up" : "down"}">${Math.round(w / n * 100)}%</span>` : '<span class="mist">—</span>';
+const wbar = (w, n) => `<span class="wbar" title="${n ? Math.round(w / n * 100) : 0}% 胜率"><i style="width:${n ? (w / n * 100).toFixed(1) : 0}%"></i></span>`;

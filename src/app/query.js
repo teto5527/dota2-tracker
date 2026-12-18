@@ -1,0 +1,79 @@
+/* ---------- 加载流程 ---------- */
+function saveForm(){ save(K.form, {acc:$("acc").value.trim(), limit:$("limit").value, mode:$("mode").value, T:S.T, win:S.win, stomp:S.stomp, auto:$("autoparse").checked}); }
+function modeQuery(){ const m = $("mode").value; return m === "ranked" ? "&lobby_type=7" : m === "turbo" ? "&significant=0&game_mode=23" : m === "allt" ? "&significant=0" : ""; }
+async function run(){
+  const id = normId($("acc").value);
+  if(!id){
+    const q0 = $("acc").value.trim();
+    if(q0.length >= 2 && !/^https?:/i.test(q0)) return searchPlayers(q0);
+    setStatus("请输入 Steam 好友 ID、个人页链接或玩家名（自定义 Steam 个人主页网址无法识别）", true); return;
+  }
+  if(cacheReady) await cacheReady;
+  const tok = ++S.run; S.auto = $("autoparse").checked; if(pollT){ clearTimeout(pollT); pollT = null; }
+  Object.assign(S, {acc:id, profile:null, wl:null, peers:null, rows:[], f:{hero:"", pos:"", res:"", lane:""}, offline:0});
+  S.open.clear(); saveForm();
+  syncHash();
+  $("go").disabled = true; setBar(0); S.loading = true; render();
+  try{
+    setStatus("正在读取玩家资料和比赛列表…");
+    const q = "/players/" + id + "/matches?limit=" + $("limit").value + modeQuery() + PROJECT.map(p => "&project=" + p).join("");
+    const sn0 = load(K.snap, null);
+    if(sn0 && sn0.acc === id && sn0.q === q && Array.isArray(sn0.list) && sn0.list.length){   // 先显示上次的列表，联网结果回来后再替换
+      S.profile = sn0.prof; S.wl = sn0.wl; S.rows = sn0.list.map(rowFrom); render();
+      setStatus("正在更新比赛列表…（先显示上次查到的结果）");
+    }
+    let prof, wl, list, snapT = 0;
+    try{
+      list = await api(q);
+      const fresh = sn0 && sn0.acc === id && sn0.prof && sn0.wl && Date.now() - sn0.t < 30 * 60000 && Array.isArray(list) && sn0.list && sn0.list[0] && list[0] && sn0.list[0].match_id === list[0].match_id;
+      if(fresh){ prof = sn0.prof; wl = sn0.wl; }   // 半小时内查过、也没有新比赛，资料和胜负就不再请求
+      else [prof, wl] = await Promise.all([api("/players/" + id).catch(() => null), api("/players/" + id + "/wl").catch(() => null)]);
+    }
+    catch(e){
+      const sn = load(K.snap, null);
+      if(!/连接/.test(e.message) || !sn || sn.acc !== id || sn.q !== q || !Array.isArray(sn.list)) throw e;
+      ({prof, wl, list} = sn); snapT = sn.t;
+    }
+    if(tok !== S.run) return;
+    S.profile = prof; S.wl = wl; S.offline = snapT;
+    if(!Array.isArray(list) || !list.length) throw new Error("没有查到比赛。请确认 ID 正确，并已在游戏设置中打开「公开比赛数据」");
+    if(!snapT) save(K.snap, {acc:id, t:Date.now(), q, prof, wl, list});
+    rememberPlayer(id, prof);
+    S.rows = list.map(rowFrom);
+    if(snapT){
+      const d = new Date(snapT), dd = `${d.getMonth() + 1} 月 ${d.getDate()} 日 ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+      S.peers = []; throw new Error(`现在连不上网络，显示的是 ${dd} 保存的 ${list.length} 场比赛，其中 ${S.rows.filter(r => r.m).length} 场有详细数据。网络恢复后会自动更新。`);
+    }
+    if(S.rows.some(r => !HEROES[r.hero] && !EXTRA[r.hero])) try{
+      (await api("/heroes")).forEach(h => { if(!HEROES[h.id]) EXTRA[h.id] = [h.localized_name, h.localized_name, (h.name || "").replace("npc_dota_hero_", "")]; });
+      save(K.extra, EXTRA); }catch(e){}
+    if(tok !== S.run) return;
+    render();
+    const pc0 = load(K.peers, null);
+    if(pc0 && pc0.acc === id && Date.now() - pc0.t < 6 * 3600000 && Array.isArray(pc0.data)) S.peers = pc0.data;   // 队友数据 6 小时内不重复请求
+    else api("/players/" + id + "/peers").then(p => { if(tok === S.run){ S.peers = Array.isArray(p) ? p : []; save(K.peers, {acc:id, t:Date.now(), data:S.peers.slice(0, 80)}); if(S.tab === "peers") render(); } })
+      .catch(() => { if(tok === S.run){ S.peers = []; if(S.tab === "peers") render(); } });
+    const todo = S.rows.filter(r => !r.m && r.parsed !== false);
+    for(let i = 0; i < todo.length; i++){
+      if(tok !== S.run) return;
+      const left = Math.ceil((todo.length - i) * 1.25 / 60);
+      setStatus("正在获取比赛详情 " + (i + 1) + " / " + todo.length + (todo.length - i > 30 ? `，大约还要 ${left} 分钟` : "") + " …"); setBar(i / todo.length);
+      try{ await fetchMatch(todo[i]); }catch(e){ if(/限流|连接/.test(e.message)) throw e; }
+      if(i % 5 === 4 || i === todo.length - 1){ saveCache(); render(); }
+    }
+    S.rows.forEach(r => { if(r.m && PQ[r.id]) delete PQ[r.id]; });
+    S.szUse = $("szuse").checked && !!szToken(); S.szErr = null;
+    await stratzFill(tok);
+    if(tok !== S.run) return;
+    const sent = await autoParse(tok);
+    if(tok !== S.run) return;
+    setStatus(parseSummary());
+    if(S.rows.some(r => !r.m && PQ[r.id] && !PQ[r.id].st)) schedulePoll(sent ? 45000 : 3000);
+  }catch(e){ if(tok === S.run) setStatus(e.message || String(e), !S.offline); }
+  if(tok === S.run){ S.loading = false; setBar(null); $("go").disabled = false; render(); }
+}
+async function fetchMatch(r){
+  const m = slim(await api("/matches/" + r.id));
+  if(m.parsed){ r.m = m; cache[r.id] = m; } else r.parsed = false;
+  return m.parsed;
+}
