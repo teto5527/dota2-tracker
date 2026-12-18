@@ -17,7 +17,17 @@ function render(){
   else h += views[S.tab](F);
   // Keep expanded explanations open across asynchronous data refreshes.
   const opened = new Set(Array.from(out.querySelectorAll("details[data-fold][open]"), el=>el.dataset.fold));
+  const previous=out.querySelector("input[data-cursor][data-inspected]");
+  const focused=previous && previous===document.activeElement;
   out.innerHTML = h;
+  if(previous){
+    const next=out.querySelector("input[data-cursor]");
+    if(next && previous.dataset.cursor===next.dataset.cursor && +previous.value<=+next.max){
+      next.value=previous.value;
+      next.dispatchEvent(new Event("input",{bubbles:true}));
+      if(focused) next.focus({preventScroll:true});
+    }
+  }
   for(const el of out.querySelectorAll("details[data-fold]")) el.open = opened.has(el.dataset.fold);
   scrollHints(out);
   syncHash();
