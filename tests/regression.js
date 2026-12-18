@@ -10,7 +10,7 @@ function environment(){
     localStorage:{setItem(){},getItem(){return null}}, setStatus(){}});
   context.window = context;
   const run = source => vm.runInContext(source, context);
-  for(const file of ['core/state','core/helpers','storage/cache','domain/match','domain/comparison','domain/analysis']){
+  for(const file of ['core/state','core/helpers','storage/cache','domain/match','domain/comparison','domain/analysis','analytics/tempo']){
     run(read('src/'+file+'.js'));
   }
   const backup = read('src/storage/backup.js');
@@ -107,4 +107,55 @@ test('mock matches support analysis and backup round trip',async()=>{
   }
   assert.ok(count);
   assert.ok(run('validBackup(JSON.parse(JSON.stringify({app:"dota2-tracker",matches:cache})))'));
+});
+
+function tempoFixture(){
+  const {context,run}=environment();
+  const players=Array.from({length:10},(_,i)=>({
+    rad:i<5,pos:i%5+1,hero:i+1,k:2,d:1,a:3,nw:5000,level:12,
+    kda:{10:[1,1,1],20:[2,1,3]},g:Array(21).fill(3000),x:Array(21).fill(2850)
+  }));
+  context.row={rad:false,m:{src:"replay",parsed:true,dur:1800,players}};
+  return {players,run};
+}
+
+test('latest 50 include pending matches and preserve original order',()=>{
+  const {run}=environment();
+  assert.equal(run('var rows=Array.from({length:60},(_,start)=>({start}));tempoRows(rows).length'),50);
+  assert.equal(run('tempoRows(rows)[49].start'),10);
+  assert.equal(run('rows[0].start'),0);
+});
+test('position pairs follow the selected team, snapshot stats never borrow final KDA',()=>{
+  const {run,players}=tempoFixture();
+  players[5].a=20;
+  const p=run('tempoFrame(row,10).pairs[0].ally');
+  assert.equal(p.player.hero,6);
+  assert.equal(p.level,6);
+  assert.equal(p.a,1);
+  assert.equal(run('tempoFrame(row,ALL).pairs[0].ally.a'),20);
+});
+test('leader must clearly beat second place and can switch teams',()=>{
+  const {run,players}=tempoFixture();
+  assert.equal(run('tempoFrame(row,10).leader'),undefined);
+  players[5].kda[10]=[6,0,5];
+  players[0].kda[20]=[9,0,8];
+  assert.equal(run('tempoFrame(row,10).leader.player.hero'),6);
+  assert.equal(run('tempoFrame(row,20).leader.player.hero'),1);
+  players[6].kda[10]=[6,0,5];
+  assert.equal(run('tempoFrame(row,10).leader'),undefined);
+});
+test('short, incomplete and unparsed matches never produce false leaders',()=>{
+  const {run,players}=tempoFixture();
+  players[5].kda[10]=[6,0,5];
+  players[2].g=[];
+  assert.equal(run('tempoFrame(row,10).leader'),undefined);
+  assert.equal(run('row.m.dur=900;tempoFrame(row,20).pairs.length'),0);
+  assert.equal(run('row.m.parsed=false;tempoFrame(row,ALL).pairs.length'),0);
+});
+test('absent assists are not counted as zero and missing kills block leadership',()=>{
+  const {run,players}=tempoFixture();
+  players[5].kda[10]=[6,0,5];
+  delete players[1].kda;
+  assert.equal(run('tempoFrame(row,10).pairs[1].enemy.a'),undefined);
+  assert.equal(run('tempoFrame(row,10).leader'),undefined);
 });
