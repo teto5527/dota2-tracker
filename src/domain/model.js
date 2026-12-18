@@ -1,0 +1,38 @@
+// Persist the compact v1 field names used by existing exports.
+// Event absence is distinct from a present but empty event stream.
+const MATCH_SCHEMA = 1;
+const numeric = value => Number.isFinite(value) ? value : null;
+const series = values => Array.isArray(values) ? Array.from(values,numeric) : [];
+
+function canonicalPlayer(raw, fixed, heroKey){
+  if(!Number.isInteger(raw?.slot)) throw new TypeError("Invalid player slot");
+  const position = raw.declaredPosition ?? (fixed ? raw.pos : null);
+  return {
+    slot:raw.slot, rad:raw.slot<128, hero:raw.hero, heroKey:heroKey(raw.hero) || raw.heroKey || "",
+    name:raw.name || "", acc:raw.acc ?? null, lane:raw.lane || 0, lr:raw.lr || 0,
+    declaredPosition:Number.isInteger(position) && position>=1 && position<=5 ? position : null,
+    k:raw.k ?? 0, d:raw.d ?? 0, a:raw.a ?? 0, lh:raw.lh ?? 0, dn:raw.dn ?? 0,
+    gpm:numeric(raw.gpm), xpm:numeric(raw.xpm), nw:numeric(raw.nw), totalXp:numeric(raw.totalXp),
+    level:numeric(raw.level), hd:numeric(raw.hd), td:numeric(raw.td), rank:raw.rank ?? null,
+    items:Array.isArray(raw.items) ? [...raw.items] : [], nt:raw.nt ?? null, bm:raw.bm ?? null,
+    g:series(raw.g), x:series(raw.x), lht:series(raw.lht), dnt:series(raw.dnt),
+    kda:Array.isArray(raw.kda) ? raw.kda.map(v=>Array.isArray(v)?series(v):null) : [],
+    hasKills:raw.hasKills ?? Array.isArray(raw.kl), hasDeaths:raw.hasDeaths ?? (Array.isArray(raw.dl) ? true : undefined),
+    kl:Array.isArray(raw.kl) ? raw.kl.filter(e=>Array.isArray(e) && Number.isFinite(e[0])) : [],
+    dl:Array.isArray(raw.dl) ? raw.dl.filter(Number.isFinite) : null
+  };
+}
+
+function canonicalMatch(raw, source, heroKey=()=>""){
+  if(!Array.isArray(raw?.players) || !["opendota","stratz","replay"].includes(source))
+    throw new TypeError("Invalid match or source");
+  const match = {
+    schemaVersion:MATCH_SCHEMA, src:source, id:raw.id, start:raw.start ?? null, dur:raw.dur ?? 0,
+    mode:raw.mode ?? null, lobby:raw.lobby ?? null, rw:!!raw.rw, parsed:!!raw.parsed,
+    ga:series(raw.ga), xa:series(raw.xa),
+    players:raw.players.map(p=>canonicalPlayer(p,raw.fixedPos,heroKey))
+  };
+  prepareMatch(match);
+  match.fixedPos = match.players.length>0 && match.players.every(p=>p.positionMethod==="reported");
+  return match;
+}

@@ -50,6 +50,14 @@
 - `core` 放配置、共享状态和通用函数，`app` 负责初始化、查询和解析队列。
 - `api` 和 `replay` 处理外部数据，`storage` 管理持久化和备份。
 - `domain` 计算单局表现，`analytics` 负责跨局分析，`ui` 负责页面、事件和导出。
-- `node --test tests/regression.js` 可离线执行。修改源码后运行 `python3 tools/build.py` 再执行完整测试。
+- `node --test tests/domain.js tests/regression.js` 可离线执行。修改源码后运行 `python3 tools/build.py` 再执行完整测试。
 
 10、20 分钟的经济比较要求双方有对应分钟的样本。经验不完整时只比较经济。全局经济统一取 Net Worth，缺失时不参与经济对比。
+
+### 数据流和兼容性
+
+`api/` 请求数据，`replay/` 负责录像解码。三个 `adapters/` 分别转换 OpenDota、STRATZ 和 Replay。统一入口 `canonicalMatch` 生成 schemaVersion 1，保留旧备份字段。比赛包含来源 src、比赛编号 id、时长 dur（秒）、阵营胜负 rw 和 players。玩家以 slot 区分，天辉 0–4，夜魇 128–132。g、x、lht、dnt 以分钟为下标，依次表示来源经济、累计经验、累计补刀和反补。缺失采样用 null，未提供序列用空数组。nw 专指最终净资产。
+
+旧缓存按需转换，旧备份导入时重新推断位置。来源明确给出的角色存为 declaredPosition，推断结果存为 pos。重复标注只作为倾向。算法枚举每队最多 120 种组合，匹配分路加 50，补刀和经济按第 10 分钟的队内相对排名分别赋予 32、12 的权重。低置信度表示存在得分接近的备选位置，不能解释为准确率。
+
+`app/matches.js` 注入当前账号、分钟和胜负阈值。`analyseMatch(row, {minute, accountId, rules: {win, stomp}})` 只读取标准化数据，阈值单位为百分数。修改 DOM 和文案时优先查看 `ui/`，样式顺序由模板中的 `styles/` 引用决定。

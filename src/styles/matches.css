@@ -1,0 +1,40 @@
+/* 比赛行 */
+.mr{position:relative;display:grid;grid-template-columns:132px 112px 140px 142px 62px minmax(200px,1fr) 132px;grid-template-areas:"art res kda stats map lane items";
+  gap:0 16px;align-items:center;background:var(--stone);border:1px solid var(--ridge);border-left:0;border-radius:8px;margin-bottom:8px;cursor:pointer;overflow:hidden;min-height:82px;padding-right:30px}
+.mr::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;z-index:2}
+.mr.win::before{background:var(--jade)}.mr.loss::before{background:var(--ember)}
+.mr:hover{border-color:var(--ridge2);background:#1a2d39}
+.mr.open{border-radius:8px 8px 0 0;margin-bottom:0;background:#1a2d39}
+.mr-art{grid-area:art;position:relative;align-self:stretch;overflow:hidden;background:var(--stone2)}
+.mr-art .art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:30% 30%;-webkit-mask-image:linear-gradient(90deg,#000 45%,transparent);mask-image:linear-gradient(90deg,#000 45%,transparent)}
+.mr-art .who{position:absolute;left:12px;bottom:8px;right:4px;display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-shadow:0 1px 3px rgba(0,0,0,.9)}
+.mr-art .who b{font-size:13px;line-height:1.2}
+.mr-res{grid-area:res;font-size:12px;line-height:1.5;color:var(--mist)}
+.mr-res .res{display:inline-block;font-size:22px;line-height:1.1;font-weight:800;margin-right:6px}
+.mr-res .tag{margin:2px 4px 0 0}
+.mr.win .res{color:var(--jade)}.mr.loss .res{color:var(--ember)}
+.mr-res .md{color:var(--bone)}
+.mr-kda{grid-area:kda;display:flex;align-items:center;gap:10px}
+.mr-kda .k{font-size:21px;font-weight:700;line-height:1.1;white-space:nowrap}
+.mr-kda .k .d{color:var(--ember)}
+.mr-kda small{display:block;font-size:12px;color:var(--mist)}
+.mr-stats{grid-area:stats;font-size:12px;color:var(--mist);line-height:1.65}
+.mr-stats b{color:var(--bone);font-family:var(--num);font-size:14px;font-weight:600}
+.mr-map{grid-area:map;width:58px}
+.mr-lane{grid-area:lane;font-size:12.5px;min-width:0}
+.mr-lane .top{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.mr-lane .top .n{font-size:16px;font-weight:700}
+.mr-lane .vsl{display:grid;grid-template-columns:auto auto 1fr auto;gap:8px;align-items:center;color:var(--mist)}
+.mr-lane .vl{font-size:11.5px}
+.mr-lane .vsl .n{color:var(--bone);font-size:14px}
+.mr-items{grid-area:items;display:grid;grid-template-columns:repeat(3,34px) 26px;gap:3px;align-items:center}
+.mr-items .it.nt{grid-column:4;grid-row:1/3;align-self:center}
+.mr-arrow{position:absolute;right:10px;top:50%;margin-top:-8px;color:var(--mist);font-size:11px;transition:transform .2s}
+.mr.open .mr-arrow{transform:rotate(180deg)}
+.mr-pending{color:var(--mist);font-size:12.5px}
+@media (max-width:1100px){.mr{grid-template-columns:120px 86px 140px 140px 58px minmax(180px,1fr);grid-template-areas:"art res kda stats map lane"}.mr-items{display:none}}
+@media (max-width:760px){
+  .mr{grid-template-columns:96px 1fr 58px;grid-template-areas:"art res map" "art kda map" "lane lane lane" "stats stats stats";gap:6px 12px;padding:0 30px 10px 0}
+  .mr-art{grid-row:1/3}.mr-res .res{display:inline;font-size:18px;margin-right:8px}.mr-res{padding-top:8px}
+  .mr-lane,.mr-stats{padding-left:14px}.mr-stats{display:flex;flex-wrap:wrap;gap:0 12px}
+}

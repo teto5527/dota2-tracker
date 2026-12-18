@@ -16,7 +16,7 @@ s = (R / 'src/template.html').read_text(encoding='utf8')
 def include(match):
     return (R / 'src' / match[1]).read_text(encoding='utf8')
 
-s = re.sub(r'^/\*@include ([a-zA-Z0-9_/]+\.js)\*/\n', include, s, flags=re.M)
+s = re.sub(r'^/\*@include ([a-zA-Z0-9_/]+\.(?:js|css))\*/\n', include, s, flags=re.M)
 assert '/*@include ' not in s, 'Invalid include directive'
 c = json.loads((R / 'src/consts.json').read_text(encoding='utf8'))
 dump = lambda o: json.dumps(o, ensure_ascii=False, separators=(',', ':'))

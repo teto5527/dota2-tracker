@@ -1,12 +1,11 @@
 /* ---------- 汇总 ---------- */
-function filtered(){
-  const f = S.f;
-  return S.rows.filter(r => (!f.hero || r.hero === +f.hero) && (!f.res || (f.res === "w") === r.win) &&
+function filterRows(rows,f){
+  return rows.filter(r => (!f.hero || r.hero === +f.hero) && (!f.res || (f.res === "w") === r.win) &&
     (!f.pos || (r.an && r.an.pos === +f.pos)) &&
     (!f.lane || (r.an && r.an.v && (f.lane === "good" ? GOODV(r.an.v) : f.lane === "bad" ? BADV(r.an.v) : r.an.v === "draw"))));
 }
-function agg(rows){
-  const P = rows.filter(r => r.an), T = S.T;
+function aggregateRows(rows,T){
+  const P = rows.filter(r => r.an);
   const sk = rows.reduce((s, r) => s + r.k, 0), sd = rows.reduce((s, r) => s + r.d, 0), sa = rows.reduce((s, r) => s + r.a, 0);
   const lanes = P.filter(r => r.an.v), opp = P.filter(r => r.an.opp);
   const vc = {}; lanes.forEach(r => vc[r.an.v] = (vc[r.an.v] || 0) + 1);

@@ -86,6 +86,43 @@ button{font:inherit;cursor:pointer;border:0;border-radius:6px}
 .tempo-name{gap:4px}
 .tempo-picker button{padding:8px 5px}
 }
+.tempo-board .tempo-cards button{min-width:0;gap:8px;padding:14px;position:relative;overflow:hidden}
+.tempo-cards button[aria-pressed=true]::after{content:"";position:absolute;inset:auto 0 0;height:3px;background:var(--gilt)}
+.pace-face{display:flex;align-items:center;gap:10px;min-width:0}
+.pace-face .tempo-icon{width:58px;border-radius:5px}
+.pace-focus,.pace-rank{display:grid;gap:12px;margin:16px 0}
+.pace-focus{grid-template-columns:2fr 1fr 1fr;background:linear-gradient(110deg,#253a40,var(--well));padding:18px;border-radius:12px}
+.pace-focus>div{display:grid;align-content:start;gap:5px;min-width:0}
+.pace-focus b{font-size:20px;color:var(--bone)}
+.pace-focus span,.pace-line,.pace-rank{font-size:12px}
+.pace-focus .pace-best{border-left:1px solid var(--ridge2);padding-left:15px}
+.pace-best b,.pace-main small,.tempo-board .pace-first{color:var(--gilt)}
+.pace-rank{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.pace-rank>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px}
+.pace-rank b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pace-rank i,.pace-rank small{grid-column:1/-1}
+.pace-rank i{height:4px;border-radius:3px;background:linear-gradient(90deg,var(--side) var(--rate),var(--ridge) var(--rate))}
+.pace-line{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 12px;text-align:left;color:var(--mist);margin-top:6px;background:var(--well);padding:6px 8px;border-radius:5px}
+.pace-line b{color:var(--bone);font-weight:600}
+.pace-line>b{margin-left:auto}
+.tempo-board .pace-hint{margin:8px 0;line-height:1.5}
+.tempo-person.pacesetter{background:linear-gradient(115deg,#dcaa4a22,transparent);box-shadow:inset 0 -2px var(--gilt)}
+@media(max-width:720px){
+.tempo-board .tempo-cards button{padding:8px;gap:6px}
+.pace-face{display:grid;gap:6px}
+.pace-face .tempo-icon{width:46px}
+.tempo-board .tempo-cards span{font-size:11px}
+.pace-focus{grid-template-columns:1fr 1fr;padding:12px}
+.pace-focus .pace-main{grid-column:1/-1}
+.pace-focus .pace-best{padding-left:0;border:0}
+.pace-focus b{font-size:17px}
+.pace-rank{gap:8px;font-size:11px}
+.pace-line{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;font-size:11px;padding:5px}
+.pace-line span:nth-child(3),.pace-line>b{grid-column:1/-1}
+.pace-line>b{margin:0}
+.pace-line span:nth-child(4){grid-column:1/-1}
+.pace-line span b{display:block}
+}
 </style>
 </head>
 <body>
@@ -879,6 +916,9 @@ body.nav-hide .nav{transform:translateY(-100%)}
 </script>
 <script>
 "use strict";
+const TMAX = 20, PAIR_T = 10, ALL = 99;
+const W_CORE = {gold_per_min:.2, last_hits_per_min:.15, xp_per_min:.1, kills_per_min:.1, deaths_per_min:.15, hero_damage_per_min:.15, tower_damage:.1, assists_per_min:.05};
+const W_SUP = {xp_per_min:.15, gold_per_min:.1, kills_per_min:.1, deaths_per_min:.2, assists_per_min:.3, hero_damage_per_min:.15};
 const VERSION = "1.36.1";
 const API = "https://api.opendota.com/api";
 const CDN = "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/";
@@ -886,7 +926,7 @@ const HEROES = {"1":["敌法师","Anti-Mage","antimage"],"2":["斧王","Axe","ax
 const ITEMS = {"1":["blink","Blink Dagger"],"2":["blades_of_attack","Blades of Attack"],"3":["broadsword","Broadsword"],"4":["chainmail","Chainmail"],"5":["claymore","Claymore"],"6":["helm_of_iron_will","Helm of Iron Will"],"7":["javelin","Javelin"],"8":["mithril_hammer","Mithril Hammer"],"9":["platemail","Platemail"],"10":["quarterstaff","Quarterstaff"],"11":["quelling_blade","Quelling Blade"],"12":["ring_of_protection","Ring of Protection"],"13":["gauntlets","Gauntlets of Strength"],"14":["slippers","Slippers of Agility"],"15":["mantle","Mantle of Intelligence"],"16":["branches","Iron Branch"],"17":["belt_of_strength","Belt of Strength"],"18":["boots_of_elves","Band of Elvenskin"],"19":["robe","Robe of the Magi"],"20":["circlet","Circlet"],"21":["ogre_axe","Ogre Axe"],"22":["blade_of_alacrity","Blade of Alacrity"],"23":["staff_of_wizardry","Staff of Wizardry"],"24":["ultimate_orb","Ultimate Orb"],"25":["gloves","Gloves of Haste"],"26":["lifesteal","Morbid Mask"],"27":["ring_of_regen","Ring of Regen"],"28":["sobi_mask","Sage's Mask"],"29":["boots","Boots of Speed"],"30":["gem","Gem of True Sight"],"31":["cloak","Cloak"],"32":["talisman_of_evasion","Talisman of Evasion"],"33":["cheese","Cheese"],"34":["magic_stick","Magic Stick"],"35":["recipe_magic_wand","Magic Wand Recipe"],"36":["magic_wand","Magic Wand"],"37":["ghost","Ghost Scepter"],"38":["clarity","Clarity"],"39":["flask","Healing Salve"],"40":["dust","Dust of Appearance"],"41":["bottle","Bottle"],"42":["ward_observer","Observer Ward"],"43":["ward_sentry","Sentry Ward"],"44":["tango","Tango"],"45":["courier","Animal Courier"],"46":["tpscroll","Town Portal Scroll"],"47":["recipe_travel_boots","Boots of Travel Recipe"],"48":["travel_boots","Boots of Travel"],"50":["phase_boots","Phase Boots"],"51":["demon_edge","Demon Edge"],"52":["eagle","Eaglesong"],"53":["reaver","Reaver"],"54":["relic","Sacred Relic"],"55":["hyperstone","Hyperstone"],"56":["ring_of_health","Ring of Health"],"57":["void_stone","Void Stone"],"58":["mystic_staff","Mystic Staff"],"59":["energy_booster","Energy Booster"],"60":["point_booster","Point Booster"],"61":["vitality_booster","Vitality Booster"],"63":["power_treads","Power Treads"],"64":["recipe_hand_of_midas","Hand of Midas Recipe"],"65":["hand_of_midas","Hand of Midas"],"67":["oblivion_staff","Oblivion Staff"],"69":["pers","Perseverance"],"71":["poor_mans_shield","Poor Man's Shield"],"72":["recipe_bracer","Bracer Recipe"],"73":["bracer","Bracer"],"74":["recipe_wraith_band","Wraith Band Recipe"],"75":["wraith_band","Wraith Band"],"76":["recipe_null_talisman","Null Talisman Recipe"],"77":["null_talisman","Null Talisman"],"78":["recipe_mekansm","Mekansm Recipe"],"79":["mekansm","Mekansm"],"81":["vladmir","Vladmir's Offering"],"85":["recipe_buckler","Buckler Recipe"],"86":["buckler","Buckler"],"87":["recipe_ring_of_basilius","Ring of Basilius Recipe"],"88":["ring_of_basilius","Ring of Basilius"],"89":["recipe_pipe","Pipe of Insight Recipe"],"90":["pipe","Pipe of Insight"],"91":["recipe_urn_of_shadows","Urn of Shadows Recipe"],"92":["urn_of_shadows","Urn of Shadows"],"93":["recipe_headdress","Headdress Recipe"],"94":["headdress","Headdress"],"95":["recipe_sheepstick","Scythe of Vyse Recipe"],"96":["sheepstick","Scythe of Vyse"],"97":["recipe_orchid","Orchid Malevolence Recipe"],"98":["orchid","Orchid Malevolence"],"99":["recipe_cyclone","Eul's Scepter Recipe"],"100":["cyclone","Eul's Scepter of Divinity"],"101":["recipe_force_staff","Force Staff Recipe"],"102":["force_staff","Force Staff"],"103":["recipe_dagon","Dagon Recipe"],"104":["dagon","Dagon"],"105":["recipe_necronomicon","Necronomicon Recipe"],"106":["necronomicon","Necronomicon"],"108":["ultimate_scepter","Aghanim's Scepter"],"109":["recipe_refresher","Refresher Orb Recipe"],"110":["refresher","Refresher Orb"],"111":["recipe_assault","Assault Cuirass Recipe"],"112":["assault","Assault Cuirass"],"113":["recipe_heart","Heart of Tarrasque Recipe"],"114":["heart","Heart of Tarrasque"],"115":["recipe_black_king_bar","Black King Bar Recipe"],"116":["black_king_bar","Black King Bar"],"117":["aegis","Aegis of the Immortal"],"118":["recipe_shivas_guard","Shiva's Guard Recipe"],"119":["shivas_guard","Shiva's Guard"],"121":["bloodstone","Bloodstone"],"122":["recipe_sphere","Linken's Sphere Recipe"],"123":["sphere","Linken's Sphere"],"125":["vanguard","Vanguard"],"126":["recipe_blade_mail","Blade Mail Recipe"],"127":["blade_mail","Blade Mail"],"129":["soul_booster","Soul Booster"],"131":["hood_of_defiance","Hood of Defiance"],"133":["rapier","Divine Rapier"],"134":["recipe_monkey_king_bar","Monkey King Bar Recipe"],"135":["monkey_king_bar","Monkey King Bar"],"137":["radiance","Radiance"],"139":["butterfly","Butterfly"],"140":["recipe_greater_crit","Daedalus Recipe"],"141":["greater_crit","Daedalus"],"142":["recipe_basher","Skull Basher Recipe"],"143":["basher","Skull Basher"],"144":["recipe_bfury","Battle Fury Recipe"],"145":["bfury","Battle Fury"],"146":["recipe_manta","Manta Style Recipe"],"147":["manta","Manta Style"],"148":["recipe_lesser_crit","Crystalys Recipe"],"149":["lesser_crit","Crystalys"],"150":["recipe_armlet","Armlet of Mordiggian Recipe"],"151":["armlet","Armlet of Mordiggian"],"152":["invis_sword","Shadow Blade"],"154":["sange_and_yasha","Sange and Yasha"],"156":["satanic","Satanic"],"157":["recipe_mjollnir","Mjollnir Recipe"],"158":["mjollnir","Mjollnir"],"160":["skadi","Eye of Skadi"],"161":["recipe_sange","Sange Recipe"],"162":["sange","Sange"],"163":["recipe_helm_of_the_dominator","Helm of the Dominator Recipe"],"164":["helm_of_the_dominator","Helm of the Dominator"],"165":["recipe_maelstrom","Maelstrom Recipe"],"166":["maelstrom","Maelstrom"],"168":["desolator","Desolator"],"169":["recipe_yasha","Yasha Recipe"],"170":["yasha","Yasha"],"172":["mask_of_madness","Mask of Madness"],"173":["recipe_diffusal_blade","Diffusal Blade Recipe"],"174":["diffusal_blade","Diffusal Blade"],"175":["recipe_ethereal_blade","Ethereal Blade Recipe"],"176":["ethereal_blade","Ethereal Blade"],"177":["recipe_soul_ring","Soul Ring Recipe"],"178":["soul_ring","Soul Ring"],"179":["recipe_arcane_boots","Arcane Boots Recipe"],"180":["arcane_boots","Arcane Boots"],"181":["orb_of_venom","Orb of Venom"],"182":["stout_shield","Stout Shield"],"184":["recipe_ancient_janggo","Drum of Endurance Recipe"],"185":["ancient_janggo","Drum of Endurance"],"187":["medallion_of_courage","Medallion of Courage"],"188":["smoke_of_deceit","Smoke of Deceit"],"189":["recipe_veil_of_discord","Veil of Discord Recipe"],"190":["veil_of_discord","Veil of Discord"],"193":["necronomicon_2","Necronomicon"],"194":["necronomicon_3","Necronomicon"],"196":["diffusal_blade_2","Diffusal Blade"],"201":["dagon_2","Dagon"],"202":["dagon_3","Dagon"],"203":["dagon_4","Dagon"],"204":["dagon_5","Dagon"],"205":["recipe_rod_of_atos","Rod of Atos Recipe"],"206":["rod_of_atos","Rod of Atos"],"207":["recipe_abyssal_blade","Abyssal Blade Recipe"],"208":["abyssal_blade","Abyssal Blade"],"209":["recipe_heavens_halberd","Heaven's Halberd Recipe"],"210":["heavens_halberd","Heaven's Halberd"],"212":["ring_of_aquila","Ring of Aquila"],"214":["tranquil_boots","Tranquil Boots"],"215":["shadow_amulet","Shadow Amulet"],"216":["enchanted_mango","Enchanted Mango"],"218":["ward_dispenser","Observer and Sentry Wards"],"220":["travel_boots_2","Boots of Travel 2"],"221":["recipe_lotus_orb","Lotus Orb Recipe"],"222":["recipe_meteor_hammer","Meteor Hammer Recipe"],"223":["meteor_hammer","Meteor Hammer"],"225":["nullifier","Nullifier"],"226":["lotus_orb","Lotus Orb"],"227":["recipe_solar_crest","Solar Crest Recipe"],"228":["recipe_octarine_core","Octarine Core Recipe"],"229":["solar_crest","Solar Crest"],"230":["recipe_guardian_greaves","Guardian Greaves Recipe"],"231":["guardian_greaves","Guardian Greaves"],"232":["aether_lens","Aether Lens"],"233":["recipe_aether_lens","Aether Lens Recipe"],"234":["recipe_dragon_lance","Dragon Lance Recipe"],"235":["octarine_core","Octarine Core"],"236":["dragon_lance","Dragon Lance"],"237":["faerie_fire","Faerie Fire"],"238":["recipe_iron_talon","Iron Talon Recipe"],"239":["iron_talon","Iron Talon"],"240":["blight_stone","Orb of Blight"],"241":["tango_single","Tango (Shared)"],"242":["crimson_guard","Crimson Guard"],"243":["recipe_crimson_guard","Crimson Guard Recipe"],"244":["wind_lace","Wind Lace"],"245":["recipe_bloodthorn","Bloodthorn Recipe"],"247":["moon_shard","Moon Shard"],"248":["recipe_silver_edge","Silver Edge Recipe"],"249":["silver_edge","Silver Edge"],"250":["bloodthorn","Bloodthorn"],"252":["echo_sabre","Echo Sabre"],"253":["recipe_glimmer_cape","Glimmer Cape Recipe"],"254":["glimmer_cape","Glimmer Cape"],"255":["recipe_aeon_disk","Aeon Disk Recipe"],"256":["aeon_disk","Aeon Disk"],"257":["tome_of_knowledge","Tome of Knowledge"],"258":["recipe_kaya","Kaya Recipe"],"259":["kaya","Kaya"],"260":["refresher_shard","Refresher Shard"],"261":["crown","Crown"],"262":["recipe_hurricane_pike","Hurricane Pike Recipe"],"263":["hurricane_pike","Hurricane Pike"],"265":["infused_raindrop","Infused Raindrops"],"266":["recipe_spirit_vessel","Spirit Vessel Recipe"],"267":["spirit_vessel","Spirit Vessel"],"268":["recipe_holy_locket","Holy Locket Recipe"],"269":["holy_locket","Holy Locket"],"270":["recipe_ultimate_scepter_2","Aghanim's Blessing Recipe"],"271":["ultimate_scepter_2","Aghanim's Blessing"],"273":["kaya_and_sange","Kaya and Sange"],"275":["recipe_trident","Trident Recipe"],"277":["yasha_and_kaya","Yasha and Kaya"],"279":["ring_of_tarrasque","Ring of Tarrasque"],"286":["flying_courier","Flying Courier"],"287":["keen_optic","Keen Optic"],"288":["grove_bow","Grove Bow"],"289":["quickening_charm","Quickening Charm"],"290":["philosophers_stone","Philosopher's Stone"],"291":["force_boots","Force Boots"],"292":["stygian_desolator","Stygian Desolator"],"293":["phoenix_ash","Phoenix Ash"],"294":["seer_stone","Seer Stone"],"297":["vampire_fangs","Vampire Fangs"],"298":["craggy_coat","Craggy Coat"],"299":["greater_faerie_fire","Greater Faerie Fire"],"300":["timeless_relic","Timeless Relic"],"301":["mirror_shield","Mirror Shield"],"302":["elixer","Elixir"],"304":["ironwood_tree","Ironwood Tree"],"305":["royal_jelly","Royal Jelly"],"306":["pupils_gift","Pupil's Gift"],"307":["tome_of_aghanim","Tome of Aghanim"],"308":["repair_kit","Repair Kit"],"309":["mind_breaker","Mind Breaker"],"310":["third_eye","Third Eye"],"311":["spell_prism","Spell Prism"],"313":["fusion_rune","Fusion Rune"],"325":["princes_knife","Prince's Knife"],"326":["spider_legs","Spider Legs"],"327":["helm_of_the_undying","Helm of the Undying"],"328":["mango_tree","Mango Tree"],"330":["witless_shako","Witless Shako"],"331":["vambrace","Vambrace"],"334":["imp_claw","Imp Claw"],"335":["flicker","Flicker"],"336":["spy_gadget","Telescope"],"349":["arcane_ring","Arcane Ring"],"354":["ocean_heart","Ocean Heart"],"355":["broom_handle","Broom Handle"],"356":["trusty_shovel","Trusty Shovel"],"357":["nether_shawl","Nether Shawl"],"358":["dragon_scale","Dragon Scale"],"359":["essence_ring","Essence Ring"],"360":["clumsy_net","Clumsy Net"],"361":["enchanted_quiver","Enchanted Quiver"],"362":["ninja_gear","Ninja Gear"],"363":["illusionsts_cape","Illusionist's Cape"],"364":["havoc_hammer","Havoc Hammer"],"365":["panic_button","Magic Lamp"],"366":["apex","Apex"],"367":["ballista","Ballista"],"368":["woodland_striders","Woodland Striders"],"369":["trident","Trident"],"370":["demonicon","Book of the Dead"],"371":["fallen_sky","Fallen Sky"],"372":["pirate_hat","Pirate Hat"],"374":["ex_machina","Ex Machina"],"375":["faded_broach","Faded Broach"],"376":["paladin_sword","Paladin Sword"],"377":["minotaur_horn","Minotaur Horn"],"378":["orb_of_destruction","Orb of Destruction"],"379":["the_leveller","The Leveller"],"381":["titan_sliver","Titan Sliver"],"473":["voodoo_mask","Voodoo Mask"],"485":["blitz_knuckles","Blitz Knuckles"],"533":["recipe_witch_blade","Witch Blade Recipe"],"534":["witch_blade","Witch Blade"],"565":["chipped_vest","Chipped Vest"],"569":["orb_of_corrosion","Orb of Corrosion"],"571":["trickster_cloak","Trickster Cloak"],"573":["elven_tunic","Elven Tunic"],"574":["cloak_of_flames","Cloak of Flames"],"577":["possessed_mask","Possessed Mask"],"585":["stormcrafter","Stormcrafter"],"589":["mysterious_hat","Fairy's Trinket"],"593":["fluffy_hat","Fluffy Hat"],"596":["falcon_blade","Falcon Blade"],"598":["mage_slayer","Mage Slayer"],"599":["recipe_falcon_blade","Falcon Blade Recipe"],"600":["overwhelming_blink","Overwhelming Blink"],"603":["swift_blink","Swift Blink"],"604":["arcane_blink","Arcane Blink"],"606":["recipe_arcane_blink","Arcane Blink Recipe"],"607":["recipe_swift_blink","Swift Blink Recipe"],"608":["recipe_overwhelming_blink","Overwhelming Blink Recipe"],"609":["aghanims_shard","Aghanim's Shard"],"610":["wind_waker","Wind Waker"],"612":["recipe_wind_waker","Wind Waker Recipe"],"633":["recipe_helm_of_the_overlord","Helm of the Overlord Recipe"],"635":["helm_of_the_overlord","Helm of the Overlord"],"638":["penta_edged_sword","Penta-Edged Sword"],"675":["psychic_headband","Psychic Headband"],"676":["ceremonial_robe","Ceremonial Robe"],"677":["book_of_shadows","Book of Shadows"],"678":["giants_ring","Giant's Ring"],"680":["bullwhip","Bullwhip"],"686":["quicksilver_amulet","Quicksilver Amulet"],"691":["recipe_eternal_shroud","Eternal Shroud Recipe"],"692":["eternal_shroud","Eternal Shroud"],"725":["aghanims_shard_roshan","Aghanim's Shard - Consumable"],"727":["ultimate_scepter_roshan","Aghanim's Blessing - Roshan"],"825":["ascetic_cap","Ascetic's Cap"],"828":["misericorde","Brigand's Blade"],"829":["force_field","Arcanist's Armor"],"834":["black_powder_bag","Blast Rig"],"835":["paintball","Fae Grenade"],"837":["heavy_blade","Witchbane"],"838":["unstable_wand","Pig Pole"],"840":["pogo_stick","Tumbler's Toy"],"908":["wraith_pact","Wraith Pact"],"911":["revenants_brooch","Revenant's Brooch"],"931":["boots_of_bearing","Boots of Bearing"],"939":["harpoon","Harpoon"],"945":["seeds_of_serenity","Seeds of Serenity"],"946":["lance_of_pursuit","Lance of Pursuit"],"947":["occult_bracelet","Occult Bracelet"],"949":["ogre_seal_totem","Ogre Seal Totem"],"950":["defiant_shell","Defiant Shell"],"990":["eye_of_the_vizier","Eye of the Vizier"],"1021":["river_painter","River Vial: Chrome"],"1022":["river_painter2","River Vial: Dry"],"1023":["river_painter3","River Vial: Slime"],"1024":["river_painter4","River Vial: Oil"],"1025":["river_painter5","River Vial: Electrified"],"1026":["river_painter6","River Vial: Potion"],"1027":["river_painter7","River Vial: Blood"],"1028":["mutation_tombstone","Tombstone"],"1030":["pocket_tower","Pocket Tower"],"1032":["pocket_roshan","Pocket Roshan"],"1076":["specialists_array","Specialist's Array"],"1077":["dagger_of_ristul","Dagger of Ristul"],"1090":["muertas_gun","Mercy & Grace"],"1096":["recipe_disperser","Disperser Recipe"],"1097":["disperser","Disperser"],"1106":["recipe_phylactery","Phylactery Recipe"],"1107":["phylactery","Phylactery"],"1122":["diadem","Diadem"],"1123":["blood_grenade","Blood Grenade"],"1124":["spark_of_courage","Spark of Courage"],"1125":["cornucopia","Cornucopia"],"1127":["recipe_pavise","Pavise Recipe"],"1128":["pavise","Pavise"],"1154":["royale_with_cheese","Block of Cheese"],"1156":["ancient_guardian","Ancient Guardian"],"1157":["safety_bubble","Safety Bubble"],"1158":["whisper_of_the_dread","Whisper of the Dread"],"1159":["nemesis_curse","Nemesis Curse"],"1160":["avianas_feather","Aviana's Feather"],"1161":["unwavering_condition","Unwavering Condition"],"1167":["light_collector","Light Collector"],"1168":["rattlecage","Rattlecage"],"1440":["black_grimoire","Black Grimoire\\n(Warlock)"],"1441":["grisgris","Gris-Gris"],"1466":["gungir","Gleipnir"],"1565":["recipe_gungir","Gleipnir Recipe"],"1575":["orb_of_frost","Orb of Frost"],"1576":["enhancement_vast","Vast"],"1577":["enhancement_quickened","Quickened"],"1581":["enhancement_audacious","Audacious"],"1583":["enhancement_mystical","Mystical"],"1584":["enhancement_alert","Alert"],"1585":["enhancement_brawny","Brawny"],"1586":["enhancement_tough","Tough"],"1587":["enhancement_feverish","Feverish"],"1588":["enhancement_fleetfooted","Fleetfooted"],"1589":["enhancement_crude","Crude"],"1590":["enhancement_boundless","Boundless"],"1591":["enhancement_wise","Wise"],"1592":["enhancement_timeless","Timeless"],"1593":["enhancement_greedy","Greedy"],"1594":["enhancement_vampiric","Vampiric"],"1595":["enhancement_keen_eyed","Keen-eyed"],"1596":["enhancement_evolved","Evolved"],"1597":["enhancement_titanic","Titanic"],"1598":["unrelenting_eye","Unrelenting Eye"],"1599":["mana_draught","Mana Draught"],"1600":["rippers_lash","Ripper's Lash"],"1601":["crippling_crossbow","Crippling Crossbow"],"1602":["gale_guard","Gale Guard"],"1603":["gunpowder_gauntlets","Gunpowder Gauntlet"],"1604":["searing_signet","Searing Signet"],"1605":["serrated_shiv","Serrated Shiv"],"1606":["polliwog_charm","Pollywog Charm"],"1607":["magnifying_monocle","Magnifying Monocle"],"1608":["pyrrhic_cloak","Pyrrhic Cloak"],"1609":["madstone_bundle","Madstone Bundle"],"1637":["kobold_cup","Kobold Cup"],"1638":["dormant_curio","Dormant Curio"],"1639":["sisters_shroud","Sister's Shroud"],"1640":["jidi_pollen_bag","Jidi Pollen Bag"],"1641":["outworld_staff","Outworld Staff"],"1642":["dezun_bloodrite","Dezun Bloodrite"],"1643":["giant_maul","Giant's Maul"],"1644":["divine_regalia","Divine Regalia"],"1645":["divine_regalia_broken","Disgraced Regalia"],"1647":["enhancement_fierce","Fierce"],"1648":["enhancement_dominant","Dominant"],"1649":["enhancement_restorative","Restorative"],"1650":["enhancement_thick","Thick"],"1651":["enhancement_curious","Unleashed"],"1652":["furion_gold_bag","Bag of Gold"],"1715":["recipe_specialists_array","Specialist's Array Recipe"],"1716":["weighted_dice","Weighted Dice"],"1717":["ash_legion_shield","Ash Legion Shield"],"1718":["riftshadow_prism","Riftshadow Prism"],"1719":["metamorphic_mandible","Metamorphic Mandible"],"1720":["idol_of_screeauk","Idol of Scree'auk"],"1721":["flayers_bota","Flayer's Bota"],"1802":["tiara_of_selemene","Tiara of Selemene"],"1803":["doubloon","Doubloon"],"1804":["roshans_banner","Roshan's Banner"],"1805":["recipe_devastator","Parasma Recipe"],"1806":["devastator","Parasma"],"1808":["angels_demise","Khanda"],"1847":["splintmail","Splintmail"],"1848":["shawl","Shawl"],"1849":["wizard_hat","Wizard Hat"],"1850":["eldwurms_edda","Eldwurm's Edda"],"1851":["recipe_essence_distiller","Essence Distiller Recipe"],"1852":["essence_distiller","Essence Distiller"],"1853":["recipe_consecrated_wraps","Consecrated Wraps Recipe"],"1854":["consecrated_wraps","Consecrated Wraps"],"1855":["recipe_crellas_crozier","Crella's Crozier Recipe"],"1856":["crellas_crozier","Crella's Crozier"],"1857":["recipe_hydras_breath","Hydra's Breath Recipe"],"1858":["hydras_breath","Hydra's Breath"],"1859":["spellslinger","Spellslinger"],"1860":["prophets_pendulum","Prophet's Pendulum"],"1861":["stonefeather_satchel","Stonefeather Satchel"],"1862":["enchanters_bauble","Enchanter's Bauble"],"1863":["harmonizer","Harmonizer"],"1864":["conjurers_catalyst","Conjurer's Catalyst"],"1865":["enhancement_vital","Vital"],"1866":["enhancement_hulking","Hulking"],"1867":["enhancement_manic","Manic"],"1868":["foragers_kit","Forager's Kit"],"1869":["foragers_health","Vital Toadstool"],"1870":["foragers_stats","Ironwood Nut"],"1871":["foragers_mana","Tomo'kan Ringcap"],"1872":["chasm_stone","Chasm Stone"],"1873":["partisans_brand","Partisan's Brand"],"1874":["enhancement_nimble","Nimble"],"1875":["tidehunter_fish","Leviathan's Fish"],"1880":["red_ledger","Red Ledger"],"1881":["berserkers_hood","Berserker's Hood"],"1882":["vile_phial","Vile Phial"],"1883":["nothl_sigil","Nothl Sigil"],"1884":["claszian_timepiece","Claszian Timepiece"],"1911":["helm_of_the_hivemind","Helm of the Hivemind"],"1916":["brick","Brick"],"1917":["balmhook","Balmhook"],"1942":["bloodslinger","Bloodslinger"],"1944":["ristuls_devotion","Ristul's Devotion"],"1945":["recipe_starforge","Starforge Recipe"],"1946":["starforge","Starforge"],"1947":["recipe_skypiercer","Skypiercer Recipe"],"1948":["skypiercer","Skypiercer"],"1949":["stone_of_recall","Stone of Recall"],"1950":["horn_of_battle","Horn of Battle"],"1951":["horn_of_battle_greater","Greater Horn of Battle"],"1953":["berserkers_sabatons","Sabatons of Mordiggian"],"1954":["recipe_caduceus","Caduceus Recipe"],"1955":["caduceus","Caduceus"],"2091":["tier1_token","Tier 1 Token"],"2092":["tier2_token","Tier 2 Token"],"2093":["tier3_token","Tier 3 Token"],"2094":["tier4_token","Tier 4 Token"],"2095":["tier5_token","Tier 5 Token"],"2096":["vindicators_axe","Vindicator's Axe"],"2097":["duelist_gloves","Duelist Gloves"],"2190":["dandelion_amulet","Dandelion Amulet"],"2192":["martyrs_plate","Martyr's Plate"],"2193":["gossamer_cape","Gossamer Cape"],"4204":["famango","Healing Lotus"],"4205":["great_famango","Great Healing Lotus"],"4206":["greater_famango","Greater Healing Lotus"],"4300":["ofrenda","Beloved Memory"],"4301":["ofrenda_shovel","Scrying Shovel"],"4302":["ofrenda_pledge","Forebearer's Fortune"]};
 const K = {cache:"d2t_matches_v3", form:"d2t_form_v3", extra:"d2t_heroes_extra", pq:"d2t_parse_queue_v1", sz:"d2t_stratz_v1", snap:"d2t_last_list_v1", usage:"d2t_usage_v1", peers:"d2t_peers_v1", recent:"d2t_recent_v1", draft:"d2t_draft_v1"};
 const LANES = [{id:3, name:"上路"}, {id:2, name:"中路"}, {id:1, name:"下路"}];
-const TMAX = 20, PAIR_T = 10, ALL = 99, TS = [10, 20, ALL];
+const TS = [10, 20, ALL];
 const RANKS = ["未定级","先锋","卫士","中军","统帅","传奇","万古流芳","超凡入圣","冠绝一世"];
 const MODES = {1:"全英雄选择",2:"队长模式",3:"随机征召",4:"单一征召",5:"全英雄随机",16:"队长征召",18:"技能征召",22:"全英雄选择",23:"加速模式"};
 const POSN = {1:"核心",2:"中单",3:"劣势路核心",4:"游走辅助",5:"辅助"};
@@ -898,9 +938,6 @@ const PROJECT = ["match_id","player_slot","radiant_win","duration","game_mode","
   "gold_per_min","xp_per_min","last_hits","denies","hero_damage","tower_damage","item_0","item_1","item_2","item_3","item_4","item_5","party_size"];
 const BM = [["gold_per_min","GPM"],["xp_per_min","XPM"],["last_hits_per_min","正补/分钟"],["kills_per_min","击杀/分钟"],["deaths_per_min","死亡/分钟（少为好）"],
   ["assists_per_min","助攻/分钟"],["hero_damage_per_min","英雄伤害/分钟"],["tower_damage","建筑伤害"]];
-const W_CORE = {gold_per_min:.2, last_hits_per_min:.15, xp_per_min:.1, kills_per_min:.1, deaths_per_min:.15, hero_damage_per_min:.15, tower_damage:.1, assists_per_min:.05};
-const W_SUP = {xp_per_min:.15, gold_per_min:.1, kills_per_min:.1, deaths_per_min:.2, assists_per_min:.3, hero_damage_per_min:.15};
-
 const S = {acc:null, profile:null, wl:null, peers:null, rows:[], T:10, tab:"overview", f:{hero:"", pos:"", res:"", lane:""},
   open:new Set(), dtab:{}, sort:{}, win:8, stomp:20, run:0, loading:false, intro:false, auto:true, showN:30, fOpen:false, szUse:false, szErr:null, szMiss:new Set(), imp:[]};
 let cache = {}, EXTRA = {};
@@ -1129,20 +1166,90 @@ async function searchPlayers(q){
 }
 const loadingSearchHtml = q => `<div class="loading">${mapSvg({}, {big:1})}<p>正在搜索「${esc(q)}」</p></div>`;
 
-/* ---------- 数据整理 ---------- */
-function slim(m){
-  const cut = a => (a || []).slice(0, TMAX + 1);
-  const bm = b => { if(!b) return null; const o = {}; for(const k in b) if(b[k] && b[k].pct != null) o[k] = Math.round(b[k].pct * 100) / 100; return o; };
-  const ps = m.players || [];
-  return {id:m.match_id, start:m.start_time, dur:m.duration, mode:m.game_mode, lobby:m.lobby_type, rw:!!m.radiant_win,
-    parsed:ps.some(p => Array.isArray(p.gold_t) && p.gold_t.length > 1),
-    ga:m.radiant_gold_adv || [], xa:m.radiant_xp_adv || [],
-    players:ps.map(p => ({slot:p.player_slot, rad:p.player_slot < 128, hero:p.hero_id, name:p.personaname || "", acc:p.account_id || null,
-      lane:p.lane || 0, lr:p.lane_role || 0, k:p.kills | 0, d:p.deaths | 0, a:p.assists | 0, lh:p.last_hits | 0, dn:p.denies | 0,
-      gpm:p.gold_per_min, xpm:p.xp_per_min, nw:p.net_worth, level:p.level, hasKills:Array.isArray(p.kills_log), hd:p.hero_damage, td:p.tower_damage,
-      items:[p.item_0, p.item_1, p.item_2, p.item_3, p.item_4, p.item_5], nt:p.item_neutral, rank:p.rank_tier,
-      bm:bm(p.benchmarks), g:cut(p.gold_t), x:cut(p.xp_t), lht:cut(p.lh_t), dnt:cut(p.dn_t),
-      kl:(p.kills_log || []).filter(e => e.time <= TMAX * 60).map(e => [e.time, e.key])}))};
+// Assign roles jointly. At most 5! candidates per side, including partial teams.
+function assignPositions(roster){
+  const team = [...roster].sort((a,b)=>a.slot-b.slot);
+  if(!team.length || team.length>5) return;
+  const roles = [1,2,3,4,5];
+  const laneOf = [0,1,2,3,3,1];
+  const unique = role => team.filter(p=>p.declaredPosition===role).length===1;
+  function rank(player, field){
+    const value = p => p[field]?.[10];
+    const others = team.filter(p=>p!==player && Number.isFinite(value(p)));
+    if(!others.length || !Number.isFinite(value(player))) return 0;
+    return others.reduce((n,p)=>n+Math.sign(value(player)-value(p)),0)/others.length;
+  }
+  const costs = team.map(player=>{
+    const farm = 32*rank(player,"lht")+12*rank(player,"g");
+    const lane = player.lr || (player.lane===2 ? 2 : [1,3].includes(player.lane)
+      ? ((player.lane===1)===player.rad ? 1 : 3) : 0);
+    return roles.map(role=>{
+      const reported = player.declaredPosition===role;
+      const source = reported ? (unique(role)?1000:60) : 0;
+      const affinity = lane===laneOf[role] ? 50 : 0;
+      return source + affinity + (role<=3 ? farm : -farm);
+    });
+  });
+  const candidates = [];
+  function visit(chosen,score){
+    if(chosen.length===team.length){
+      candidates.push({chosen,score});
+      return;
+    }
+    for(const role of roles){
+      if(!chosen.includes(role)) visit([...chosen,role],score+costs[chosen.length][role-1]);
+    }
+  }
+  visit([],0);
+  candidates.sort((a,b)=>b.score-a.score);
+  const best = candidates[0];
+  team.forEach((player,i)=>{
+    const role = best.chosen[i];
+    const reported = player.declaredPosition===role && unique(role);
+    const alternative = candidates.find(c=>c.chosen[i]!==role);
+    const margin = best.score-alternative.score;
+    player.pos = role;
+    player.positionMethod = reported ? "reported" : "inferred";
+    player.positionConfidence = reported ? "reported" : margin<12 ? "low" : margin<36 ? "medium" : "high";
+  });
+}
+// Persist the compact v1 field names used by existing exports.
+// Event absence is distinct from a present but empty event stream.
+const MATCH_SCHEMA = 1;
+const numeric = value => Number.isFinite(value) ? value : null;
+const series = values => Array.isArray(values) ? Array.from(values,numeric) : [];
+
+function canonicalPlayer(raw, fixed, heroKey){
+  if(!Number.isInteger(raw?.slot)) throw new TypeError("Invalid player slot");
+  const position = raw.declaredPosition ?? (fixed ? raw.pos : null);
+  return {
+    slot:raw.slot, rad:raw.slot<128, hero:raw.hero, heroKey:heroKey(raw.hero) || raw.heroKey || "",
+    name:raw.name || "", acc:raw.acc ?? null, lane:raw.lane || 0, lr:raw.lr || 0,
+    declaredPosition:Number.isInteger(position) && position>=1 && position<=5 ? position : null,
+    k:raw.k ?? 0, d:raw.d ?? 0, a:raw.a ?? 0, lh:raw.lh ?? 0, dn:raw.dn ?? 0,
+    gpm:numeric(raw.gpm), xpm:numeric(raw.xpm), nw:numeric(raw.nw), totalXp:numeric(raw.totalXp),
+    level:numeric(raw.level), hd:numeric(raw.hd), td:numeric(raw.td), rank:raw.rank ?? null,
+    items:Array.isArray(raw.items) ? [...raw.items] : [], nt:raw.nt ?? null, bm:raw.bm ?? null,
+    g:series(raw.g), x:series(raw.x), lht:series(raw.lht), dnt:series(raw.dnt),
+    kda:Array.isArray(raw.kda) ? raw.kda.map(v=>Array.isArray(v)?series(v):null) : [],
+    hasKills:raw.hasKills ?? Array.isArray(raw.kl), hasDeaths:raw.hasDeaths ?? (Array.isArray(raw.dl) ? true : undefined),
+    kl:Array.isArray(raw.kl) ? raw.kl.filter(e=>Array.isArray(e) && Number.isFinite(e[0])) : [],
+    dl:Array.isArray(raw.dl) ? raw.dl.filter(Number.isFinite) : null
+  };
+}
+
+function canonicalMatch(raw, source, heroKey=()=>""){
+  if(!Array.isArray(raw?.players) || !["opendota","stratz","replay"].includes(source))
+    throw new TypeError("Invalid match or source");
+  const match = {
+    schemaVersion:MATCH_SCHEMA, src:source, id:raw.id, start:raw.start ?? null, dur:raw.dur ?? 0,
+    mode:raw.mode ?? null, lobby:raw.lobby ?? null, rw:!!raw.rw, parsed:!!raw.parsed,
+    ga:series(raw.ga), xa:series(raw.xa),
+    players:raw.players.map(p=>canonicalPlayer(p,raw.fixedPos,heroKey))
+  };
+  prepareMatch(match);
+  match.fixedPos = match.players.length>0 && match.players.every(p=>p.positionMethod==="reported");
+  return match;
 }
 function score(p){
   if(!p.bm) return null;
@@ -1150,17 +1257,8 @@ function score(p){
   for(const k in w){ const v = p.bm[k]; if(v == null) continue; s += w[k] * (k === "deaths_per_min" ? 1 - v : v); tw += w[k]; }
   return tw ? Math.round(s / tw * 100) / 10 : null;
 }
-function prep(m){
-  if(m._v === 3) return;
-  if(!m.fixedPos) [true, false].forEach(rad => {
-    const team = m.players.filter(p => p.rad === rad).sort((a, b) => at(b.g, PAIR_T) - at(a.g, PAIR_T));
-    const freeC = [1, 2, 3], freeS = [4, 5], restC = [], restS = [];
-    const take = (arr, w) => { const i = arr.indexOf(w); if(i < 0) return false; arr.splice(i, 1); return true; };
-    team.slice(0, 3).forEach(p => { const w = {1:1, 2:2, 3:3}[p.lr]; if(w && take(freeC, w)) p.pos = w; else restC.push(p); });
-    restC.forEach(p => p.pos = freeC.shift());
-    team.slice(3).forEach(p => { const w = p.lr === 1 ? 5 : p.lr === 3 ? 4 : null; if(w && take(freeS, w)) p.pos = w; else restS.push(p); });
-    restS.forEach(p => p.pos = freeS.shift());
-  });
+function prepareMatch(m){
+  for(const rad of [true,false]) assignPositions(m.players.filter(p=>p.rad===rad));
   m.players.forEach(p => p.score = score(p));
   [true, false].forEach(rad => {
     const ps = m.players.filter(p => p.rad === rad && p.score != null).sort((a, b) => b.score - a.score);
@@ -1168,25 +1266,18 @@ function prep(m){
   });
   m.tkR = m.players.filter(p => p.rad).reduce((s, p) => s + p.k, 0);
   m.tkD = m.players.filter(p => !p.rad).reduce((s, p) => s + p.k, 0);
-  m._v = 3;
 }
 const killsAt = (p, t) => p.kl.filter(e => e[0] <= t * 60).length;
 function deathsAt(m, p, t){
   if(p.dl) return p.dl.filter(x => x <= t * 60).length;
-  const h = hero(p.hero); if(!h[2]) return null;
-  const key = "npc_dota_hero_" + h[2]; let n = 0;
+  if(!p.heroKey) return null;
+  const key = "npc_dota_hero_" + p.heroKey; let n = 0;
   m.players.forEach(q => { if(q.rad !== p.rad) q.kl.forEach(e => { if(e[1] === key && e[0] <= t * 60) n++; }); });
   return n;
 }
-const kd = (m, p, t) => { const d = deathsAt(m, p, t); return killsAt(p, t) + " / " + (d == null ? "?" : d); };
 /* 对线结果综合经济和经验：两项领先比例取平均。经济领先但经验落后差不多时就是均势；没有经验数据时只看经济 */
-const mixPct = (gp, xp, xsum) => xsum > 0 && !bad(xp) ? (gp + xp) / 2 : gp;
-function verdict(pct){ const w = S.win / 100, s = S.stomp / 100; return pct >= s ? "stomp" : pct >= w ? "win" : pct <= -s ? "stomped" : pct <= -w ? "lose" : "draw"; }
-/* 10 分钟按分路比（对线对位）；20 分钟和全局按位置比（1 号位对 1 号位） */
-const laneMode = () => S.T === 10;
-const tl = T => T === ALL ? "全场" : T + " 分钟";
-const tlb = T => T === ALL ? "全局" : T + " 分钟";
-const MU = () => laneMode() ? "对线" : "对位";
+const mixPct = (gp, xp, xsum) => xsum > 0 && Number.isFinite(xp) ? (gp + xp) / 2 : gp;
+function classify(pct, rules){ const w = rules.win / 100, s = rules.stomp / 100; return pct >= s ? "stomp" : pct >= w ? "win" : pct <= -s ? "stomped" : pct <= -w ? "lose" : "draw"; }
 // A chart can hold its last value. A statistical sample must exist at the requested minute.
 function sampleAt(match, series, minute){
   if(match.dur > 0 && minute * 60 > match.dur) return null;
@@ -1210,7 +1301,8 @@ const vLH = (m, p, T) => T === ALL ? p.lh : sampleAt(m, p.lht, T);
 const vDN = (m, p, T) => T === ALL ? p.dn : sampleAt(m, p.dnt, T);
 const vK = (m, p, T) => T === ALL ? p.k : killsAt(p, T);
 const vD = (m, p, T) => T === ALL ? p.d : deathsAt(m, p, T);
-function posCompare(m, myRad, T){
+function comparePositions(m, myRad, T, rules){
+  const verdict = pct => classify(pct, rules);
   const out = {};
   for(let k = 1; k <= 5; k++){
     const a = m.players.find(p => p.rad === myRad && p.pos === k), b = m.players.find(p => p.rad !== myRad && p.pos === k);
@@ -1230,8 +1322,9 @@ function posCompare(m, myRad, T){
   return out;
 }
 
-function laneCompare(m, myRad, laneId, t){
-  const byG = (a, b) => at(b.g, PAIR_T) - at(a.g, PAIR_T);
+function compareLane(m, myRad, laneId, t, rules){
+  const verdict = pct => classify(pct, rules);
+  const byG = (a, b) => (b.g[PAIR_T] ?? 0) - (a.g[PAIR_T] ?? 0);
   const A = m.players.filter(p => p.rad === myRad && p.lane === laneId).sort(byG);
   const B = m.players.filter(p => p.rad !== myRad && p.lane === laneId).sort(byG);
   const sum = (players, field) => {
@@ -1261,7 +1354,8 @@ function laneCompare(m, myRad, laneId, t){
    估算口径：一个正补约 40 经济；少死一次约等于自己多 300 经济、200 经验，对手少 170 经济、150 经验（复活和走回线上的损失加上对手的击杀奖励）。 */
 const LH_GOLD = 40, DEATH_SWING = {g:300, x:200, og:170, ox:150};
 const VRANK = {stomped:-2, lose:-1, draw:0, win:1, stomp:2};
-function laneGap(c, m, me, T){
+function estimateGap(c, m, me, T, rules){
+  const verdict = pct => classify(pct, rules);
   if(!c || !c.verdict || !me || VRANK[c.verdict] >= 1) return null;
   const target = c.verdict === "draw" ? "win" : "draw", lane = !!c.A;
   if(!lane && !(c.a && c.b)) return null;
@@ -1276,26 +1370,20 @@ function laneGap(c, m, me, T){
   for(let k = 1; k <= Math.min(dm, 3); k++) if(ok(k * DEATH_SWING.g, k * DEATH_SWING.x, k * DEATH_SWING.og, k * DEATH_SWING.ox)){ deaths = k; break; }
   return {target, g, lh:g == null ? null : Math.max(1, Math.ceil(g / LH_GOLD)), deaths, dm, sup:me.pos >= 4};
 }
-const myGap = (r, T) => { const an = r.an; if(!an || !an.me) return null; return laneMode() ? laneGap(an.myL, r.m, an.me, T) : laneGap(an.me.pos ? an.pc[an.me.pos] : null, r.m, an.me, T); };
-function gapText(g, short){
-  if(!g) return "";
-  const lhOk = !g.sup && g.lh != null && g.lh <= 60, parts = [];
-  if(g.deaths) parts.push(`少死 ${g.deaths} 次`);
-  if(lhOk) parts.push(short ? `再补 ${g.lh} 刀` : `再补 ${g.lh} 刀（约 ${fmt(g.g)} 经济）`);
-  if(!parts.length) return short ? "" : g.sup && g.g != null && g.g <= 2400 ? `这一路要多约 ${fmt(g.g)} 经济才到${V[g.target][0]}` : `差距较大：这一路要多约 ${fmt(g.g || 8000)} 经济才到${V[g.target][0]}`;
-  return parts.join("或") + ` → ${V[g.target][0]}`;
+function estimatePlayerGap(row, minute, rules){
+  const analysis = row.an;
+  if(!analysis?.me) return null;
+  const comparison = minute === 10 ? analysis.myL : analysis.pc[analysis.me.pos];
+  return estimateGap(comparison, row.m, analysis.me, minute, rules);
 }
-/* 我方视角：下路=天辉优势路/夜魇劣势路，上路相反 */
-const roleOf = (laneId, rad) => laneId === 2 ? "中路" : (laneId === 1) === rad ? "优势路" : "劣势路";
 
-function analyse(r){
+function analyseMatch(r, {minute:T, accountId, rules}){
   const m = r.m; if(!m || !m.parsed) return null;
-  prep(m);
-  const T = S.T, me = m.players.find(p => p.slot === r.slot) || (S.acc && m.players.find(p => p.acc && String(p.acc) === String(S.acc))); if(!me) return null;
-  const lanes = {}; LANES.forEach(L => lanes[L.id] = laneCompare(m, r.rad, L.id, Math.min(T, TMAX)));
-  const pc = posCompare(m, r.rad, T), myL = lanes[me.lane] || null;
+  const me = m.players.find(p => p.slot === r.slot) || (accountId && m.players.find(p => p.acc && String(p.acc) === String(accountId))); if(!me) return null;
+  const lanes = {}; [1,2,3].forEach(id => lanes[id] = compareLane(m, r.rad, id, Math.min(T, TMAX), rules));
+  const pc = comparePositions(m, r.rad, T, rules), myL = lanes[me.lane] || null;
   let opp = null, u = null;
-  if(laneMode()){ if(myL){ const pr = myL.pairs.find(x => x[0] === me && !x[2]); opp = pr ? pr[1] : null; } u = myL && myL.verdict ? myL : null; }
+  if(T === 10){ if(myL){ const pr = myL.pairs.find(x => x[0] === me && !x[2]); opp = pr ? pr[1] : null; } u = myL && myL.verdict ? myL : null; }
   else { const c = me.pos ? pc[me.pos] : null; opp = c ? c.b : null; u = c && c.verdict ? c : null; }
   const teamTotal = (metric, rad) => {
     const values = m.players.filter(p => p.rad === rad).map(p => metric(m, p, T));
@@ -1309,13 +1397,133 @@ function analyse(r){
     oppG:opponentGap(vG), oppX:opponentGap(vX),
     kp:tk ? Math.min(1, (me.k + me.a) / tk) : null};
 }
-function rowFrom(x){
+/* ---------- 数据整理 ---------- */
+function adaptOpenDota(m, heroKey){
+  const cut = a => (a || []).slice(0, TMAX + 1);
+  const bm = b => { if(!b) return null; const o = {}; for(const k in b) if(b[k] && b[k].pct != null) o[k] = Math.round(b[k].pct * 100) / 100; return o; };
+  const ps = m.players || [];
+  return canonicalMatch({id:m.match_id, start:m.start_time, dur:m.duration, mode:m.game_mode, lobby:m.lobby_type, rw:!!m.radiant_win,
+    parsed:ps.some(p => Array.isArray(p.gold_t) && p.gold_t.length > 1),
+    ga:m.radiant_gold_adv || [], xa:m.radiant_xp_adv || [],
+    players:ps.map(p => ({slot:p.player_slot, rad:p.player_slot < 128, hero:p.hero_id, name:p.personaname || "", acc:p.account_id || null,
+      lane:p.lane || 0, lr:p.lane_role || 0, k:p.kills | 0, d:p.deaths | 0, a:p.assists | 0, lh:p.last_hits | 0, dn:p.denies | 0,
+      gpm:p.gold_per_min, xpm:p.xp_per_min, nw:p.net_worth, level:p.level, hasKills:Array.isArray(p.kills_log), hd:p.hero_damage, td:p.tower_damage,
+      items:[p.item_0, p.item_1, p.item_2, p.item_3, p.item_4, p.item_5], nt:p.item_neutral, rank:p.rank_tier,
+      bm:bm(p.benchmarks), g:cut(p.gold_t), x:cut(p.xp_t), lht:cut(p.lh_t), dnt:cut(p.dn_t),
+      kl:(p.kills_log || []).filter(e => Number.isFinite(e.time)).map(e => [e.time, e.key])}))}, "opendota", heroKey);
+}
+
+function adaptRow(x, match){
   const rad = x.player_slot < 128;
   return {id:x.match_id, slot:x.player_slot, rad, hero:x.hero_id, win:rad === !!x.radiant_win, k:x.kills | 0, d:x.deaths | 0, a:x.assists | 0,
     start:x.start_time, dur:x.duration | 0, mode:x.game_mode, lobby:x.lobby_type, gpm:x.gold_per_min, xpm:x.xp_per_min, lh:x.last_hits, dn:x.denies,
     hd:x.hero_damage, td:x.tower_damage, items:[x.item_0, x.item_1, x.item_2, x.item_3, x.item_4, x.item_5], party:x.party_size,
-    parsed:x.version === undefined ? undefined : x.version != null, m:cache[x.match_id] || null};
+    parsed:x.version === undefined ? undefined : x.version != null, m:match ?? null};
 }
+const cumOf = a => { const o = [0]; let s = 0; (a || []).forEach(v => { s += v || 0; o.push(s); }); return o.slice(0, TMAX + 1); };
+function asCum(a, total){
+  if(!Array.isArray(a) || a.length < 2) return [];
+  const mono = a.every((v, i) => i === 0 || (v || 0) >= (a[i - 1] || 0)), last = a[a.length - 1] || 0;
+  return mono && Math.abs(last - (total || 0)) <= Math.max(5, (total || 0) * .1) ? a.slice(0, TMAX + 1) : cumOf(a);
+}
+function adaptStratz(sm, heroKey){
+  const ps = (sm && sm.players || []).filter(Boolean);
+  if(!sm || !sm.parsedDateTime || ps.length < 10 || !ps.every(p => p.stats && Array.isArray(p.stats.networthPerMinute) && p.stats.networthPerMinute.length > 1)) return null;
+  const LM = {SAFE_LANE:1, MID_LANE:2, OFF_LANE:3, JUNGLE:4, ROAMING:0}, idx = {r:0, d:0};
+  const players = ps.slice().sort((a, b) => (a.playerSlot || 0) - (b.playerSlot || 0)).map(p => {
+    const rad = !!p.isRadiant, lr = LM[p.lane] != null ? LM[p.lane] : 0, i = rad ? idx.r++ : idx.d++, s = p.stats, pm = /POSITION_(\d)/.exec(p.position || "");
+    return {slot:rad ? i : 128 + i, rad, hero:p.hero && p.hero.id, name:(p.steamAccount && p.steamAccount.name) || "", acc:p.steamAccountId || null,
+      lane:lr === 2 ? 2 : lr === 1 ? (rad ? 1 : 3) : lr === 3 ? (rad ? 3 : 1) : lr === 4 ? 4 : 0, lr, declaredPosition:pm ? +pm[1] : null,
+      k:p.kills | 0, d:p.deaths | 0, a:p.assists | 0, lh:p.numLastHits | 0, dn:p.numDenies | 0, gpm:p.goldPerMinute, xpm:p.experiencePerMinute, nw:p.networth, hd:p.heroDamage, td:p.towerDamage,
+      items:[p.item0Id, p.item1Id, p.item2Id, p.item3Id, p.item4Id, p.item5Id], nt:p.neutral0Id, rank:null, bm:null,
+      g:s.networthPerMinute.slice(0, TMAX + 1), x:cumOf(s.experiencePerMinute), lht:asCum(s.lastHitsPerMinute, p.numLastHits), dnt:asCum(s.deniesPerMinute, p.numDenies),
+      hasKills:Array.isArray(s.killEvents), hasDeaths:Array.isArray(s.deathEvents), kl:(s.killEvents || []).filter(e => e && e.time <= TMAX * 60).map(e => [e.time, null]), dl:(s.deathEvents || []).filter(e => e && e.time <= TMAX * 60).map(e => e.time)};
+  });
+  return canonicalMatch({id:sm.id, start:sm.startDateTime, dur:sm.durationSeconds, rw:!!sm.didRadiantWin, parsed:true, src:"stratz", fixedPos:players.every(p => p.declaredPosition),
+    ga:sm.radiantNetworthLeads || [], xa:sm.radiantExperienceLeads || [], players}, "stratz", heroKey);
+}
+const steamAcc = s => { try{ return s && s !== "0" ? Number(BigInt(s) - 76561197960265728n) : null; }catch(e){ return null; } };
+function adaptReplay(res, base, row, file, heroKey, itemId){
+  const b = base ? adaptOpenDota(base, heroKey) : null, durMin = Math.max(1, (res.dur || (b && b.dur) || 0) / 60), byPid = new Map();
+  const players = res.players.map(p => {
+    const rad = p.team === 2, slot = rad ? p.slot : 128 + p.slot, bp = b && b.players.find(x => x.slot === slot);
+    let steam = p.steam; if(!steam || steam === "0"){ const f = (res.info || []).find(x => x.name === p.name && x.team === p.team); steam = f && f.steam; }
+    const c = p.pos || {}, ln = {top:c.top | 0, mid:c.mid | 0, bot:c.bot | 0}, tot = ln.top + ln.mid + ln.bot + (c.jng | 0);
+    const best = Object.keys(ln).sort((x, y) => ln[y] - ln[x])[0];
+    const lane = !tot ? 0 : ln[best] / tot >= .4 ? {top:3, mid:2, bot:1}[best] : 4;
+    const o = {slot, rad, hero:p.hero || (bp && bp.hero), name:(bp && bp.name) || p.name, acc:(bp && bp.acc) || steamAcc(steam),
+      lane, lr:lane === 2 ? 2 : lane === 4 ? 4 : lane === 0 ? 0 : (lane === 1) === rad ? 1 : 3,
+      k:bp ? bp.k : p.k | 0, d:bp ? bp.d : p.d | 0, a:bp ? bp.a : p.a | 0, lh:bp ? bp.lh : p.lh | 0, dn:bp ? bp.dn : p.dn | 0,
+      gpm:bp ? bp.gpm : p.gold != null ? Math.round(p.gold / durMin) : null, xpm:bp ? bp.xpm : p.xp != null ? Math.round(p.xp / durMin) : null,
+      kda:p.kda, level:bp?.level, totalXp:p.xp, nw:bp ? bp.nw : p.nw, hd:bp ? bp.hd : p.hd, td:bp ? bp.td : p.td,
+      items:bp ? bp.items : (p.items || []).map(itemId), nt:bp ? bp.nt : itemId(p.nt), rank:bp ? bp.rank : null, bm:bp ? bp.bm : null,
+      g:(p.g || []).slice(0, TMAX + 1), x:(p.x || []).slice(0, TMAX + 1), lht:(p.lht || []).slice(0, TMAX + 1), dnt:(p.dnt || []).slice(0, TMAX + 1), kl:[], dl:[]};
+    byPid.set(p.pid, o); return o;
+  });
+  (res.kills || []).forEach(([t, killer, victim]) => { if(!Number.isFinite(t)) return; const v = byPid.get(victim), k = byPid.get(killer);
+    if(v) v.dl.push(t); if(k && v && k.rad !== v.rad) k.kl.push([t, "npc_dota_hero_" + heroKey(v.hero)]); });
+  const fullGa = res.ga || [];
+  return canonicalMatch({id:+res.matchId, start:(b && b.start) || (row && row.start) || Math.round(file.lastModified / 1000), dur:res.dur || (b && b.dur) || 0,
+    rw:res.winner ? res.winner === 2 : !!(b && b.rw), parsed:true, src:"replay", ga:fullGa, xa:res.xa || [], players}, "replay", heroKey);
+}
+// Browser boundary: inject preferences, hero metadata and local match lookup.
+const heroKeyFor = id => hero(id)[2];
+const slim = payload => adaptOpenDota(payload, heroKeyFor);
+const fromStratz = payload => adaptStratz(payload, heroKeyFor);
+const fromReplay = (result,base,row,file) => adaptReplay(result,base,row,file,heroKeyFor,itemId);
+
+function readMatch(raw){
+  if(!raw) return null;
+  if(raw.schemaVersion===MATCH_SCHEMA && raw._v!==0) return raw;
+  return canonicalMatch(raw,raw.src || "opendota",heroKeyFor);
+}
+function rowFrom(summary){
+  const id = summary.match_id;
+  const match = readMatch(cache[id]);
+  if(match) cache[id] = match;
+  return adaptRow(summary,match);
+}
+const currentRules = () => ({win:S.win,stomp:S.stomp});
+const laneMode = () => S.T === 10;
+const verdict = pct => classify(pct,currentRules());
+const laneCompare = (match,rad,lane,t) => compareLane(match,rad,lane,t,currentRules());
+const posCompare = (match,rad,t) => comparePositions(match,rad,t,currentRules());
+const laneGap = (comparison,match,me,t) => estimateGap(comparison,match,me,t,currentRules());
+const myGap = (row,t) => estimatePlayerGap(row,t,currentRules());
+function analyse(row){
+  return analyseMatch(row,{minute:S.T,accountId:S.acc,rules:currentRules()});
+}
+// Bind user preferences once at the application boundary.
+const filtered = () => filterRows(S.rows,S.f);
+const agg = rows => aggregateRows(rows,S.T);
+const stateData = rows => sessionData(rows,S.rows);
+const tiltNow = () => detectTilt(S.rows,nowS());
+const draftData = () => buildDraftData(S.rows,currentRules());
+const gapStats = (rows,minute) => countGaps(rows,minute,currentRules());
+
+// Scope memoization to a render, including when two queries have equal lengths.
+const baselineCache = new Map();
+function ghostOf(row){
+  if(!baselineCache.has(row)) baselineCache.set(row,buildBaseline(row,S.rows,hname));
+  return baselineCache.get(row);
+}
+const paceAt = (row,minute) => relativePace(row,minute,ghostOf(row));
+/* 10 分钟按分路比（对线对位）；20 分钟和全局按位置比（1 号位对 1 号位） */
+
+const tl = T => T === ALL ? "全场" : T + " 分钟";
+const tlb = T => T === ALL ? "全局" : T + " 分钟";
+const MU = () => laneMode() ? "对线" : "对位";
+function gapText(g, short){
+  if(!g) return "";
+  const lhOk = !g.sup && g.lh != null && g.lh <= 60, parts = [];
+  if(g.deaths) parts.push(`少死 ${g.deaths} 次`);
+  if(lhOk) parts.push(short ? `再补 ${g.lh} 刀` : `再补 ${g.lh} 刀（约 ${fmt(g.g)} 经济）`);
+  if(!parts.length) return short ? "" : g.sup && g.g != null && g.g <= 2400 ? `这一路要多约 ${fmt(g.g)} 经济才到${V[g.target][0]}` : `差距较大：这一路要多约 ${fmt(g.g || 8000)} 经济才到${V[g.target][0]}`;
+  return parts.join("或") + ` → ${V[g.target][0]}`;
+}
+/* 我方视角：下路=天辉优势路/夜魇劣势路，上路相反 */
+const roleOf = (laneId, rad) => laneId === 2 ? "中路" : (laneId === 1) === rad ? "优势路" : "劣势路";
+const kd = (m, p, t) => { const d = deathsAt(m, p, t); return killsAt(p, t) + " / " + (d == null ? "?" : d); };
 
 /* ---------- 加载流程 ---------- */
 function saveForm(){ save(K.form, {acc:$("acc").value.trim(), limit:$("limit").value, mode:$("mode").value, T:S.T, win:S.win, stomp:S.stomp, auto:$("autoparse").checked}); }
@@ -1513,28 +1721,6 @@ async function stratzMatches(ids){
   if(!res.data) throw new Error("查询失败：" + (res.errors || []).map(e => e.message).join("；").slice(0, 160));
   return ids.map((_, i) => res.data["m" + i] || null);
 }
-const cumOf = a => { const o = [0]; let s = 0; (a || []).forEach(v => { s += v || 0; o.push(s); }); return o.slice(0, TMAX + 1); };
-function asCum(a, total){
-  if(!Array.isArray(a) || a.length < 2) return [];
-  const mono = a.every((v, i) => i === 0 || (v || 0) >= (a[i - 1] || 0)), last = a[a.length - 1] || 0;
-  return mono && Math.abs(last - (total || 0)) <= Math.max(5, (total || 0) * .1) ? a.slice(0, TMAX + 1) : cumOf(a);
-}
-function fromStratz(sm){
-  const ps = (sm && sm.players || []).filter(Boolean);
-  if(!sm || !sm.parsedDateTime || ps.length < 10 || !ps.every(p => p.stats && Array.isArray(p.stats.networthPerMinute) && p.stats.networthPerMinute.length > 1)) return null;
-  const LM = {SAFE_LANE:1, MID_LANE:2, OFF_LANE:3, JUNGLE:4, ROAMING:0}, idx = {r:0, d:0};
-  const players = ps.slice().sort((a, b) => (a.playerSlot || 0) - (b.playerSlot || 0)).map(p => {
-    const rad = !!p.isRadiant, lr = LM[p.lane] != null ? LM[p.lane] : 0, i = rad ? idx.r++ : idx.d++, s = p.stats, pm = /POSITION_(\d)/.exec(p.position || "");
-    return {slot:rad ? i : 128 + i, rad, hero:p.hero && p.hero.id, name:(p.steamAccount && p.steamAccount.name) || "", acc:p.steamAccountId || null,
-      lane:lr === 2 ? 2 : lr === 1 ? (rad ? 1 : 3) : lr === 3 ? (rad ? 3 : 1) : lr === 4 ? 4 : 0, lr, pos:pm ? +pm[1] : null,
-      k:p.kills | 0, d:p.deaths | 0, a:p.assists | 0, lh:p.numLastHits | 0, dn:p.numDenies | 0, gpm:p.goldPerMinute, xpm:p.experiencePerMinute, nw:p.networth, hd:p.heroDamage, td:p.towerDamage,
-      items:[p.item0Id, p.item1Id, p.item2Id, p.item3Id, p.item4Id, p.item5Id], nt:p.neutral0Id, rank:null, bm:null,
-      g:s.networthPerMinute.slice(0, TMAX + 1), x:cumOf(s.experiencePerMinute), lht:asCum(s.lastHitsPerMinute, p.numLastHits), dnt:asCum(s.deniesPerMinute, p.numDenies),
-      hasKills:Array.isArray(s.killEvents), hasDeaths:Array.isArray(s.deathEvents), kl:(s.killEvents || []).filter(e => e && e.time <= TMAX * 60).map(e => [e.time, null]), dl:(s.deathEvents || []).filter(e => e && e.time <= TMAX * 60).map(e => e.time)};
-  });
-  return {id:sm.id, start:sm.startDateTime, dur:sm.durationSeconds, rw:!!sm.didRadiantWin, parsed:true, src:"stratz", fixedPos:players.every(p => p.pos),
-    ga:sm.radiantNetworthLeads || [], xa:sm.radiantExperienceLeads || [], players};
-}
 /* 把外部来源的比赛挂到列表行上：按账号找到「我」，保证我的位置编号和列表一致 */
 function attach(r, m){
   const me = S.acc && m.players.find(p => p.acc && String(p.acc) === String(S.acc));
@@ -1668,31 +1854,6 @@ function itemId(n){
   if(!n) return 0;
   if(!ITEM_ID){ ITEM_ID = {}; for(const id in ITEMS) ITEM_ID[ITEMS[id][0]] = +id; }
   return ITEM_ID[n.replace(/^item_/, "")] || 0;
-}
-const dense = (a, n) => { const o = []; let last = null; for(let i = 0; i < Math.min(a.length, n); i++){ if(a[i] != null) last = a[i]; o.push(last); } return o; };
-const steamAcc = s => { try{ return s && s !== "0" ? Number(BigInt(s) - 76561197960265728n) : null; }catch(e){ return null; } };
-function fromReplay(res, base, row, file){
-  const b = base ? slim(base) : null, durMin = Math.max(1, (res.dur || (b && b.dur) || 0) / 60), byPid = new Map();
-  const players = res.players.map(p => {
-    const rad = p.team === 2, slot = rad ? p.slot : 128 + p.slot, bp = b && b.players.find(x => x.slot === slot);
-    let steam = p.steam; if(!steam || steam === "0"){ const f = (res.info || []).find(x => x.name === p.name && x.team === p.team); steam = f && f.steam; }
-    const c = p.pos || {}, ln = {top:c.top | 0, mid:c.mid | 0, bot:c.bot | 0}, tot = ln.top + ln.mid + ln.bot + (c.jng | 0);
-    const best = Object.keys(ln).sort((x, y) => ln[y] - ln[x])[0];
-    const lane = !tot ? 0 : ln[best] / tot >= .4 ? {top:3, mid:2, bot:1}[best] : 4;
-    const o = {slot, rad, hero:p.hero || (bp && bp.hero), name:(bp && bp.name) || p.name, acc:(bp && bp.acc) || steamAcc(steam),
-      lane, lr:lane === 2 ? 2 : lane === 4 ? 4 : lane === 0 ? 0 : (lane === 1) === rad ? 1 : 3,
-      k:bp ? bp.k : p.k | 0, d:bp ? bp.d : p.d | 0, a:bp ? bp.a : p.a | 0, lh:bp ? bp.lh : p.lh | 0, dn:bp ? bp.dn : p.dn | 0,
-      gpm:bp ? bp.gpm : p.gold != null ? Math.round(p.gold / durMin) : null, xpm:bp ? bp.xpm : p.xp != null ? Math.round(p.xp / durMin) : null,
-      kda:p.kda, level:bp?.level, totalXp:p.xp, nw:bp ? bp.nw : p.nw, hd:bp ? bp.hd : p.hd, td:bp ? bp.td : p.td,
-      items:bp ? bp.items : (p.items || []).map(itemId), nt:bp ? bp.nt : itemId(p.nt), rank:bp ? bp.rank : null, bm:bp ? bp.bm : null,
-      g:dense(p.g, TMAX + 1), x:dense(p.x, TMAX + 1), lht:dense(p.lht, TMAX + 1), dnt:dense(p.dnt, TMAX + 1), kl:[], dl:[]};
-    byPid.set(p.pid, o); return o;
-  });
-  (res.kills || []).forEach(([t, killer, victim]) => { if(t == null || t > TMAX * 60) return; const v = byPid.get(victim), k = byPid.get(killer);
-    if(v) v.dl.push(t); if(k && v && k.rad !== v.rad) k.kl.push([t, "npc_dota_hero_" + hero(v.hero)[2]]); });
-  const fullGa = res.ga || [], n = fullGa.length;
-  return {id:+res.matchId, start:(b && b.start) || (row && row.start) || Math.round(file.lastModified / 1000), dur:res.dur || (b && b.dur) || 0,
-    rw:res.winner ? res.winner === 2 : !!(b && b.rw), parsed:true, src:"replay", ga:dense(fullGa, n), xa:dense(res.xa || [], n), players};
 }
 function getWorker(){
   if(demoWorker) return demoWorker;
@@ -1974,14 +2135,13 @@ function scrollHints(root){
 }
 
 /* ---------- 汇总 ---------- */
-function filtered(){
-  const f = S.f;
-  return S.rows.filter(r => (!f.hero || r.hero === +f.hero) && (!f.res || (f.res === "w") === r.win) &&
+function filterRows(rows,f){
+  return rows.filter(r => (!f.hero || r.hero === +f.hero) && (!f.res || (f.res === "w") === r.win) &&
     (!f.pos || (r.an && r.an.pos === +f.pos)) &&
     (!f.lane || (r.an && r.an.v && (f.lane === "good" ? GOODV(r.an.v) : f.lane === "bad" ? BADV(r.an.v) : r.an.v === "draw"))));
 }
-function agg(rows){
-  const P = rows.filter(r => r.an), T = S.T;
+function aggregateRows(rows,T){
+  const P = rows.filter(r => r.an);
   const sk = rows.reduce((s, r) => s + r.k, 0), sd = rows.reduce((s, r) => s + r.d, 0), sa = rows.reduce((s, r) => s + r.a, 0);
   const lanes = P.filter(r => r.an.v), opp = P.filter(r => r.an.opp);
   const vc = {}; lanes.forEach(r => vc[r.an.v] = (vc[r.an.v] || 0) + 1);
@@ -2025,6 +2185,7 @@ function render(){
   const pf = S.profile && S.profile.profile;
   $("whoName").textContent = S.acc ? (pf && pf.personaname ? pf.personaname : "玩家") + "（" + S.acc + "）" : "";
   if(!S.rows.length){ out.innerHTML = S.acc ? loadingHtml() : welcomeHtml(); return; }
+  baselineCache.clear();
   S.rows.forEach(r => r.an = analyse(r));
   const F = filtered();
   const views = {overview:overviewHtml, matches:matchesHtml, heroes:heroesHtml, pos:posHtml, lane:laneHtml, draft:draftHtml, peers:peersHtml};
@@ -2148,8 +2309,8 @@ function sessions(rows){
   A.forEach(r => { const p = cur && cur[cur.length - 1]; if(p && r.start - (p.start + (p.dur || 0)) < SESSION_GAP) cur.push(r); else out.push(cur = [r]); });
   return out;
 }
-function stateData(F){
-  const inF = new Set(F), ss = sessions(S.rows);
+function sessionData(F,rows){
+  const inF = new Set(F), ss = sessions(rows);
   const mk = (k, label, ins, what) => ({k, label, ins, what, rs:[]});
   const by = [mk("s1", "第 1 把"), mk("s2", "第 2 把"), mk("s3", "第 3 把"), mk("s4", "第 4 把起", "一次打到第 4 把以后状态下滑", "一次连打里第 4 把起")];
   const L2 = mk("L2", "连输两把之后", "连输两把后容易上头", "连输两把后接着打的比赛"), W2 = mk("W2", "连赢两把之后"),
@@ -2168,10 +2329,10 @@ function stateData(F){
   return {base, n:all.length, by:by.map(fin), L2:fin(L2), W2:fin(W2), night:fin(night), ss, nS:mine.length, avgS:mine.length ? all.length / mine.length : 0, multi:mine.filter(n => n >= 2).length};
 }
 /* 正在上头：同一次连打里刚连输两把（或已经打到第 4 把），而且以往这种时候你明显打得更差 */
-function tiltNow(){
-  const ss = sessions(S.rows), se = ss[ss.length - 1]; if(!se) return null;
-  const last = se[se.length - 1]; if(nowS() - (last.start + (last.dur || 0)) > TILT_RECENT) return null;
-  const sd = stateData(S.rows), drop = o => o.n >= 5 && sd.base != null && sd.base - o.w >= .05;
+function detectTilt(rows,now){
+  const ss = sessions(rows), se = ss[ss.length - 1]; if(!se) return null;
+  const last = se[se.length - 1]; if(now - (last.start + (last.dur || 0)) > TILT_RECENT) return null;
+  const sd = sessionData(rows,rows), drop = o => o.n >= 5 && sd.base != null && sd.base - o.w >= .05;
   const pc = v => Math.round(v * 100) + "%";
   let losing = 0; for(let i = se.length - 1; i >= 0 && !se[i].win; i--) losing++;
   if(losing >= 2 && drop(sd.L2)) return {id:last.id, h:`刚刚连输 ${losing} 把`, d:`以往连输两把后接着打，你赢了 ${pc(sd.L2.w)}（${sd.L2.n} 场），平时是 ${pc(sd.base)}。歇一会儿再开？`};
@@ -2479,9 +2640,9 @@ function onceRows(key, data){
   return {rows:multi, btn:`<button type="button" class="lnk oncebtn" data-once="${key}">再显示 ${once} 个只出现 1 次的</button>`};
 }
 /* 劣势局差在哪：少死 1 次、多补 10 刀以内、还是差距本身就大 */
-function gapStats(P, T){
+function countGaps(P, T, rules){
   const bad = P.filter(r => r.an && BADV(r.an.v)), out = {n:bad.length, d1:0, l10:0, big:0, lh:[]};
-  bad.forEach(r => { const g = myGap(r, T); if(!g) return;
+  bad.forEach(r => { const g = estimatePlayerGap(r, T, rules); if(!g) return;
     const d1 = g.deaths === 1, l10 = !g.sup && g.lh != null && g.lh <= 10;
     if(d1) out.d1++; if(l10) out.l10++; if(!d1 && !l10 && !(!g.sup && g.lh != null && g.lh <= 15)) out.big++;
     if(!g.sup && g.lh != null) out.lh.push(g.lh); });
@@ -2498,23 +2659,20 @@ function gapPane(P){
 /* ---------- 幽灵配速：和平时的自己比 ----------
    参照线 = 你同英雄其他各局每分钟经济的中位数；同英雄不到 3 场时改用同位置（至少 4 场）。 */
 const median = a => { a = a.filter(x => !bad(x)).sort((x, y) => x - y); return a.length ? (a.length % 2 ? a[a.length >> 1] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2) : null; };
-let GHOST = {key:"", map:new Map()};
-function ghostOf(r){
+function buildBaseline(r,rows,heroName){
   const me = r.an && r.an.me; if(!me || !me.g || me.g.length < 6) return null;
-  const key = S.acc + "|" + S.rows.filter(x => x.m).length; if(GHOST.key !== key) GHOST = {key, map:new Map()};
-  if(GHOST.map.has(r.id)) return GHOST.map.get(r.id);
-  const pool = f => S.rows.filter(x => x !== r && x.m && x.an && x.an.me && x.an.me.g && x.an.me.g.length > 5 && f(x));
-  let ref = pool(x => x.hero === r.hero), label = `你平时的${hname(r.hero)}`;
+  const pool = f => rows.filter(x => x !== r && x.m && x.an && x.an.me && x.an.me.g && x.an.me.g.length > 5 && f(x));
+  let ref = pool(x => x.hero === r.hero), label = `你平时的${heroName(r.hero)}`;
   if(ref.length < 3){ ref = me.pos ? pool(x => x.an.me.pos === me.pos) : []; label = `你平时打 ${me.pos} 号位`; if(ref.length < 4) ref = []; }
   let out = null;
   if(ref.length){
     const g = []; for(let t = 0; t < Math.min(me.g.length, 61); t++){ const v = ref.map(x => x.an.me.g[t]).filter(v => v != null); g.push(v.length >= 3 ? median(v) : null); }
     out = {g, label, n:ref.length};
   }
-  GHOST.map.set(r.id, out); return out;
+  return out;
 }
-function paceAt(r, t){
-  const gh = ghostOf(r), me = r.an && r.an.me;
+function relativePace(r, t, gh){
+  const me = r.an && r.an.me;
   if(!gh || !me || me.g[t] == null || !gh.g[t]) return null;
   return me.g[t] / gh.g[t] - 1;
 }
@@ -2648,13 +2806,69 @@ function tempoFrame(row,minute){
     tempoPair(ally,enemy);
     return {pos,ally,enemy};
   });
-  const ranked = pairs.flatMap(p=>[p.ally,p.enemy]).filter(p=>p?.rating!=null).sort((a,b)=>b.rating-a.rating);
-  if(ranked.length!==10 || ranked.some(p=>!Number.isFinite(p.k) || !Number.isFinite(p.d)))
-    return {pairs,note:"数据不足"};
+  return {pairs,...rankTempo(m,pairs.flatMap(pair=>[pair.ally,pair.enemy]),minute)};
+}
+
+// Windows are [start of game,10], (10,20] and the entire match.
+// Keep cumulative scoreboard numbers separate from window deltas.
+function windowStats(m,side,minute){
+  const p = side.player, full = minute===ALL, start = minute===20 ? 10 : 0;
+  const before = start ? tempoPlayer(m,p,start) : null;
+  const delta = key => start ? difference(side[key],before[key]) : side[key];
+  const k = delta("k"), d = delta("d");
+  const rate = series => {
+    const value = difference(sampleAt(m,series,minute),sampleAt(m,series,start));
+    return value==null ? null : value/(minute-start);
+  };
+  const gpm = full ? p.gpm : rate(p.g);
+  const xpm = full ? p.xpm : rate(p.x);
+  const events = (p.kl || []).filter(([time])=>full || (time<=minute*60 && (!start || time>start*60)));
+  // Older cached logs end at minute 20. Never treat missing victims as same-lane kills.
+  let cross = events.length===k && (k===0 || [1,2,3].includes(p.lane)) ? 0 : null;
+  const victims = [];
+  for(const [,key] of events){
+    if(cross==null) break;
+    const targets = m.players.filter(q=>q.rad!==p.rad && q.heroKey && key==="npc_dota_hero_"+q.heroKey);
+    if(targets.length!==1 || ![1,2,3].includes(targets[0].lane)){
+      cross=null;
+      break;
+    }
+    if(targets[0].lane!==p.lane){ cross++; victims.push(targets[0].hero); }
+  }
+  return {gpm,xpm,k,d,cross,victims:cross==null?[]:victims};
+}
+
+function rankTempo(match,players,minute){
+  const entries = players.filter(Boolean);
+  for(const entry of entries) entry.window = windowStats(match,entry,minute);
+  const complete = key => entries.length===10 && entries.every(e=>Number.isFinite(e.window[key]));
+  const best = {};
+  for(const key of ["gpm","xpm"]){
+    if(complete(key)) best[key] = Math.max(...entries.map(e=>e.window[key]));
+  }
+  const crossKnown = complete("cross");
+  if(!complete("k") || !complete("d") || entries.some(e=>e.window.k<0 || e.window.d<0)
+     || !complete("gpm") || !complete("xpm")){
+    return {best,crossKnown,note:"数据不足"};
+  }
+  const period = minute===ALL ? Math.max(1,match.dur/600) : 1;
+  const ratio = (value,maximum) => maximum>0 ? Math.max(0,value)/maximum : 0;
+  const killScale = Math.max(3*period,...entries.map(e=>e.window.k));
+  const crossScale = Math.max(2*period,...entries.map(e=>e.window.cross ?? 0));
+  for(const e of entries){
+    const w = e.window;
+    const survival = 1/(1+w.d/period);
+    const kills = w.k/killScale*survival;
+    const cross = crossKnown ? w.cross/crossScale*survival : 0;
+    const total = 25*ratio(w.gpm,best.gpm)+20*ratio(w.xpm,best.xpm)+35*kills+20*cross;
+    w.score = Math.round(total*1000/(crossKnown?100:80))/10;
+  }
+  const ranked = [...entries].sort((a,b)=>b.window.score-a.window.score);
   const [first,second] = ranked;
-  if(first.rating<6 || Math.round((first.rating-second.rating)*100)<30)
-    return {pairs,note:"无明显主导"};
-  return {pairs,leader:first};
+  const result = {best,crossKnown,ranked};
+  if(first.window.score-second.window.score<1.99 || first.window.score<35)
+    return {...result,note:"无明显主导"};
+  return {...result,leader:first};
 }
 function posHtml(filteredRows){
   const rows = tempoRows(filteredRows);
@@ -2667,25 +2881,59 @@ function posHtml(filteredRows){
     const date = new Date(r.start*1000).toLocaleString("zh-CN",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"});
     return `<option value="${i}" ${r===selected?"selected":""}>#${i+1} · ${date} · ${esc(hname(r.hero))} · ${r.win?"胜":"负"} · ${dur(r.dur)}${r.m?.parsed?"":" · 未解析"}</option>`;
   });
+  const periods = ["0–10 分钟","10–20 分钟","全局"];
+  const label = periods[TS.indexOf(S.T)];
+  const rateLabel = selected.m?.src==="stratz" && S.T!==ALL ? "净值/分" : "GPM";
+  const team = entry => entry.player.rad===selected.rad ? "己方" : "敌方";
+  const name = entry => esc(hname(entry.player.hero));
   const cards = frames.map(({leader,note},i)=>{
-    const ally = leader && leader.player.rad === selected.rad;
+    const w = leader?.window;
     return `<button type="button" data-t="${TS[i]}" aria-pressed="${TS[i]===S.T}">
-      <small>${tlb(TS[i])} · ${leader?(ally?"己方":"敌方"):"节奏"}</small>
-      ${leader ? `${himg(leader.player.hero,"tempo-icon")}<strong>${esc(hname(leader.player.hero))}</strong>
-      <span>${leader.rating.toFixed(2)} · ${leader.reasons.join("、")}领先</span>` : `<strong>${note}</strong>`}
+      <small>${periods[i]}</small>
+      ${leader ? `<div class="pace-face">${himg(leader.player.hero,"tempo-icon")}<strong>${name(leader)}</strong></div>
+        <span>${team(leader)} · ${w.score.toFixed(1)} 分</span>` : `<strong>${note}</strong>`}
     </button>`;
   });
+  function leaders(key,title){
+    const max=current.best?.[key];
+    if(!Number.isFinite(max)) return "";
+    const top=current.pairs.flatMap(p=>[p.ally,p.enemy]).filter(p=>p?.window[key]===max);
+    return `<div class="pace-best"><small>${title} 最高</small><b>${fmt(max)}</b><span>${top.length>1 ? top.length+" 人并列" : team(top[0])+" · "+name(top[0])}</span></div>`;
+  }
+  function spotlight(){
+    if(!current.pairs.length) return "";
+    const lead=current.leader, w=lead?.window;
+    const reason = lead ? [
+      w.gpm===current.best.gpm ? rateLabel+" 第一" : "",
+      w.xpm===current.best.xpm ? "XPM 第一" : "",
+      w.d===0 && w.k>=2 ? w.k+" 杀零阵亡" : w.k+" 杀 "+w.d+" 死",
+      w.cross>0 ? "跨路 "+w.cross+" 杀 · "+[...new Set(w.victims)].map(id=>esc(hname(id))).join("、") : ""
+    ].filter(Boolean).join("　") : "";
+    return `<div class="pace-focus">
+      <div class="pace-main"><small>${label} · 节奏掌握者</small>
+      ${lead ? `<b>${team(lead)} · ${name(lead)}</b><span>${reason}</span>` : `<b>${current.note}</b>`}</div>
+      ${leaders("gpm",rateLabel)}${leaders("xpm","XPM")}
+    </div>
+    ${current.ranked ? `<div class="pace-rank">${current.ranked.slice(0,3).map((p,i)=>`
+      <div><small>0${i+1}　${team(p)}</small><b>${name(p)}</b><span>${p.window.score.toFixed(1)}</span>
+      <i style="--rate:${p.window.score}%;--side:var(--${p.player.rad===selected.rad?"jade":"ember"})"></i></div>`).join("")}</div>` : ""}
+    ${!current.crossKnown ? '<small class="pace-hint">击杀目标或开局分路记录不完整，本时段不计跨路加分。</small>' : ""}`;
+  }
   function playerCell(p){
     if(!p) return '<div class="tempo-person">无位置数据</div>';
-    const hero = p.player.hero;
+    const hero = p.player.hero, w=p.window;
+    const rate = key => Number.isFinite(w[key]) ? `<b class="${w[key]===current.best?.[key]?"pace-first":""}">${fmt(w[key])}</b>` : "—";
     const value = v=>Number.isFinite(v)?v:"—";
     return `<div class="tempo-person ${current.leader===p?"pacesetter":""}">
       <div class="tempo-name">${himg(hero,"tempo-icon")}<div><b>${esc(hname(hero))}${p.player.slot===selected.slot?" · 我":""}</b>
-      <small>${esc(p.player.name || "匿名玩家")}</small></div></div>
+      <small>${p.player.positionConfidence==="low"?"位置待确认 · ":""}${esc(p.player.name || "匿名玩家")}</small></div></div>
       <span><small>K / D / A</small>${[p.k,p.d,p.a].map(value).join(" / ")}</span>
       <span><small>经济</small>${p.gold==null?"—":fmt(p.gold)}</span>
       <span><small>等级</small>${p.estimated && p.level?"≈":""}${value(p.level)}</span>
-      <strong><small>评分</small>${p.rating==null?"—":p.rating.toFixed(2)}</strong></div>`;
+      <strong><small>对位分</small>${p.rating==null?"—":p.rating.toFixed(2)}</strong>
+      <div class="pace-line"><span>${rateLabel} ${rate("gpm")}</span><span>XPM ${rate("xpm")}</span>
+      <span>击杀 / 死亡　${value(w.k)} / ${value(w.d)}</span><span>跨路杀 ${value(w.cross)}</span>
+      <b>节奏 ${w.score?.toFixed(1) ?? "—"}</b></div></div>`;
   }
   const duels = current.pairs.map(({ally,enemy,pos})=>{
     const gap = difference(ally?.gold,enemy?.gold);
@@ -2699,13 +2947,16 @@ function posHtml(filteredRows){
       <select aria-label="选择比赛" id="tempo-list">${options.join("")}</select>
       <button type="button" data-move="1" ${index===rows.length-1?"disabled":""}>较早</button>
     </div>
-    <div class="tempo-caption">谁在掌握节奏？<small>比赛 #${esc(selected.id)}</small></div>
+    <div class="tempo-caption">节奏变化<small>比赛 #${esc(selected.id)}</small></div>
     <div class="tempo-cards">${cards.join("")}</div>
+    ${spotlight()}
     <div class="tempo-caption"><b>己方</b><small>${tlb(S.T)} · 己方经济差</small><b>敌方</b></div>
+    ${duels.length ? `<small class="pace-hint">上排为${tlb(S.T)}累计数据，下排为${label}表现。金色数字为十人最高。</small>` : ""}
     ${duels.join("") || `<div class="empty">${current.note}，请切换时间点或比赛。</div>`}
     <details><summary>评分、节奏与缺失数据说明</summary>
     同位置双方以 5 分为基准，经济占 30%、等级 20%、击杀 25%、少死 15%、助攻 10%。差距达到双方平均经济的 40%、4 级、5 次击杀、5 次死亡或 8 次助攻时，对应项计满。缺项按剩余权重计算，缺经济不评分。<br>
-    十人均有评分和击杀、死亡数据，最高分达到 6 且领先第二名至少 0.30，才标记节奏英雄。该指标反映截至该时点的对位优势，未计入推塔、视野和控图。位置可能由分路及经济推断。<br>
+    节奏分独立计算。时段经济与经验增速分别占 25、20 分，按与十人最高值的比例计分。击杀占 35 分，跨路击杀额外占 20 分，分别以全场最高次数和每 10 分钟 3 杀、2 次跨路杀中的较大值为满分基准。两项均除以（1 + 每 10 分钟死亡次数）。缺少跨路记录时其余项折算为百分制。<br>
+    最高分至少 35 且领先第二名至少 2 分才显示掌握者。跨路指击杀开局分路不同的敌方英雄，不代表实际击杀地点。0–10 分钟含开局前击杀，10–20 分钟只统计第 10 分钟后新增数据，全局使用整场均值。STRATZ 分时使用净资产增速。<br>
     ≈ 为经验推算等级，历史版本可能有差异。— 为缺失值，分时助攻通常仅新导入录像可用。分时经济来自数据源的经济曲线，全局取净资产。按当前筛选显示最近 50 场，未解析场次也占名额。
     </details></section>`;
 }
@@ -2925,12 +3176,13 @@ async function drawCard(){
 /* 我和对位：前 20 分钟的差距曲线与击杀时间轴 */
 let KEY2H = null;
 const heroByKey = k => { if(!KEY2H){ KEY2H = {}; [HEROES, EXTRA].forEach(o => { for(const id in o) if(o[id][2]) KEY2H["npc_dota_hero_" + o[id][2]] = +id; }); } return KEY2H[k] || null; };
-function kdEvents(m, p){
+function kdEvents(m, p, limit = TMAX){
   const mine = "npc_dota_hero_" + hero(p.hero)[2], from = [];
   m.players.forEach(q => { if(q.rad !== p.rad) (q.kl || []).forEach(e => { if(hero(p.hero)[2] && e[1] === mine) from.push({t:e[0], by:q.hero}); }); });
   const kills = (p.kl || []).map(([t, v]) => ({t, v:v ? heroByKey(v) : null}));
   const deaths = p.dl ? p.dl.map(t => { const f = from.find(x => Math.abs(x.t - t) <= 2); return {t, by:f ? f.by : null}; }) : from;
-  return {kills:kills.sort((a, b) => a.t - b.t), deaths:deaths.sort((a, b) => a.t - b.t)};
+  const visible = events => events.filter(e=>e.t<=limit*60).sort((a,b)=>a.t-b.t);
+  return {kills:visible(kills),deaths:visible(deaths)};
 }
 const mss = t => Math.floor(t / 60) + "′" + String(Math.floor(t % 60)).padStart(2, "0") + "″";
 function kdTimeline(rows, n){
@@ -2963,7 +3215,7 @@ function duoCurves(r){
     const a = atn(me.lht, t), b = atn(op.lht, t); ld.push(a == null || b == null ? null : a - b); }
   const hasLH = ld.some(v => v != null) && me.lht.length > 1 && op.lht.length > 1;
   let hi = 0, lo = 0; gd.forEach((v, t) => { if(v > gd[hi]) hi = t; if(v < gd[lo]) lo = t; });
-  const eM = kdEvents(m, me), eO = kdEvents(m, op);
+  const eM = kdEvents(m, me, n), eO = kdEvents(m, op, n);
   const iKill = eM.kills.filter(e => e.v === op.hero).length, iDie = eM.deaths.filter(e => e.by === op.hero).length;
   const parts = [];
   if(gd[hi] > 0) parts.push(`经济最多领先 <b class="up n">${sign(gd[hi])}</b>（${hi}′）`);
@@ -3087,16 +3339,10 @@ function laneHtml(F){
 }
 /* ---------- 选人助手：点对面亮出的英雄，按你自己的 10 分钟对线记录给建议 ---------- */
 const DRAFT_MAX = 5;
-function allHeroIds(){ const ids = new Set(Object.keys(HEROES).concat(Object.keys(EXTRA))); return [...ids].map(Number).filter(id => hero(id)[0]); }
-function heroMatch(id, q){
-  const h = hero(id), cn = h[0] || "", en = (h[1] || "").toLowerCase(), sh = (h[2] || "").toLowerCase().replace(/_/g, " ");
-  const ini = en.split(/[^a-z]+/).filter(Boolean).map(w => w[0]).join("");
-  return cn.includes(q) || en.includes(q) || sh.includes(q) || (q.length >= 2 && ini === q) || en.replace(/[^a-z]/g, "").startsWith(q);
-}
 /* 统计：每一场里我那一路 10 分钟的对线对手、对面每个英雄在我方哪一路 */
-function draftData(){
-  const P = S.rows.filter(r => r.m && r.an && r.an.me);
-  const games = P.map(r => { const me = r.an.me, c = me.lane >= 1 && me.lane <= 3 ? laneCompare(r.m, r.rad, me.lane, 10) : null;
+function buildDraftData(rows,rules){
+  const P = rows.filter(r => r.m && r.an && r.an.me);
+  const games = P.map(r => { const me = r.an.me, c = me.lane >= 1 && me.lane <= 3 ? compareLane(r.m, r.rad, me.lane, 10, rules) : null;
     return {r, me, c, role:me.lane >= 1 && me.lane <= 3 ? roleKey(me.lane, r.rad) : null, enemies:r.m.players.filter(p => p.rad !== r.rad)}; });
   return {P, games};
 }
@@ -3117,6 +3363,12 @@ function draftAdvice(D, picks){
     if(x.ln){ const t = .5 - smooth(x.good, x.ln); if(t > 0) b.threats.push({x, t}); b.s -= t * Math.min(1, x.ln / 3); } });
   const ok = base.filter(o => o.n >= 2).sort((a, b) => b.s - a.s);
   return {base, best:ok[0] || null, worst:ok.length > 1 ? ok[ok.length - 1] : null};
+}
+function allHeroIds(){ const ids = new Set(Object.keys(HEROES).concat(Object.keys(EXTRA))); return [...ids].map(Number).filter(id => hero(id)[0]); }
+function heroMatch(id, q){
+  const h = hero(id), cn = h[0] || "", en = (h[1] || "").toLowerCase(), sh = (h[2] || "").toLowerCase().replace(/_/g, " ");
+  const ini = en.split(/[^a-z]+/).filter(Boolean).map(w => w[0]).join("");
+  return cn.includes(q) || en.includes(q) || sh.includes(q) || (q.length >= 2 && ini === q) || en.replace(/[^a-z]/g, "").startsWith(q);
 }
 function draftSearchHtml(q){
   q = (q || "").trim().toLowerCase(); if(!q) return "";
@@ -3299,7 +3551,7 @@ function validBackup(data){
   if(data?.app !== "dota2-tracker" || (data.format ?? 1) !== 1 || !numericKeys(data.matches)) return false;
   if(![data.parseQueue, data.heroesExtra].every(v => v == null || numericKeys(v))) return false;
   return Object.entries(data.matches).every(([id, match]) =>
-    record(match) && (match.id == null || String(match.id) === id) &&
+    record(match) && [undefined,"opendota","stratz","replay"].includes(match.src) && (match.id == null || String(match.id) === id) &&
     Array.isArray(match.players) && match.players.length > 0 &&
     match.players.every(player => record(player) && Number.isInteger(player.slot) &&
       ["g","x","lht","dnt"].every(key => Array.isArray(player[key]) &&
@@ -3315,7 +3567,7 @@ async function importData(file){
   for(const id in data.matches){ const m = data.matches[id];
     if(!m || !Array.isArray(m.players) || !m.players.length) continue;
     if(cache[id]){ kept++; continue; }
-    m._v = 0; cache[id] = m; added++; }
+    cache[id] = canonicalMatch(m,m.src || "opendota",heroKeyFor); added++; }
   for(const id in data.parseQueue || {}) if(!PQ[id] && !cache[id]) PQ[id] = data.parseQueue[id];
   for(const id in data.heroesExtra || {}) if(!EXTRA[id]) EXTRA[id] = data.heroesExtra[id];
   if(!await saveCache() || !savePQ() || !save(K.extra, EXTRA) ||
