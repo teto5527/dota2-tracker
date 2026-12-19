@@ -1,0 +1,107 @@
+// Keep localized display text separate from match data, form values and filter keys.
+(function setupLanguage(){
+  const picker=document.getElementById("language");
+  const strings=/*@EN@*/{};
+  const source=new WeakMap();
+  const names=Object.fromEntries(Object.values({...HEROES,...EXTRA}).map(([cn,en])=>[cn,en]));
+  const words={...names,...strings};
+  const tokens=new RegExp(Object.keys(words).filter(Boolean).sort((a,b)=>b.length-a.length)
+    .map(key=>key.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|"),"g");
+  function english(text){
+    const key=text.trim();
+    if(!/[一-龥]/.test(key)) return text;
+    if(Object.hasOwn(words,key)) return text.replace(key,words[key]);
+    const s=text
+      .replace(/(\d+) 月 (\d+) 日/g,(_,m,d)=>d+" "+["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][m-1])
+      .replace(/(\d+) 年 /g,"$1 ")
+      .replace(/，按 /g,", at ")
+      .replace(/敌方(.+)的职责表现突出/g,"$1 stood out for the enemy team")
+      .replace(/胜方表现最高，([\d.]+) 分。没有足够证据定位决定性时段。/g,"Top winning impact ($1). No decisive phase identified.")
+      .replace(/查看(.+)的全局对位/g,"View $1 matchup")
+      .replace(/全局表现 ([\d.]+) 分，KDA/g," impact $1, KDA")
+      .replace(/分钟时，同路的(.+)领先对线核心 ([\d,]+) 经济。/g," min: lane partner $1 led the opposing core by $2 gold.")
+      .replace(/，同位置的(.+)为 /g,", vs $1 at ")
+      .replace(/(\d+) 分钟对线劣势且经济落后的比赛中，有 (\d+) 场经济差变化至少 (\d+)。其中/g,"In $2 games behind in lane and gold at $1 min, the gap changed by at least $3.")
+      .replace(/我所在路的(\d+) 分钟经济差，按时间排列/g,"My lane gold diff at $1 min over time")
+      .replace(/按你 (\d+) 场比赛的 (\d+) 分钟对线/g,"Based on $1 matches at $2 min")
+      .replace(/今天已向 OpenDota 发出 (\d+) 次请求/g,"OpenDota requests today: $1")
+      .replace(/，服务器显示今天还剩 ([\d,]+) 次/g,", $1 remaining")
+      .replace(/页面会自动把请求控制在每分钟 55 次以内。/g,"Limit: 55 requests per minute.")
+      .replace(/已填 API Key，按付费额度限速。/g,"Paid API limits apply.")
+      .replace(/已缓存 ([\d,]+) 场比赛的详细数据/g,"Cached matches: $1")
+      .replace(/（其中 (\d+) 场来自录像）/g," ($1 from replays)")
+      .replace(/，约占 /g,", approximately ")
+      .replace(/最多保留 ([\d,]+) 场。/g,"Capacity: $1 matches.")
+      .replace(/(\d)\s*号位/g," Pos $1 ")
+      .replace(/第 (\d+) 把起/g,"Game $1+").replace(/第 (\d+) 把/g,"Game $1")
+      .replace(/再看 (\d+) 条/g,"Show $1 more")
+      .replace(/再显示 (\d+) 个只出现 (\d+) 次的/g,"Show $1 more (played $2 times)")
+      .replace(/(\d+) 个英雄/g,"$1 heroes")
+      .replace(/输的 (\d+) 场里，/g,"Of $1 losses, ").replace(/赢的 (\d+) 场里，/g,"Of $1 wins, ")
+      .replace(/败局中(.+)多次被碾压/g,"Repeated stomps in losses: $1")
+      .replace(/场(.+)在 10 分钟被碾压/g,"had a crushed $1 by 10 min")
+      .replace(/有明显经济回落的 (\d+) 场败局中，/g,"Of $1 losses with major gold swings, ")
+      .replace(/场的回落时段中点在/g,"peaked at ")
+      .replace(/(胜局中我方|败局中对方)\s*Pos (\d)\s*常有经济优势/g,(_,side,pos)=>side[0]==="胜"?"Our Pos "+pos+" often leads in wins":"Enemy Pos "+pos+" often leads in losses")
+      .replace(/场是(我方|对方)\s*Pos (\d)\s*在 20 分钟领先对位最多/g,"had the largest 20-min gold lead on $1 Pos $2")
+      .replace(/走(.+)时对线最稳/g,"Best lane: $1").replace(/；走(.+)时只有/g," vs $1 at ")
+      .replace(/近 (\d+) 场已解析/g,"Last $1 parsed")
+      .replace(/(\d+) 次 · 平均 (.+) 局/g,"$1 sessions · $2 games on average")
+      .replace(/(\d+) 场比赛的 (\d+) 分钟对线/g,"$1 games at $2 min")
+      .replace(/另有 (\d+) 场疑似队友背锅，未计入/g,"$1 uncertain cases excluded")
+      .replace(tokens,k=>" "+words[k]+" ");
+    // Leave untranslated sentences intact instead of mixing two languages.
+    if(/[一-龥]/.test(s)) return text;
+    return s.replace(/，|、/g,", ").replace(/：/g,": ").replace(/；/g,"; ")
+      .replace(/。/g,".").replace(/（/g," (").replace(/）/g,")")
+      .replace(/ +/g," ").replace(/ +([,.:;)])/g,"$1").trim();
+  }
+  const attrs=["title","placeholder","aria-label","alt"];
+  function localize(node,attr){
+    const value=attr?node.getAttribute(attr):node.data;
+    if(!value) return;
+    const record=source.get(node)||{};
+    const raw=record[attr]?.display===value?record[attr].raw:value;
+    const display=picker.value==="en"?english(raw):raw;
+    if(display===value) return;
+    record[attr]={raw,display};
+    source.set(node,record);
+    if(attr) node.setAttribute(attr,display);
+    else node.data=display;
+  }
+  const skip="script,style,textarea,[translate=no],.pf-id h2,.av,#whoName,#recent [data-acc],body[data-view=peers] td .hero";
+  function apply(root){
+    if(!root.isConnected || (root.nodeType===3?root.parentElement:root)?.closest?.(skip)) return;
+    if(root.nodeType===1 || root.nodeType===3) visit(root);
+  }
+  function visit(node){
+    if(node.nodeType===3) localize(node,null);
+    else if(!node.matches(skip)){
+      for(const a of attrs) if(node.hasAttribute(a)) localize(node,a);
+      for(const child of node.childNodes) if(child.nodeType===1 || child.nodeType===3) visit(child);
+    }
+  }
+  const observer=new MutationObserver(changes=>{
+    for(const change of changes){
+      if(change.type==="childList") change.addedNodes.forEach(apply);
+      else if(change.type==="characterData") apply(change.target);
+      else if(!change.target.closest(skip)) localize(change.target,change.attributeName);
+    }
+    observer.takeRecords();
+  });
+  function updateLanguage(){
+    observer.disconnect();
+    document.documentElement.lang=picker.value;
+    document.title=picker.value==="en"?"Dota 2 Tracker":"Dota 2 战绩追踪";
+    visit(document.body);
+    if(picker.value==="en") observer.observe(document.body,{
+      subtree:true,childList:true,characterData:true,attributeFilter:attrs
+    });
+  }
+  try{if(localStorage.getItem("dota.language")==="en") picker.value="en";}catch{}
+  picker.addEventListener("change",()=>{
+    try{localStorage.setItem("dota.language",picker.value);}catch{}
+    updateLanguage();
+  });
+  updateLanguage();
+})();

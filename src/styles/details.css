@@ -123,3 +123,6 @@ i.ring{background-image:radial-gradient(circle,transparent 7.6px,var(--gilt) 8px
  .loss-summary th:first-child{width:6.5em}
  .loss-summary thead th{line-height:1.3}
 }
+:lang(en) .loss-summary th{white-space:normal}
+html:lang(en) .loss-summary th:first-child{width:24%}
+html:lang(en) .loss-summary th{overflow-wrap:anywhere}

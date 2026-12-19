@@ -996,3 +996,22 @@ test('loss breakdown separates overlap, provisional calls and incomplete losses'
     losses:3,scored:2,overlap:1,uncertain:1,allies:[0,1,0,0,0],enemies:[0,0,0,2,0]
   });
 });
+
+test('language preference translates and restores text without replacing nodes',()=>{
+  const {context,run}=environment();
+  let change,stored='en';
+  const picker={value:'zh-CN',addEventListener(event,fn){change=fn;}};
+  const labels=['复盘','上一场','下一场','已评估 16 / 19 场败局','1号位','42'].map(data=>({nodeType:3,data}));
+  context.document={documentElement:{},getElementById:()=>picker,
+    body:{nodeType:1,matches:()=>false,hasAttribute:()=>false,childNodes:labels}};
+  context.localStorage={getItem:()=>stored,setItem:(key,v)=>{stored=v;}};
+  context.MutationObserver=class{observe(){} disconnect(){}};
+  run(read('src/ui/language.js').replace('/*@EN@*/{}',()=>read('src/ui/en.json')));
+  assert.deepEqual(labels.map(n=>n.data),['Review','Previous','Next','Reviewed 16 / 19 losses','Pos 1','42']);
+  picker.value='zh-CN';
+  change();
+  assert.equal(stored,'zh-CN');
+  assert.equal(context.document.documentElement.lang,'zh-CN');
+  assert.equal(labels[0].data,'复盘');
+  assert.equal(labels[3].data,'已评估 16 / 19 场败局');
+});

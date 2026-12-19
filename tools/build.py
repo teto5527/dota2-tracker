@@ -21,6 +21,7 @@ assert '/*@include ' not in s, 'Invalid include directive'
 c = json.loads((R / 'src/consts.json').read_text(encoding='utf8'))
 dump = lambda o: json.dumps(o, ensure_ascii=False, separators=(',', ':'))
 s = s.replace('/*@HEROES@*/{}', dump(c['h'])).replace('/*@ITEMS@*/{}', dump(c['i']))
+s = s.replace('/*@EN@*/{}', dump(json.loads((R / 'src/ui/en.json').read_text(encoding='utf8'))))
 d = (R / 'vendor/deadem-dota2.min.js').read_text(encoding='utf8')
 assert '</script' not in d and '<!--' not in d, '解析器代码不能直接内嵌'
 s = s.replace('<!--@DEADEM@-->', '<script type="text/plain" id="deadem-src">/* @deademx/dota2, MIT License, https://github.com/Igor-Losev/deadem */\n' + d + '</script>')
