@@ -72,8 +72,90 @@ async function run(){
   }catch(e){ if(tok === S.run) setStatus(e.message || String(e), !S.offline); }
   if(tok === S.run){ S.loading = false; setBar(null); $("go").disabled = false; render(); }
 }
+function attachDetails(r,m){
+  if(!m || m.id!==r.id || r.m?.src==="replay") return false;
+  if(m.parsed){
+    r.m=m;
+    cache[r.id]=m;
+    delete r.scoreboard;
+    return true;
+  }
+  if(!r.m){
+    r.parsed=false;
+    if(m.players.length===10 && m.players.some(p=>p.slot===r.slot && p.hero===r.hero)) r.scoreboard=m;
+  }
+  return false;
+}
 async function fetchMatch(r){
-  const m = slim(await api("/matches/" + r.id));
-  if(m.parsed){ r.m = m; cache[r.id] = m; } else r.parsed = false;
-  return m.parsed;
+  return attachDetails(r,slim(await api("/matches/"+r.id)));
+}
+
+async function loadScoreboard(row,retry=false){
+  if(!row || row.m || row.scoreboard || S.offline || S.loading || !Number.isSafeInteger(row.id)) return;
+  if(row.boardState==="loading" || (row.boardState && !retry)) return;
+  const run=S.run;
+  row.boardState="loading";
+  try{
+    const m=slim(await api("/matches/"+row.id));
+    if(run!==S.run || row.m) return;
+    if(attachDetails(row,m)) await saveCache();
+    row.boardState=row.m || row.scoreboard ? "done" : "empty";
+  }catch{ row.boardState="failed"; }
+  if(run===S.run && S.tab==="pos" && $("tempo-list")?.dataset.match===String(row.id)) render();
+}
+
+// Retry only the match currently being reviewed, never the entire cached list.
+const phaseRequests=new WeakMap();
+function needsReviewData(m){
+  return needsPhaseData(m) || (m?.parsed && m.src==="opendota" && !m.events?.fights);
+}
+function supplementMinutes(old,fresh){
+  if(!needsReviewData(old) || !fresh?.parsed || old.id!==fresh.id || old.players.length!==fresh.players.length) return null;
+  let improved=!old.events?.fights && !!fresh.events?.fights;
+  const players=[];
+  for(const p of old.players){
+    const q=fresh.players.find(x=>x.slot===p.slot && x.hero===p.hero);
+    if(!q) return null;
+    const merged={...p};
+    for(const field of ["g","x","lht","dnt"]){
+      const values=[...(p[field]||[])];
+      q[field].forEach((v,i)=>{
+        if(Number.isFinite(v) && !Number.isFinite(values[i])){
+          values[i]=v;
+          if((field==="g" || field==="x") && [10,20,35].includes(i)) improved=true;
+        }
+      });
+      merged[field]=values;
+    }
+    if(q.hasKills && q.kl.length===p.k && q.kl.length>p.kl.length){
+      merged.kl=q.kl;
+      merged.hasKills=true;
+    }
+    players.push(merged);
+  }
+  return improved ? {...old,players,events:old.events ? {...old.events,fights:old.events.fights || fresh.events?.fights} : fresh.events} : null;
+}
+
+async function refreshPhaseData(row,retry=false){
+  const old=row?.m;
+  if(!needsReviewData(old) || S.offline || !Number.isSafeInteger(row.id)) return;
+  const state=phaseRequests.get(old);
+  if(state==="loading" || (state && !retry)) return;
+  phaseRequests.set(old,"loading");
+  const run=S.run;
+  try{
+    const fresh=slim(await api("/matches/"+row.id));
+    const updated=supplementMinutes(old,fresh);
+    if(updated && row.m===old && cache[row.id]===old && S.run===run){
+      phaseRequests.set(updated,"partial");
+      cache[row.id]=updated;
+      row.m=updated;
+      await saveCache();
+    }
+    phaseRequests.set(old,"partial");
+  }catch{
+    phaseRequests.set(old,"failed");
+  }
+  if(run!==S.run){ phaseRequests.delete(old); return; }
+  if(S.tab==="pos" && $("tempo-list")?.dataset.match===String(row.id)) render();
 }

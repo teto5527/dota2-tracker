@@ -15,9 +15,9 @@ function reviewSeries(row,frames){
   });
   if(high) add(values.indexOf(high),"最大优势");
   if(low) add(values.indexOf(low),"最大劣势");
-  const boundaries=[0,10,20,35];
+  const boundaries=frames[2]?.minute===AFTER20?[0,10,20]:[0,10,20,35];
   const phases=frames.slice(0,4);
-  for(let i=1;i<4;i++){
+  for(let i=1;i<boundaries.length;i++){
     const a=phases[i-1].leader, b=phases[i].leader;
     if(a && b && a.player!==b.player) add(boundaries[i],"阶段领跑 · "+hname(b.player.hero));
   }
@@ -32,6 +32,29 @@ function reviewSeries(row,frames){
         add(minute,dur(Math.floor(t))+" "+hname(p.hero)+" 击杀上阶段领跑者 "+hname(last.hero));
       if(i>=2 && t-kills[i-2][0]<=15 && !(kills[i+1]?.[0]-kills[i-1][0]<=15))
         add(minute,dur(Math.floor(t))+" "+hname(p.hero)+" 15 秒内至少三杀");
+    }
+  }
+  if(m.events){
+    const mark=(time,label)=>add(Math.floor(time/60),dur(time)+" "+label);
+    for(const event of m.events.buildings){
+      const team=event.rad===row.rad?"己方":"敌方";
+      if(event.kind==="fort") mark(event.time,team+"遗迹被摧毁");
+      if(event.kind==="tower4") mark(event.time,team+"四塔被摧毁");
+    }
+    for(const rad of [true,false]){
+      const rax=m.events.buildings.filter(b=>b.rad===rad && b.kind.includes("_rax_"));
+      if(new Set(rax.map(b=>b.kind)).size===6)
+        mark(rax.at(-1).time,(rad===row.rad?"己方":"敌方")+"三路兵营全部失守");
+    }
+    for(const event of m.events.absences){
+      const p=m.players.find(x=>x.slot===event.slot);
+      if(!p) continue;
+      mark(event.start,hname(p.hero)+"断线");
+      if(event.returned) mark(event.end,hname(p.hero)+"重连");
+    }
+    for(const event of m.events.buybacks){
+      const p=m.players.find(x=>x.slot===event.slot);
+      if(p && event.time>=m.dur-120) mark(event.time,hname(p.hero)+"买活");
     }
   }
   return {values,events:events.sort((a,b)=>a.minute-b.minute),high,low};
@@ -52,8 +75,9 @@ function reviewHeader(row,full){
   const side=rad=>`<div class="review-side ${rad?"up":"down"}"><span>${rad?"天辉":"夜魇"}${rad===row.rad?" · 我":""}</span><b>${score(rad)}</b></div>`;
   const awards=[["节奏掌控者",full.leader],["战场主宰",full.dominator],["幕后功臣",full.helper],
     [full.pressure?.provisional?"疑似背锅位":"背锅位",full.pressure?.entry]];
-  return `<div class="review-score">${side(true)}<div><b>${result} · ${m.dur>0?dur(Math.round(m.dur)):"时长未知"}</b><small>${scoreNote}</small></div>${side(false)}</div>
-    <div class="review-awards" aria-label="全局荣誉">${awards.map(([title,e])=>e?
+  const scoreHtml=`<div class="review-score">${side(true)}<div><b>${result} · ${m.dur>0?dur(Math.round(m.dur)):"时长未知"}</b><small>${scoreNote}</small></div>${side(false)}</div>`;
+  if(!awards.some(([,entry])=>entry)) return scoreHtml;
+  return scoreHtml+`<div class="review-awards" aria-label="全局荣誉">${awards.map(([title,e])=>e?
       `<button type="button" data-jump="${e.player.slot}">${himg(e.player.hero,"hs")}<span><small>全局 · ${title}</small>${esc(hname(e.player.hero))}</span></button>`:
       `<div><small>全局 · ${title}</small>${title==="背锅位" && full.pressureNote==="责任接近"?"责任接近":"—"}</div>`).join("")}</div>`;
 }
@@ -61,7 +85,7 @@ function reviewHeader(row,full){
 function reviewGraph(row,frames,time){
   if(!row.m?.parsed) return "";
   const {values,events,high,low}=reviewSeries(row,frames);
-  if(values.filter(Number.isFinite).length<2) return '<small class="pace-hint">经济曲线数据不足</small>';
+  if(values.filter(Number.isFinite).length<2) return "";
   const gradient="gold-side-"+Number(row.id)+"-"+time;
   const end=values.length-1, scale=Math.max(1,high,-low);
   const x=i=>+(i/end*900).toFixed(2),y=v=>+(70-60*v/scale).toFixed(2);
@@ -102,13 +126,13 @@ function reviewGraph(row,frames,time){
     </section>`;
 }
 
-function mirrorStats(a,b,full,rateLabel){
+function mirrorStats(a,b,terminal,rateLabel,full=terminal){
   if(!a||!b) return "";
   const rows=[["击杀",a.window.k,b.window.k],["死亡",a.window.d,b.window.d],["助攻",a.window.a,b.window.a],
-    [rateLabel,a.window.gpm,b.window.gpm],["XPM",a.window.xpm,b.window.xpm],[full?"净资产":"累计经济",a.gold,b.gold]];
+    [rateLabel,a.window.gpm,b.window.gpm],["XPM",a.window.xpm,b.window.xpm],[terminal?"净资产":"累计经济",a.gold,b.gold]];
   if(full) rows.push(["英雄伤害",a.player.hd,b.player.hd],["建筑伤害",a.player.td,b.player.td]);
-  return `<div class="mirror"><header><b>${esc(hname(a.player.hero))}</b><small>阶段对比</small><b>${esc(hname(b.player.hero))}</b></header>${rows.map(([label,l,r])=>{
-    const max=Math.max(1,Math.abs(l),Math.abs(r));
+  return `<div class="mirror"><header><b>${esc(hname(a.player.hero))}</b><small>阶段对比</small><b>${esc(hname(b.player.hero))}</b></header>${rows.filter(([,l,r])=>Number.isFinite(l)||Number.isFinite(r)).map(([label,l,r])=>{
+    const max=Math.max(1,Math.abs(l??0),Math.abs(r??0));
     const cell=v=>Number.isFinite(v)?`<span style="--extent:${Math.abs(v)/max*100}%">${fmt(Math.round(v))}</span>`:"<span>—</span>";
     return `<div>${cell(l)}<small>${label}</small>${cell(r)}</div>`;
   }).join("")}</div>`;

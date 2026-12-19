@@ -1050,6 +1050,8 @@ button:disabled{cursor:not-allowed}
  .mirror>*{grid-template-columns:1fr 60px 1fr;gap:3px}
 }
 @media(max-width:360px){.review-awards .hs{display:none}}
+.phase-coverage{padding:10px 12px;margin:10px 0;background:var(--well);border-left:2px solid var(--gilt);font-size:13px;color:var(--sand);line-height:1.7}
+.phase-coverage button{margin-left:10px;min-height:32px}
 .match-analysis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:16px 0}
 .match-analysis header{grid-column:1/-1;display:flex;justify-content:space-between;flex-wrap:wrap;align-items:center;gap:4px}
 .match-analysis details{margin:0;background:var(--well);border:1px solid var(--edge);border-radius:var(--radius);padding:9px 12px;min-width:0;align-self:start}
@@ -1540,6 +1542,13 @@ function canonicalMatch(raw, source, heroKey=()=>""){
   if(!Array.isArray(raw?.players) || !["opendota","stratz","replay"].includes(source))
     throw new TypeError("Invalid match or source");
   const match = {
+    events:raw.events && ["buildings","buybacks","absences"].every(k=>Array.isArray(raw.events[k])) ?
+      {fights:Array.isArray(raw.events.fights)?raw.events.fights.filter(f=>
+         Number.isInteger(f?.start) && Number.isInteger(f.end) && Array.isArray(f.players) &&
+         f.players.every(p=>Number.isInteger(p?.slot))).sort((a,b)=>a.start-b.start):null,
+       buildings:raw.events.buildings.filter(b=>Number.isInteger(b?.time) && typeof b.kind==="string" && typeof b.rad==="boolean"),
+       buybacks:raw.events.buybacks.filter(b=>Number.isInteger(b?.time) && Number.isInteger(b.slot)),
+       absences:raw.events.absences.filter(a=>Number.isInteger(a?.slot) && Number.isInteger(a.start) && Number.isInteger(a.end) && a.end-a.start>=300)} : null,
     schemaVersion:MATCH_SCHEMA, src:source, id:raw.id, start:raw.start ?? null, dur:raw.dur ?? 0,
     mode:raw.mode ?? null, lobby:raw.lobby ?? null, rw:!!raw.rw, winnerKnown:raw.winnerKnown ?? (typeof raw.rw==="boolean"), parsed:!!raw.parsed,
     radiantScore:numeric(raw.radiantScore),direScore:numeric(raw.direScore),
@@ -1697,12 +1706,47 @@ function analyseMatch(r, {minute:T, accountId, rules}){
     oppG:opponentGap(vG), oppX:opponentGap(vX),
     kp:tk ? Math.min(1, (me.k + me.a) / tk) : null};
 }
+// Keep only objective and availability evidence needed for the review.
+function openDotaEvents(m){
+  const buildings=[], buybacks=[], absences=[];
+  const valid=t=>Number.isInteger(t) && t>=0 && t<=m.duration;
+  for(const e of m.objectives || []){
+    if(e.type!=="building_kill" || !valid(e.time)) continue;
+    const key=/^npc_dota_(goodguys|badguys)_(fort|tower4|(?:range|melee)_rax_(?:top|mid|bot))$/.exec(e.key);
+    if(!key) continue;
+    buildings.push({time:e.time,rad:key[1]==="goodguys",kind:key[2],slot:Number.isInteger(e.player_slot)?e.player_slot:null});
+  }
+  for(const p of m.players || []){
+    const slot=p.player_slot;
+    for(const e of p.buyback_log || []) if(valid(e.time)) buybacks.push({slot,time:e.time});
+    let start=null;
+    const record=end=>{
+      if(start!==null && end-start>=300)
+        absences.push({slot,start,end,returned:end<m.duration,abandon:p.abandons===1});
+      start=null;
+    };
+    for(const e of [...(p.connection_log || [])].sort((a,b)=>a.time-b.time)){
+      if(!valid(e.time)) continue;
+      if(e.event==="disconnect" && start===null) start=e.time;
+      if(e.event==="reconnect") record(e.time);
+    }
+    record(m.duration);
+  }
+  const fights=[];
+  for(const fight of m.teamfights || []){
+    if(!valid(fight.start) || !valid(fight.end) || fight.end<fight.start || fight.players?.length!==10) continue;
+    const players=fight.players.map((x,i)=>({slot:i<5?i:128+i-5,damage:x?.damage,deaths:x?.deaths}));
+    fights.push({start:fight.start,end:fight.end,players});
+  }
+  return {fights,buildings:buildings.sort((a,b)=>a.time-b.time),buybacks,absences};
+}
+
 /* ---------- 数据整理 ---------- */
 function adaptOpenDota(m, heroKey){
   const cut = a => (a || []).slice(0, ROLE_MAX + 1);
   const bm = b => { if(!b) return null; const o = {}; for(const k in b) if(b[k] && b[k].pct != null) o[k] = Math.round(b[k].pct * 100) / 100; return o; };
   const ps = m.players || [];
-  return canonicalMatch({id:m.match_id, start:m.start_time, dur:m.duration, mode:m.game_mode, lobby:m.lobby_type, rw:m.radiant_win,
+  return canonicalMatch({events:openDotaEvents(m),id:m.match_id, start:m.start_time, dur:m.duration, mode:m.game_mode, lobby:m.lobby_type, rw:m.radiant_win,
     radiantScore:m.radiant_score,direScore:m.dire_score,
     parsed:ps.some(p => Array.isArray(p.gold_t) && p.gold_t.length > 1),
     ga:m.radiant_gold_adv || [], xa:m.radiant_xp_adv || [],
@@ -1785,7 +1829,7 @@ function adaptReplay(res, base, row, file, heroKey, itemId){
     }
   }
   const fullGa = res.ga || [];
-  return canonicalMatch({id:+res.matchId, start:(b && b.start) || (row && row.start) || Math.round(file.lastModified / 1000), dur:res.dur || (b && b.dur) || 0,
+  return canonicalMatch({events:b?.id===+res.matchId?b.events:null,id:+res.matchId, start:(b && b.start) || (row && row.start) || Math.round(file.lastModified / 1000), dur:res.dur || (b && b.dur) || 0,
     radiantScore:b?.radiantScore,direScore:b?.direScore,
     rw:[2,3].includes(res.winner) ? res.winner === 2 : b?.winnerKnown ? b.rw : null, parsed:true, src:"replay", ga:fullGa, xa:res.xa || [], players}, "replay", heroKey);
 }
@@ -1919,10 +1963,92 @@ async function run(){
   }catch(e){ if(tok === S.run) setStatus(e.message || String(e), !S.offline); }
   if(tok === S.run){ S.loading = false; setBar(null); $("go").disabled = false; render(); }
 }
+function attachDetails(r,m){
+  if(!m || m.id!==r.id || r.m?.src==="replay") return false;
+  if(m.parsed){
+    r.m=m;
+    cache[r.id]=m;
+    delete r.scoreboard;
+    return true;
+  }
+  if(!r.m){
+    r.parsed=false;
+    if(m.players.length===10 && m.players.some(p=>p.slot===r.slot && p.hero===r.hero)) r.scoreboard=m;
+  }
+  return false;
+}
 async function fetchMatch(r){
-  const m = slim(await api("/matches/" + r.id));
-  if(m.parsed){ r.m = m; cache[r.id] = m; } else r.parsed = false;
-  return m.parsed;
+  return attachDetails(r,slim(await api("/matches/"+r.id)));
+}
+
+async function loadScoreboard(row,retry=false){
+  if(!row || row.m || row.scoreboard || S.offline || S.loading || !Number.isSafeInteger(row.id)) return;
+  if(row.boardState==="loading" || (row.boardState && !retry)) return;
+  const run=S.run;
+  row.boardState="loading";
+  try{
+    const m=slim(await api("/matches/"+row.id));
+    if(run!==S.run || row.m) return;
+    if(attachDetails(row,m)) await saveCache();
+    row.boardState=row.m || row.scoreboard ? "done" : "empty";
+  }catch{ row.boardState="failed"; }
+  if(run===S.run && S.tab==="pos" && $("tempo-list")?.dataset.match===String(row.id)) render();
+}
+
+// Retry only the match currently being reviewed, never the entire cached list.
+const phaseRequests=new WeakMap();
+function needsReviewData(m){
+  return needsPhaseData(m) || (m?.parsed && m.src==="opendota" && !m.events?.fights);
+}
+function supplementMinutes(old,fresh){
+  if(!needsReviewData(old) || !fresh?.parsed || old.id!==fresh.id || old.players.length!==fresh.players.length) return null;
+  let improved=!old.events?.fights && !!fresh.events?.fights;
+  const players=[];
+  for(const p of old.players){
+    const q=fresh.players.find(x=>x.slot===p.slot && x.hero===p.hero);
+    if(!q) return null;
+    const merged={...p};
+    for(const field of ["g","x","lht","dnt"]){
+      const values=[...(p[field]||[])];
+      q[field].forEach((v,i)=>{
+        if(Number.isFinite(v) && !Number.isFinite(values[i])){
+          values[i]=v;
+          if((field==="g" || field==="x") && [10,20,35].includes(i)) improved=true;
+        }
+      });
+      merged[field]=values;
+    }
+    if(q.hasKills && q.kl.length===p.k && q.kl.length>p.kl.length){
+      merged.kl=q.kl;
+      merged.hasKills=true;
+    }
+    players.push(merged);
+  }
+  return improved ? {...old,players,events:old.events ? {...old.events,fights:old.events.fights || fresh.events?.fights} : fresh.events} : null;
+}
+
+async function refreshPhaseData(row,retry=false){
+  const old=row?.m;
+  if(!needsReviewData(old) || S.offline || !Number.isSafeInteger(row.id)) return;
+  const state=phaseRequests.get(old);
+  if(state==="loading" || (state && !retry)) return;
+  phaseRequests.set(old,"loading");
+  const run=S.run;
+  try{
+    const fresh=slim(await api("/matches/"+row.id));
+    const updated=supplementMinutes(old,fresh);
+    if(updated && row.m===old && cache[row.id]===old && S.run===run){
+      phaseRequests.set(updated,"partial");
+      cache[row.id]=updated;
+      row.m=updated;
+      await saveCache();
+    }
+    phaseRequests.set(old,"partial");
+  }catch{
+    phaseRequests.set(old,"failed");
+  }
+  if(run!==S.run){ phaseRequests.delete(old); return; }
+  if(S.tab==="pos" && $("tempo-list")?.dataset.match===String(row.id)) render();
 }
 /* ---------- 解析队列：自动向 OpenDota 请求解析，并在后台轮询结果 ---------- */
 const REPLAY_DAYS = 14, PARSE_WAIT_MIN = 90, AUTO_MAX = 25;
@@ -2580,6 +2706,12 @@ function render(){
     }
   }
   for(const el of out.querySelectorAll("details[data-fold]")) el.open = opened.has(el.dataset.fold);
+  if(S.tab==="pos" && $("tempo-list")){
+    const id=$("tempo-list").dataset.match;
+    const row=F.find(r=>String(r.id)===id);
+    if(row?.m) refreshPhaseData(row);
+    else loadScoreboard(row);
+  }
   scrollHints(out);
   syncHash();
   if(S.cu !== S.acc && S.rows.length && S.profile){ S.cu = S.acc; countUp(out); }
@@ -3040,9 +3172,9 @@ function boardDetail(r){
   const m = r.m; let h = '<div class="board">';
   [r.rad, !r.rad].forEach(rad => {
     const ps = m.players.filter(p => p.rad === rad).sort((a, b) => (a.pos || 9) - (b.pos || 9)), tk = rad ? m.tkR : m.tkD;
-    h += `<h4>${rad === r.rad ? "我方" : "对方"}${sideB(rad)}${rad === m.rw ? '<span class="up">胜利</span>' : '<span class="down">失败</span>'}<span class="mist" style="font-weight:400">击杀 ${tk}</span></h4>`;
+    h += `<h4>${rad === r.rad ? "我方" : "对方"}${sideB(rad)}${m.winnerKnown===false?"":rad === m.rw ? '<span class="up">胜利</span>' : '<span class="down">失败</span>'}<span class="mist" style="font-weight:400">击杀 ${tk}</span></h4>`;
     h += table("b" + (rad ? "r" : "d"), [
-      {k:"h", l:"英雄", f:p => `${hcell(p.hero)}<div style="font-size:11.5px;margin-top:3px;display:flex;gap:6px;align-items:center">${posB(p.pos)}<span class="mist">${p.slot === r.slot ? "我" : esc((p.name || "匿名").slice(0, 14))}</span>${p.rank ? rankHtml(p.rank) : ""}</div>`},
+      {k:"h", l:"英雄", f:p => `${hcell(p.hero)}<div style="font-size:11.5px;margin-top:3px;display:flex;gap:6px;align-items:center">${m.parsed?posB(p.pos):""}<span class="mist">${p.slot === r.slot ? "我" : esc((p.name || "匿名").slice(0, 14))}</span>${p.rank ? rankHtml(p.rank) : ""}</div>`},
       {k:"kda", l:"击杀 / 死亡 / 助攻", num:1, f:p => `${p.k} / <span class="down">${p.d}</span> / ${p.a}`},
       {k:"kp", l:"参战", num:1, f:p => tk ? Math.min(100, Math.round((p.k + p.a) / tk * 100)) + "%" : "—"},
       {k:"lh", l:"正 / 反补", num:1, f:p => `${p.lh} / ${p.dn}`},
@@ -3329,7 +3461,7 @@ function deathSource(entry,frame,minute){
     if(q.rad===p.rad) continue;
     if(q.hasKills===false || !Array.isArray(q.kl) || (minute===ALL && q.kl.length!==q.k)) return null;
     const times=new Set(q.kl.filter(([t,key])=>key==="npc_dota_hero_"+p.heroKey &&
-      (minute===ALL || (minute===LATE ? t>2100 : t<=minute*60 && (minute===10 || t>(minute===35?1200:600))))).map(e=>e[0]));
+      (minute===ALL || (minute===LATE ? t>2100 : minute===AFTER20 ? t>1200 : t<=minute*60 && (minute===10 || t>(minute===35?1200:600))))).map(e=>e[0]));
     if(times.size) sources.push({other,count:times.size});
   }
   if(sources.reduce((sum,x)=>sum+x.count,0)>deaths) return null;
@@ -3339,6 +3471,48 @@ function deathSource(entry,frame,minute){
   const dominant=killer.player.pos===2 && killer===frame.leader && p.pos!==2 &&
     top.count>=3 && top.count/deaths>=.6 && killer.window.score-entry.window.score>=20;
   return {hero:killer.player.hero,count:top.count,deaths,relief:dominant?Math.round(12*top.count/deaths):0};
+}
+
+// Compare the two offlaners during the first sustained post-lane farm window.
+// Stop before a prolonged absence. A disconnect itself earns no liability points.
+function offlanePressure(match,p,q){
+  const log=match.events, start=900;
+  if(p.pos!==3 || q.pos!==3 || !log?.fights?.length || !p.heroKey ||
+    ![p,q].every(x=>x.hasKills && x.kl.length===x.k && [1,3].includes(x.lane))) return null;
+  const end=Math.min(match.dur,1800,...log.absences.filter(a=>
+    (a.slot===p.slot || a.slot===q.slot) && a.end>start).map(a=>a.start));
+  if(end-start<600) return null;
+  const minute=Math.floor(end/60), length=minute-15;
+  const lead=match.ga.slice(15,minute+1).filter(Number.isFinite).map(v=>p.rad?v:-v);
+  if(lead.length!==length+1 || lead.filter(v=>v>=2000).length<lead.length*.7) return null;
+  const farm=x=>difference(x.lht[minute],x.lht[15]);
+  const ownFarm=farm(p), rivalFarm=farm(q);
+  if(!Number.isFinite(p.g[15]) || !Number.isFinite(q.g[15]) || p.g[15]<q.g[15]*.9 ||
+     ownFarm==null || rivalFarm==null || rivalFarm<0 || ownFarm<4*length || ownFarm-rivalFarm<2*length) return null;
+  const inside=([t])=>t>start && t<end;
+  const own=p.kl.filter(inside), enemy=q.kl.filter(inside);
+  const direct=enemy.filter(([,key])=>key==="npc_dota_hero_"+p.heroKey).length;
+  const ganks=enemy.filter(([,key])=>match.players.some(v=>v.rad===p.rad &&
+    [1,2,3].includes(v.lane) && v.lane!==q.lane && key==="npc_dota_hero_"+v.heroKey)).length;
+  if(enemy.length<5 || enemy.length-own.length<4 || direct<1 || ganks<2) return null;
+  // Require repeated weak fights, not simply a low kill count for a utility hero.
+  const fights=log.fights.filter(f=>f.start>=start && f.end<end);
+  let deaths=0, damage=0, rivalDamage=0, losses=0, last=-1;
+  for(const fight of fights){
+    if(fight.start<=last) continue;
+    const a=fight.players.find(x=>x.slot===p.slot), b=fight.players.find(x=>x.slot===q.slot);
+    if(!a || !b || ![a.damage,b.damage,a.deaths,b.deaths].every(Number.isFinite)) continue;
+    last=fight.end;
+    deaths+=a.deaths;
+    damage+=a.damage;
+    rivalDamage+=b.damage;
+    if(a.deaths>0 && !b.deaths && b.damage>a.damage) losses++;
+  }
+  if(losses<2 || rivalDamage<=0 || damage>rivalDamage*.75) return null;
+  const assists=p.assistLog && new Set(p.assistLog.filter(inside).map(([time,slot])=>time+":"+slot)).size;
+  if(assists!=null && assists+own.length>=enemy.length) return null;
+  return {start,end,minute,ownFarm,rivalFarm,kills:own.length,rivalKills:enemy.length,
+    direct,ganks,losses,deaths,damage,rivalDamage,lead:Math.min(...lead)};
 }
 
 function selectResponsibility(candidates){
@@ -3361,7 +3535,7 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
   for(const pair of frame.pairs){
     for(const [entry,rival] of [[pair.ally,pair.enemy],[pair.enemy,pair.ally]]){
       const p=entry.player, w=entry.window, v=rival.window;
-      const lane=minute===35 || minute===LATE ? {} : laneEvidence(early,p);
+      const lane=minute===35 || minute===AFTER20 || minute===LATE ? {} : laneEvidence(early,p);
       const carry=full && p.pos===1 ? carryContext(match,entry,frame.ranked) : null;
       const metrics=rolePerformance(entry,rival,frame,{lane,period,final:full,carry});
       const weights=ROLE_PHASES[p.pos];
@@ -3395,34 +3569,35 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
       const helper=p.pos>=4, badLane=lane.advantage!=null && lane.advantage<35;
       const supportFailure=helper && badLane && lane.coreDeaths>=2 && w.d>=2*period &&
         w.a===0 && w.k===0 && !(w.cross>0) && minute!==20;
+      const offlane=full ? offlanePressure(match,p,rival.player) : null;
       const relieved=(helper && (lane.shared>0 || w.cross>=2)) ||
-        (p.pos===3 && lane.denial>=70);
+        (p.pos===3 && lane.denial>=70 && !offlane);
       const wastedFarm=p.pos===1 && full && metrics.damage!=null && metrics.tower!=null &&
         metrics.damage<25 && metrics.tower<25 && entry.gold>=rival.gold && w.d>=2*period &&
         (!carry.limited || (teamKills>=5 && Number.isFinite(w.a) && kp<.35));
-      const impact=roleClamp((v.score-w.score)*(midCase?1:1.6));
-      const failure=wastedFarm ? 100 : roleClamp((60-performance)*2);
-      const persistence=previous ? 100 : midCase ? midCase.streak*5 :
+      const impact=offlane ? roleClamp(20*(offlane.rivalKills-offlane.kills)) : roleClamp((v.score-w.score)*(midCase?1:1.6));
+      const failure=offlane ? roleClamp(100*(1-offlane.kills/offlane.rivalKills)) : wastedFarm ? 100 : roleClamp((60-performance)*2);
+      const persistence=previous ? 100 : offlane ? roleClamp(35*offlane.losses) : midCase ? midCase.streak*5 :
         strict || supportFailure || wastedFarm ? 75 : 0;
-      const exposure=midCase ? roleClamp(20*w.d/period) :
+      const exposure=offlane ? roleClamp(25*offlane.deaths+15*offlane.direct) : midCase ? roleClamp(20*w.d/period) :
         helper ? roleClamp((50-(lane.advantage??50))*2) :
         roleClamp(20*w.d/period + 10*v.k/period);
       const recovery=full && (frame.leader===entry || (comeback?.bonus>=6 && comeback.shutdowns>=1) || (third || fourth) &&
         phases.some(x=>x.i>=2 && x.rating>=75 && x.weight>=10 && x.k>=3 && x.k/(1+x.d)>=2));
       const efficient=p.pos===1 && metrics.damage>=75 && metrics.tower>=50;
-      const mitigation=(efficient?15:0)+(relieved?25:0)+(recovery?30:0)+(w.cross>=2 && !midCase?15:0)+(source?.relief ?? 0);
+      const mitigation=(efficient?15:0)+(relieved?25:0)+(recovery?30:0)+(w.cross>=2 && !midCase && !offlane?15:0)+(source?.relief ?? 0);
       // Keep the independently observed first two windows when late assists
       // would otherwise erase a sustained deficit in the final averages.
       const earlyGap=previous ? roleClamp(previous.severity*1.5) : 0;
       const components=[.35*Math.max(failure,earlyGap),.25*Math.max(impact,earlyGap),
         .20*persistence,.20*Math.max(exposure,earlyGap),penalty,-mitigation];
       const responsibility=Math.round(roleClamp(components.reduce((sum,n)=>sum+n,0)));
-      entry.role={components,carry,comeback,performance,responsibility,penalty,midCase,source,teamwork,kp,phases,lane,...metrics};
+      entry.role={offlane,components,carry,comeback,performance,responsibility,penalty,midCase,source,teamwork,kp,phases,lane,...metrics};
       const snowball=(penalty>=28 || (midCase?.collapse && penalty>=20)) && !recovery && (!full || (frame.ranked.slice(0,3).includes(rival) &&
         v.score>=w.score+15));
       if(entry===frame.leader || relieved || recovery) continue;
-      if(helper ? !supportFailure : !(strict || previous || snowball || wastedFarm)) continue;
-      const reason=helper?"同路核心受压":snowball?(midCase.collapse?"中期失控":"中单对位失控"):wastedFarm?"经济未转化为输出":previous?"前中期持续受压":"发育与参战落后";
+      if(helper ? !supportFailure : !(strict || previous || snowball || wastedFarm || offlane)) continue;
+      const reason=offlane?"三号位发育未转化为战斗优势":helper?"同路核心受压":snowball?(midCase.collapse?"中期失控":"中单对位失控"):wastedFarm?"经济未转化为输出":previous?"前中期持续受压":"发育与参战落后";
       candidates.push({...previous,entry,rival,reason,responsibility,
         provisional:!!(previous?.provisional || w.a==null || p.positionConfidence==="low" ||
           rival.player.positionConfidence==="low" || (snowball && roleEntry(mid,p).window.a==null))});
@@ -3446,6 +3621,53 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
       frame.dominator=cores[0];
   }
 }
+// Closing events take precedence over an earlier farm lead when the base was exposed.
+function closingEvidence(m){
+  const log=m.events;
+  if(!log || m.winnerKnown===false || typeof m.rw!=="boolean") return null;
+  const targets=log.buildings.filter(b=>b.rad!==m.rw);
+  const fort=targets.find(b=>b.kind==="fort" && Math.abs(m.dur-b.time)<=10);
+  if(!fort) return null;
+  const towers=targets.filter(b=>b.kind==="tower4" && b.time<=fort.time);
+  const rax=targets.filter(b=>b.kind.includes("_rax_") && b.time<=fort.time);
+  const mega=new Set(rax.map(b=>b.kind)).size===6 ? rax.at(-1).time : null;
+  const exposed=towers.length===2?towers[1].time:null;
+  const end=Math.floor(fort.time/60);
+  const gold=(m.ga||[]).slice(0,end+1).map(g=>Number.isFinite(g)?g*(m.rw?1:-1):null);
+  const last=gold[end];
+  const reversed=gold.some(g=>g>0);
+  const openBase=mega!=null && exposed!=null && fort.time-exposed>=300 && last<=-5000;
+  const kills=[];
+  for(const p of m.players){
+    if(p.rad!==m.rw || !p.hasKills) continue;
+    for(const [time,key] of p.kl){
+      if(time<fort.time-120 || time>fort.time || (exposed!=null && time>exposed)) continue;
+      const victim=m.players.filter(v=>v.rad!==m.rw && v.heroKey && key==="npc_dota_hero_"+v.heroKey);
+      if(victim.length===1) kills.push({time,slot:p.slot,victim:victim[0].slot});
+    }
+  }
+  kills.sort((a,b)=>a.time-b.time);
+  let burst=[];
+  for(const k of kills){
+    const group=kills.filter(x=>x.time>=k.time && x.time<=k.time+30);
+    if(new Set(group.map(x=>x.victim)).size>=3) burst=group;
+  }
+  const until=burst.length?Math.floor(burst[0].time/60):end;
+  const recent=gold.slice(Math.max(0,end-10),until+1).filter(Number.isFinite);
+  const deficit=recent.length?Math.min(...recent):0;
+  const finish=exposed!=null && towers[0].time>=fort.time-120 && burst.length &&
+    burst.at(-1).time<=exposed && deficit<=-5000;
+  if(!openBase && !finish) return null;
+  const finisher=m.players.find(p=>p.slot===fort.slot && p.rad===m.rw);
+  const buyback=finisher && log.buybacks.find(b=>b.slot===finisher.slot &&
+    b.time>=fort.time-120 && b.time<fort.time);
+  const towerHero=finish && towers[0].slot===towers[1].slot &&
+    m.players.find(p=>p.slot===towers[0].slot && p.rad===m.rw);
+  const actor=buyback?finisher:towerHero || finisher;
+  return {openBase,mega,exposed,end,last,deficit,reversed,minute:gold.lastIndexOf(deficit,until),
+    fort:fort.time,actor,buyback,burst,towers,finisher,towerHero};
+}
+
 // Match-wide interpretation only. Never feed the selected account into scoring.
 function matchAttribution(row,frames){
   const m=row.m, full=frames[4];
@@ -3457,7 +3679,11 @@ function matchAttribution(row,frames){
   const pool=full.ranked.filter(e=>e.role?.performance>=65 && e!==pressure?.entry &&
     (!known || e.player.rad===m.rw)).sort((a,b)=>b.role.performance-a.role.performance);
   const best=pool[0], tied=!!best && best.role.performance===pool[1]?.role.performance;
-  const impact=tied?null:best;
+  const closing=closingEvidence(m);
+  const closer=closing?.actor && (closing.buyback || closing.towerHero) && roleEntry(full,closing.actor);
+  const impact=closer || (tied?null:best);
+  const absences=(m.events?.absences || []).map(x=>({...x,entry:full.ranked.find(e=>e.player.slot===x.slot)}))
+    .filter(x=>x.entry).sort((a,b)=>(b.end-b.start)-(a.end-a.start));
   const share=(entry,key)=>{
     const team=full.ranked.filter(e=>e.player.rad===entry.player.rad);
     if(team.length!==5 || team.some(e=>!Number.isFinite(e.player[key]))) return null;
@@ -3482,7 +3708,8 @@ function matchAttribution(row,frames){
     const laneRival=early.find(x=>x.player.rad!==p.rad && x.player.pos===1 && x.player.lane===p.lane);
     const laneGap=difference(roleEntry(frames[0],p)?.gold,laneRival?.gold);
     let focus="performance";
-    if(pressure?.entry===e) focus="pressure";
+    if(e===closer) focus="closing";
+    else if(pressure?.entry===e) focus="pressure";
     else if(r.comeback?.shutdowns>0) focus="recovery";
     else if(p.pos>=4 && r.shared>0 && gap>=500 && p.positionConfidence!=="low") focus="lane";
     else if(p.pos===2 && mid?.k>=5 && Number.isFinite(mid.d) && mid.d<=1) focus="mid";
@@ -3510,7 +3737,7 @@ function matchAttribution(row,frames){
     pressure.rival.player===frames[1]?.leader?.player ? pressure : null;
   const midGap=midLoss ? difference(roleEntry(frames[0],midLoss.rival.player)?.gold,
     roleEntry(frames[0],midLoss.entry.player)?.gold) : null;
-  return {known,won,me:profile(me),impact:profile(impact),tied,pressure,midLoss,midGap,swing};
+  return {known,won,closing,absences,me:profile(me),impact:profile(impact),tied,pressure,midLoss,midGap,swing};
 }
 // Cumulative XP approximation. https://dota2-tools.com/gpm-xpm-calculator/
 const TEMPO_XP = [0,250,650,1200,2000,2850,3775,4825,5975,7200,8500,9875,11325,12850,14450,
@@ -3561,10 +3788,30 @@ function tempoPair(left,right){
   }
 }
 
-const LATE = -1;
+const LATE = -1, AFTER20 = -2;
+
+// A merged window is a display fallback. It never contributes twice to the full-match rating.
+function reviewFrames(row){
+  const frames=[];
+  for(const t of [10,20,35,LATE,ALL]) frames.push(tempoFrame(row,t,frames));
+  if(row.m?.dur>=2100 && !frames[2].ranked && !frames[3].ranked){
+    const combined=tempoFrame(row,AFTER20,frames);
+    if(combined.ranked || !frames[2].pairs.some(pair=>pair.ally?.rating!=null)){
+      frames[2]=combined;
+      frames[3]={pairs:[]};
+    }
+  }
+  return frames;
+}
+function needsPhaseData(m){
+  if(!m?.parsed || m.src!=="opendota" || m.dur<600) return false;
+  return [10,20,35].some(t=>m.dur>=t*60 && m.players.some(p=>
+    !Number.isFinite(p.g[t]) || !Number.isFinite(p.x[t])));
+}
+
 function tempoRange(m,t){
-  const start=t===LATE ? 35 : t===35 ? 20 : t===20 ? 10 : 0;
-  const end=t===ALL || t===LATE ? m.dur/60 : Math.min(t,m.dur/60);
+  const start=t===LATE ? 35 : t===35 || t===AFTER20 ? 20 : t===20 ? 10 : 0;
+  const end=t===ALL || t===LATE || t===AFTER20 ? m.dur/60 : Math.min(t,m.dur/60);
   return {start,end,period:Math.max(t===ALL?1:.1,(end-start)/10)};
 }
 
@@ -3572,7 +3819,7 @@ function tempoFrame(row,minute,previous){
   const m = row.m;
   if(!m?.parsed) return {pairs:[],note:"等待解析"};
   const {start,end}=tempoRange(m,minute);
-  const terminal=minute===LATE || (minute===35 && end<35);
+  const terminal=minute===LATE || minute===AFTER20 || (minute===35 && end<35);
   if(terminal && end-start<1) return {pairs:[],note:end<=start?"比赛已结束":"不足一分钟"};
   if(!terminal && minute !== ALL && (m.dur || row.dur) < minute*60) return {pairs:[],note:"比赛已结束"};
   const pairs = [1,2,3,4,5].map(pos=>{
@@ -3584,7 +3831,7 @@ function tempoFrame(row,minute,previous){
     tempoPair(ally,enemy);
     return {pos,ally,enemy};
   });
-  const frame = {pairs,...rankTempo(m,pairs.flatMap(pair=>[pair.ally,pair.enemy]),minute)};
+  const frame = {minute,pairs,...rankTempo(m,pairs.flatMap(pair=>[pair.ally,pair.enemy]),minute)};
   if(frame.ranked){
     const early=minute===10 ? frame : previous?.[0] || tempoFrame(row,10);
     const mid=minute===20 ? frame : minute===ALL && m.dur>=1200
@@ -3599,7 +3846,7 @@ function tempoFrame(row,minute,previous){
 function windowStats(m,side,minute){
   const p = side.player, full = minute===ALL;
   const {start,end}=tempoRange(m,minute);
-  const terminal=minute===LATE || (minute===35 && end<35);
+  const terminal=minute===LATE || minute===AFTER20 || (minute===35 && end<35);
   const before = start ? tempoPlayer(m,p,start) : null;
   const delta = key => start ? difference(side[key],before[key]) : side[key];
   const k = delta("k"), d = delta("d");
@@ -3766,9 +4013,9 @@ function reviewSeries(row,frames){
   });
   if(high) add(values.indexOf(high),"最大优势");
   if(low) add(values.indexOf(low),"最大劣势");
-  const boundaries=[0,10,20,35];
+  const boundaries=frames[2]?.minute===AFTER20?[0,10,20]:[0,10,20,35];
   const phases=frames.slice(0,4);
-  for(let i=1;i<4;i++){
+  for(let i=1;i<boundaries.length;i++){
     const a=phases[i-1].leader, b=phases[i].leader;
     if(a && b && a.player!==b.player) add(boundaries[i],"阶段领跑 · "+hname(b.player.hero));
   }
@@ -3783,6 +4030,29 @@ function reviewSeries(row,frames){
         add(minute,dur(Math.floor(t))+" "+hname(p.hero)+" 击杀上阶段领跑者 "+hname(last.hero));
       if(i>=2 && t-kills[i-2][0]<=15 && !(kills[i+1]?.[0]-kills[i-1][0]<=15))
         add(minute,dur(Math.floor(t))+" "+hname(p.hero)+" 15 秒内至少三杀");
+    }
+  }
+  if(m.events){
+    const mark=(time,label)=>add(Math.floor(time/60),dur(time)+" "+label);
+    for(const event of m.events.buildings){
+      const team=event.rad===row.rad?"己方":"敌方";
+      if(event.kind==="fort") mark(event.time,team+"遗迹被摧毁");
+      if(event.kind==="tower4") mark(event.time,team+"四塔被摧毁");
+    }
+    for(const rad of [true,false]){
+      const rax=m.events.buildings.filter(b=>b.rad===rad && b.kind.includes("_rax_"));
+      if(new Set(rax.map(b=>b.kind)).size===6)
+        mark(rax.at(-1).time,(rad===row.rad?"己方":"敌方")+"三路兵营全部失守");
+    }
+    for(const event of m.events.absences){
+      const p=m.players.find(x=>x.slot===event.slot);
+      if(!p) continue;
+      mark(event.start,hname(p.hero)+"断线");
+      if(event.returned) mark(event.end,hname(p.hero)+"重连");
+    }
+    for(const event of m.events.buybacks){
+      const p=m.players.find(x=>x.slot===event.slot);
+      if(p && event.time>=m.dur-120) mark(event.time,hname(p.hero)+"买活");
     }
   }
   return {values,events:events.sort((a,b)=>a.minute-b.minute),high,low};
@@ -3803,8 +4073,9 @@ function reviewHeader(row,full){
   const side=rad=>`<div class="review-side ${rad?"up":"down"}"><span>${rad?"天辉":"夜魇"}${rad===row.rad?" · 我":""}</span><b>${score(rad)}</b></div>`;
   const awards=[["节奏掌控者",full.leader],["战场主宰",full.dominator],["幕后功臣",full.helper],
     [full.pressure?.provisional?"疑似背锅位":"背锅位",full.pressure?.entry]];
-  return `<div class="review-score">${side(true)}<div><b>${result} · ${m.dur>0?dur(Math.round(m.dur)):"时长未知"}</b><small>${scoreNote}</small></div>${side(false)}</div>
-    <div class="review-awards" aria-label="全局荣誉">${awards.map(([title,e])=>e?
+  const scoreHtml=`<div class="review-score">${side(true)}<div><b>${result} · ${m.dur>0?dur(Math.round(m.dur)):"时长未知"}</b><small>${scoreNote}</small></div>${side(false)}</div>`;
+  if(!awards.some(([,entry])=>entry)) return scoreHtml;
+  return scoreHtml+`<div class="review-awards" aria-label="全局荣誉">${awards.map(([title,e])=>e?
       `<button type="button" data-jump="${e.player.slot}">${himg(e.player.hero,"hs")}<span><small>全局 · ${title}</small>${esc(hname(e.player.hero))}</span></button>`:
       `<div><small>全局 · ${title}</small>${title==="背锅位" && full.pressureNote==="责任接近"?"责任接近":"—"}</div>`).join("")}</div>`;
 }
@@ -3812,7 +4083,7 @@ function reviewHeader(row,full){
 function reviewGraph(row,frames,time){
   if(!row.m?.parsed) return "";
   const {values,events,high,low}=reviewSeries(row,frames);
-  if(values.filter(Number.isFinite).length<2) return '<small class="pace-hint">经济曲线数据不足</small>';
+  if(values.filter(Number.isFinite).length<2) return "";
   const gradient="gold-side-"+Number(row.id)+"-"+time;
   const end=values.length-1, scale=Math.max(1,high,-low);
   const x=i=>+(i/end*900).toFixed(2),y=v=>+(70-60*v/scale).toFixed(2);
@@ -3853,13 +4124,13 @@ function reviewGraph(row,frames,time){
     </section>`;
 }
 
-function mirrorStats(a,b,full,rateLabel){
+function mirrorStats(a,b,terminal,rateLabel,full=terminal){
   if(!a||!b) return "";
   const rows=[["击杀",a.window.k,b.window.k],["死亡",a.window.d,b.window.d],["助攻",a.window.a,b.window.a],
-    [rateLabel,a.window.gpm,b.window.gpm],["XPM",a.window.xpm,b.window.xpm],[full?"净资产":"累计经济",a.gold,b.gold]];
+    [rateLabel,a.window.gpm,b.window.gpm],["XPM",a.window.xpm,b.window.xpm],[terminal?"净资产":"累计经济",a.gold,b.gold]];
   if(full) rows.push(["英雄伤害",a.player.hd,b.player.hd],["建筑伤害",a.player.td,b.player.td]);
-  return `<div class="mirror"><header><b>${esc(hname(a.player.hero))}</b><small>阶段对比</small><b>${esc(hname(b.player.hero))}</b></header>${rows.map(([label,l,r])=>{
-    const max=Math.max(1,Math.abs(l),Math.abs(r));
+  return `<div class="mirror"><header><b>${esc(hname(a.player.hero))}</b><small>阶段对比</small><b>${esc(hname(b.player.hero))}</b></header>${rows.filter(([,l,r])=>Number.isFinite(l)||Number.isFinite(r)).map(([label,l,r])=>{
+    const max=Math.max(1,Math.abs(l??0),Math.abs(r??0));
     const cell=v=>Number.isFinite(v)?`<span style="--extent:${Math.abs(v)/max*100}%">${fmt(Math.round(v))}</span>`:"<span>—</span>";
     return `<div>${cell(l)}<small>${label}</small>${cell(r)}</div>`;
   }).join("")}</div>`;
@@ -3938,6 +4209,14 @@ function attributionHtml(row,frames){
       }
     }
     switch(focus){
+      case "closing": {
+        const c=a.closing;
+        title=c.buyback?"买活后终结比赛":c.towerHero?"拆除双四塔":"摧毁遗迹";
+        if(c.buyback) facts.push(`${dur(c.buyback.time)} 买活，${dur(c.fort)} 摧毁遗迹`);
+        else if(c.towerHero) facts.push(`${dur(c.towers[0].time)} 和 ${dur(c.exposed)} 先后摧毁两座四塔，${dur(c.fort)} 遗迹被摧毁`);
+        else facts.push(`${dur(c.fort)} 摧毁遗迹`);
+        break;
+      }
       case "pressure": title=(risk.provisional?"待核实 · ":"")+risk.reason; facts.push("责任分 "+r.responsibility); break;
       case "lane": title="对线保障"; facts.push(`10 分钟时，同路的${name(core)}领先对线核心 ${fmt(gap)} 经济`); break;
       case "denial": title="对线压制"; facts.push(`10 分钟时，领先同路的敌方一号位${name(person.laneRival)} ${fmt(person.laneGap)} 经济`); break;
@@ -3951,14 +4230,32 @@ function attributionHtml(row,frames){
       case "fight": title="团战参与"; facts.push(`参战率 ${kp}%`); break;
       case "tempo": title="节奏主导"; facts.push(`全局节奏分 ${w.score.toFixed(1)}，排名第一`); break;
     }
+    if(focus==="closing" && !personal) return card(key,"终局关键贡献",name(e)+" · "+title,facts,e);
+    const fallen=a.closing?.burst.find(x=>x.victim===e.player.slot);
+    if(personal && fallen) facts.push(`${dur(fallen.time)} 阵亡，${a.closing.fort-fallen.time} 秒后己方遗迹被摧毁`);
+    if(personal && a.absences.some(x=>x.entry===e)) facts.push("本场有长时间断线记录，个人评分仅供参考");
     if(personal && focus!=="pressure" && r.performance>=65 && a.known && !a.won)
       facts.push("尽管比赛失利，你的职责表现达到了关键贡献候选标准");
-    if(personal && a.known && e===a.impact?.e) facts.push("你的职责表现位列胜方第一");
+    if(personal && a.known && focus!=="closing" && e===a.impact?.e) facts.push("你的职责表现位列胜方第一");
     return card(key,label,(personal?"":name(e)+" · ")+title,facts,e);
   }
   let title="暂无明确转折", facts=["缺少连续的经济变化或明确的对位证据"], target;
   if(!a.known){
     title="胜负未知"; facts=["保留个人表现，不推断胜负原因"];
+  }else if(a.closing){
+    const c=a.closing, losing=a.won?"敌方":"己方";
+    if(c.openBase){
+      title=a.won?"破掉三路兵营，经济落后仍拿下遗迹":
+        c.reversed?"三路兵营尽失，经济反超后仍失守":"三路兵营尽失，经济领先仍失守";
+      facts=[`${dur(c.mega)} ${losing}六座兵营全部被摧毁，${dur(c.exposed)} 两座四塔均已失守`,
+        `${c.end} 分钟时${losing}累计经济仍领先 ${fmt(-c.last)}，${dur(c.fort)} 遗迹被摧毁`];
+    }else{
+      title=a.won?"抓住对手连续阵亡，推进终结比赛":"连续阵亡后，两座四塔与遗迹失守";
+      const fallen=[...new Set(c.burst.map(x=>x.victim))].map(slot=>name(full.ranked.find(e=>e.player.slot===slot)));
+      facts=[`${c.minute} 分钟时${losing}累计经济领先 ${fmt(-c.deficit)}`,
+        `${dur(c.burst[0].time)}–${dur(c.burst.at(-1).time)}，${fallen.join("、")}先后阵亡`,
+        `${dur(c.exposed)} 两座四塔均已失守，${dur(c.fort)} 遗迹被摧毁`];
+    }
   }else if(a.midLoss){
     target=a.midLoss.rival;
     const w=frames[1].leader.window;
@@ -3975,44 +4272,56 @@ function attributionHtml(row,frames){
     title=side(target)+name(target)+"的职责表现突出";
     facts=[`胜方表现最高，${target.role.performance} 分。没有足够证据定位决定性时段`];
   }
+  const absence=a.absences.find(x=>a.known && x.entry.player.rad!==row.m.rw) || a.absences[0];
+  const disruption=absence && card("absence","阵容影响",
+    `${side(absence.entry)}${name(absence.entry)} · 断线 ${dur(absence.end-absence.start)}`,
+    [`${dur(absence.start)} 断线，${absence.returned?dur(absence.end)+" 重连":"至比赛结束未见重连记录"}${absence.abandon?"，数据源标记弃赛":""}`,
+      "断线期间的发育与参战数据受影响，无法据此判断个人操作或离线原因"],absence.entry);
+  function offlaneFacts(o,rival){
+    return [`15–${o.minute} 分钟补刀增加 ${o.ownFarm} 对 ${o.rivalFarm}，同期队伍最低经济差 ${sign(o.lead)}`,
+      `${dur(o.start)}–${dur(o.end)} 击杀 ${o.kills} 对 ${o.rivalKills}，${rival}取得 ${o.ganks} 次 Gank 击杀，直接击杀同位置对手 ${o.direct} 次`,
+      `完整团战记录中，${o.losses} 次本人阵亡、${rival}存活且伤害更高，团战伤害合计 ${fmt(o.damage)} 对 ${fmt(o.rivalDamage)}`];
+  }
   const blame=risk?card("risk",risk.provisional?"主要责任 · 待核实":"主要责任",
     side(risk.entry)+name(risk.entry)+" · "+risk.reason,
     [`责任分 ${risk.responsibility}，同位置对手为${name(risk.rival)}`,
       ...(risk.entry.player.rad===row.m.rw && a.known?["该选手所在队伍最终获胜，责任分反映个人表现，不代表失利归因"]:[]),
+      ...(risk.entry.role.offlane ? offlaneFacts(risk.entry.role.offlane,name(risk.rival)) : []),
       ...(risk.history?risk.history.map(({own,opp},i)=>`${i?"10–20":"0–10"}′ 节奏分 ${own.score.toFixed(1)} 对 ${opp.score.toFixed(1)}`):
         [`全局 KDA ${kda(risk.entry.window)}，对手 ${kda(risk.rival.window)}`]),
       ...(risk.provisional?["助攻记录或位置识别存在不确定性"]:[])],risk.entry)
     :card("risk","主要责任",full.pressureNote==="责任接近"?"多人责任接近":"无明确责任人",
-      ["需满足职责失误条件、责任分至少 70，且领先下一候选人至少 8 分"]);
+      a.closing && full.pressureNote!=="责任接近"?["终局事件可以解释比赛如何结束，但没有单名选手达到主要责任判定标准"]:["需满足职责失误条件、责任分至少 70，且领先下一候选人至少 8 分"]);
   return `<section class="match-analysis"><header><b>全局复盘</b><small>基于比赛数据推断 · 展开查看依据</small></header>
     ${card("result",a.known?(a.won?"获胜关键":"失利关键"):"胜负分析",title,facts,target)}
-    ${contribution(a.impact,false)}${blame}${contribution(a.me,true)}</section>`;
+    ${contribution(a.impact,false)}${disruption || ""}${blame}${contribution(a.me,true)}</section>`;
 }
 function posHtml(filteredRows){
   const rows = tempoRows(filteredRows);
   const selected = rows.find(r=>r.id===S.tempoMatch) || rows.find(r=>r.m?.parsed) || rows[0];
   if(!selected) return '<div class="empty">没有比赛</div>';
   const index = rows.indexOf(selected);
-  const frames = [tempoFrame(selected,10)];
-  frames.push(tempoFrame(selected,20,frames));
-  frames.push(tempoFrame(selected,35,frames));
-  frames.push(tempoFrame(selected,LATE,frames));
-  frames.push(tempoFrame(selected,ALL,frames));
-  const times=[10,20,35,LATE,ALL], requested=S.tempoPeriod ?? S.T;
-  const available=times.map((t,i)=>t===ALL || (selected.m?.parsed && frames[i].pairs.length>0));
-  const time=available[times.indexOf(requested)] ? requested : ALL;
-  const snapshot=time===LATE || (time===35 && selected.dur<2100) ? "终局" : time===35 ? "35 分钟" : tlb(time);
+  const frames=reviewFrames(selected);
+  const merged=frames[2].minute===AFTER20;
+  const times=[10,20,merged?AFTER20:35,LATE,ALL];
+  const requested=S.tempoPeriod ?? S.T;
+  const available=times.map((t,i)=>t===ALL || frames[i].pairs.some(pair=>
+    [pair.ally,pair.enemy].some(e=>e && (e.gold!=null || e.level!=null || e.window.k>0 || e.window.d>0))));
+  const preferred=merged && [35,LATE].includes(requested) ? AFTER20 : !merged && requested===AFTER20 ? 35 : requested;
+  const time=available[times.indexOf(preferred)] ? preferred : ALL;
+  const snapshot=time===LATE || time===AFTER20 || (time===35 && selected.dur<2100) ? "终局" : time===35 ? "35 分钟" : tlb(time);
   const current = frames[times.indexOf(time)];
   const options = rows.map((r,i)=>{
     const date = new Date(r.start*1000).toLocaleString("zh-CN",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"});
     return `<option value="${i}" ${r===selected?"selected":""}>#${i+1} · ${date} · ${esc(hname(r.hero))} · ${r.m?.winnerKnown===false?"胜负未知":r.win?"胜":"负"} · ${dur(Math.round(r.dur))}${r.m?.parsed?"":" · 未解析"}</option>`;
   });
-  const periods = ["0–10 分钟","10–20 分钟",selected.dur<2100?"20 分钟至结束":"20–35 分钟","35 分钟后","全局"];
+  const periods = ["0–10 分钟","10–20 分钟",merged || selected.dur<2100?"20 分钟至结束":"20–35 分钟","35 分钟后","全局"];
   const rateLabel = selected.m?.src==="stratz" && time!==ALL ? "净值/分" : "GPM";
   const team = entry => entry.player.rad===selected.rad ? "己方" : "敌方";
   const name = entry => esc(hname(entry.player.hero));
-  const shortPeriods=["0–10′","10–20′",selected.dur<2100?"20′起":"20–35′","35′+","全局"];
-  const cards = frames.map(({leader,note,pressure},i)=>{
+  const shortPeriods=["0–10′","10–20′",merged || selected.dur<2100?"20′起":"20–35′","35′+","全局"];
+  const cards = frames.map(({leader,note,pressure,ranked},i)=>{
+    if(!ranked) note="基础统计";
     if(!available[i]) return "";
     const summary=leader ? team(leader)+" · "+name(leader)+" "+leader.window.score.toFixed(1) : note;
     const riskTitle=pressure?.provisional?"疑似背锅位":"背锅位";
@@ -4064,6 +4373,14 @@ function posHtml(filteredRows){
   }
   function spotlight(){
     if(!current.pairs.length) return "";
+    if(!current.ranked){
+      const {start,end}=tempoRange(selected.m,time);
+      const ga=selected.m.ga;
+      const change=difference(ga?.[Math.floor(end)],ga?.[start]);
+      const delta=change==null?"":`己方经济差变化 ${sign(selected.rad?change:-change)} · `;
+      return `<div class="pace-leaders">${leaders("gpm",rateLabel)}${leaders("xpm","XPM")}</div>
+        <small class="pace-hint">${delta}部分玩家缺少发育或击杀记录，仅比较已记录的数据。</small>`;
+    }
     const lead=current.leader, w=lead?.window;
     const reason = lead ? [
       w.gpm===current.best.gpm ? rateLabel+" 第一" : "",
@@ -4086,11 +4403,16 @@ function posHtml(filteredRows){
   }
   function rolePanel(p){
     const r=p.role;
-    if(!r) return "<small>职责数据不足</small>";
+    if(!r) return "";
     const title=["","核心发育与输出","中路节奏","压制敌方核心","对线与游走","保护核心"][p.player.pos];
     const facts=[title];
     if(r.shared>0) facts.push("同路 "+esc(hname(r.lane.core))+" 优势 · 本阶段基础分 +"+r.shared);
     if(r.lane.denial>=70) facts.push("限制敌方一号位");
+    if(r.offlane){
+      const o=r.offlane;
+      facts.push(`15–${o.minute}′ 正补 ${o.ownFarm} 对 ${o.rivalFarm}，${dur(o.start)}–${dur(o.end)} 击杀 ${o.kills} 对 ${o.rivalKills}`);
+      facts.push(`被对方三号位击杀 ${o.direct} 次，期间团战伤害 ${fmt(o.damage)} 对 ${fmt(o.rivalDamage)}`);
+    }
     if(r.midCase){
       const c=r.midCase;
       facts.push("中路失控净加 "+r.penalty+" 分（反制减免 "+c.counter+"）");
@@ -4122,7 +4444,7 @@ function posHtml(filteredRows){
     if(!p) return "<div>无位置数据</div>";
     const w=p.window;
     return `<div class="role-panel"><b>${name(p)}</b>${p.player.name?" · "+esc(p.player.name):""}
-      <div>Gank 击杀 ${value(w.gankKills)} · 助攻 ${w.partial && w.gankAssists?"≥":""}${value(w.gankAssists)}</div>
+      ${w.gankKills!=null || w.gankAssists!=null?`<div>Gank 击杀 ${value(w.gankKills)} · 助攻 ${w.partial && w.gankAssists?"≥":""}${value(w.gankAssists)}</div>`:""}
       ${w.victims.length ? `<div>目标 · ${gankTargets(w)}</div>` : ""}
       ${responsibilityBars(p.role,riskScale)}${rolePanel(p)}</div>`;
   }
@@ -4138,9 +4460,9 @@ function posHtml(filteredRows){
       <span><small>等级</small>${p.estimated && p.level?"≈":""}${value(p.level)}</span>
       <strong><small>对位分</small>${p.rating==null?"—":p.rating.toFixed(2)}</strong>
       <div class="pace-line">${separateWindow?`<span class="window-kda">阶段 KDA <b>${kda(w)}</b></span>`:""}
-        <span>${rateLabel} ${rate("gpm")}</span><span>XPM ${rate("xpm")}</span>
-        <span>Gank <b>${gankLabel(w)}</b></span><span>节奏 <b>${w.score?.toFixed(1) ?? "—"}</b></span>
-        ${r?`<span>表现 <b>${r.performance}</b></span><span>责任 <b class="${r.responsibility>=70?"risk":""}">${r.responsibility}</b></span>`:'<span class="role-missing">职责数据不足</span>'}
+        ${w.gpm!=null?`<span>${rateLabel} ${rate("gpm")}</span>`:""}${w.xpm!=null?`<span>XPM ${rate("xpm")}</span>`:""}
+        ${gankLabel(w)!=="—"?`<span>Gank <b>${gankLabel(w)}</b></span>`:""}${w.score!=null?`<span>节奏 <b>${w.score.toFixed(1)}</b></span>`:""}
+        ${r?`<span>表现 <b>${r.performance}</b></span><span>责任 <b class="${r.responsibility>=70?"risk":""}">${r.responsibility}</b></span>`:""}
       </div></div>`;
   }
   const duels = current.pairs.map(({ally,enemy,pos})=>{
@@ -4148,18 +4470,39 @@ function posHtml(filteredRows){
     return `<div class="tempo-duel">${playerCell(ally)}
       <div class="tempo-gap"><b>${pos} 号位</b><span>${gap==null?"—":dv(gap)}</span></div>${playerCell(enemy)}
       <details class="duel-more" data-fold="duel-${esc(selected.id)}-${pos}"><summary aria-label="${pos} 号位对位详情">对位详情</summary>
-      ${mirrorStats(ally,enemy,time===ALL,rateLabel)}
+      ${mirrorStats(ally,enemy,snapshot==="终局" || time===ALL,rateLabel,time===ALL)}
       <div class="duel-breakdown">${playerDetail(ally)}${playerDetail(enemy)}</div></details></div>`;
   });
-  return `<section class="pane tempo-board">
+  const picker=`<section class="pane tempo-board">
     ${S.reviewOrigin?`<button type="button" class="review-back" data-return-review>← 返回${S.reviewOrigin.tab==="overview"?"概览":"比赛列表"}</button>`:""}
     <header class="ph"><h3>位置对比${metricHelp("scores","评分说明","对位分满分 10 分。节奏、表现和责任满分 100 分。责任越高表示失误风险越高，展开对位详情可查看依据。")}</h3><span class="aside">已解析 ${rows.filter(r=>r.m?.parsed).length}/${rows.length}</span></header>
     <div class="tempo-picker">
       <button type="button" data-move="-1" ${index===0?"disabled":""}>上一场</button>
-      <select aria-label="选择比赛" id="tempo-list">${options.join("")}</select>
+      <select aria-label="选择比赛" id="tempo-list" data-match="${esc(selected.id)}">${options.join("")}</select>
       <button type="button" data-move="1" ${index===rows.length-1?"disabled":""}>下一场</button>
     </div>
+    `;
+  if(!selected.m?.parsed){
+    const state=parseState(selected);
+    const board=selected.scoreboard;
+    const status=board?"终局记分板 · 尚无分段记录":S.offline?"离线模式":
+      selected.boardState==="failed" || selected.boardState==="empty"?
+        '<button class="lnk" type="button" data-refresh-phase>重新获取记分板</button>':"正在读取比赛详情…";
+    return picker+`<div class="phase-coverage"><b>${esc(hname(selected.hero))} · ${selected.win?"胜":"负"} · ${dur(selected.dur)}</b>
+      <p>KDA ${kda(selected)} · GPM ${value(selected.gpm)} · XPM ${value(selected.xpm)} · 正补 ${value(selected.lh)}</p>
+      ${status}　${state==="wait"?"解析排队中，完成后自动刷新":!board && !selected.boardState && !S.offline?"":
+        `<button class="lnk" type="button" data-parse="${selected.id}">请求解析</button>`}
+      <button class="lnk" type="button" data-import="1">导入录像</button></div>
+      ${board?boardDetail({...selected,m:board}):""}</section>`;
+  }
+  const missing=needsPhaseData(selected.m);
+  const state=missing && phaseRequests.get(selected.m);
+  const notice=merged?"缺少完整的 35 分钟记录，已合并展示 20 分钟至终局。":missing?"部分分钟记录缺失，已保留可用统计。":"";
+  return picker+`
     ${reviewHeader(selected,frames[4])}
+    ${notice?`<div class="phase-coverage">${notice}${missing?(S.offline?" 离线模式":state==="failed" || state==="partial"?
+      '<button type="button" class="lnk" data-refresh-phase>重新补取</button>':" 正在补取…"):""}
+      <button type="button" class="lnk" data-import="1">导入录像</button></div>`:""}
     ${attributionHtml(selected,frames)}
     <div class="tempo-caption">阶段节奏<small>#${esc(selected.id)}</small></div>
     <div class="tempo-cards" style="--stages:${available.filter(Boolean).length}" role="group" aria-label="比赛阶段">${cards.join("")}</div>
@@ -4184,6 +4527,7 @@ function posHtml(filteredRows){
     表现、节奏和责任均为百分制，对位分为十分制。表现分按位置分别侧重核心发育与伤害转化、中单节奏、三号位压制、四号位对线或游走、五号位保护。同路优势为共享收益估计，只在开局分路一致时计入。没有视野、控制或救人数据时无法衡量对应贡献。<br>
     幕后功臣需辅助表现至少 65 分，有同路优势或有效 Gank，并有至少 2 助或 2 次 Gank 参与。全局另有协作路径，至少 8 助、参战率至少 55%、助攻达到死亡次数的 4 倍，可获得 4–8 分奖励。战场主宰只在全局评选，需核心表现至少 55 分、击杀多于死亡、有伤害转化数据且推塔转化达标或至少 5 杀。战场分按英雄伤害 30%、建筑伤害 20%、节奏 25%、伤害转化 10%、表现 15% 计，至少 50 分且唯一领先。<br>
     20 分钟后按击杀前最近整分钟判断，己方落后至少 3000 经济时每杀加 1，击杀中期节奏掌控者另加 2，15 秒内接连击杀另加 1，最多加 12 分。终局阶段增速由全场均值估算。<br>
+    三号位额外检查 15–30 分钟的发育与战斗贡献。双方任一人长时间断线时，比较截止至断线前。只有队伍持续领先、个人发育充足，且击杀、Gank 和多场团战记录均显示明显差距时，才会纳入全局责任评估。<br>
     全局表现结合整场指标和可用阶段，阶段权重按位置和时长调整。旧缓存缺少对应时间点时跳过该阶段。责任分由职责缺口 35%、对位差距 25%、劣势持续 20% 和团队风险估计 20% 构成，另计中路失控和反制减免。胜负不参与评分。<br>
     中单反制按 10–20 分钟双方有效行动的比例减免，最多 20 分。击杀计 1、双方均有记录时助攻计 0.65、可比的 Gank 额外计 0.5。对线大幅落后且前十分钟被对位击杀至少两次，对手中期领跑时也计入持续项。全局领跑且 20 分钟后再拿至少两杀时，持续项从 10 提至 20。<br>
     一号位在第 20 分钟起至少五个整分钟落后 3000 经济且占有效采样至少一半时，降低发育权重。全队建筑伤害不超过对方两成时，以伤害、参战为主，建筑伤害仅占 5%。<br>非中单被领跑的敌方中单击杀至少 3 次、占死亡至少 60%、节奏分落后至少 20 分且击杀记录完整时，责任最多减免 12 分，不转嫁给其他玩家。<br>
@@ -4212,6 +4556,13 @@ $("out").addEventListener("change",event=>{
   if(event.target.id==="tempo-list") changeTempoMatch(event.target.selectedIndex);
 });
 $("out").addEventListener("click",event=>{
+  if(event.target.closest("[data-refresh-phase]")){
+    const row=S.rows.find(r=>String(r.id)===$("tempo-list")?.dataset.match);
+    if(row?.m) refreshPhaseData(row,true);
+    else loadScoreboard(row,true);
+    render();
+    return;
+  }
   const button=event.target.closest(".tempo-picker [data-move]");
   if(button) changeTempoMatch($("tempo-list").selectedIndex + Number(button.dataset.move));
 });
@@ -4539,7 +4890,9 @@ function heroesHtml(F){
 /* 对线 */
 function laneHtml(F){
   const T = S.T, P = F.filter(r => r.an);
-  if(!P.length) return '<div class="empty">需要已解析的比赛</div>';
+  if(!P.length) return recentGames(F) + `<div class="phase-coverage">分路对比需要时间轴。
+    <button type="button" class="lnk" data-tab="pos">查看终局记分板</button>
+    <button type="button" class="lnk" data-import="1">导入录像</button></div>`;
   let h;
   if(!laneMode()){
     const R = posAgg(P), rows5 = [1, 2, 3, 4, 5].map(k => R[k]);

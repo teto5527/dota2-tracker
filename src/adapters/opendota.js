@@ -1,9 +1,44 @@
+// Keep only objective and availability evidence needed for the review.
+function openDotaEvents(m){
+  const buildings=[], buybacks=[], absences=[];
+  const valid=t=>Number.isInteger(t) && t>=0 && t<=m.duration;
+  for(const e of m.objectives || []){
+    if(e.type!=="building_kill" || !valid(e.time)) continue;
+    const key=/^npc_dota_(goodguys|badguys)_(fort|tower4|(?:range|melee)_rax_(?:top|mid|bot))$/.exec(e.key);
+    if(!key) continue;
+    buildings.push({time:e.time,rad:key[1]==="goodguys",kind:key[2],slot:Number.isInteger(e.player_slot)?e.player_slot:null});
+  }
+  for(const p of m.players || []){
+    const slot=p.player_slot;
+    for(const e of p.buyback_log || []) if(valid(e.time)) buybacks.push({slot,time:e.time});
+    let start=null;
+    const record=end=>{
+      if(start!==null && end-start>=300)
+        absences.push({slot,start,end,returned:end<m.duration,abandon:p.abandons===1});
+      start=null;
+    };
+    for(const e of [...(p.connection_log || [])].sort((a,b)=>a.time-b.time)){
+      if(!valid(e.time)) continue;
+      if(e.event==="disconnect" && start===null) start=e.time;
+      if(e.event==="reconnect") record(e.time);
+    }
+    record(m.duration);
+  }
+  const fights=[];
+  for(const fight of m.teamfights || []){
+    if(!valid(fight.start) || !valid(fight.end) || fight.end<fight.start || fight.players?.length!==10) continue;
+    const players=fight.players.map((x,i)=>({slot:i<5?i:128+i-5,damage:x?.damage,deaths:x?.deaths}));
+    fights.push({start:fight.start,end:fight.end,players});
+  }
+  return {fights,buildings:buildings.sort((a,b)=>a.time-b.time),buybacks,absences};
+}
+
 /* ---------- 数据整理 ---------- */
 function adaptOpenDota(m, heroKey){
   const cut = a => (a || []).slice(0, ROLE_MAX + 1);
   const bm = b => { if(!b) return null; const o = {}; for(const k in b) if(b[k] && b[k].pct != null) o[k] = Math.round(b[k].pct * 100) / 100; return o; };
   const ps = m.players || [];
-  return canonicalMatch({id:m.match_id, start:m.start_time, dur:m.duration, mode:m.game_mode, lobby:m.lobby_type, rw:m.radiant_win,
+  return canonicalMatch({events:openDotaEvents(m),id:m.match_id, start:m.start_time, dur:m.duration, mode:m.game_mode, lobby:m.lobby_type, rw:m.radiant_win,
     radiantScore:m.radiant_score,direScore:m.dire_score,
     parsed:ps.some(p => Array.isArray(p.gold_t) && p.gold_t.length > 1),
     ga:m.radiant_gold_adv || [], xa:m.radiant_xp_adv || [],

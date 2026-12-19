@@ -30,6 +30,12 @@ function render(){
     }
   }
   for(const el of out.querySelectorAll("details[data-fold]")) el.open = opened.has(el.dataset.fold);
+  if(S.tab==="pos" && $("tempo-list")){
+    const id=$("tempo-list").dataset.match;
+    const row=F.find(r=>String(r.id)===id);
+    if(row?.m) refreshPhaseData(row);
+    else loadScoreboard(row);
+  }
   scrollHints(out);
   syncHash();
   if(S.cu !== S.acc && S.rows.length && S.profile){ S.cu = S.acc; countUp(out); }

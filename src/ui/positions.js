@@ -3,26 +3,27 @@ function posHtml(filteredRows){
   const selected = rows.find(r=>r.id===S.tempoMatch) || rows.find(r=>r.m?.parsed) || rows[0];
   if(!selected) return '<div class="empty">没有比赛</div>';
   const index = rows.indexOf(selected);
-  const frames = [tempoFrame(selected,10)];
-  frames.push(tempoFrame(selected,20,frames));
-  frames.push(tempoFrame(selected,35,frames));
-  frames.push(tempoFrame(selected,LATE,frames));
-  frames.push(tempoFrame(selected,ALL,frames));
-  const times=[10,20,35,LATE,ALL], requested=S.tempoPeriod ?? S.T;
-  const available=times.map((t,i)=>t===ALL || (selected.m?.parsed && frames[i].pairs.length>0));
-  const time=available[times.indexOf(requested)] ? requested : ALL;
-  const snapshot=time===LATE || (time===35 && selected.dur<2100) ? "终局" : time===35 ? "35 分钟" : tlb(time);
+  const frames=reviewFrames(selected);
+  const merged=frames[2].minute===AFTER20;
+  const times=[10,20,merged?AFTER20:35,LATE,ALL];
+  const requested=S.tempoPeriod ?? S.T;
+  const available=times.map((t,i)=>t===ALL || frames[i].pairs.some(pair=>
+    [pair.ally,pair.enemy].some(e=>e && (e.gold!=null || e.level!=null || e.window.k>0 || e.window.d>0))));
+  const preferred=merged && [35,LATE].includes(requested) ? AFTER20 : !merged && requested===AFTER20 ? 35 : requested;
+  const time=available[times.indexOf(preferred)] ? preferred : ALL;
+  const snapshot=time===LATE || time===AFTER20 || (time===35 && selected.dur<2100) ? "终局" : time===35 ? "35 分钟" : tlb(time);
   const current = frames[times.indexOf(time)];
   const options = rows.map((r,i)=>{
     const date = new Date(r.start*1000).toLocaleString("zh-CN",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"});
     return `<option value="${i}" ${r===selected?"selected":""}>#${i+1} · ${date} · ${esc(hname(r.hero))} · ${r.m?.winnerKnown===false?"胜负未知":r.win?"胜":"负"} · ${dur(Math.round(r.dur))}${r.m?.parsed?"":" · 未解析"}</option>`;
   });
-  const periods = ["0–10 分钟","10–20 分钟",selected.dur<2100?"20 分钟至结束":"20–35 分钟","35 分钟后","全局"];
+  const periods = ["0–10 分钟","10–20 分钟",merged || selected.dur<2100?"20 分钟至结束":"20–35 分钟","35 分钟后","全局"];
   const rateLabel = selected.m?.src==="stratz" && time!==ALL ? "净值/分" : "GPM";
   const team = entry => entry.player.rad===selected.rad ? "己方" : "敌方";
   const name = entry => esc(hname(entry.player.hero));
-  const shortPeriods=["0–10′","10–20′",selected.dur<2100?"20′起":"20–35′","35′+","全局"];
-  const cards = frames.map(({leader,note,pressure},i)=>{
+  const shortPeriods=["0–10′","10–20′",merged || selected.dur<2100?"20′起":"20–35′","35′+","全局"];
+  const cards = frames.map(({leader,note,pressure,ranked},i)=>{
+    if(!ranked) note="基础统计";
     if(!available[i]) return "";
     const summary=leader ? team(leader)+" · "+name(leader)+" "+leader.window.score.toFixed(1) : note;
     const riskTitle=pressure?.provisional?"疑似背锅位":"背锅位";
@@ -74,6 +75,14 @@ function posHtml(filteredRows){
   }
   function spotlight(){
     if(!current.pairs.length) return "";
+    if(!current.ranked){
+      const {start,end}=tempoRange(selected.m,time);
+      const ga=selected.m.ga;
+      const change=difference(ga?.[Math.floor(end)],ga?.[start]);
+      const delta=change==null?"":`己方经济差变化 ${sign(selected.rad?change:-change)} · `;
+      return `<div class="pace-leaders">${leaders("gpm",rateLabel)}${leaders("xpm","XPM")}</div>
+        <small class="pace-hint">${delta}部分玩家缺少发育或击杀记录，仅比较已记录的数据。</small>`;
+    }
     const lead=current.leader, w=lead?.window;
     const reason = lead ? [
       w.gpm===current.best.gpm ? rateLabel+" 第一" : "",
@@ -96,11 +105,16 @@ function posHtml(filteredRows){
   }
   function rolePanel(p){
     const r=p.role;
-    if(!r) return "<small>职责数据不足</small>";
+    if(!r) return "";
     const title=["","核心发育与输出","中路节奏","压制敌方核心","对线与游走","保护核心"][p.player.pos];
     const facts=[title];
     if(r.shared>0) facts.push("同路 "+esc(hname(r.lane.core))+" 优势 · 本阶段基础分 +"+r.shared);
     if(r.lane.denial>=70) facts.push("限制敌方一号位");
+    if(r.offlane){
+      const o=r.offlane;
+      facts.push(`15–${o.minute}′ 正补 ${o.ownFarm} 对 ${o.rivalFarm}，${dur(o.start)}–${dur(o.end)} 击杀 ${o.kills} 对 ${o.rivalKills}`);
+      facts.push(`被对方三号位击杀 ${o.direct} 次，期间团战伤害 ${fmt(o.damage)} 对 ${fmt(o.rivalDamage)}`);
+    }
     if(r.midCase){
       const c=r.midCase;
       facts.push("中路失控净加 "+r.penalty+" 分（反制减免 "+c.counter+"）");
@@ -132,7 +146,7 @@ function posHtml(filteredRows){
     if(!p) return "<div>无位置数据</div>";
     const w=p.window;
     return `<div class="role-panel"><b>${name(p)}</b>${p.player.name?" · "+esc(p.player.name):""}
-      <div>Gank 击杀 ${value(w.gankKills)} · 助攻 ${w.partial && w.gankAssists?"≥":""}${value(w.gankAssists)}</div>
+      ${w.gankKills!=null || w.gankAssists!=null?`<div>Gank 击杀 ${value(w.gankKills)} · 助攻 ${w.partial && w.gankAssists?"≥":""}${value(w.gankAssists)}</div>`:""}
       ${w.victims.length ? `<div>目标 · ${gankTargets(w)}</div>` : ""}
       ${responsibilityBars(p.role,riskScale)}${rolePanel(p)}</div>`;
   }
@@ -148,9 +162,9 @@ function posHtml(filteredRows){
       <span><small>等级</small>${p.estimated && p.level?"≈":""}${value(p.level)}</span>
       <strong><small>对位分</small>${p.rating==null?"—":p.rating.toFixed(2)}</strong>
       <div class="pace-line">${separateWindow?`<span class="window-kda">阶段 KDA <b>${kda(w)}</b></span>`:""}
-        <span>${rateLabel} ${rate("gpm")}</span><span>XPM ${rate("xpm")}</span>
-        <span>Gank <b>${gankLabel(w)}</b></span><span>节奏 <b>${w.score?.toFixed(1) ?? "—"}</b></span>
-        ${r?`<span>表现 <b>${r.performance}</b></span><span>责任 <b class="${r.responsibility>=70?"risk":""}">${r.responsibility}</b></span>`:'<span class="role-missing">职责数据不足</span>'}
+        ${w.gpm!=null?`<span>${rateLabel} ${rate("gpm")}</span>`:""}${w.xpm!=null?`<span>XPM ${rate("xpm")}</span>`:""}
+        ${gankLabel(w)!=="—"?`<span>Gank <b>${gankLabel(w)}</b></span>`:""}${w.score!=null?`<span>节奏 <b>${w.score.toFixed(1)}</b></span>`:""}
+        ${r?`<span>表现 <b>${r.performance}</b></span><span>责任 <b class="${r.responsibility>=70?"risk":""}">${r.responsibility}</b></span>`:""}
       </div></div>`;
   }
   const duels = current.pairs.map(({ally,enemy,pos})=>{
@@ -158,18 +172,39 @@ function posHtml(filteredRows){
     return `<div class="tempo-duel">${playerCell(ally)}
       <div class="tempo-gap"><b>${pos} 号位</b><span>${gap==null?"—":dv(gap)}</span></div>${playerCell(enemy)}
       <details class="duel-more" data-fold="duel-${esc(selected.id)}-${pos}"><summary aria-label="${pos} 号位对位详情">对位详情</summary>
-      ${mirrorStats(ally,enemy,time===ALL,rateLabel)}
+      ${mirrorStats(ally,enemy,snapshot==="终局" || time===ALL,rateLabel,time===ALL)}
       <div class="duel-breakdown">${playerDetail(ally)}${playerDetail(enemy)}</div></details></div>`;
   });
-  return `<section class="pane tempo-board">
+  const picker=`<section class="pane tempo-board">
     ${S.reviewOrigin?`<button type="button" class="review-back" data-return-review>← 返回${S.reviewOrigin.tab==="overview"?"概览":"比赛列表"}</button>`:""}
     <header class="ph"><h3>位置对比${metricHelp("scores","评分说明","对位分满分 10 分。节奏、表现和责任满分 100 分。责任越高表示失误风险越高，展开对位详情可查看依据。")}</h3><span class="aside">已解析 ${rows.filter(r=>r.m?.parsed).length}/${rows.length}</span></header>
     <div class="tempo-picker">
       <button type="button" data-move="-1" ${index===0?"disabled":""}>上一场</button>
-      <select aria-label="选择比赛" id="tempo-list">${options.join("")}</select>
+      <select aria-label="选择比赛" id="tempo-list" data-match="${esc(selected.id)}">${options.join("")}</select>
       <button type="button" data-move="1" ${index===rows.length-1?"disabled":""}>下一场</button>
     </div>
+    `;
+  if(!selected.m?.parsed){
+    const state=parseState(selected);
+    const board=selected.scoreboard;
+    const status=board?"终局记分板 · 尚无分段记录":S.offline?"离线模式":
+      selected.boardState==="failed" || selected.boardState==="empty"?
+        '<button class="lnk" type="button" data-refresh-phase>重新获取记分板</button>':"正在读取比赛详情…";
+    return picker+`<div class="phase-coverage"><b>${esc(hname(selected.hero))} · ${selected.win?"胜":"负"} · ${dur(selected.dur)}</b>
+      <p>KDA ${kda(selected)} · GPM ${value(selected.gpm)} · XPM ${value(selected.xpm)} · 正补 ${value(selected.lh)}</p>
+      ${status}　${state==="wait"?"解析排队中，完成后自动刷新":!board && !selected.boardState && !S.offline?"":
+        `<button class="lnk" type="button" data-parse="${selected.id}">请求解析</button>`}
+      <button class="lnk" type="button" data-import="1">导入录像</button></div>
+      ${board?boardDetail({...selected,m:board}):""}</section>`;
+  }
+  const missing=needsPhaseData(selected.m);
+  const state=missing && phaseRequests.get(selected.m);
+  const notice=merged?"缺少完整的 35 分钟记录，已合并展示 20 分钟至终局。":missing?"部分分钟记录缺失，已保留可用统计。":"";
+  return picker+`
     ${reviewHeader(selected,frames[4])}
+    ${notice?`<div class="phase-coverage">${notice}${missing?(S.offline?" 离线模式":state==="failed" || state==="partial"?
+      '<button type="button" class="lnk" data-refresh-phase>重新补取</button>':" 正在补取…"):""}
+      <button type="button" class="lnk" data-import="1">导入录像</button></div>`:""}
     ${attributionHtml(selected,frames)}
     <div class="tempo-caption">阶段节奏<small>#${esc(selected.id)}</small></div>
     <div class="tempo-cards" style="--stages:${available.filter(Boolean).length}" role="group" aria-label="比赛阶段">${cards.join("")}</div>
@@ -194,6 +229,7 @@ function posHtml(filteredRows){
     表现、节奏和责任均为百分制，对位分为十分制。表现分按位置分别侧重核心发育与伤害转化、中单节奏、三号位压制、四号位对线或游走、五号位保护。同路优势为共享收益估计，只在开局分路一致时计入。没有视野、控制或救人数据时无法衡量对应贡献。<br>
     幕后功臣需辅助表现至少 65 分，有同路优势或有效 Gank，并有至少 2 助或 2 次 Gank 参与。全局另有协作路径，至少 8 助、参战率至少 55%、助攻达到死亡次数的 4 倍，可获得 4–8 分奖励。战场主宰只在全局评选，需核心表现至少 55 分、击杀多于死亡、有伤害转化数据且推塔转化达标或至少 5 杀。战场分按英雄伤害 30%、建筑伤害 20%、节奏 25%、伤害转化 10%、表现 15% 计，至少 50 分且唯一领先。<br>
     20 分钟后按击杀前最近整分钟判断，己方落后至少 3000 经济时每杀加 1，击杀中期节奏掌控者另加 2，15 秒内接连击杀另加 1，最多加 12 分。终局阶段增速由全场均值估算。<br>
+    三号位额外检查 15–30 分钟的发育与战斗贡献。双方任一人长时间断线时，比较截止至断线前。只有队伍持续领先、个人发育充足，且击杀、Gank 和多场团战记录均显示明显差距时，才会纳入全局责任评估。<br>
     全局表现结合整场指标和可用阶段，阶段权重按位置和时长调整。旧缓存缺少对应时间点时跳过该阶段。责任分由职责缺口 35%、对位差距 25%、劣势持续 20% 和团队风险估计 20% 构成，另计中路失控和反制减免。胜负不参与评分。<br>
     中单反制按 10–20 分钟双方有效行动的比例减免，最多 20 分。击杀计 1、双方均有记录时助攻计 0.65、可比的 Gank 额外计 0.5。对线大幅落后且前十分钟被对位击杀至少两次，对手中期领跑时也计入持续项。全局领跑且 20 分钟后再拿至少两杀时，持续项从 10 提至 20。<br>
     一号位在第 20 分钟起至少五个整分钟落后 3000 经济且占有效采样至少一半时，降低发育权重。全队建筑伤害不超过对方两成时，以伤害、参战为主，建筑伤害仅占 5%。<br>非中单被领跑的敌方中单击杀至少 3 次、占死亡至少 60%、节奏分落后至少 20 分且击杀记录完整时，责任最多减免 12 分，不转嫁给其他玩家。<br>
@@ -222,6 +258,13 @@ $("out").addEventListener("change",event=>{
   if(event.target.id==="tempo-list") changeTempoMatch(event.target.selectedIndex);
 });
 $("out").addEventListener("click",event=>{
+  if(event.target.closest("[data-refresh-phase]")){
+    const row=S.rows.find(r=>String(r.id)===$("tempo-list")?.dataset.match);
+    if(row?.m) refreshPhaseData(row,true);
+    else loadScoreboard(row,true);
+    render();
+    return;
+  }
   const button=event.target.closest(".tempo-picker [data-move]");
   if(button) changeTempoMatch($("tempo-list").selectedIndex + Number(button.dataset.move));
 });

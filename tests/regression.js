@@ -680,7 +680,7 @@ test('review uses our gold perspective and never infers a reversal across a gap'
   assert.equal(result.low,-120);
   assert.equal(result.values[4],null);
   assert.deepEqual(Array.from(result.events.filter(e=>e.label.includes('反超')),e=>e.minute),[3]);
-  assert.match(run('reviewGraph({m:{parsed:true,dur:120,players:[]}},[{},{},{},{}],99)'),/数据不足/);
+  assert.equal(run('reviewGraph({m:{parsed:true,dur:120,players:[]}},[{},{},{},{}],99)'),'');
 });
 
 test('review distinguishes an unknown winner from a Dire victory',()=>{
@@ -846,4 +846,132 @@ test('attribution credits the support on a winning lane and identifies a comebac
   assert.equal(run('result.swing.delta'),4500);
   assert.equal(run('m.ga[2]=null; matchAttribution(creditRow,frames).swing'),null);
   assert.notEqual(run('entry(1,false).player.lane=1; matchAttribution(creditRow,frames).me.focus'),'lane');
+});
+
+test('9147270603: a 20-minute cache yields a distinct 20-to-end window and restores both late phases',()=>{
+  const run=comebackFixture();
+  run(read('src/app/query.js'));
+  run(`const old=JSON.parse(JSON.stringify(real));
+    for(const p of old.players) for(const key of ["g","x","lht","dnt"]) p[key]=p[key].slice(0,21);
+    const row={...game,m:old}, phases=reviewFrames(row);`);
+  assert.equal(run('needsPhaseData(old)'),true);
+  assert.equal(run('phases[2].minute===AFTER20'),true);
+  assert.equal(run('phases[3].pairs.length'),0);
+  assert.equal(run('phases[2].leader.window.k'),23);
+  assert.equal(run('phases[2].leader.window.d'),3);
+  assert.equal(run('phases[2].leader.window.a'),null);
+  assert.equal(run('phases[4].leader.role.phases.length'),2);
+  assert.equal(run('supplementMinutes(old,{...real,id:1})'),null);
+  assert.equal(run('supplementMinutes({...old,src:"replay"},real)'),null);
+  assert.equal(run('supplementMinutes({...old,src:"stratz"},real)'),null);
+  run('old.players[0].g[10]=123; const repaired=supplementMinutes(old,real)');
+  assert.equal(run('repaired.players[0].g[10]'),123);
+  assert.equal(run('old.players[0].g.length'),21);
+  assert.equal(run('needsPhaseData(repaired)'),false);
+  assert.equal(run('reviewFrames({...game,m:repaired})[3].leader.window.k'),18);
+});
+
+test('phase refresh deduplicates requests and never overwrites an imported replay',async()=>{
+  const run=comebackFixture();
+  run(read('src/app/query.js'));
+  run(`let resolveApi, requests=0;
+    const api=()=>{ requests++;return new Promise(resolve=>resolveApi=resolve); };
+    const old=JSON.parse(JSON.stringify(real)); old.players[0].g.length=21;
+    const row={m:old,id:old.id}; cache[row.id]=old;
+    const task=refreshPhaseData(row); refreshPhaseData(row);
+    const replay={...real,src:"replay"}; cache[row.id]=row.m=replay; resolveApi(payload);`);
+  await run('task');
+  assert.equal(run('requests'),1);
+  assert.ok(run('row.m===replay && cache[row.id]===replay'));
+});
+
+test('unparsed end scoreboard stays separate from parsed cache and is replaced on completion',()=>{
+  const run=comebackFixture();
+  run(read('src/app/query.js'));
+  run('const row={id:real.id,slot:129,hero:44}, board={...real,parsed:false}');
+  assert.equal(run('attachDetails(row,board)'),false);
+  assert.ok(run('row.scoreboard===board && !row.m && !cache[row.id]'));
+  assert.equal(run('attachDetails(row,real)'),true);
+  assert.ok(run('row.m===real && !row.scoreboard && cache[row.id]===real'));
+});
+
+function closingFixture(id,slot){
+  const {run,context}=environment();
+  context.payload=JSON.parse(read('tests/fixtures/'+id+'.json'));
+  context.names=JSON.parse(read('src/consts.json')).h;
+  context.slot=slot;
+  for(const f of ['analytics/attribution','ui/attribution','ui/review']) run(read('src/'+f+'.js'));
+  run(`const match=adaptOpenDota(payload,id=>names[id][2]), row={m:match,slot,rad:false};
+    const frames=reviewFrames(row), a=matchAttribution(row,frames);`);
+  return run;
+}
+
+test('9152020331: exposed Ancient and buyback take precedence over an early gold swing',()=>{
+  const run=closingFixture(9152020331,130);
+  assert.equal(run('a.closing.mega'),2400);
+  assert.equal(run('a.closing.exposed'),3012);
+  assert.equal(run('a.closing.last'),-31477);
+  assert.equal(run('a.closing.buyback.time'),4235);
+  assert.equal(run('a.impact.e.player.slot'),2);
+  assert.equal(run('a.absences.length'),0);
+  assert.match(run('attributionHtml(row,frames)'),/买活后终结比赛/);
+  assert.equal(run('matchAttribution({...row,rad:true,slot:2},frames).me.focus'),'closing');
+  assert.equal(run('match.events.buildings.pop(); closingEvidence(match)'),null);
+});
+
+test('9153367662: distinguish extended disconnect, final deaths and tower takedowns',()=>{
+  const run=closingFixture(9153367662,132);
+  assert.equal(run('a.closing.deficit'),-17236);
+  assert.equal(run('a.closing.burst.length'),3);
+  assert.equal(run('a.closing.towerHero.slot'),3);
+  assert.equal(run('a.closing.finisher'),undefined);
+  assert.equal(run('a.absences[0].end-a.absences[0].start'),496);
+  assert.equal(run('a.absences[0].entry.player.slot'),129);
+  assert.equal(run('a.absences[0].abandon'),true);
+  assert.match(run('attributionHtml(row,frames)'),/断线 8:16/);
+  assert.match(run('attributionHtml(row,frames)'),/73 秒后己方遗迹/);
+  assert.ok(run('reviewSeries(row,frames).events.some(e=>e.label.includes("重连"))'));
+  assert.equal(run('closingEvidence({...match,winnerKnown:false})'),null);
+  assert.equal(run('match.players.forEach(p=>p.kl=[]); closingEvidence(match)'),null);
+});
+
+test('legacy OpenDota cache gains event evidence without replacing player stats',()=>{
+  const run=closingFixture(9153367662,132);
+  run(read('src/app/query.js'));
+  run('const old={...match,events:null};const updated=supplementMinutes(old,match)');
+  assert.equal(run('needsReviewData(old)'),true);
+  assert.equal(run('needsReviewData(updated)'),false);
+  assert.equal(run('closingEvidence(updated).fort'),2481);
+  assert.equal(run('needsReviewData({...old,src:"replay"})'),false);
+});
+
+test('9153367662: offlane liability uses pre-disconnect teamfights and respects both perspectives',()=>{
+  const run=closingFixture(9153367662,132);
+  const pick=run('a.pressure');
+  assert.equal(pick.entry.player.slot,129);
+  assert.equal(pick.rival.player.slot,2);
+  assert.equal(pick.responsibility,85);
+  const o=pick.entry.role.offlane;
+  assert.deepEqual([o.start,o.end,o.ownFarm,o.rivalFarm],[900,1569,84,28]);
+  assert.deepEqual([o.kills,o.rivalKills,o.ganks,o.direct],[1,7,3,2]);
+  assert.deepEqual([o.losses,o.damage,o.rivalDamage],[2,2517,3946]);
+  assert.match(run('attributionHtml(row,frames)'),/三号位发育未转化为战斗优势/);
+  assert.equal(run('reviewFrames({...row,rad:true,slot:2})[4].pressure.entry.player.slot'),129);
+  assert.equal(run('match.rw=false;reviewFrames(row)[4].pressure.entry.player.slot'),129);
+});
+
+test('offlane farming alone, missing records, strong participation or playing from behind do not qualify',()=>{
+  const run=closingFixture(9153367662,132);
+  run('const p=match.players[6], q=match.players[2], check=(m=match,x=p)=>offlanePressure(m,x,q)');
+  for(const expr of [
+    'check({...match,ga:match.ga.map(()=>4000)})',
+    'check({...match,events:{...match.events,fights:[]}})',
+    'check({...match,events:{...match.events,absences:[{slot:129,start:980,end:1900}]}})',
+    'check(match,{...p,assistLog:Array.from({length:7},(_,i)=>[950+i,1])})',
+    'check(match,{...p,pos:4})',
+    'check(match,{...p,lht:[]})',
+    'check({...match,ga:[]})'
+  ]) assert.equal(run(expr),null,expr);
+  run('for(const f of match.events.fights) f.players[6].damage=5000');
+  assert.equal(run('check()'),null);
 });
