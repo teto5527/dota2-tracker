@@ -47,17 +47,30 @@ function comparePositions(m, myRad, T, rules){
 
 function compareLane(m, myRad, laneId, t, rules){
   const verdict = pct => classify(pct, rules);
-  const byG = (a, b) => (b.g[PAIR_T] ?? 0) - (a.g[PAIR_T] ?? 0);
-  const A = m.players.filter(p => p.rad === myRad && p.lane === laneId).sort(byG);
-  const B = m.players.filter(p => p.rad !== myRad && p.lane === laneId).sort(byG);
+  const order = (a,b) => (a.pos || 6)-(b.pos || 6) ||
+    (b.g[PAIR_T] ?? 0)-(a.g[PAIR_T] ?? 0) || a.slot-b.slot;
+  const A = m.players.filter(p => p.rad === myRad && p.lane === laneId).sort(order);
+  const B = m.players.filter(p => p.rad !== myRad && p.lane === laneId).sort(order);
   const sum = (players, field) => {
     const values = players.map(player => sampleAt(m, player[field], t));
     return values.includes(null) ? null : values.reduce((total, value) => total + value, 0);
   };
   const c = {A, B, sumA:sum(A, "g"), sumB:sum(B, "g"), xA:sum(A, "x"), xB:sum(B, "x"), verdict:null, diff:null, xdiff:null, perHead:false, pairs:[]};
-  A.forEach((p, i) => c.pairs.push([p, B.length ? B[Math.min(i, B.length - 1)] : null]));
-  if(A.length) B.slice(A.length).forEach(q => c.pairs.push([A[A.length - 1], q, true]));
-  else B.forEach(q => c.pairs.push([null, q]));
+  // Reserve all standard matchups before filling unusual lanes or missing roles.
+  const opposite = [0,3,2,1,5,4], remaining = new Set(B), paired = new Map();
+  for(const matches of [
+    (p,q)=>p.pos && opposite[p.pos]===q.pos,
+    (p,q)=>p.pos && q.pos && (p.pos<=3)===(q.pos<=3),
+    ()=>true
+  ]){
+    for(const p of A){
+      if(paired.has(p)) continue;
+      const q=B.find(q=>remaining.has(q) && matches(p,q));
+      if(q){ paired.set(p,q); remaining.delete(q); }
+    }
+  }
+  for(const p of A) c.pairs.push([p,paired.get(p) ?? B.at(-1) ?? null]);
+  for(const q of remaining) c.pairs.push(A.length ? [A.at(-1),q,true] : [null,q]);
   if(!A.length || !B.length || c.sumA == null || c.sumB == null) return c;
   c.perHead = A.length !== B.length;
   const a = c.perHead ? c.sumA / A.length : c.sumA, b = c.perHead ? c.sumB / B.length : c.sumB;
@@ -73,29 +86,17 @@ function compareLane(m, myRad, laneId, t, rules){
   c.verdict = verdict(c.mix);
   return c;
 }
-/* 差多少能赢线：把落后换算成「再补几刀」或「少死几次」。
-   估算口径：一个正补约 40 经济；少死一次约等于自己多 300 经济、200 经验，对手少 170 经济、150 经验（复活和走回线上的损失加上对手的击杀奖励）。 */
-const LH_GOLD = 40, DEATH_SWING = {g:300, x:200, og:170, ox:150};
-const VRANK = {stomped:-2, lose:-1, draw:0, win:1, stomp:2};
-function estimateGap(c, m, me, T, rules){
-  const verdict = pct => classify(pct, rules);
-  if(!c || !c.verdict || !me || VRANK[c.verdict] >= 1) return null;
-  const target = c.verdict === "draw" ? "win" : "draw", lane = !!c.A;
-  if(!lane && !(c.a && c.b)) return null;
-  const nA = lane && c.perHead ? c.A.length : 1, nB = lane && c.perHead ? c.B.length : 1;
-  const G0 = lane ? c.sumA : vG(m, c.a, T) || 0, OG0 = lane ? c.sumB : vG(m, c.b, T) || 0;
-  const X0 = lane ? c.xA : vX(m, c.a, T) || 0, OX0 = lane ? c.xB : vX(m, c.b, T) || 0;
-  const ok = (dG, dX, dOG, dOX) => { const a = (G0 + dG) / nA, b = Math.max(0, OG0 - dOG) / nB, xa = (X0 + dX) / nA, xb = Math.max(0, OX0 - dOX) / nB;
-    return VRANK[verdict(mixPct((a - b) / Math.max(a, b, 1), (xa - xb) / Math.max(xa, xb, 1), xa + xb))] >= VRANK[target]; };
-  let g = null;
-  if(ok(8000, 0, 0, 0)){ let lo = 0, hi = 8000; while(hi - lo > 10){ const mid = (lo + hi) / 2; ok(mid, 0, 0, 0) ? hi = mid : lo = mid; } g = Math.ceil(hi / 10) * 10; }
-  const dm = vD(m, me, T) || 0; let deaths = null;
-  for(let k = 1; k <= Math.min(dm, 3); k++) if(ok(k * DEATH_SWING.g, k * DEATH_SWING.x, k * DEATH_SWING.og, k * DEATH_SWING.ox)){ deaths = k; break; }
-  return {target, g, lh:g == null ? null : Math.max(1, Math.ceil(g / LH_GOLD)), deaths, dm, sup:me.pos >= 4};
-}
-function estimatePlayerGap(row, minute, rules){
-  const analysis = row.an;
-  if(!analysis?.me) return null;
-  const comparison = minute === 10 ? analysis.myL : analysis.pc[analysis.me.pos];
-  return estimateGap(comparison, row.m, analysis.me, minute, rules);
+// Only describe observed changes on a losing lane. Do not infer missed opportunities.
+function laneGoldTrend(c,m){
+  if(!c || !["lose","stomped"].includes(c.verdict) || !(c.diff<0)) return null;
+  const atFive=players=>{
+    const gold=players.map(p=>sampleAt(m,p.g,5));
+    if(!gold.length || gold.some(v=>v==null)) return null;
+    return gold.reduce((a,b)=>a+b,0)/(c.perHead?gold.length:1);
+  };
+  const before=difference(atFive(c.A),atFive(c.B));
+  if(before==null) return null;
+  const after=Math.round(c.diff), change=after-Math.round(before);
+  if(Math.abs(change)<300) return null;
+  return {before:Math.round(before),after,change,perHead:c.perHead};
 }

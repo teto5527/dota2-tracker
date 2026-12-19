@@ -122,7 +122,7 @@ function cardHtml(r,canReview=false){
   const tags = (pc != null && Math.abs(pc) >= .08 ? `<span class="tag pace ${pc > 0 ? "up" : "down"}" title="${paceT()} 分钟经济和${esc((ghostOf(r) || {}).label || "平时")}相比">${paceWord(pc)}</span>` : "") + (r.lobby === 7 ? '<span class="tag">天梯</span>' : "") + (r.party > 1 ? `<span class="tag">${r.party} 人组排</span>` : "") + (r.m && SRC[r.m.src] ? `<span class="tag src">${SRC[r.m.src]}</span>` : "");
   const kp = an && an.kp != null;
   const why = an ? whyHtml(r) : "";
-  const gp = an ? myGap(r, T) : null, gpShow = gp && (gp.deaths === 1 || (!gp.sup && gp.lh != null && gp.lh <= 20)) ? `<div class="gapl" title="估算：一个正补约 40 经济，少死一次约等于双方经济经验各变化数百">差一点：${gapText(gp, true)}</div>` : "";
+  const gp=myGap(r,T), gpShow=gp ? `<div class="gapl">${esc(gapText(gp,true))}</div>` : "";
   let h = `<article class="mr ${r.win ? "win" : "loss"}${open ? " open" : ""}${why ? " has-why" : ""}" data-id="${r.id}"${an ? ` tabindex="0" aria-expanded="${open}"` : ""}>
     <div class="mr-art">${himg(r.hero, "art")}<div class="who"><b>${esc(hname(r.hero))}</b>${an ? posB(an.pos) : ""}</div></div>
     <div class="mr-res"><div class="l1"><span class="res">${r.win ? "胜" : "负"}</span><span class="n">${dur(r.dur)}</span></div><div class="md">${esc(modeName(r))}</div><div class="l3">${sideB(r.rad)}<span>${ago(r.start)}</span></div>${tags ? `<div class="tags">${tags}</div>` : ""}</div>

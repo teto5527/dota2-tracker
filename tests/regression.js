@@ -732,3 +732,43 @@ test('compact list defers pending cards until opened and preserves the parse con
   assert.doesNotMatch(html,/data-parse/);
   assert.match(run('S.open.add(17); withDays(pending,1)'),/data-parse/);
 });
+
+test('lane matchup follows roles even when Mirana has more gold than Earthshaker',()=>{
+  const {run}=environment();
+  run(`const player=(pos,rad,gold,xp)=>({pos,rad,slot:pos+(rad?0:128),lane:3,g:{5:1400,10:gold},x:{10:xp}});
+    const players=[player(1,false,3810,4388),player(5,false,2701,4139),
+      player(4,true,3059,2558),player(3,true,3084,2342)];
+    const match={players,dur:1800,parsed:true}, rules={win:8,stomp:20};
+    const lane=rad=>compareLane(match,rad,3,10,rules);
+    const pairMap=rad=>lane(rad).pairs.map(([a,b])=>a.pos+'-'+b.pos).join(',');
+    const personal=analyseMatch({m:match,rad:false,slot:129},{minute:10,rules});`);
+  assert.equal(run('pairMap(false)'),'1-3,5-4');
+  assert.equal(run('pairMap(true)'),'3-1,4-5');
+  assert.equal(run('personal.opp.pos'),3);
+  assert.equal(run('personal.oppG'),726);
+  assert.equal(run('personal.oppX'),2046);
+  assert.equal(run('lane(false).diff'),368);
+  run('players.splice(2,1)');
+  assert.equal(run('pairMap(false)'),'1-3,5-3');
+  assert.equal(run('lane(false).perHead'),true);
+});
+
+test('even lanes and unsupported or minor changes never produce advice',()=>{
+  const {run}=environment();
+  run(`const laneHero=(pos,rad,gold,xp)=>({pos,rad,lane:3,g:{5:1500,10:gold},x:{10:xp}});
+    const m={dur:2400,players:[laneHero(1,false,3100,3369),laneHero(5,false,1294,2481),
+      laneHero(3,true,2824,3069),laneHero(4,true,1682,2922)]};
+    const c=compareLane(m,false,3,10,{win:8,stomp:20}), row={m,an:{myL:c}};`);
+  assert.equal(run('c.diff'),-112);
+  assert.equal(run('c.xdiff'),-141);
+  assert.equal(run('c.verdict'),'draw');
+  assert.equal(run('myGap(row,10)'),null);
+  run('c.verdict="lose"');
+  assert.equal(run('myGap(row,10)'),null);
+  run('c.diff=-700');
+  assert.equal(run('myGap(row,10).change'),-700);
+  assert.equal(run('myGap(row,20)'),null);
+  assert.equal(run('myGap(row,ALL)'),null);
+  run('delete m.players[0].g[5]');
+  assert.equal(run('myGap(row,10)'),null);
+});

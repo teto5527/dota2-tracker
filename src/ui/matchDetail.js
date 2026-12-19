@@ -24,7 +24,6 @@ function posDetail(r){
     const c = an.pc[k], p = c.a, q = c.b;
     const mid = p && q ? `<div class="d-mid">${vPill(c.verdict)}${tug(c.pct, .4)}<span class="n"><span class="mist">经济</span> <span class="${cls(Math.round(c.diff))}">${sign(c.diff)}</span>　<span class="mist">经验</span> <span class="${cls(Math.round(c.xdiff))}">${sign(c.xdiff)}</span></span></div>` : '<div class="d-mid mist">—</div>';
     h += `<div class="duel${p && p.slot === r.slot ? " me" : ""}">${duelSide(r, p)}${duelStats(r, p)}${mid}${duelStats(r, q, true)}${duelSide(r, q, true)}</div>`;
-    if(p && p.slot === r.slot){ const gt = gapText(laneGap(c, r.m, an.me, T)); if(gt) h += `<p class="gapd"><b>差多少能赢线</b>${esc(gt)}</p>`; }
   }
   return h + "</section></div></div>";
 }
@@ -33,11 +32,11 @@ function laneDetail(r){
   let h = `<div class="ld"><div class="ld-map">${matchMap(r, true)}<p>${T} 分钟经济差</p></div><div>`;
   ROLES.forEach(k => {
     const L = LANES.find(l => l.id === LANE_OF(k, r.rad)), c = an.lanes[L.id];
-    const gpL = an.me.lane === L.id ? gapText(laneGap(c, r.m, an.me, T)) : "";
+    const gpL = an.me.lane === L.id ? myGap(r,T) : null;
     h += `<section class="lane${gpL ? " has-gap" : ""}"><header><b>${ROLE_CN[k]}</b><span class="mist">${L.name}</span>${vPill(c.verdict)}<span class="sp"></span>` +
       (c.verdict ? `<span>经济 <span class="n ${cls(Math.round(c.diff))}">${sign(c.diff)}</span></span><span>经验 <span class="n ${cls(Math.round(c.xdiff))}">${sign(c.xdiff)}</span></span>${c.perHead ? `<span class="mist">${c.A.length} 打 ${c.B.length}，按人均算</span>` : ""}` : "") + "</header>";
     if(c.verdict) h += tug(c.pct, .4, "lg", "这一路的经济领先比例");
-    if(gpL) h += `<p class="gapd"><b>差多少能赢线</b>${esc(gapText(laneGap(c, r.m, an.me, T)))}</p>`;
+    if(gpL) h += `<p class="gapd"><b>${gpL.perHead?"人均经济差":"经济差"}</b>${esc(gapText(gpL))}</p>`;
     c.pairs.forEach(([p, q, extra]) => {
       const dg = p && q ? at(p.g, T) - at(q.g, T) : null, dx = p && q ? at(p.x, T) - at(q.x, T) : null;
       const mid = p && q ? `<div class="d-mid">${tug(rel(at(p.g, T), at(q.g, T)), .4)}<span class="n"><span class="mist">经济</span> <span class="${cls(dg)}">${sign(dg)}</span>　<span class="mist">经验</span> <span class="${cls(dx)}">${sign(dx)}</span></span>${extra ? `<span class="mist" style="font-size:11px">和 ${esc(hname(p.hero))} 比</span>` : ""}</div>` : '<div class="d-mid mist">—</div>';
@@ -74,4 +73,3 @@ function onceRows(key, data){
   if(multi.length < 3 || !once || (S.once && S.once[key])) return {rows:data, btn:once && multi.length >= 3 ? `<button type="button" class="lnk oncebtn" data-once="${key}">收起只出现 1 次的</button>` : ""};
   return {rows:multi, btn:`<button type="button" class="lnk oncebtn" data-once="${key}">再显示 ${once} 个只出现 1 次的</button>`};
 }
-/* 劣势局差在哪：少死 1 次、多补 10 刀以内、还是差距本身就大 */

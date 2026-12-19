@@ -73,13 +73,6 @@ function insights(F){
     if(ld != null && Math.abs(ld) >= 3 && opp.length >= MIN)
       out.push({t:ld > 0 ? "good" : "bad", h:ld > 0 ? "补刀压过对位" : "补刀被对位压制", d:`${T} 分钟平均正补比对位${ld > 0 ? "多" : "少"} ${b(Math.abs(Math.round(ld)))} 个`});
   }
-  // 劣势局差在哪
-  { const st = gapStats(P, T);
-    if(st.n >= 4){
-      if(st.d1 >= st.n * .5) out.push({t:"bad", h:`${MU()}劣势多半差在阵亡`, d:`${st.n} 场${MU()}劣势里，${b(st.d1)} 场少死 1 次就能拉回均势`});
-      else if(st.l10 >= st.n * .5) out.push({t:"bad", h:`${MU()}劣势多半差在补刀`, d:`${st.n} 场${MU()}劣势里，${b(st.l10)} 场再补 10 刀以内就能拉回均势`});
-      else if(st.big >= st.n * .5) out.push({t:"", h:`${MU()}劣势通常不是一两次失误`, d:`${st.n} 场${MU()}劣势里，${b(st.big)} 场差距超过 1 次阵亡和 15 刀，更可能是英雄或组合被克制`});
-    } }
   // 4. 对线最稳的英雄
   const hs = [...groupBy(P.filter(r => r.an.v), r => r.hero)].map(([id, rs]) => ({id, n:rs.length, lg:rs.filter(r => GOODV(r.an.v)).length / rs.length})).filter(o => o.n >= MIN && o.lg >= .6).sort((a, b) => b.lg - a.lg || b.n - a.n)[0];
   if(hs) out.push({t:"good", h:`${MU()}最稳的英雄：${esc(hname(hs.id))}`, d:`${hs.n} 场里占优 ${b(pc(hs.lg))}`, hero:hs.id});

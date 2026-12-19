@@ -4,7 +4,7 @@ const agg = rows => aggregateRows(rows,S.T);
 const stateData = rows => sessionData(rows,S.rows);
 const tiltNow = () => detectTilt(S.rows,nowS());
 const draftData = () => buildDraftData(S.rows,currentRules());
-const gapStats = (rows,minute) => countGaps(rows,minute,currentRules());
+const gapStats = (rows,minute) => countGaps(rows,minute);
 
 // Scope memoization to a render, including when two queries have equal lengths.
 const baselineCache = new Map();

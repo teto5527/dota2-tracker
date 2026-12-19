@@ -1110,9 +1110,9 @@ button:disabled{cursor:not-allowed}
     <p><b>选人助手</b>：选人时点对面已经亮出的英雄，按你自己有详细数据的比赛里 10 分钟的对线结果给建议：走哪一路最稳、该避开谁、对面这些英雄通常出现在你的哪一路，以及你在推荐的路上最稳的英雄。和某个英雄对线次数少时结果会往 50% 靠，不会因为一两场就下结论。</p>
     <p><b>状态</b>：上一把结束到下一把开始不到 1 小时，算同一次连打。「概览」里列出一次连打的第 1、2、3、4 把起各自的胜率，以及同一次连打里连输两把、连赢两把之后，和凌晨 0–5 点开的比赛的胜率（4 场以上才显示），竖线是你平时的胜率。最近一把结束不到 2 小时、刚连输两把（或这次已经打到第 4 把），而以往这种时候你的胜率比平时低 5 个百分点以上（至少 5 场），概览顶部会提醒一句。</p>
     <p><b>和平时的你比</b>：拿你同一个英雄其他各局（不到 3 场时改用同一个位置，至少 4 场）每分钟经济的中位数当参照。比赛卡片上 10 分钟（20 分钟、全局时看 20 分钟）比参照快或慢 8% 以上会标出来；比赛详情的「曲线」里画出这一局和参照的差。</p>
-    <p><b>差多少能赢线</b>：把落后换算成能执行的目标，按 10 分钟前后的平均值估算：一个正补约 40 经济；少死一次约等于自己多 300 经济、200 经验，对手少 170 经济、150 经验。4、5 号位不按补刀计算。</p>
+    <p><b>对线复盘</b>：仅在 10 分钟对线劣势且经济落后时，显示第 5 到第 10 分钟的实际经济差变化。缺少数据或变化不足 300 时不显示。</p>
     <p><b>领先条</b>：我（我方）在左、对手在右，条从中线往左伸（绿色）表示我领先，往右伸（红色）表示对手领先，越长差距越大。</p>
-    <p><b>对位</b>：选 10 分钟时看的是对线，按分路比较：比如我方优势路的 1、5 号位对对方劣势路的 3、4 号位，中路 2 号位对 2 号位；同一路里再按 10 分钟经济从高到低一一对应，2 打 1 时两人都和那名对手比较。选 20 分钟或全局时按位置比较：1 号位对 1 号位，2 号位对 2 号位，依此类推。全局用的是比赛结束时的数据。</p>
+    <p><b>对位</b>：选 10 分钟时看的是对线，按分路比较：比如我方优势路的 1、5 号位对对方劣势路的 3、4 号位，中路 2 号位对 2 号位；同一路优先按 1 对 3、2 对 2、4 对 5 配对，位置不齐时优先核心对核心、辅助对辅助，2 打 1 时两人都和那名对手比较。选 20 分钟或全局时按位置比较：1 号位对 1 号位，2 号位对 2 号位，依此类推。全局用的是比赛结束时的数据。</p>
     <p><b>位置（估算）</b>：每队按 10 分钟经济取前三为核心、后二为辅助，再结合所在分路：核心在优势路为 1 号位、中路为 2 号位、劣势路为 3 号位；辅助在劣势路为 4 号位、优势路为 5 号位，游走或打野的按剩余位置补齐。</p>
     <p><b>表现评分（0–10）</b>：基于 OpenDota 提供的同英雄百分位（这局的 GPM、XPM、正补、击杀、死亡、助攻、英雄伤害、建筑伤害分别超过了多少同英雄玩家），核心位和辅助位使用不同权重加权平均，死亡越少分越高。每队评分最高的人标为 MVP 或败方 MVP。能力雷达使用同样的百分位。</p>
     <p><b>某分钟的击杀和死亡</b>：死亡只统计被敌方英雄击杀的次数；接口没有助攻的时间记录，所以分钟数据里只有击杀和死亡，助攻只在全场 KDA 里出现。</p>
@@ -1606,17 +1606,30 @@ function comparePositions(m, myRad, T, rules){
 
 function compareLane(m, myRad, laneId, t, rules){
   const verdict = pct => classify(pct, rules);
-  const byG = (a, b) => (b.g[PAIR_T] ?? 0) - (a.g[PAIR_T] ?? 0);
-  const A = m.players.filter(p => p.rad === myRad && p.lane === laneId).sort(byG);
-  const B = m.players.filter(p => p.rad !== myRad && p.lane === laneId).sort(byG);
+  const order = (a,b) => (a.pos || 6)-(b.pos || 6) ||
+    (b.g[PAIR_T] ?? 0)-(a.g[PAIR_T] ?? 0) || a.slot-b.slot;
+  const A = m.players.filter(p => p.rad === myRad && p.lane === laneId).sort(order);
+  const B = m.players.filter(p => p.rad !== myRad && p.lane === laneId).sort(order);
   const sum = (players, field) => {
     const values = players.map(player => sampleAt(m, player[field], t));
     return values.includes(null) ? null : values.reduce((total, value) => total + value, 0);
   };
   const c = {A, B, sumA:sum(A, "g"), sumB:sum(B, "g"), xA:sum(A, "x"), xB:sum(B, "x"), verdict:null, diff:null, xdiff:null, perHead:false, pairs:[]};
-  A.forEach((p, i) => c.pairs.push([p, B.length ? B[Math.min(i, B.length - 1)] : null]));
-  if(A.length) B.slice(A.length).forEach(q => c.pairs.push([A[A.length - 1], q, true]));
-  else B.forEach(q => c.pairs.push([null, q]));
+  // Reserve all standard matchups before filling unusual lanes or missing roles.
+  const opposite = [0,3,2,1,5,4], remaining = new Set(B), paired = new Map();
+  for(const matches of [
+    (p,q)=>p.pos && opposite[p.pos]===q.pos,
+    (p,q)=>p.pos && q.pos && (p.pos<=3)===(q.pos<=3),
+    ()=>true
+  ]){
+    for(const p of A){
+      if(paired.has(p)) continue;
+      const q=B.find(q=>remaining.has(q) && matches(p,q));
+      if(q){ paired.set(p,q); remaining.delete(q); }
+    }
+  }
+  for(const p of A) c.pairs.push([p,paired.get(p) ?? B.at(-1) ?? null]);
+  for(const q of remaining) c.pairs.push(A.length ? [A.at(-1),q,true] : [null,q]);
   if(!A.length || !B.length || c.sumA == null || c.sumB == null) return c;
   c.perHead = A.length !== B.length;
   const a = c.perHead ? c.sumA / A.length : c.sumA, b = c.perHead ? c.sumB / B.length : c.sumB;
@@ -1632,31 +1645,19 @@ function compareLane(m, myRad, laneId, t, rules){
   c.verdict = verdict(c.mix);
   return c;
 }
-/* 差多少能赢线：把落后换算成「再补几刀」或「少死几次」。
-   估算口径：一个正补约 40 经济；少死一次约等于自己多 300 经济、200 经验，对手少 170 经济、150 经验（复活和走回线上的损失加上对手的击杀奖励）。 */
-const LH_GOLD = 40, DEATH_SWING = {g:300, x:200, og:170, ox:150};
-const VRANK = {stomped:-2, lose:-1, draw:0, win:1, stomp:2};
-function estimateGap(c, m, me, T, rules){
-  const verdict = pct => classify(pct, rules);
-  if(!c || !c.verdict || !me || VRANK[c.verdict] >= 1) return null;
-  const target = c.verdict === "draw" ? "win" : "draw", lane = !!c.A;
-  if(!lane && !(c.a && c.b)) return null;
-  const nA = lane && c.perHead ? c.A.length : 1, nB = lane && c.perHead ? c.B.length : 1;
-  const G0 = lane ? c.sumA : vG(m, c.a, T) || 0, OG0 = lane ? c.sumB : vG(m, c.b, T) || 0;
-  const X0 = lane ? c.xA : vX(m, c.a, T) || 0, OX0 = lane ? c.xB : vX(m, c.b, T) || 0;
-  const ok = (dG, dX, dOG, dOX) => { const a = (G0 + dG) / nA, b = Math.max(0, OG0 - dOG) / nB, xa = (X0 + dX) / nA, xb = Math.max(0, OX0 - dOX) / nB;
-    return VRANK[verdict(mixPct((a - b) / Math.max(a, b, 1), (xa - xb) / Math.max(xa, xb, 1), xa + xb))] >= VRANK[target]; };
-  let g = null;
-  if(ok(8000, 0, 0, 0)){ let lo = 0, hi = 8000; while(hi - lo > 10){ const mid = (lo + hi) / 2; ok(mid, 0, 0, 0) ? hi = mid : lo = mid; } g = Math.ceil(hi / 10) * 10; }
-  const dm = vD(m, me, T) || 0; let deaths = null;
-  for(let k = 1; k <= Math.min(dm, 3); k++) if(ok(k * DEATH_SWING.g, k * DEATH_SWING.x, k * DEATH_SWING.og, k * DEATH_SWING.ox)){ deaths = k; break; }
-  return {target, g, lh:g == null ? null : Math.max(1, Math.ceil(g / LH_GOLD)), deaths, dm, sup:me.pos >= 4};
-}
-function estimatePlayerGap(row, minute, rules){
-  const analysis = row.an;
-  if(!analysis?.me) return null;
-  const comparison = minute === 10 ? analysis.myL : analysis.pc[analysis.me.pos];
-  return estimateGap(comparison, row.m, analysis.me, minute, rules);
+// Only describe observed changes on a losing lane. Do not infer missed opportunities.
+function laneGoldTrend(c,m){
+  if(!c || !["lose","stomped"].includes(c.verdict) || !(c.diff<0)) return null;
+  const atFive=players=>{
+    const gold=players.map(p=>sampleAt(m,p.g,5));
+    if(!gold.length || gold.some(v=>v==null)) return null;
+    return gold.reduce((a,b)=>a+b,0)/(c.perHead?gold.length:1);
+  };
+  const before=difference(atFive(c.A),atFive(c.B));
+  if(before==null) return null;
+  const after=Math.round(c.diff), change=after-Math.round(before);
+  if(Math.abs(change)<300) return null;
+  return {before:Math.round(before),after,change,perHead:c.perHead};
 }
 
 function analyseMatch(r, {minute:T, accountId, rules}){
@@ -1793,8 +1794,7 @@ const laneMode = () => S.T === 10;
 const verdict = pct => classify(pct,currentRules());
 const laneCompare = (match,rad,lane,t) => compareLane(match,rad,lane,t,currentRules());
 const posCompare = (match,rad,t) => comparePositions(match,rad,t,currentRules());
-const laneGap = (comparison,match,me,t) => estimateGap(comparison,match,me,t,currentRules());
-const myGap = (row,t) => estimatePlayerGap(row,t,currentRules());
+const myGap = (row,t) => t===10 ? laneGoldTrend(row.an?.myL,row.m) : null;
 function analyse(row){
   return analyseMatch(row,{minute:S.T,accountId:S.acc,rules:currentRules()});
 }
@@ -1804,7 +1804,7 @@ const agg = rows => aggregateRows(rows,S.T);
 const stateData = rows => sessionData(rows,S.rows);
 const tiltNow = () => detectTilt(S.rows,nowS());
 const draftData = () => buildDraftData(S.rows,currentRules());
-const gapStats = (rows,minute) => countGaps(rows,minute,currentRules());
+const gapStats = (rows,minute) => countGaps(rows,minute);
 
 // Scope memoization to a render, including when two queries have equal lengths.
 const baselineCache = new Map();
@@ -1818,13 +1818,11 @@ const paceAt = (row,minute) => relativePace(row,minute,ghostOf(row));
 const tl = T => T === ALL ? "全场" : T + " 分钟";
 const tlb = T => T === ALL ? "全局" : T + " 分钟";
 const MU = () => laneMode() ? "对线" : "对位";
-function gapText(g, short){
+function gapText(g,short){
   if(!g) return "";
-  const lhOk = !g.sup && g.lh != null && g.lh <= 60, parts = [];
-  if(g.deaths) parts.push(`少死 ${g.deaths} 次`);
-  if(lhOk) parts.push(short ? `再补 ${g.lh} 刀` : `再补 ${g.lh} 刀（约 ${fmt(g.g)} 经济）`);
-  if(!parts.length) return short ? "" : g.sup && g.g != null && g.g <= 2400 ? `这一路要多约 ${fmt(g.g)} 经济才到${V[g.target][0]}` : `差距较大：这一路要多约 ${fmt(g.g || 8000)} 经济才到${V[g.target][0]}`;
-  return parts.join("或") + ` → ${V[g.target][0]}`;
+  const label=g.perHead?"人均经济差":"经济差";
+  return short ? `5–10′ ${label} ${sign(g.before)} → ${sign(g.after)}`
+    : `5′ ${sign(g.before)} → 10′ ${sign(g.after)}（变化 ${sign(g.change)}）`;
 }
 /* 我方视角：下路=天辉优势路/夜魇劣势路，上路相反 */
 const roleOf = (laneId, rad) => laneId === 2 ? "中路" : (laneId === 1) === rad ? "优势路" : "劣势路";
@@ -2805,13 +2803,6 @@ function insights(F){
     if(ld != null && Math.abs(ld) >= 3 && opp.length >= MIN)
       out.push({t:ld > 0 ? "good" : "bad", h:ld > 0 ? "补刀压过对位" : "补刀被对位压制", d:`${T} 分钟平均正补比对位${ld > 0 ? "多" : "少"} ${b(Math.abs(Math.round(ld)))} 个`});
   }
-  // 劣势局差在哪
-  { const st = gapStats(P, T);
-    if(st.n >= 4){
-      if(st.d1 >= st.n * .5) out.push({t:"bad", h:`${MU()}劣势多半差在阵亡`, d:`${st.n} 场${MU()}劣势里，${b(st.d1)} 场少死 1 次就能拉回均势`});
-      else if(st.l10 >= st.n * .5) out.push({t:"bad", h:`${MU()}劣势多半差在补刀`, d:`${st.n} 场${MU()}劣势里，${b(st.l10)} 场再补 10 刀以内就能拉回均势`});
-      else if(st.big >= st.n * .5) out.push({t:"", h:`${MU()}劣势通常不是一两次失误`, d:`${st.n} 场${MU()}劣势里，${b(st.big)} 场差距超过 1 次阵亡和 15 刀，更可能是英雄或组合被克制`});
-    } }
   // 4. 对线最稳的英雄
   const hs = [...groupBy(P.filter(r => r.an.v), r => r.hero)].map(([id, rs]) => ({id, n:rs.length, lg:rs.filter(r => GOODV(r.an.v)).length / rs.length})).filter(o => o.n >= MIN && o.lg >= .6).sort((a, b) => b.lg - a.lg || b.n - a.n)[0];
   if(hs) out.push({t:"good", h:`${MU()}最稳的英雄：${esc(hname(hs.id))}`, d:`${hs.n} 场里占优 ${b(pc(hs.lg))}`, hero:hs.id});
@@ -2953,7 +2944,7 @@ function cardHtml(r,canReview=false){
   const tags = (pc != null && Math.abs(pc) >= .08 ? `<span class="tag pace ${pc > 0 ? "up" : "down"}" title="${paceT()} 分钟经济和${esc((ghostOf(r) || {}).label || "平时")}相比">${paceWord(pc)}</span>` : "") + (r.lobby === 7 ? '<span class="tag">天梯</span>' : "") + (r.party > 1 ? `<span class="tag">${r.party} 人组排</span>` : "") + (r.m && SRC[r.m.src] ? `<span class="tag src">${SRC[r.m.src]}</span>` : "");
   const kp = an && an.kp != null;
   const why = an ? whyHtml(r) : "";
-  const gp = an ? myGap(r, T) : null, gpShow = gp && (gp.deaths === 1 || (!gp.sup && gp.lh != null && gp.lh <= 20)) ? `<div class="gapl" title="估算：一个正补约 40 经济，少死一次约等于双方经济经验各变化数百">差一点：${gapText(gp, true)}</div>` : "";
+  const gp=myGap(r,T), gpShow=gp ? `<div class="gapl">${esc(gapText(gp,true))}</div>` : "";
   let h = `<article class="mr ${r.win ? "win" : "loss"}${open ? " open" : ""}${why ? " has-why" : ""}" data-id="${r.id}"${an ? ` tabindex="0" aria-expanded="${open}"` : ""}>
     <div class="mr-art">${himg(r.hero, "art")}<div class="who"><b>${esc(hname(r.hero))}</b>${an ? posB(an.pos) : ""}</div></div>
     <div class="mr-res"><div class="l1"><span class="res">${r.win ? "胜" : "负"}</span><span class="n">${dur(r.dur)}</span></div><div class="md">${esc(modeName(r))}</div><div class="l3">${sideB(r.rad)}<span>${ago(r.start)}</span></div>${tags ? `<div class="tags">${tags}</div>` : ""}</div>
@@ -2991,7 +2982,6 @@ function posDetail(r){
     const c = an.pc[k], p = c.a, q = c.b;
     const mid = p && q ? `<div class="d-mid">${vPill(c.verdict)}${tug(c.pct, .4)}<span class="n"><span class="mist">经济</span> <span class="${cls(Math.round(c.diff))}">${sign(c.diff)}</span>　<span class="mist">经验</span> <span class="${cls(Math.round(c.xdiff))}">${sign(c.xdiff)}</span></span></div>` : '<div class="d-mid mist">—</div>';
     h += `<div class="duel${p && p.slot === r.slot ? " me" : ""}">${duelSide(r, p)}${duelStats(r, p)}${mid}${duelStats(r, q, true)}${duelSide(r, q, true)}</div>`;
-    if(p && p.slot === r.slot){ const gt = gapText(laneGap(c, r.m, an.me, T)); if(gt) h += `<p class="gapd"><b>差多少能赢线</b>${esc(gt)}</p>`; }
   }
   return h + "</section></div></div>";
 }
@@ -3000,11 +2990,11 @@ function laneDetail(r){
   let h = `<div class="ld"><div class="ld-map">${matchMap(r, true)}<p>${T} 分钟经济差</p></div><div>`;
   ROLES.forEach(k => {
     const L = LANES.find(l => l.id === LANE_OF(k, r.rad)), c = an.lanes[L.id];
-    const gpL = an.me.lane === L.id ? gapText(laneGap(c, r.m, an.me, T)) : "";
+    const gpL = an.me.lane === L.id ? myGap(r,T) : null;
     h += `<section class="lane${gpL ? " has-gap" : ""}"><header><b>${ROLE_CN[k]}</b><span class="mist">${L.name}</span>${vPill(c.verdict)}<span class="sp"></span>` +
       (c.verdict ? `<span>经济 <span class="n ${cls(Math.round(c.diff))}">${sign(c.diff)}</span></span><span>经验 <span class="n ${cls(Math.round(c.xdiff))}">${sign(c.xdiff)}</span></span>${c.perHead ? `<span class="mist">${c.A.length} 打 ${c.B.length}，按人均算</span>` : ""}` : "") + "</header>";
     if(c.verdict) h += tug(c.pct, .4, "lg", "这一路的经济领先比例");
-    if(gpL) h += `<p class="gapd"><b>差多少能赢线</b>${esc(gapText(laneGap(c, r.m, an.me, T)))}</p>`;
+    if(gpL) h += `<p class="gapd"><b>${gpL.perHead?"人均经济差":"经济差"}</b>${esc(gapText(gpL))}</p>`;
     c.pairs.forEach(([p, q, extra]) => {
       const dg = p && q ? at(p.g, T) - at(q.g, T) : null, dx = p && q ? at(p.x, T) - at(q.x, T) : null;
       const mid = p && q ? `<div class="d-mid">${tug(rel(at(p.g, T), at(q.g, T)), .4)}<span class="n"><span class="mist">经济</span> <span class="${cls(dg)}">${sign(dg)}</span>　<span class="mist">经验</span> <span class="${cls(dx)}">${sign(dx)}</span></span>${extra ? `<span class="mist" style="font-size:11px">和 ${esc(hname(p.hero))} 比</span>` : ""}</div>` : '<div class="d-mid mist">—</div>';
@@ -3041,22 +3031,15 @@ function onceRows(key, data){
   if(multi.length < 3 || !once || (S.once && S.once[key])) return {rows:data, btn:once && multi.length >= 3 ? `<button type="button" class="lnk oncebtn" data-once="${key}">收起只出现 1 次的</button>` : ""};
   return {rows:multi, btn:`<button type="button" class="lnk oncebtn" data-once="${key}">再显示 ${once} 个只出现 1 次的</button>`};
 }
-/* 劣势局差在哪：少死 1 次、多补 10 刀以内、还是差距本身就大 */
-function countGaps(P, T, rules){
-  const bad = P.filter(r => r.an && BADV(r.an.v)), out = {n:bad.length, d1:0, l10:0, big:0, lh:[]};
-  bad.forEach(r => { const g = estimatePlayerGap(r, T, rules); if(!g) return;
-    const d1 = g.deaths === 1, l10 = !g.sup && g.lh != null && g.lh <= 10;
-    if(d1) out.d1++; if(l10) out.l10++; if(!d1 && !l10 && !(!g.sup && g.lh != null && g.lh <= 15)) out.big++;
-    if(!g.sup && g.lh != null) out.lh.push(g.lh); });
-  out.lh.sort((a, b) => a - b); out.mid = out.lh.length ? out.lh[out.lh.length >> 1] : null;
-  return out;
+function countGaps(rows,minute){
+  const trends=minute===10 ? rows.map(r=>laneGoldTrend(r.an?.myL,r.m)).filter(Boolean) : [];
+  return {n:trends.length,worse:trends.filter(g=>g.change<0).length};
 }
 function gapPane(P){
-  const st = gapStats(P, S.T); if(st.n < 3) return "";
-  const row = (l, v, col) => `<div class="wl"><span>${l}</span><span class="wbar"><i style="width:${(v / st.n * 100).toFixed(1)}%;background:${col}"></i></span><span class="n" style="text-align:right">${v} 场</span></div>`;
-  return `<section class="pane" style="margin-bottom:18px"><header class="ph"><h3>差多少能赢线</h3><span class="aside">${st.n} 场${MU()}劣势拉回均势需要</span></header>
-    <div class="gap-g">${row("少死 1 次", st.d1, "var(--gilt)")}${row("再补 10 刀内", st.l10, "var(--river)")}${row("差距较大", st.big, "#4a6577")}</div>
-    ${st.mid != null ? `<p class="mist gap-n">只靠补刀的话，一般要再补 <b class="n">${st.mid}</b> 刀</p>` : ""}</section>`;
+  const {n,worse}=gapStats(P,S.T);
+  if(n<3) return "";
+  return `<section class="pane stackp"><header class="ph"><h3>对线落后时的经济变化</h3><span class="aside">5–10 分钟</span></header>
+    <p>10 分钟对线劣势且经济落后的比赛中，有 ${n} 场经济差变化至少 300。其中 <b class="down">${worse} 场经济差向敌方倾斜</b>，<b class="up">${n-worse} 场追回部分经济</b>。</p></section>`;
 }
 /* ---------- 幽灵配速：和平时的自己比 ----------
    参照线 = 你同英雄其他各局每分钟经济的中位数；同英雄不到 3 场时改用同位置（至少 4 场）。 */
