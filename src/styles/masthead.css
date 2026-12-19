@@ -18,3 +18,9 @@
 #status.err{color:var(--ember)}
 .bar{flex:1;max-width:260px;height:3px;background:var(--ridge);border-radius:2px;overflow:hidden;display:none}
 .bar i{display:block;height:100%;width:0;background:var(--gilt);transition:width .4s}
+
+.mast-in{position:relative}
+#language{position:absolute;top:0;right:0;font-size:13px;max-width:100px}
+.brand{padding-right:100px}
+@media(min-width:1050px){.mast-in{padding-right:110px}.brand{padding-right:0}}
+@media(max-width:480px){.brand p{display:none}.brand{gap:7px}.brand h1{font-size:16px}}
