@@ -116,3 +116,37 @@ function matchAttribution(row,frames){
     roleEntry(frames[0],midLoss.entry.player)?.gold) : null;
   return {known,won,closing,absences,me:profile(me),impact:profile(impact),tied,pressure,midLoss,midGap,swing};
 }
+
+// A refreshed match is a new object. Cache only the outcome, never the selected player's perspective.
+const lossReviewCache=new WeakMap();
+function lossReview(row){
+  if(lossReviewCache.has(row.m)) return lossReviewCache.get(row.m);
+  const full=reviewFrames(row)[4];
+  const summary=full.ranked?.length===10 ? {
+    pressure:full.pressure?.entry.player,
+    provisional:!!full.pressure?.provisional,
+    leader:full.leader?.player
+  } : null;
+  lossReviewCache.set(row.m,summary);
+  return summary;
+}
+
+function lossBreakdown(rows,review=lossReview){
+  const counts={losses:0,scored:0,overlap:0,uncertain:0,allies:[0,0,0,0,0],enemies:[0,0,0,0,0]};
+  for(const row of rows){
+    if(row.win!==false || row.m?.winnerKnown===false) continue;
+    counts.losses++;
+    if(!row.m?.parsed) continue;
+    const result=review(row);
+    if(!result) continue;
+    counts.scored++;
+    const {pressure,leader,provisional}=result;
+    const teammate=pressure && pressure.rad===row.rad && pressure.slot!==row.slot;
+    const opposing=leader && leader.rad!==row.rad;
+    if(teammate && provisional) counts.uncertain++;
+    if(teammate && !provisional) counts.allies[pressure.pos-1]++;
+    if(opposing) counts.enemies[leader.pos-1]++;
+    if(teammate && !provisional && opposing) counts.overlap++;
+  }
+  return counts;
+}

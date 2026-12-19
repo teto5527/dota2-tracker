@@ -975,3 +975,24 @@ test('offlane farming alone, missing records, strong participation or playing fr
   run('for(const f of match.events.fights) f.players[6].damage=5000');
   assert.equal(run('check()'),null);
 });
+
+test('loss breakdown excludes the viewer and allied tempo leader in 9153367662',()=>{
+  const run=closingFixture(9153367662,132);
+  run('const lost={...row,win:false}');
+  assert.equal(run('lossBreakdown([lost]).allies[2]'),1);
+  assert.equal(run('lossBreakdown([lost]).enemies.reduce((x,y)=>x+y,0)'),0);
+  assert.equal(run('lossBreakdown([{...lost,slot:129}]).allies[2]'),0);
+  assert.equal(run('lossBreakdown([{...lost,win:true}]).losses'),0);
+});
+
+test('loss breakdown separates overlap, provisional calls and incomplete losses',()=>{
+  const {run}=environment();
+  run(read('src/analytics/attribution.js'));
+  run(`const base={win:false,m:{parsed:true},rad:true,slot:0,
+    pressure:{rad:true,slot:1,pos:2},leader:{rad:false,pos:4}};
+    const counts=lossBreakdown([base,{...base,provisional:true},
+      {...base,m:{parsed:false}},{...base,m:{winnerKnown:false}}],r=>r);`);
+  assert.deepEqual(JSON.parse(run('JSON.stringify(counts)')),{
+    losses:3,scored:2,overlap:1,uncertain:1,allies:[0,1,0,0,0],enemies:[0,0,0,2,0]
+  });
+});

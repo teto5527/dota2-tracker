@@ -111,3 +111,15 @@ i.ring{background-image:radial-gradient(circle,transparent 7.6px,var(--gilt) 8px
 .fbar .n{width:26px;font-size:15px;font-weight:600}
 .fbar.l .n{text-align:right}
 .fly-note{font-size:var(--secondary);color:var(--mist);text-align:center;margin:0 0 14px}
+.loss-summary table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;margin-bottom:6px}
+.loss-summary :is(th,td){padding:8px 0;text-align:center;color:var(--mist);font-weight:400}
+.loss-summary th:first-child{text-align:left;width:8em}
+.loss-summary tbody tr{border-top:1px solid var(--edge)}
+.loss-summary tbody th,.loss-summary td:last-child{color:var(--bone);font-weight:600}
+.loss-summary td.peak{color:var(--gilt);font-weight:700;background:var(--well)}
+.loss-summary small{font-size:12px}
+@media(max-width:480px){
+ .loss-summary table{font-size:11px}
+ .loss-summary th:first-child{width:6.5em}
+ .loss-summary thead th{line-height:1.3}
+}
