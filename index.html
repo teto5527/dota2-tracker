@@ -620,6 +620,18 @@ i.ring{background-image:radial-gradient(circle,transparent 7.6px,var(--gilt) 8px
 .fbar .n{width:26px;font-size:15px;font-weight:600}
 .fbar.l .n{text-align:right}
 .fly-note{font-size:var(--secondary);color:var(--mist);text-align:center;margin:0 0 14px}
+.loss-summary table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;margin-bottom:6px}
+.loss-summary :is(th,td){padding:8px 0;text-align:center;color:var(--mist);font-weight:400}
+.loss-summary th:first-child{text-align:left;width:8em}
+.loss-summary tbody tr{border-top:1px solid var(--edge)}
+.loss-summary tbody th,.loss-summary td:last-child{color:var(--bone);font-weight:600}
+.loss-summary td.peak{color:var(--gilt);font-weight:700;background:var(--well)}
+.loss-summary small{font-size:12px}
+@media(max-width:480px){
+ .loss-summary table{font-size:11px}
+ .loss-summary th:first-child{width:6.5em}
+ .loss-summary thead th{line-height:1.3}
+}
 </style>
 
 <style>
@@ -2770,7 +2782,7 @@ function profileHtml(){
   </section>`;
 }
 function navHtml(F){
-  const t = [["overview","概览"],["matches","比赛"],["heroes","英雄"],["pos","位置"],["lane",MU()],["draft","选人"],["peers","队友"]];
+  const t = [["overview","概览"],["matches","比赛"],["heroes","英雄"],["pos","复盘"],["lane",MU()],["draft","选人"],["peers","队友"]];
   let h = `<div class="nav"><div class="nav-in"><div class="tabs" role="tablist">${t.map(x => `<button type="button" role="tab" aria-selected="${S.tab === x[0]}" data-tab="${x[0]}" class="${S.tab === x[0] ? "on" : ""}">${x[1]}</button>`).join("")}</div><span class="sp"></span>`;
   const noF = S.tab === "peers" || S.tab === "draft";
   if(!noF){ const nf = ["hero", "pos", "res", "lane"].filter(k => S.f[k]).length;
@@ -2968,15 +2980,33 @@ function insights(F){
   if(hs) out.push({t:"good", h:`${MU()}最稳的英雄：${esc(hname(hs.id))}`, d:`${hs.n} 场里占优 ${b(pc(hs.lg))}`, hero:hs.id});
   return out.slice(0, 6);
 }
+function lossBreakdownHtml(rows){
+  const {losses,scored,overlap,uncertain,allies,enemies}=lossBreakdown(rows);
+  if(!losses) return "";
+  const header=`<h4>败局归因 <span class="mist">已评估 ${scored} / ${losses} 场败局</span></h4>`;
+  if(!scored) return `<div class="ins-grp">${header}<button class="lnk" type="button" data-tab="pos">查看复盘与解析进度 ›</button></div>`;
+  function line(label,counts){
+    const peak=Math.max(...counts);
+    return `<tr><th scope="row">${label}</th>${counts.map(n=>`<td class="${n && n===peak?"peak":""}">${n}</td>`).join("")}<td>${counts.reduce((a,b)=>a+b,0)}</td></tr>`;
+  }
+  const notes=["不含本人",uncertain?`另有 ${uncertain} 场疑似队友背锅，未计入`:"",
+    overlap?`两项重合 ${overlap} 场`:""].filter(Boolean);
+  return `<div class="ins-grp loss-summary">${header}
+    <table aria-label="败局全局归因场次"><thead><tr><th scope="col">场次</th>${[1,2,3,4,5].map(pos=>`<th scope="col">${pos}号位</th>`).join("")}<th scope="col">合计</th></tr></thead>
+    <tbody>${line("队友背锅",allies)}${line("敌方掌控节奏",enemies)}</tbody></table>
+    <small class="mist">按全局复盘统计 · ${notes.join(" · ")}</small></div>`;
+}
+
 function insightsHtml(F){
-  const L = insights(F);
-  if(!L.length) return "";
+  const L = insights(F), losses=lossBreakdownHtml(F);
+  if(!L.length && !losses) return "";
   const why = L.filter(o => o.grp === "why"), tr = L.filter(o => o.grp !== "why"), cx = recentCauses(F).ctx, nP = F.filter(r => r.an).length;
   L.forEach((o, i) => o._i = i);
   const item = o => `<div class="ins-i ${o.t}${o._i >= 3 ? " cut" : ""}"><b class="ins-h">${o.hero ? himg(o.hero) : ""}<span>${o.h}</span></b><p>${o.d}</p></div>`;
   const grp = (title, note, arr) => arr.length ? `<div class="ins-grp${arr.every(o => o._i >= 3) ? " allcut" : ""}"><h4>${title}<span class="mist">${note}</span></h4><div class="ins-g">${arr.map(item).join("")}</div></div>` : "";
   const clip = L.length > 3 && !S.insAll;
   return `<section class="pane stackp ins${clip ? " clip" : ""}"><header class="ph"><h3>要点</h3></header>
+    ${losses}
     ${grp("胜负局对比", cx ? `近 ${cx.n} 场已解析 · ${cx.w} 胜 ${cx.l} 负` : "", why)}${grp("强项和弱项", `已解析 ${nP} 场 · ${tl(S.T)}`, tr)}
     ${L.length>3 ? `<button type="button" class="lnk insmore" data-insmore="1" aria-expanded="${!clip}">${clip ? "再看 "+(L.length-3)+" 条" : "收起更多"}</button>` : ""}</section>`;
 }
@@ -3739,6 +3769,40 @@ function matchAttribution(row,frames){
     roleEntry(frames[0],midLoss.entry.player)?.gold) : null;
   return {known,won,closing,absences,me:profile(me),impact:profile(impact),tied,pressure,midLoss,midGap,swing};
 }
+
+// A refreshed match is a new object. Cache only the outcome, never the selected player's perspective.
+const lossReviewCache=new WeakMap();
+function lossReview(row){
+  if(lossReviewCache.has(row.m)) return lossReviewCache.get(row.m);
+  const full=reviewFrames(row)[4];
+  const summary=full.ranked?.length===10 ? {
+    pressure:full.pressure?.entry.player,
+    provisional:!!full.pressure?.provisional,
+    leader:full.leader?.player
+  } : null;
+  lossReviewCache.set(row.m,summary);
+  return summary;
+}
+
+function lossBreakdown(rows,review=lossReview){
+  const counts={losses:0,scored:0,overlap:0,uncertain:0,allies:[0,0,0,0,0],enemies:[0,0,0,0,0]};
+  for(const row of rows){
+    if(row.win!==false || row.m?.winnerKnown===false) continue;
+    counts.losses++;
+    if(!row.m?.parsed) continue;
+    const result=review(row);
+    if(!result) continue;
+    counts.scored++;
+    const {pressure,leader,provisional}=result;
+    const teammate=pressure && pressure.rad===row.rad && pressure.slot!==row.slot;
+    const opposing=leader && leader.rad!==row.rad;
+    if(teammate && provisional) counts.uncertain++;
+    if(teammate && !provisional) counts.allies[pressure.pos-1]++;
+    if(opposing) counts.enemies[leader.pos-1]++;
+    if(teammate && !provisional && opposing) counts.overlap++;
+  }
+  return counts;
+}
 // Cumulative XP approximation. https://dota2-tools.com/gpm-xpm-calculator/
 const TEMPO_XP = [0,250,650,1200,2000,2850,3775,4825,5975,7200,8500,9875,11325,12850,14450,
   16125,17875,19700,21600,23600,25800,28200,30800,33600,36600,40600,45600,51600,58600,66600];
@@ -4475,11 +4539,11 @@ function posHtml(filteredRows){
   });
   const picker=`<section class="pane tempo-board">
     ${S.reviewOrigin?`<button type="button" class="review-back" data-return-review>← 返回${S.reviewOrigin.tab==="overview"?"概览":"比赛列表"}</button>`:""}
-    <header class="ph"><h3>位置对比${metricHelp("scores","评分说明","对位分满分 10 分。节奏、表现和责任满分 100 分。责任越高表示失误风险越高，展开对位详情可查看依据。")}</h3><span class="aside">已解析 ${rows.filter(r=>r.m?.parsed).length}/${rows.length}</span></header>
+    <header class="ph"><h3>复盘${metricHelp("scores","评分说明","对位分满分 10 分。节奏、表现和责任满分 100 分。责任越高表示失误风险越高，展开对位详情可查看依据。")}</h3><span class="aside">已解析 ${rows.filter(r=>r.m?.parsed).length}/${rows.length}</span></header>
     <div class="tempo-picker">
-      <button type="button" data-move="-1" ${index===0?"disabled":""}>上一场</button>
+      <button type="button" data-move="1" title="更早的比赛" ${index===rows.length-1?"disabled":""}>上一场</button>
       <select aria-label="选择比赛" id="tempo-list" data-match="${esc(selected.id)}">${options.join("")}</select>
-      <button type="button" data-move="1" ${index===rows.length-1?"disabled":""}>下一场</button>
+      <button type="button" data-move="-1" title="更新的比赛" ${index===0?"disabled":""}>下一场</button>
     </div>
     `;
   if(!selected.m?.parsed){

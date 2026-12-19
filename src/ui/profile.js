@@ -13,7 +13,7 @@ function profileHtml(){
   </section>`;
 }
 function navHtml(F){
-  const t = [["overview","概览"],["matches","比赛"],["heroes","英雄"],["pos","位置"],["lane",MU()],["draft","选人"],["peers","队友"]];
+  const t = [["overview","概览"],["matches","比赛"],["heroes","英雄"],["pos","复盘"],["lane",MU()],["draft","选人"],["peers","队友"]];
   let h = `<div class="nav"><div class="nav-in"><div class="tabs" role="tablist">${t.map(x => `<button type="button" role="tab" aria-selected="${S.tab === x[0]}" data-tab="${x[0]}" class="${S.tab === x[0] ? "on" : ""}">${x[1]}</button>`).join("")}</div><span class="sp"></span>`;
   const noF = S.tab === "peers" || S.tab === "draft";
   if(!noF){ const nf = ["hero", "pos", "res", "lane"].filter(k => S.f[k]).length;

@@ -76,15 +76,33 @@ function insights(F){
   if(hs) out.push({t:"good", h:`${MU()}最稳的英雄：${esc(hname(hs.id))}`, d:`${hs.n} 场里占优 ${b(pc(hs.lg))}`, hero:hs.id});
   return out.slice(0, 6);
 }
+function lossBreakdownHtml(rows){
+  const {losses,scored,overlap,uncertain,allies,enemies}=lossBreakdown(rows);
+  if(!losses) return "";
+  const header=`<h4>败局归因 <span class="mist">已评估 ${scored} / ${losses} 场败局</span></h4>`;
+  if(!scored) return `<div class="ins-grp">${header}<button class="lnk" type="button" data-tab="pos">查看复盘与解析进度 ›</button></div>`;
+  function line(label,counts){
+    const peak=Math.max(...counts);
+    return `<tr><th scope="row">${label}</th>${counts.map(n=>`<td class="${n && n===peak?"peak":""}">${n}</td>`).join("")}<td>${counts.reduce((a,b)=>a+b,0)}</td></tr>`;
+  }
+  const notes=["不含本人",uncertain?`另有 ${uncertain} 场疑似队友背锅，未计入`:"",
+    overlap?`两项重合 ${overlap} 场`:""].filter(Boolean);
+  return `<div class="ins-grp loss-summary">${header}
+    <table aria-label="败局全局归因场次"><thead><tr><th scope="col">场次</th>${[1,2,3,4,5].map(pos=>`<th scope="col">${pos}号位</th>`).join("")}<th scope="col">合计</th></tr></thead>
+    <tbody>${line("队友背锅",allies)}${line("敌方掌控节奏",enemies)}</tbody></table>
+    <small class="mist">按全局复盘统计 · ${notes.join(" · ")}</small></div>`;
+}
+
 function insightsHtml(F){
-  const L = insights(F);
-  if(!L.length) return "";
+  const L = insights(F), losses=lossBreakdownHtml(F);
+  if(!L.length && !losses) return "";
   const why = L.filter(o => o.grp === "why"), tr = L.filter(o => o.grp !== "why"), cx = recentCauses(F).ctx, nP = F.filter(r => r.an).length;
   L.forEach((o, i) => o._i = i);
   const item = o => `<div class="ins-i ${o.t}${o._i >= 3 ? " cut" : ""}"><b class="ins-h">${o.hero ? himg(o.hero) : ""}<span>${o.h}</span></b><p>${o.d}</p></div>`;
   const grp = (title, note, arr) => arr.length ? `<div class="ins-grp${arr.every(o => o._i >= 3) ? " allcut" : ""}"><h4>${title}<span class="mist">${note}</span></h4><div class="ins-g">${arr.map(item).join("")}</div></div>` : "";
   const clip = L.length > 3 && !S.insAll;
   return `<section class="pane stackp ins${clip ? " clip" : ""}"><header class="ph"><h3>要点</h3></header>
+    ${losses}
     ${grp("胜负局对比", cx ? `近 ${cx.n} 场已解析 · ${cx.w} 胜 ${cx.l} 负` : "", why)}${grp("强项和弱项", `已解析 ${nP} 场 · ${tl(S.T)}`, tr)}
     ${L.length>3 ? `<button type="button" class="lnk insmore" data-insmore="1" aria-expanded="${!clip}">${clip ? "再看 "+(L.length-3)+" 条" : "收起更多"}</button>` : ""}</section>`;
 }
