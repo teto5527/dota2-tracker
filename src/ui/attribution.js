@@ -96,10 +96,16 @@ function attributionHtml(row,frames){
     `${side(absence.entry)}${name(absence.entry)} · 断线 ${dur(absence.end-absence.start)}`,
     [`${dur(absence.start)} 断线，${absence.returned?dur(absence.end)+" 重连":"至比赛结束未见重连记录"}${absence.abandon?"，数据源标记弃赛":""}`,
       "断线期间的发育与参战数据受影响，无法据此判断个人操作或离线原因"],absence.entry);
+  function offlaneFacts(o,rival){
+    return [`15–${o.minute} 分钟补刀增加 ${o.ownFarm} 对 ${o.rivalFarm}，同期队伍最低经济差 ${sign(o.lead)}`,
+      `${dur(o.start)}–${dur(o.end)} 击杀 ${o.kills} 对 ${o.rivalKills}，${rival}取得 ${o.ganks} 次 Gank 击杀，直接击杀同位置对手 ${o.direct} 次`,
+      `完整团战记录中，${o.losses} 次本人阵亡、${rival}存活且伤害更高，团战伤害合计 ${fmt(o.damage)} 对 ${fmt(o.rivalDamage)}`];
+  }
   const blame=risk?card("risk",risk.provisional?"主要责任 · 待核实":"主要责任",
     side(risk.entry)+name(risk.entry)+" · "+risk.reason,
     [`责任分 ${risk.responsibility}，同位置对手为${name(risk.rival)}`,
       ...(risk.entry.player.rad===row.m.rw && a.known?["该选手所在队伍最终获胜，责任分反映个人表现，不代表失利归因"]:[]),
+      ...(risk.entry.role.offlane ? offlaneFacts(risk.entry.role.offlane,name(risk.rival)) : []),
       ...(risk.history?risk.history.map(({own,opp},i)=>`${i?"10–20":"0–10"}′ 节奏分 ${own.score.toFixed(1)} 对 ${opp.score.toFixed(1)}`):
         [`全局 KDA ${kda(risk.entry.window)}，对手 ${kda(risk.rival.window)}`]),
       ...(risk.provisional?["助攻记录或位置识别存在不确定性"]:[])],risk.entry)

@@ -944,3 +944,34 @@ test('legacy OpenDota cache gains event evidence without replacing player stats'
   assert.equal(run('closingEvidence(updated).fort'),2481);
   assert.equal(run('needsReviewData({...old,src:"replay"})'),false);
 });
+
+test('9153367662: offlane liability uses pre-disconnect teamfights and respects both perspectives',()=>{
+  const run=closingFixture(9153367662,132);
+  const pick=run('a.pressure');
+  assert.equal(pick.entry.player.slot,129);
+  assert.equal(pick.rival.player.slot,2);
+  assert.equal(pick.responsibility,85);
+  const o=pick.entry.role.offlane;
+  assert.deepEqual([o.start,o.end,o.ownFarm,o.rivalFarm],[900,1569,84,28]);
+  assert.deepEqual([o.kills,o.rivalKills,o.ganks,o.direct],[1,7,3,2]);
+  assert.deepEqual([o.losses,o.damage,o.rivalDamage],[2,2517,3946]);
+  assert.match(run('attributionHtml(row,frames)'),/三号位发育未转化为战斗优势/);
+  assert.equal(run('reviewFrames({...row,rad:true,slot:2})[4].pressure.entry.player.slot'),129);
+  assert.equal(run('match.rw=false;reviewFrames(row)[4].pressure.entry.player.slot'),129);
+});
+
+test('offlane farming alone, missing records, strong participation or playing from behind do not qualify',()=>{
+  const run=closingFixture(9153367662,132);
+  run('const p=match.players[6], q=match.players[2], check=(m=match,x=p)=>offlanePressure(m,x,q)');
+  for(const expr of [
+    'check({...match,ga:match.ga.map(()=>4000)})',
+    'check({...match,events:{...match.events,fights:[]}})',
+    'check({...match,events:{...match.events,absences:[{slot:129,start:980,end:1900}]}})',
+    'check(match,{...p,assistLog:Array.from({length:7},(_,i)=>[950+i,1])})',
+    'check(match,{...p,pos:4})',
+    'check(match,{...p,lht:[]})',
+    'check({...match,ga:[]})'
+  ]) assert.equal(run(expr),null,expr);
+  run('for(const f of match.events.fights) f.players[6].damage=5000');
+  assert.equal(run('check()'),null);
+});

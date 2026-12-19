@@ -180,6 +180,48 @@ function deathSource(entry,frame,minute){
   return {hero:killer.player.hero,count:top.count,deaths,relief:dominant?Math.round(12*top.count/deaths):0};
 }
 
+// Compare the two offlaners during the first sustained post-lane farm window.
+// Stop before a prolonged absence. A disconnect itself earns no liability points.
+function offlanePressure(match,p,q){
+  const log=match.events, start=900;
+  if(p.pos!==3 || q.pos!==3 || !log?.fights?.length || !p.heroKey ||
+    ![p,q].every(x=>x.hasKills && x.kl.length===x.k && [1,3].includes(x.lane))) return null;
+  const end=Math.min(match.dur,1800,...log.absences.filter(a=>
+    (a.slot===p.slot || a.slot===q.slot) && a.end>start).map(a=>a.start));
+  if(end-start<600) return null;
+  const minute=Math.floor(end/60), length=minute-15;
+  const lead=match.ga.slice(15,minute+1).filter(Number.isFinite).map(v=>p.rad?v:-v);
+  if(lead.length!==length+1 || lead.filter(v=>v>=2000).length<lead.length*.7) return null;
+  const farm=x=>difference(x.lht[minute],x.lht[15]);
+  const ownFarm=farm(p), rivalFarm=farm(q);
+  if(!Number.isFinite(p.g[15]) || !Number.isFinite(q.g[15]) || p.g[15]<q.g[15]*.9 ||
+     ownFarm==null || rivalFarm==null || rivalFarm<0 || ownFarm<4*length || ownFarm-rivalFarm<2*length) return null;
+  const inside=([t])=>t>start && t<end;
+  const own=p.kl.filter(inside), enemy=q.kl.filter(inside);
+  const direct=enemy.filter(([,key])=>key==="npc_dota_hero_"+p.heroKey).length;
+  const ganks=enemy.filter(([,key])=>match.players.some(v=>v.rad===p.rad &&
+    [1,2,3].includes(v.lane) && v.lane!==q.lane && key==="npc_dota_hero_"+v.heroKey)).length;
+  if(enemy.length<5 || enemy.length-own.length<4 || direct<1 || ganks<2) return null;
+  // Require repeated weak fights, not simply a low kill count for a utility hero.
+  const fights=log.fights.filter(f=>f.start>=start && f.end<end);
+  let deaths=0, damage=0, rivalDamage=0, losses=0, last=-1;
+  for(const fight of fights){
+    if(fight.start<=last) continue;
+    const a=fight.players.find(x=>x.slot===p.slot), b=fight.players.find(x=>x.slot===q.slot);
+    if(!a || !b || ![a.damage,b.damage,a.deaths,b.deaths].every(Number.isFinite)) continue;
+    last=fight.end;
+    deaths+=a.deaths;
+    damage+=a.damage;
+    rivalDamage+=b.damage;
+    if(a.deaths>0 && !b.deaths && b.damage>a.damage) losses++;
+  }
+  if(losses<2 || rivalDamage<=0 || damage>rivalDamage*.75) return null;
+  const assists=p.assistLog && new Set(p.assistLog.filter(inside).map(([time,slot])=>time+":"+slot)).size;
+  if(assists!=null && assists+own.length>=enemy.length) return null;
+  return {start,end,minute,ownFarm,rivalFarm,kills:own.length,rivalKills:enemy.length,
+    direct,ganks,losses,deaths,damage,rivalDamage,lead:Math.min(...lead)};
+}
+
 function selectResponsibility(candidates){
   candidates.sort((a,b)=>b.responsibility-a.responsibility);
   const [first,second]=candidates;
@@ -234,34 +276,35 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
       const helper=p.pos>=4, badLane=lane.advantage!=null && lane.advantage<35;
       const supportFailure=helper && badLane && lane.coreDeaths>=2 && w.d>=2*period &&
         w.a===0 && w.k===0 && !(w.cross>0) && minute!==20;
+      const offlane=full ? offlanePressure(match,p,rival.player) : null;
       const relieved=(helper && (lane.shared>0 || w.cross>=2)) ||
-        (p.pos===3 && lane.denial>=70);
+        (p.pos===3 && lane.denial>=70 && !offlane);
       const wastedFarm=p.pos===1 && full && metrics.damage!=null && metrics.tower!=null &&
         metrics.damage<25 && metrics.tower<25 && entry.gold>=rival.gold && w.d>=2*period &&
         (!carry.limited || (teamKills>=5 && Number.isFinite(w.a) && kp<.35));
-      const impact=roleClamp((v.score-w.score)*(midCase?1:1.6));
-      const failure=wastedFarm ? 100 : roleClamp((60-performance)*2);
-      const persistence=previous ? 100 : midCase ? midCase.streak*5 :
+      const impact=offlane ? roleClamp(20*(offlane.rivalKills-offlane.kills)) : roleClamp((v.score-w.score)*(midCase?1:1.6));
+      const failure=offlane ? roleClamp(100*(1-offlane.kills/offlane.rivalKills)) : wastedFarm ? 100 : roleClamp((60-performance)*2);
+      const persistence=previous ? 100 : offlane ? roleClamp(35*offlane.losses) : midCase ? midCase.streak*5 :
         strict || supportFailure || wastedFarm ? 75 : 0;
-      const exposure=midCase ? roleClamp(20*w.d/period) :
+      const exposure=offlane ? roleClamp(25*offlane.deaths+15*offlane.direct) : midCase ? roleClamp(20*w.d/period) :
         helper ? roleClamp((50-(lane.advantage??50))*2) :
         roleClamp(20*w.d/period + 10*v.k/period);
       const recovery=full && (frame.leader===entry || (comeback?.bonus>=6 && comeback.shutdowns>=1) || (third || fourth) &&
         phases.some(x=>x.i>=2 && x.rating>=75 && x.weight>=10 && x.k>=3 && x.k/(1+x.d)>=2));
       const efficient=p.pos===1 && metrics.damage>=75 && metrics.tower>=50;
-      const mitigation=(efficient?15:0)+(relieved?25:0)+(recovery?30:0)+(w.cross>=2 && !midCase?15:0)+(source?.relief ?? 0);
+      const mitigation=(efficient?15:0)+(relieved?25:0)+(recovery?30:0)+(w.cross>=2 && !midCase && !offlane?15:0)+(source?.relief ?? 0);
       // Keep the independently observed first two windows when late assists
       // would otherwise erase a sustained deficit in the final averages.
       const earlyGap=previous ? roleClamp(previous.severity*1.5) : 0;
       const components=[.35*Math.max(failure,earlyGap),.25*Math.max(impact,earlyGap),
         .20*persistence,.20*Math.max(exposure,earlyGap),penalty,-mitigation];
       const responsibility=Math.round(roleClamp(components.reduce((sum,n)=>sum+n,0)));
-      entry.role={components,carry,comeback,performance,responsibility,penalty,midCase,source,teamwork,kp,phases,lane,...metrics};
+      entry.role={offlane,components,carry,comeback,performance,responsibility,penalty,midCase,source,teamwork,kp,phases,lane,...metrics};
       const snowball=(penalty>=28 || (midCase?.collapse && penalty>=20)) && !recovery && (!full || (frame.ranked.slice(0,3).includes(rival) &&
         v.score>=w.score+15));
       if(entry===frame.leader || relieved || recovery) continue;
-      if(helper ? !supportFailure : !(strict || previous || snowball || wastedFarm)) continue;
-      const reason=helper?"同路核心受压":snowball?(midCase.collapse?"中期失控":"中单对位失控"):wastedFarm?"经济未转化为输出":previous?"前中期持续受压":"发育与参战落后";
+      if(helper ? !supportFailure : !(strict || previous || snowball || wastedFarm || offlane)) continue;
+      const reason=offlane?"三号位发育未转化为战斗优势":helper?"同路核心受压":snowball?(midCase.collapse?"中期失控":"中单对位失控"):wastedFarm?"经济未转化为输出":previous?"前中期持续受压":"发育与参战落后";
       candidates.push({...previous,entry,rival,reason,responsibility,
         provisional:!!(previous?.provisional || w.a==null || p.positionConfidence==="low" ||
           rival.player.positionConfidence==="low" || (snowball && roleEntry(mid,p).window.a==null))});

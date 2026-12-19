@@ -107,11 +107,11 @@ async function loadScoreboard(row,retry=false){
 // Retry only the match currently being reviewed, never the entire cached list.
 const phaseRequests=new WeakMap();
 function needsReviewData(m){
-  return needsPhaseData(m) || (m?.parsed && m.src==="opendota" && !m.events);
+  return needsPhaseData(m) || (m?.parsed && m.src==="opendota" && !m.events?.fights);
 }
 function supplementMinutes(old,fresh){
   if(!needsReviewData(old) || !fresh?.parsed || old.id!==fresh.id || old.players.length!==fresh.players.length) return null;
-  let improved=!old.events && !!fresh.events;
+  let improved=!old.events?.fights && !!fresh.events?.fights;
   const players=[];
   for(const p of old.players){
     const q=fresh.players.find(x=>x.slot===p.slot && x.hero===p.hero);
@@ -133,7 +133,7 @@ function supplementMinutes(old,fresh){
     }
     players.push(merged);
   }
-  return improved ? {...old,players,events:old.events || fresh.events} : null;
+  return improved ? {...old,players,events:old.events ? {...old.events,fights:old.events.fights || fresh.events?.fights} : fresh.events} : null;
 }
 
 async function refreshPhaseData(row,retry=false){

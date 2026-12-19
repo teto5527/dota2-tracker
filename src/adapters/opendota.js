@@ -24,7 +24,13 @@ function openDotaEvents(m){
     }
     record(m.duration);
   }
-  return {buildings:buildings.sort((a,b)=>a.time-b.time),buybacks,absences};
+  const fights=[];
+  for(const fight of m.teamfights || []){
+    if(!valid(fight.start) || !valid(fight.end) || fight.end<fight.start || fight.players?.length!==10) continue;
+    const players=fight.players.map((x,i)=>({slot:i<5?i:128+i-5,damage:x?.damage,deaths:x?.deaths}));
+    fights.push({start:fight.start,end:fight.end,players});
+  }
+  return {fights,buildings:buildings.sort((a,b)=>a.time-b.time),buybacks,absences};
 }
 
 /* ---------- 数据整理 ---------- */

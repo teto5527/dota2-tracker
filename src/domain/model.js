@@ -30,7 +30,10 @@ function canonicalMatch(raw, source, heroKey=()=>""){
     throw new TypeError("Invalid match or source");
   const match = {
     events:raw.events && ["buildings","buybacks","absences"].every(k=>Array.isArray(raw.events[k])) ?
-      {buildings:raw.events.buildings.filter(b=>Number.isInteger(b?.time) && typeof b.kind==="string" && typeof b.rad==="boolean"),
+      {fights:Array.isArray(raw.events.fights)?raw.events.fights.filter(f=>
+         Number.isInteger(f?.start) && Number.isInteger(f.end) && Array.isArray(f.players) &&
+         f.players.every(p=>Number.isInteger(p?.slot))).sort((a,b)=>a.start-b.start):null,
+       buildings:raw.events.buildings.filter(b=>Number.isInteger(b?.time) && typeof b.kind==="string" && typeof b.rad==="boolean"),
        buybacks:raw.events.buybacks.filter(b=>Number.isInteger(b?.time) && Number.isInteger(b.slot)),
        absences:raw.events.absences.filter(a=>Number.isInteger(a?.slot) && Number.isInteger(a.start) && Number.isInteger(a.end) && a.end-a.start>=300)} : null,
     schemaVersion:MATCH_SCHEMA, src:source, id:raw.id, start:raw.start ?? null, dur:raw.dur ?? 0,
