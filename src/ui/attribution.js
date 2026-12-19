@@ -39,6 +39,7 @@ function attributionHtml(row,frames){
       case "pressure": title=(risk.provisional?"待核实 · ":"")+risk.reason; facts.push("责任分 "+r.responsibility); break;
       case "lane": title="对线保障"; facts.push(`10 分钟时，同路的${name(core)}领先对线核心 ${fmt(gap)} 经济`); break;
       case "denial": title="对线压制"; facts.push(`10 分钟时，领先同路的敌方一号位${name(person.laneRival)} ${fmt(person.laneGap)} 经济`); break;
+      case "lostLead": title="中期经济领先被反超"; facts.push("20′ Δ "+sign(person.lead20)+" · GPM "+fmt(w.gpm)+" vs "+fmt(person.other.window.gpm)+" ("+name(person.other)+")"); break;
       case "farm": title=person.farmGap>0?"发育领先":"发育受限"; facts.push(`全局 GPM ${fmt(w.gpm)}，同位置的${name(person.other)}为 ${fmt(person.other.window.gpm)}`); break;
       case "mid": title="中期节奏"; facts.push(`10–20 分钟取得 ${mid.k} 次击杀，仅阵亡 ${mid.d} 次`); break;
       case "recovery": title="逆风反击"; facts.push(`逆风时击杀中期节奏领先者 ${r.comeback.shutdowns} 次`); break;
@@ -105,6 +106,7 @@ function attributionHtml(row,frames){
     side(risk.entry)+name(risk.entry)+" · "+risk.reason,
     [`责任分 ${risk.responsibility}，同位置对手为${name(risk.rival)}`,
       ...(risk.entry.player.rad===row.m.rw && a.known?["该选手所在队伍最终获胜，责任分反映个人表现，不代表失利归因"]:[]),
+      ...(risk.entry.role.deficit ? ["0–10′ "+name(risk.rival)+" → "+name(risk.entry)+" × "+risk.entry.role.deficit.kills+" · HD "+fmt(risk.entry.player.hd)+" vs "+fmt(risk.rival.player.hd)+" · KP "+Math.round(risk.entry.role.kp*100)+"%"] : []),
       ...(risk.entry.role.offlane ? offlaneFacts(risk.entry.role.offlane,name(risk.rival)) : []),
       ...(risk.history?risk.history.map(({own,opp},i)=>`${i?"10–20":"0–10"}′ 节奏分 ${own.score.toFixed(1)} 对 ${opp.score.toFixed(1)}`):
         [`全局 KDA ${kda(risk.entry.window)}，对手 ${kda(risk.rival.window)}`]),

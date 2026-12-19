@@ -620,6 +620,8 @@ test('position UI hides unreachable phases, hides breakdowns and avoids repeatin
   run(read('src/ui/review.js'));
   run(read('src/analytics/attribution.js'));
   run(read('src/ui/attribution.js'));
+  run('document.getElementById=()=>({value:1,addEventListener(){}})');
+  run(read('src/ui/coach.js'));
   run(read('src/ui/positions.js').split('function changeTempoMatch')[0]);
   run('Object.assign(game,{id:m.id,hero:6,dur:m.dur,start:1});m.players[0].name="<unsafe>";S.tempoPeriod=null');
   for(const t of [10,20,35,99]){
@@ -1014,4 +1016,56 @@ test('language preference translates and restores text without replacing nodes',
   assert.equal(context.document.documentElement.lang,'zh-CN');
   assert.equal(labels[0].data,'复盘');
   assert.equal(labels[3].data,'已评估 16 / 19 场败局');
+});
+
+test('AI review requires a manual key, a click and the matching replay',async()=>{
+  const language={value:'en',addEventListener(){}};
+  const input={value:'',focus(){}}, status={}, article={}, requests=[];
+  let click,picker,parsed,readCount=0;
+  const panel={isConnected:true,dataset:{matchId:'42',heroId:'6',report:'42-6-en'},
+    querySelector:s=>s==='input'?input:s==='article'?article:status};
+  const button={closest:()=>panel};
+  const document={addEventListener:(name,fn)=>{click=()=>fn({target:{closest:()=>button}})},
+    createElement:()=>picker={files:[],click(){}},querySelector:()=>panel};
+  const context=vm.createContext({document,$:()=>language,hero:()=>['','Drow Ranger'],AbortSignal,
+    fetch:async(url,init)=>{requests.push(init);return {ok:true,json:async()=>({choices:[{message:{content:'Review'}}]})}}});
+  vm.runInContext(read('src/ui/coach.js'),context);
+  context.coachRead=async()=>{readCount++;return parsed};
+  click();
+  assert.equal(picker,undefined);
+  input.value='fake-test-key';
+  click();
+  await picker.onchange();
+  assert.equal(readCount,0);
+  const choose=async()=>{
+    input.value='fake-test-key';
+    click();
+    picker.files=[{name:'match.dem'}];
+    await picker.onchange();
+  };
+  parsed={matchId:'41'};
+  await choose();
+  assert.equal(requests.length,0);
+  parsed={matchId:'42',ga:[0],kills:[],dur:60,players:Array.from({length:10},(_,i)=>({
+    pid:i,hero:i+1,name:'private-name',steam:'private-steam',items:[],
+    coach:{minutes:[[0,0,0,0]],gear:[],cooldown:[],deaths:[]}}))};
+  await choose();
+  assert.equal(requests.length,1);
+  assert.doesNotMatch(requests[0].body,/private-name|private-steam|fake-test-key|match.dem/);
+  assert.equal(input.value,'');
+  assert.equal(article.textContent,'Review');
+});
+
+test('mid deficit requires direct deaths and continued low impact, even when another hero leads tempo',()=>{
+  const {run,context}=environment();
+  const p={rad:true,pos:2,lane:2,heroKey:'mid',k:3,d:9,a:2,hd:5917,td:0,hasAssists:true,kda:[]};
+  p.kda[10]=[0,5,0];
+  const opp={rad:false,pos:2,lane:2,k:5,hd:39621,hasKills:true,
+    kl:[72,125,200,249,577].map(t=>[t,'npc_dota_hero_mid'])};
+  context.m={players:[p,opp],winnerKnown:true,rw:false,dur:2504};
+  const check=()=>run('persistentMidDeficit(m,m.players[0],m.players[1],35,5/35)');
+  assert.equal(check().kills,5);
+  p.hd=24000;assert.equal(check(),null);
+  p.hd=5917;p.a=10;assert.equal(check(),null);
+  p.a=2;opp.kl.pop();assert.equal(check(),null);
 });
