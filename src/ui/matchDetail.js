@@ -38,14 +38,15 @@ function laneDetail(r){
     if(c.verdict) h += tug(c.pct, .4, "lg", "这一路的经济领先比例");
     if(gpL) h += `<p class="gapd"><b>${gpL.perHead?"人均经济差":"经济差"}</b>${esc(gapText(gpL))}</p>`;
     c.pairs.forEach(([p, q, extra]) => {
-      const dg = p && q ? at(p.g, T) - at(q.g, T) : null, dx = p && q ? at(p.x, T) - at(q.x, T) : null;
-      const mid = p && q ? `<div class="d-mid">${tug(rel(at(p.g, T), at(q.g, T)), .4)}<span class="n"><span class="mist">经济</span> <span class="${cls(dg)}">${sign(dg)}</span>　<span class="mist">经验</span> <span class="${cls(dx)}">${sign(dx)}</span></span>${extra ? `<span class="mist" style="font-size:11px">和 ${esc(hname(p.hero))} 比</span>` : ""}</div>` : '<div class="d-mid mist">—</div>';
+      const left=p && vG(r.m,p,T), right=q && vG(r.m,q,T);
+      const dg=difference(left,right), dx=p && q ? difference(vX(r.m,p,T),vX(r.m,q,T)) : null;
+      const mid = p && q ? `<div class="d-mid">${tug(rel(left,right), .4)}<span class="n"><span class="mist">经济</span> <span class="${cls(dg)}">${sign(dg)}</span>　<span class="mist">经验</span> <span class="${cls(dx)}">${sign(dx)}</span></span>${extra ? `<span class="mist" style="font-size:11px">和 ${esc(hname(p.hero))} 比</span>` : ""}</div>` : '<div class="d-mid mist">—</div>';
       h += `<div class="duel${p && p.slot === r.slot && !extra ? " me" : ""}">${extra ? '<div class="d-extra">多出的对手</div>' : duelSide(r, p) + duelStats(r, p)}${mid}${duelStats(r, q, true)}${duelSide(r, q, true)}</div>`;
     });
     h += "</section>";
   });
   const others = r.m.players.filter(p => ![1, 2, 3].includes(p.lane));
-  if(others.length) h += `<p class="roam">在野区或游走、没有算进三路的：${others.map(p => `${p.rad === r.rad ? "我方" : "对方"}${esc(hname(p.hero))}（${T} 分钟经济 ${fmt(at(p.g, T))}）`).join("，")}</p>`;
+  if(others.length) h += `<p class="roam">在野区或游走、没有算进三路的：${others.map(p => `${p.rad === r.rad ? "我方" : "对方"}${esc(hname(p.hero))}（${T} 分钟经济 ${fmt(vG(r.m,p,T))}）`).join("，")}</p>`;
   return h + "</div></div>";
 }
 function boardDetail(r){

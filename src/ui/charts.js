@@ -2,8 +2,8 @@ function lineSvg(series, o){
   o = o || {};
   const W = o.W || (narrow() ? 330 : 560), H = o.H || 200, pl = 42, pr = 8, pt = 10, pb = 22;
   const n = Math.max(...series.map(s => s.d.length)) - 1;
-  if(n < 1) return '<p class="mist">数据不足</p>';
-  const mx = Math.max(o.min || 500, ...series.flatMap(s => s.d.map(v => Math.abs(v || 0))));
+  if(n < 1 || !series.some(s=>s.d.some(Number.isFinite))) return '<p class="mist">数据不足</p>';
+  const mx = Math.max(o.min || 500, ...series.flatMap(s => s.d.map(v => Number.isFinite(v)?Math.abs(v):0)));
   const x = t => pl + t / n * (W - pl - pr), y = v => pt + (1 - (v + mx) / (2 * mx)) * (H - pt - pb);
   const id = "c" + (++svgId), step = n > 45 ? 10 : 5;
   let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" class="chart" role="img" aria-label="${esc(o.label || "")}">`;
@@ -12,13 +12,26 @@ function lineSvg(series, o){
   if(o.band) s += `<rect x="${x(o.band[0]).toFixed(1)}" y="${pt}" width="${(x(o.band[1]) - x(o.band[0])).toFixed(1)}" height="${H - pt - pb}" fill="${o.band[2]}" fill-opacity=".13"/><line x1="${x(o.band[0]).toFixed(1)}" x2="${x(o.band[0]).toFixed(1)}" y1="${pt}" y2="${H - pb}" stroke="${o.band[2]}" stroke-opacity=".5"/><line x1="${x(o.band[1]).toFixed(1)}" x2="${x(o.band[1]).toFixed(1)}" y1="${pt}" y2="${H - pb}" stroke="${o.band[2]}" stroke-opacity=".5"/>`;
   if(o.v != null && o.v <= n) s += `<line x1="${x(o.v)}" x2="${x(o.v)}" y1="${pt}" y2="${H - pb}" stroke="#dcaa4a" stroke-opacity=".55" stroke-dasharray="3 3"/>`;
   if(o.fill && series.length === 1){
-    const d = series[0].d, pts = d.map((v, t) => x(t).toFixed(1) + "," + y(v || 0).toFixed(1));
-    const area = `M${x(0)},${y(0)} L${pts.join(" L")} L${x(d.length - 1)},${y(0)} Z`;
     s += `<defs><linearGradient id="${id}g" gradientUnits="userSpaceOnUse" x1="0" y1="${pt}" x2="0" y2="${H - pb}"><stop offset="0" stop-color="#57c99f" stop-opacity=".5"/><stop offset=".5" stop-color="#57c99f" stop-opacity=".04"/><stop offset=".5" stop-color="#e5654e" stop-opacity=".04"/><stop offset="1" stop-color="#e5654e" stop-opacity=".5"/></linearGradient></defs>`;
-    s += `<path d="${area}" fill="url(#${id}g)"/>`;
   }
-  series.forEach(o2 => s += `<polyline fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke="${o2.c}" points="${o2.d.map((v, t) => x(t).toFixed(1) + "," + y(v || 0).toFixed(1)).join(" ")}"/>`);
-  series.forEach(o2 => { const l = o2.d.length - 1; if(l > 0) s += `<circle cx="${x(l).toFixed(1)}" cy="${y(o2.d[l] || 0).toFixed(1)}" r="3" fill="${o2.c}" stroke="#14232d" stroke-width="1.5"/>`; });
+  for(const {d,c} of series){
+    let points=[];
+    for(let t=0;t<=d.length;t++){
+      if(Number.isFinite(d[t])){
+        points.push(x(t).toFixed(1)+","+y(d[t]).toFixed(1));
+        continue;
+      }
+      if(!points.length) continue;
+      const end=t-1;
+      if(points.length>1){
+        if(o.fill && series.length===1)
+          s+=`<path d="M${x(t-points.length)},${y(0)} L${points.join(" L")} L${x(end)},${y(0)} Z" fill="url(#${id}g)"/>`;
+        s+=`<polyline fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke="${c}" points="${points.join(" ")}"/>`;
+      }
+      s+=`<circle cx="${x(end).toFixed(1)}" cy="${y(d[end]).toFixed(1)}" r="3" fill="${c}" stroke="#14232d" stroke-width="1.5"/>`;
+      points=[];
+    }
+  }
   s += "</svg>";
   if(series.length > 1 || o.note) s += `<div class="legend">${series.length > 1 ? series.map(o2 => `<span><i style="background:${o2.c}"></i>${o2.n}</span>`).join("") : ""}${o.note ? `<span>${o.note}</span>` : ""}</div>`;
   return s;

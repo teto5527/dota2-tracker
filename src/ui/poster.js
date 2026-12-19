@@ -90,7 +90,7 @@ async function drawPoster(r){
   }
   const why = matchWhy(r);
   if(why.length){ c.font = `400 22px ${PF.cn}`; let t = why.join("；"); while(c.measureText(t).width > W - 2 * P - 90 && t.length > 4) t = t.slice(0, -1);
-    const bw2 = ptext(c, r.win ? "赢在" : "输在", P, H - 116, 22, {w:700, c:accH}); ptext(c, t === why.join("；") ? t : t + "…", P + bw2 + 14, H - 116, 22, {c:"#c9d2d4"}); }
+    const bw2 = ptext(c, "战况", P, H - 116, 22, {w:700, c:accH}); ptext(c, t === why.join("；") ? t : t + "…", P + bw2 + 14, H - 116, 22, {c:"#c9d2d4"}); }
   // 页脚
   c.fillStyle = "rgba(255,255,255,.08)"; c.fillRect(P, H - 96, W - 2 * P, 2);
   ptext(c, `数据来自 ${({stratz:"STRATZ", replay:"本地录像"})[m.src] || "OpenDota"}`, P, H - 50, 24, {c:"#8ea3ae"});

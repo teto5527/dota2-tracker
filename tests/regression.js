@@ -772,3 +772,31 @@ test('even lanes and unsupported or minor changes never produce advice',()=>{
   run('delete m.players[0].g[5]');
   assert.equal(run('myGap(row,10)'),null);
 });
+
+test('missing team gold splits the curve and cannot create a swing',()=>{
+  const {run}=environment();
+  run('let svgId=0');
+  run(read('src/ui/charts.js'));
+  run(read('src/ui/curves.js'));
+  run('const sample=teamPerspective([3000,3000,3000,3000,null,3000,3000,3000,3000],false)');
+  assert.equal(run('sample[4]'),null);
+  assert.equal(run('sample[0]'),-3000);
+  assert.equal(run('keySwing(sample,true)'),null);
+  assert.equal(run('keySwing([0,0,0,0,null,3000,3000,3000,3000],true)'),null);
+  const html=run('lineSvg([{d:sample,c:"red"}],{fill:true})');
+  assert.equal((html.match(/<polyline/g)||[]).length,2);
+  assert.equal((html.match(/<path /g)||[]).length,2);
+  assert.doesNotMatch(html,/NaN|undefined/);
+  assert.match(run('lineSvg([{d:[null,null]}])'),/数据不足/);
+});
+
+test('match highlights retain a lost lane even when the team wins',()=>{
+  const {run}=environment();
+  run(read('src/ui/maps.js'));
+  run(read('src/ui/matchList.js'));
+  run(`const mid=(rad,gold)=>({rad,pos:2,lane:2,g:Array(21).fill(gold),x:Array(21).fill(gold)});
+    const row={rad:true,m:{players:[mid(true,2000),mid(false,4000)]},an:{me:{pos:2}}};`);
+  const win=run('matchWhy({...row,win:true})');
+  assert.deepEqual(win,run('matchWhy({...row,win:false})'));
+  assert.match(win.join(' '),/中路 10′ 被碾压.*经济落后 2,000/);
+});

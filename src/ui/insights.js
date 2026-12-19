@@ -1,27 +1,25 @@
 function recentCauses(F){
   const out = [];
   const _push = out.push.bind(out); out.push = o => _push(Object.assign({grp:"why"}, o));
-  const R = F.filter(r => r.an).slice(0, CAUSE_N), Ls = R.filter(r => !r.win), Ws = R.filter(r => r.win);
+  const R = F.filter(r => r.an && r.m.winnerKnown!==false).slice(0, CAUSE_N), Ls = R.filter(r => !r.win), Ws = R.filter(r => r.win);
   out.ctx = {n:R.length, w:Ws.length, l:Ls.length};
   const b = v => `<b class="n">${v}</b>`, head = rs => `${rs === Ls ? "输" : "赢"}的 ${rs.length} 场里，`;
   if(Ls.length >= 3){
     const cnt = {off:0, mid:0, safe:0}, mine = {off:0, mid:0, safe:0};
     Ls.forEach(r => LANES.forEach(L => { const c = laneCompare(r.m, r.rad, L.id, 10); if(c.verdict === "stomped"){ const k = roleKey(L.id, r.rad); cnt[k]++; if(r.an.me.lane === L.id) mine[k]++; } }));
-    const top = ROLES.slice().sort((x, y) => cnt[y] - cnt[x])[0], tot = ROLES.reduce((s, k) => s + cnt[k], 0);
+    const top = ROLES.slice().sort((x, y) => cnt[y] - cnt[x])[0];
     if(cnt[top] >= 2 && cnt[top] >= Ls.length * .4)
-      out.push({t:"bad", h:`输的比赛常从${ROLE_CN[top]}崩开`, d:`${head(Ls)}${b(cnt[top])} 场${ROLE_CN[top]}在 10 分钟被碾压${mine[top] ? `，${b(mine[top])} 场是你走的这一路` : "，都不是你走的路"}`});
-    else if(tot <= Ls.length * .3)
-      out.push({t:"", h:"输的比赛多半不是输在对线", d:`${head(Ls)}10 分钟被碾压的路一共只有 ${b(tot)} 次，差距主要是中后期拉开的`});
+      out.push({t:"bad", h:`败局中${ROLE_CN[top]}多次被碾压`, d:`${head(Ls)}${b(cnt[top])} 场${ROLE_CN[top]}在 10 分钟被碾压${mine[top] ? `，${b(mine[top])} 场是你走的这一路` : "，都不是你走的路"}`});
   }
   // 输的比赛通常在哪个时段被拉开
   if(Ls.length >= 3){
     const bk = [[0, 10, "前 10 分钟"], [10, 20, "10–20 分钟"], [20, 30, "20–30 分钟"], [30, 45, "30–45 分钟"], [45, 999, "45 分钟以后"]], cnt = bk.map(() => 0);
     let got = 0;
-    Ls.forEach(r => { const sw = r.m.ga && r.m.ga.length ? keySwing(r.m.ga.map(v => v * (r.rad ? 1 : -1)), false) : null; if(!sw) return; got++;
+    Ls.forEach(r => { const sw = r.m.ga && r.m.ga.length ? keySwing(teamPerspective(r.m.ga,r.rad), false) : null; if(!sw) return; got++;
       const mid = (sw.a + sw.b) / 2, i = bk.findIndex(([a, z]) => mid >= a && mid < z); if(i >= 0) cnt[i]++; });
     const i = cnt.indexOf(Math.max(...cnt));
     if(got >= 3 && cnt[i] >= 2 && cnt[i] >= got * .4)
-      out.push({t:"bad", h:`输的比赛多在${bk[i][2]}被拉开`, d:`${head(Ls)}${b(cnt[i])} 场全队经济变化最大的一段落在${bk[i][2]}${i === 0 ? "，对线期就已经落后" : i >= 3 ? "，大后期的团战和决策是关键" : ""}`});
+      out.push({t:"bad", h:`败局经济回落集中在${bk[i][2]}`, d:`有明显经济回落的 ${got} 场败局中，${b(cnt[i])} 场的回落时段中点在${bk[i][2]}`});
   }
   // 节奏：每场比赛里 20 分钟经济领先对位最多的那个位置
   const tempo = (rs, win) => { const c = {}, me = {};
@@ -30,11 +28,11 @@ function recentCauses(F){
       if(best){ c[best.k] = (c[best.k] || 0) + 1; if(r.an.me.pos === best.k) me[best.k] = (me[best.k] || 0) + 1; } });
     const k = Object.keys(c).sort((x, y) => c[y] - c[x])[0]; return k ? {k:+k, n:c[k], me:me[k] || 0} : null; };
   if(Ws.length >= 3){ const t = tempo(Ws, true);
-    if(t && t.n >= 2 && t.n >= Ws.length * .35) out.push({t:"good", h:t.me * 2 >= t.n ? `赢的比赛常是你在带节奏` : `赢的比赛靠我方 ${t.k} 号位带节奏`,
+    if(t && t.n >= 2 && t.n >= Ws.length * .35) out.push({t:"good", h:`胜局中我方 ${t.k} 号位常有经济优势`,
       d:`${head(Ws)}${b(t.n)} 场是我方 ${t.k} 号位在 20 分钟领先对位最多${t.me ? `，${b(t.me)} 场就是你` : ""}`}); }
   if(Ls.length >= 3){ const t = tempo(Ls, false);
-    if(t && t.n >= 2 && t.n >= Ls.length * .35) out.push({t:"bad", h:`输的比赛常被对方 ${t.k} 号位带走节奏`,
-      d:`${head(Ls)}${b(t.n)} 场是对方 ${t.k} 号位在 20 分钟领先对位最多${t.me ? `，${b(t.me)} 场他压的正是你` : ""}`}); }
+    if(t && t.n >= 2 && t.n >= Ls.length * .35) out.push({t:"bad", h:`败局中对方 ${t.k} 号位常有经济优势`,
+      d:`${head(Ls)}${b(t.n)} 场是对方 ${t.k} 号位在 20 分钟领先对位最多${t.me ? `，${b(t.me)} 场你是同位置选手` : ""}`}); }
   return out;
 }
 /* 要点：从数据里挑出最值得注意的几条 */
@@ -87,6 +85,6 @@ function insightsHtml(F){
   const grp = (title, note, arr) => arr.length ? `<div class="ins-grp${arr.every(o => o._i >= 3) ? " allcut" : ""}"><h4>${title}<span class="mist">${note}</span></h4><div class="ins-g">${arr.map(item).join("")}</div></div>` : "";
   const clip = L.length > 3 && !S.insAll;
   return `<section class="pane stackp ins${clip ? " clip" : ""}"><header class="ph"><h3>要点</h3></header>
-    ${grp("输赢原因", cx ? `近 ${cx.n} 场已解析 · ${cx.w} 胜 ${cx.l} 负` : "", why)}${grp("强项和弱项", `已解析 ${nP} 场 · ${tl(S.T)}`, tr)}
+    ${grp("胜负局对比", cx ? `近 ${cx.n} 场已解析 · ${cx.w} 胜 ${cx.l} 负` : "", why)}${grp("强项和弱项", `已解析 ${nP} 场 · ${tl(S.T)}`, tr)}
     ${L.length>3 ? `<button type="button" class="lnk insmore" data-insmore="1" aria-expanded="${!clip}">${clip ? "再看 "+(L.length-3)+" 条" : "收起更多"}</button>` : ""}</section>`;
 }

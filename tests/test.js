@@ -157,7 +157,7 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
     await p.click('[data-reset]');
     check('比赛列表先显示 30 场', p.$$('.mr').length === 30, p.$$('.mr').length);
     check('比赛卡片不推算额外补刀或阵亡', p.$$('.gapl').every(e => /经济差/.test(e.textContent) && !/再补|少死/.test(e.textContent)));
-    check('比赛卡片说明输赢关键', p.$$('.mr-why').length > 0 && p.$$('.mr-why').every(e => /^(赢在|输在)/.test(e.textContent) && !/undefined|NaN/.test(e.textContent)), p.$$('.mr-why').length);
+    check('比赛卡片显示战况', p.$$('.mr-why').length > 0 && p.$$('.mr-why').every(e => /^战况/.test(e.textContent) && !/undefined|NaN/.test(e.textContent)), p.$$('.mr-why').length);
     {
       const rows = p.$$('.vsl').filter(v => v.querySelector('.tug i') && v.querySelector('.vn b'));
       const ok = rows.every(v => { const t = v.querySelector('.vn b').textContent.trim(), c = v.querySelector('.tug i').className; return t.startsWith('+') ? c === 'pos' : t.startsWith('−') || t.startsWith('-') ? c === 'neg' : true; });
