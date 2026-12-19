@@ -8,6 +8,8 @@ function canonicalPlayer(raw, fixed, heroKey){
   if(!Number.isInteger(raw?.slot)) throw new TypeError("Invalid player slot");
   const position = raw.declaredPosition ?? (fixed ? raw.pos : null);
   return {
+    ...(raw.activity ? {activity:Object.fromEntries(["lane","solo","idle","start","peak","low"]
+      .map(k=>[k,numeric(raw.activity[k])]))} : {}),
     slot:raw.slot, rad:raw.slot<128, hero:raw.hero, heroKey:heroKey(raw.hero) || raw.heroKey || "",
     name:raw.name || "", acc:raw.acc ?? null, lane:raw.lane || 0, lr:raw.lr || 0,
     declaredPosition:Number.isInteger(position) && position>=1 && position<=5 ? position : null,

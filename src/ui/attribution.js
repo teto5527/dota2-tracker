@@ -39,6 +39,7 @@ function attributionHtml(row,frames){
       case "pressure": title=(risk.provisional?"待核实 · ":"")+risk.reason; facts.push("责任分 "+r.responsibility); break;
       case "lane": title="对线保障"; facts.push(`10 分钟时，同路的${name(core)}领先对线核心 ${fmt(gap)} 经济`); break;
       case "denial": title="对线压制"; facts.push(`10 分钟时，领先同路的敌方一号位${name(person.laneRival)} ${fmt(person.laneGap)} 经济`); break;
+      case "outnumbered": title="边路长期以少打多"; facts.push("1v2+ · "+dur(e.player.activity.solo)+" / "+dur(e.player.activity.lane)+" · GPM "+fmt(w.gpm)); break;
       case "lostLead": title="中期经济领先被反超"; facts.push("20′ Δ "+sign(person.lead20)+" · GPM "+fmt(w.gpm)+" vs "+fmt(person.other.window.gpm)+" ("+name(person.other)+")"); break;
       case "farm": title=person.farmGap>0?"发育领先":"发育受限"; facts.push(`全局 GPM ${fmt(w.gpm)}，同位置的${name(person.other)}为 ${fmt(person.other.window.gpm)}`); break;
       case "mid": title="中期节奏"; facts.push(`10–20 分钟取得 ${mid.k} 次击杀，仅阵亡 ${mid.d} 次`); break;
@@ -113,7 +114,14 @@ function attributionHtml(row,frames){
       ...(risk.provisional?["助攻记录或位置识别存在不确定性"]:[])],risk.entry)
     :card("risk","主要责任",full.pressureNote==="责任接近"?"多人责任接近":"无明确责任人",
       a.closing && full.pressureNote!=="责任接近"?["终局事件可以解释比赛如何结束，但没有单名选手达到主要责任判定标准"]:["需满足职责失误条件、责任分至少 70，且领先下一候选人至少 8 分"]);
+  const activityCards=full.ranked.filter(e=>e.role?.activity?.idle).map(e=>{
+    const x=e.player.activity;
+    return card("idle-"+e.player.slot,"参与异常",side(e)+name(e)+" · "+dur(x.idle),
+      [dur(x.start)+"–"+dur(x.start+x.idle),"存活时在己方基地近乎静止，补刀、伤害、击杀和助攻均未增长",
+       ...(e.role.activity.collapse?["净资产曾超过五千，结束前连续至少三十秒低于一百"]:[]),
+       "表现分调整 −"+e.role.activity.penalty,"可能存在掉线，无法据此判断主观意图"],e);
+  }).join("");
   return `<section class="match-analysis"><header><b>全局复盘</b><small>基于比赛数据推断 · 展开查看依据</small></header>
     ${card("result",a.known?(a.won?"获胜关键":"失利关键"):"胜负分析",title,facts,target)}
-    ${contribution(a.impact,false)}${disruption || ""}${blame}${contribution(a.me,true)}</section>`;
+    ${contribution(a.impact,false)}${disruption || ""}${blame}${contribution(a.me,true)}${activityCards}</section>`;
 }

@@ -1069,3 +1069,35 @@ test('mid deficit requires direct deaths and continued low impact, even when ano
   p.hd=5917;p.a=10;assert.equal(check(),null);
   p.a=2;opp.kl.pop();assert.equal(check(),null);
 });
+
+test('lane mitigation only applies to sustained outnumbered side cores and relevant phases',()=>{
+  const {run,context}=environment();
+  context.subject={pos:1,activity:{lane:525,solo:210,idle:20,start:1725}};
+  const score=phase=>run('participationContext(subject,'+phase+',1772)');
+  assert.equal(score(10).ratio,.4);
+  assert.equal(score(20).ratio,0);
+  assert.equal(score('ALL').penalty,0);
+  context.subject.pos=5;
+  assert.equal(score('ALL').ratio,0);
+  context.subject.pos=1;
+  context.subject.activity.solo=530;
+  assert.equal(score(10).ratio,0);
+  delete context.subject.activity;
+  assert.equal(score('ALL').penalty,0);
+});
+
+test('base inactivity requires a valid sustained window, not just low net worth',()=>{
+  const {run,context}=environment();
+  context.a={start:1920,idle:119,peak:8746,low:45};
+  const score=()=>run('participationContext({activity:a},ALL,2504)');
+  assert.equal(score().penalty,0);
+  context.a.idle=120;
+  assert.equal(score().penalty,17);
+  context.a.idle=200;
+  assert.equal(score().penalty,23);
+  context.a.low=0;
+  assert.equal(score().penalty,18);
+  assert.equal(run('participationContext({activity:a},10,2504).penalty'),0);
+  context.a.start=2450;
+  assert.equal(score().penalty,0);
+});

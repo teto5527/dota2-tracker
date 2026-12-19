@@ -57,7 +57,7 @@ async function parseDemo(file, onPct, detailed=false){
   const parser = new D.Parser();
   const per = new Map(), kills = [], ga = [], xa = [];
   let nextAssist = -Infinity;
-  let nextCoach = 0, info = null, nextMin = 0, nextPos = 60, lastPct = -1;
+  let nextActivity = 30, nextCoach = 0, info = null, nextMin = 0, nextPos = 60, lastPct = -1;
   const P = pid => { if(!per.has(pid)) per.set(pid, { killWindows: [], assistWindows: [], kda: [], g: [], x: [], lht: [], dnt: [], pos: { top: 0, mid: 0, bot: 0, jng: 0, base: 0 } }); return per.get(pid); };
   const players = demo => {
     const res = demo.getEntitiesByClassName("CDOTA_PlayerResource")[0]; if(!res) return [];
@@ -97,6 +97,50 @@ async function parseDemo(file, onPct, detailed=false){
     if(s <= 600 && s >= nextPos){
       while(nextPos <= s) nextPos += 5;
       for(const q of players(demo)){ const xy = q.hero && readPos(q.hero); if(xy) P(q.pid).pos[classify(xy[0], xy[1])]++; }
+    }
+    // Count living heroes only. Never bridge a missing sample or a respawn.
+    if(s>=nextActivity){
+      const sec=Math.floor(s);
+      nextActivity=sec+5;
+      const list=players(demo);
+      const samples=list.map(q=>{
+        try{
+          const hp=q.hero?.getField("m_iHealth"), xy=q.hero && readPos(q.hero);
+          if(!Number.isFinite(hp) || !xy?.every(Number.isFinite)) return null;
+          return {q,hp,x:xy[0],y:xy[1],lane:classify(...xy)};
+        }catch{return null;}
+      });
+      const complete=samples.length===10 && samples.every(Boolean);
+      for(const q of list){
+        const o=P(q.pid), a=o.activity ||= {lane:0,solo:0,idle:0,start:0,peak:0,low:0};
+        const u=samples.find(v=>v?.q===q), d=q.d;
+        if(!u || !(u.hp>0)){o.anchor=null;continue;}
+        if(sec<600 && complete && ["bot","top"].includes(u.lane)){
+          const near=samples.filter(v=>v!==u && v.hp>0 && Math.hypot(u.x-v.x,u.y-v.y)*9216<=2200);
+          a.lane+=5;
+          if(!near.some(v=>v.q.team===q.team) && near.filter(v=>v.lane===u.lane).length>=2) a.solo+=5;
+        }
+        const nw=d?.m_iNetWorth;
+        if(Number.isFinite(nw) && nw>=0){
+          if(nw>a.peak){a.peak=nw;a.low=0;}
+          a.low=nw<100 && a.peak>=5000 && o.lastLow===sec-5 ? a.low+5 :
+            nw<100 && a.peak>=5000 ? 5 : 0;
+          o.lastLow=a.low?sec:null;
+        }
+        const sign=q.team===2?-1:1;
+        const stats=[d?.m_iLastHitCount,d?.m_flHeroDamage,d?.m_flTowerDamage,q.b.m_iKills,q.b.m_iAssists];
+        if(sec<600 || u.x*sign<.62 || u.y*sign<.62 || !stats.every(Number.isFinite)){
+          o.anchor=null;continue;
+        }
+        const b=o.anchor;
+        if(!b || sec-b.last>5 || Math.hypot(u.x-b.x,u.y-b.y)*9216>150 ||
+           stats.some((n,i)=>n!==b.stats[i])){
+          o.anchor={x:u.x,y:u.y,start:sec,last:sec,stats};
+        }else{
+          b.last=sec;
+          if(sec-b.start>a.idle){a.idle=sec-b.start;a.start=b.start;}
+        }
+      }
     }
     if(detailed && s >= nextCoach){
       const sec = Math.floor(s);
@@ -176,7 +220,7 @@ async function parseDemo(file, onPct, detailed=false){
     out.players.push({ pid: q.pid, team: q.team, slot: q.b.m_iTeamSlot, hero: q.b.m_nSelectedHeroID, name: q.a.m_iszPlayerName || "", steam: steam != null ? String(steam) : null,
       k: q.b.m_iKills, d: q.b.m_iDeaths, a: q.b.m_iAssists, lh: q.d ? q.d.m_iLastHitCount : null, dn: q.d ? q.d.m_iDenyCount : null, nw: q.d ? q.d.m_iNetWorth : null,
       hd: q.d ? q.d.m_flHeroDamage : null, td: q.d ? q.d.m_flTowerDamage : null, gold: q.d ? q.d.m_iTotalEarnedGold : null, xp: q.d ? q.d.m_iTotalEarnedXP : null,
-      items, nt, coach:o.coach, assistWindows:o.assistWindows, kda: o.kda, g: o.g, x: o.x, lht: o.lht, dnt: o.dnt, pos: o.pos });
+      items, nt, activity:o.activity, coach:o.coach, assistWindows:o.assistWindows, kda: o.kda, g: o.g, x: o.x, lht: o.lht, dnt: o.dnt, pos: o.pos });
   }
   reconcileKills(kills,out.players,per);
   await parser.dispose();

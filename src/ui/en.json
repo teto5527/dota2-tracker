@@ -1,4 +1,11 @@
 {
+  "边路长期以少打多": "Frequently outnumbered in lane",
+  "长时间停留基地，参与受限": "Extended inactivity in base",
+  "参与异常": "Participation anomaly",
+  "存活时在己方基地近乎静止，补刀、伤害、击杀和助攻均未增长": "Alive and stationary in base with no additional last hits, damage, kills or assists",
+  "净资产曾超过五千，结束前连续至少三十秒低于一百": "Net worth reached 5,000 and ended below 100 for at least 30 seconds",
+  "表现分调整": "Performance adjustment",
+  "可能存在掉线，无法据此判断主观意图": "A disconnect is possible. Intent cannot be determined",
   "中路多次阵亡，后续贡献偏低": "Repeated mid deaths and low follow-up impact",
   "中期经济领先被反超": "Mid-game farm lead lost",
   "战绩追踪": "Tracker",
