@@ -894,3 +894,53 @@ test('unparsed end scoreboard stays separate from parsed cache and is replaced o
   assert.equal(run('attachDetails(row,real)'),true);
   assert.ok(run('row.m===real && !row.scoreboard && cache[row.id]===real'));
 });
+
+function closingFixture(id,slot){
+  const {run,context}=environment();
+  context.payload=JSON.parse(read('tests/fixtures/'+id+'.json'));
+  context.names=JSON.parse(read('src/consts.json')).h;
+  context.slot=slot;
+  for(const f of ['analytics/attribution','ui/attribution','ui/review']) run(read('src/'+f+'.js'));
+  run(`const match=adaptOpenDota(payload,id=>names[id][2]), row={m:match,slot,rad:false};
+    const frames=reviewFrames(row), a=matchAttribution(row,frames);`);
+  return run;
+}
+
+test('9152020331: exposed Ancient and buyback take precedence over an early gold swing',()=>{
+  const run=closingFixture(9152020331,130);
+  assert.equal(run('a.closing.mega'),2400);
+  assert.equal(run('a.closing.exposed'),3012);
+  assert.equal(run('a.closing.last'),-31477);
+  assert.equal(run('a.closing.buyback.time'),4235);
+  assert.equal(run('a.impact.e.player.slot'),2);
+  assert.equal(run('a.absences.length'),0);
+  assert.match(run('attributionHtml(row,frames)'),/买活后终结比赛/);
+  assert.equal(run('matchAttribution({...row,rad:true,slot:2},frames).me.focus'),'closing');
+  assert.equal(run('match.events.buildings.pop(); closingEvidence(match)'),null);
+});
+
+test('9153367662: distinguish extended disconnect, final deaths and tower takedowns',()=>{
+  const run=closingFixture(9153367662,132);
+  assert.equal(run('a.closing.deficit'),-17236);
+  assert.equal(run('a.closing.burst.length'),3);
+  assert.equal(run('a.closing.towerHero.slot'),3);
+  assert.equal(run('a.closing.finisher'),undefined);
+  assert.equal(run('a.absences[0].end-a.absences[0].start'),496);
+  assert.equal(run('a.absences[0].entry.player.slot'),129);
+  assert.equal(run('a.absences[0].abandon'),true);
+  assert.match(run('attributionHtml(row,frames)'),/断线 8:16/);
+  assert.match(run('attributionHtml(row,frames)'),/73 秒后己方遗迹/);
+  assert.ok(run('reviewSeries(row,frames).events.some(e=>e.label.includes("重连"))'));
+  assert.equal(run('closingEvidence({...match,winnerKnown:false})'),null);
+  assert.equal(run('match.players.forEach(p=>p.kl=[]); closingEvidence(match)'),null);
+});
+
+test('legacy OpenDota cache gains event evidence without replacing player stats',()=>{
+  const run=closingFixture(9153367662,132);
+  run(read('src/app/query.js'));
+  run('const old={...match,events:null};const updated=supplementMinutes(old,match)');
+  assert.equal(run('needsReviewData(old)'),true);
+  assert.equal(run('needsReviewData(updated)'),false);
+  assert.equal(run('closingEvidence(updated).fort'),2481);
+  assert.equal(run('needsReviewData({...old,src:"replay"})'),false);
+});

@@ -34,6 +34,29 @@ function reviewSeries(row,frames){
         add(minute,dur(Math.floor(t))+" "+hname(p.hero)+" 15 秒内至少三杀");
     }
   }
+  if(m.events){
+    const mark=(time,label)=>add(Math.floor(time/60),dur(time)+" "+label);
+    for(const event of m.events.buildings){
+      const team=event.rad===row.rad?"己方":"敌方";
+      if(event.kind==="fort") mark(event.time,team+"遗迹被摧毁");
+      if(event.kind==="tower4") mark(event.time,team+"四塔被摧毁");
+    }
+    for(const rad of [true,false]){
+      const rax=m.events.buildings.filter(b=>b.rad===rad && b.kind.includes("_rax_"));
+      if(new Set(rax.map(b=>b.kind)).size===6)
+        mark(rax.at(-1).time,(rad===row.rad?"己方":"敌方")+"三路兵营全部失守");
+    }
+    for(const event of m.events.absences){
+      const p=m.players.find(x=>x.slot===event.slot);
+      if(!p) continue;
+      mark(event.start,hname(p.hero)+"断线");
+      if(event.returned) mark(event.end,hname(p.hero)+"重连");
+    }
+    for(const event of m.events.buybacks){
+      const p=m.players.find(x=>x.slot===event.slot);
+      if(p && event.time>=m.dur-120) mark(event.time,hname(p.hero)+"买活");
+    }
+  }
   return {values,events:events.sort((a,b)=>a.minute-b.minute),high,low};
 }
 

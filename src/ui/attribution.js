@@ -28,6 +28,14 @@ function attributionHtml(row,frames){
       }
     }
     switch(focus){
+      case "closing": {
+        const c=a.closing;
+        title=c.buyback?"买活后终结比赛":c.towerHero?"拆除双四塔":"摧毁遗迹";
+        if(c.buyback) facts.push(`${dur(c.buyback.time)} 买活，${dur(c.fort)} 摧毁遗迹`);
+        else if(c.towerHero) facts.push(`${dur(c.towers[0].time)} 和 ${dur(c.exposed)} 先后摧毁两座四塔，${dur(c.fort)} 遗迹被摧毁`);
+        else facts.push(`${dur(c.fort)} 摧毁遗迹`);
+        break;
+      }
       case "pressure": title=(risk.provisional?"待核实 · ":"")+risk.reason; facts.push("责任分 "+r.responsibility); break;
       case "lane": title="对线保障"; facts.push(`10 分钟时，同路的${name(core)}领先对线核心 ${fmt(gap)} 经济`); break;
       case "denial": title="对线压制"; facts.push(`10 分钟时，领先同路的敌方一号位${name(person.laneRival)} ${fmt(person.laneGap)} 经济`); break;
@@ -41,14 +49,32 @@ function attributionHtml(row,frames){
       case "fight": title="团战参与"; facts.push(`参战率 ${kp}%`); break;
       case "tempo": title="节奏主导"; facts.push(`全局节奏分 ${w.score.toFixed(1)}，排名第一`); break;
     }
+    if(focus==="closing" && !personal) return card(key,"终局关键贡献",name(e)+" · "+title,facts,e);
+    const fallen=a.closing?.burst.find(x=>x.victim===e.player.slot);
+    if(personal && fallen) facts.push(`${dur(fallen.time)} 阵亡，${a.closing.fort-fallen.time} 秒后己方遗迹被摧毁`);
+    if(personal && a.absences.some(x=>x.entry===e)) facts.push("本场有长时间断线记录，个人评分仅供参考");
     if(personal && focus!=="pressure" && r.performance>=65 && a.known && !a.won)
       facts.push("尽管比赛失利，你的职责表现达到了关键贡献候选标准");
-    if(personal && a.known && e===a.impact?.e) facts.push("你的职责表现位列胜方第一");
+    if(personal && a.known && focus!=="closing" && e===a.impact?.e) facts.push("你的职责表现位列胜方第一");
     return card(key,label,(personal?"":name(e)+" · ")+title,facts,e);
   }
   let title="暂无明确转折", facts=["缺少连续的经济变化或明确的对位证据"], target;
   if(!a.known){
     title="胜负未知"; facts=["保留个人表现，不推断胜负原因"];
+  }else if(a.closing){
+    const c=a.closing, losing=a.won?"敌方":"己方";
+    if(c.openBase){
+      title=a.won?"破掉三路兵营，经济落后仍拿下遗迹":
+        c.reversed?"三路兵营尽失，经济反超后仍失守":"三路兵营尽失，经济领先仍失守";
+      facts=[`${dur(c.mega)} ${losing}六座兵营全部被摧毁，${dur(c.exposed)} 两座四塔均已失守`,
+        `${c.end} 分钟时${losing}累计经济仍领先 ${fmt(-c.last)}，${dur(c.fort)} 遗迹被摧毁`];
+    }else{
+      title=a.won?"抓住对手连续阵亡，推进终结比赛":"连续阵亡后，两座四塔与遗迹失守";
+      const fallen=[...new Set(c.burst.map(x=>x.victim))].map(slot=>name(full.ranked.find(e=>e.player.slot===slot)));
+      facts=[`${c.minute} 分钟时${losing}累计经济领先 ${fmt(-c.deficit)}`,
+        `${dur(c.burst[0].time)}–${dur(c.burst.at(-1).time)}，${fallen.join("、")}先后阵亡`,
+        `${dur(c.exposed)} 两座四塔均已失守，${dur(c.fort)} 遗迹被摧毁`];
+    }
   }else if(a.midLoss){
     target=a.midLoss.rival;
     const w=frames[1].leader.window;
@@ -65,6 +91,11 @@ function attributionHtml(row,frames){
     title=side(target)+name(target)+"的职责表现突出";
     facts=[`胜方表现最高，${target.role.performance} 分。没有足够证据定位决定性时段`];
   }
+  const absence=a.absences.find(x=>a.known && x.entry.player.rad!==row.m.rw) || a.absences[0];
+  const disruption=absence && card("absence","阵容影响",
+    `${side(absence.entry)}${name(absence.entry)} · 断线 ${dur(absence.end-absence.start)}`,
+    [`${dur(absence.start)} 断线，${absence.returned?dur(absence.end)+" 重连":"至比赛结束未见重连记录"}${absence.abandon?"，数据源标记弃赛":""}`,
+      "断线期间的发育与参战数据受影响，无法据此判断个人操作或离线原因"],absence.entry);
   const blame=risk?card("risk",risk.provisional?"主要责任 · 待核实":"主要责任",
     side(risk.entry)+name(risk.entry)+" · "+risk.reason,
     [`责任分 ${risk.responsibility}，同位置对手为${name(risk.rival)}`,
@@ -73,8 +104,8 @@ function attributionHtml(row,frames){
         [`全局 KDA ${kda(risk.entry.window)}，对手 ${kda(risk.rival.window)}`]),
       ...(risk.provisional?["助攻记录或位置识别存在不确定性"]:[])],risk.entry)
     :card("risk","主要责任",full.pressureNote==="责任接近"?"多人责任接近":"无明确责任人",
-      ["需满足职责失误条件、责任分至少 70，且领先下一候选人至少 8 分"]);
+      a.closing && full.pressureNote!=="责任接近"?["终局事件可以解释比赛如何结束，但没有单名选手达到主要责任判定标准"]:["需满足职责失误条件、责任分至少 70，且领先下一候选人至少 8 分"]);
   return `<section class="match-analysis"><header><b>全局复盘</b><small>基于比赛数据推断 · 展开查看依据</small></header>
     ${card("result",a.known?(a.won?"获胜关键":"失利关键"):"胜负分析",title,facts,target)}
-    ${contribution(a.impact,false)}${blame}${contribution(a.me,true)}</section>`;
+    ${contribution(a.impact,false)}${disruption || ""}${blame}${contribution(a.me,true)}</section>`;
 }

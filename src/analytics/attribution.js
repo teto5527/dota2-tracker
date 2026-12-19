@@ -1,3 +1,50 @@
+// Closing events take precedence over an earlier farm lead when the base was exposed.
+function closingEvidence(m){
+  const log=m.events;
+  if(!log || m.winnerKnown===false || typeof m.rw!=="boolean") return null;
+  const targets=log.buildings.filter(b=>b.rad!==m.rw);
+  const fort=targets.find(b=>b.kind==="fort" && Math.abs(m.dur-b.time)<=10);
+  if(!fort) return null;
+  const towers=targets.filter(b=>b.kind==="tower4" && b.time<=fort.time);
+  const rax=targets.filter(b=>b.kind.includes("_rax_") && b.time<=fort.time);
+  const mega=new Set(rax.map(b=>b.kind)).size===6 ? rax.at(-1).time : null;
+  const exposed=towers.length===2?towers[1].time:null;
+  const end=Math.floor(fort.time/60);
+  const gold=(m.ga||[]).slice(0,end+1).map(g=>Number.isFinite(g)?g*(m.rw?1:-1):null);
+  const last=gold[end];
+  const reversed=gold.some(g=>g>0);
+  const openBase=mega!=null && exposed!=null && fort.time-exposed>=300 && last<=-5000;
+  const kills=[];
+  for(const p of m.players){
+    if(p.rad!==m.rw || !p.hasKills) continue;
+    for(const [time,key] of p.kl){
+      if(time<fort.time-120 || time>fort.time || (exposed!=null && time>exposed)) continue;
+      const victim=m.players.filter(v=>v.rad!==m.rw && v.heroKey && key==="npc_dota_hero_"+v.heroKey);
+      if(victim.length===1) kills.push({time,slot:p.slot,victim:victim[0].slot});
+    }
+  }
+  kills.sort((a,b)=>a.time-b.time);
+  let burst=[];
+  for(const k of kills){
+    const group=kills.filter(x=>x.time>=k.time && x.time<=k.time+30);
+    if(new Set(group.map(x=>x.victim)).size>=3) burst=group;
+  }
+  const until=burst.length?Math.floor(burst[0].time/60):end;
+  const recent=gold.slice(Math.max(0,end-10),until+1).filter(Number.isFinite);
+  const deficit=recent.length?Math.min(...recent):0;
+  const finish=exposed!=null && towers[0].time>=fort.time-120 && burst.length &&
+    burst.at(-1).time<=exposed && deficit<=-5000;
+  if(!openBase && !finish) return null;
+  const finisher=m.players.find(p=>p.slot===fort.slot && p.rad===m.rw);
+  const buyback=finisher && log.buybacks.find(b=>b.slot===finisher.slot &&
+    b.time>=fort.time-120 && b.time<fort.time);
+  const towerHero=finish && towers[0].slot===towers[1].slot &&
+    m.players.find(p=>p.slot===towers[0].slot && p.rad===m.rw);
+  const actor=buyback?finisher:towerHero || finisher;
+  return {openBase,mega,exposed,end,last,deficit,reversed,minute:gold.lastIndexOf(deficit,until),
+    fort:fort.time,actor,buyback,burst,towers,finisher,towerHero};
+}
+
 // Match-wide interpretation only. Never feed the selected account into scoring.
 function matchAttribution(row,frames){
   const m=row.m, full=frames[4];
@@ -9,7 +56,11 @@ function matchAttribution(row,frames){
   const pool=full.ranked.filter(e=>e.role?.performance>=65 && e!==pressure?.entry &&
     (!known || e.player.rad===m.rw)).sort((a,b)=>b.role.performance-a.role.performance);
   const best=pool[0], tied=!!best && best.role.performance===pool[1]?.role.performance;
-  const impact=tied?null:best;
+  const closing=closingEvidence(m);
+  const closer=closing?.actor && (closing.buyback || closing.towerHero) && roleEntry(full,closing.actor);
+  const impact=closer || (tied?null:best);
+  const absences=(m.events?.absences || []).map(x=>({...x,entry:full.ranked.find(e=>e.player.slot===x.slot)}))
+    .filter(x=>x.entry).sort((a,b)=>(b.end-b.start)-(a.end-a.start));
   const share=(entry,key)=>{
     const team=full.ranked.filter(e=>e.player.rad===entry.player.rad);
     if(team.length!==5 || team.some(e=>!Number.isFinite(e.player[key]))) return null;
@@ -34,7 +85,8 @@ function matchAttribution(row,frames){
     const laneRival=early.find(x=>x.player.rad!==p.rad && x.player.pos===1 && x.player.lane===p.lane);
     const laneGap=difference(roleEntry(frames[0],p)?.gold,laneRival?.gold);
     let focus="performance";
-    if(pressure?.entry===e) focus="pressure";
+    if(e===closer) focus="closing";
+    else if(pressure?.entry===e) focus="pressure";
     else if(r.comeback?.shutdowns>0) focus="recovery";
     else if(p.pos>=4 && r.shared>0 && gap>=500 && p.positionConfidence!=="low") focus="lane";
     else if(p.pos===2 && mid?.k>=5 && Number.isFinite(mid.d) && mid.d<=1) focus="mid";
@@ -62,5 +114,5 @@ function matchAttribution(row,frames){
     pressure.rival.player===frames[1]?.leader?.player ? pressure : null;
   const midGap=midLoss ? difference(roleEntry(frames[0],midLoss.rival.player)?.gold,
     roleEntry(frames[0],midLoss.entry.player)?.gold) : null;
-  return {known,won,me:profile(me),impact:profile(impact),tied,pressure,midLoss,midGap,swing};
+  return {known,won,closing,absences,me:profile(me),impact:profile(impact),tied,pressure,midLoss,midGap,swing};
 }
