@@ -1,6 +1,8 @@
 function laneHtml(F){
   const T = S.T, P = F.filter(r => r.an);
-  if(!P.length) return '<div class="empty">需要已解析的比赛</div>';
+  if(!P.length) return recentGames(F) + `<div class="phase-coverage">分路对比需要时间轴。
+    <button type="button" class="lnk" data-tab="pos">查看终局记分板</button>
+    <button type="button" class="lnk" data-import="1">导入录像</button></div>`;
   let h;
   if(!laneMode()){
     const R = posAgg(P), rows5 = [1, 2, 3, 4, 5].map(k => R[k]);

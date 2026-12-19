@@ -168,7 +168,7 @@ function deathSource(entry,frame,minute){
     if(q.rad===p.rad) continue;
     if(q.hasKills===false || !Array.isArray(q.kl) || (minute===ALL && q.kl.length!==q.k)) return null;
     const times=new Set(q.kl.filter(([t,key])=>key==="npc_dota_hero_"+p.heroKey &&
-      (minute===ALL || (minute===LATE ? t>2100 : t<=minute*60 && (minute===10 || t>(minute===35?1200:600))))).map(e=>e[0]));
+      (minute===ALL || (minute===LATE ? t>2100 : minute===AFTER20 ? t>1200 : t<=minute*60 && (minute===10 || t>(minute===35?1200:600))))).map(e=>e[0]));
     if(times.size) sources.push({other,count:times.size});
   }
   if(sources.reduce((sum,x)=>sum+x.count,0)>deaths) return null;
@@ -200,7 +200,7 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
   for(const pair of frame.pairs){
     for(const [entry,rival] of [[pair.ally,pair.enemy],[pair.enemy,pair.ally]]){
       const p=entry.player, w=entry.window, v=rival.window;
-      const lane=minute===35 || minute===LATE ? {} : laneEvidence(early,p);
+      const lane=minute===35 || minute===AFTER20 || minute===LATE ? {} : laneEvidence(early,p);
       const carry=full && p.pos===1 ? carryContext(match,entry,frame.ranked) : null;
       const metrics=rolePerformance(entry,rival,frame,{lane,period,final:full,carry});
       const weights=ROLE_PHASES[p.pos];

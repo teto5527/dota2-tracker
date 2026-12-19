@@ -47,10 +47,30 @@ function tempoPair(left,right){
   }
 }
 
-const LATE = -1;
+const LATE = -1, AFTER20 = -2;
+
+// A merged window is a display fallback. It never contributes twice to the full-match rating.
+function reviewFrames(row){
+  const frames=[];
+  for(const t of [10,20,35,LATE,ALL]) frames.push(tempoFrame(row,t,frames));
+  if(row.m?.dur>=2100 && !frames[2].ranked && !frames[3].ranked){
+    const combined=tempoFrame(row,AFTER20,frames);
+    if(combined.ranked || !frames[2].pairs.some(pair=>pair.ally?.rating!=null)){
+      frames[2]=combined;
+      frames[3]={pairs:[]};
+    }
+  }
+  return frames;
+}
+function needsPhaseData(m){
+  if(!m?.parsed || m.src!=="opendota" || m.dur<600) return false;
+  return [10,20,35].some(t=>m.dur>=t*60 && m.players.some(p=>
+    !Number.isFinite(p.g[t]) || !Number.isFinite(p.x[t])));
+}
+
 function tempoRange(m,t){
-  const start=t===LATE ? 35 : t===35 ? 20 : t===20 ? 10 : 0;
-  const end=t===ALL || t===LATE ? m.dur/60 : Math.min(t,m.dur/60);
+  const start=t===LATE ? 35 : t===35 || t===AFTER20 ? 20 : t===20 ? 10 : 0;
+  const end=t===ALL || t===LATE || t===AFTER20 ? m.dur/60 : Math.min(t,m.dur/60);
   return {start,end,period:Math.max(t===ALL?1:.1,(end-start)/10)};
 }
 
@@ -58,7 +78,7 @@ function tempoFrame(row,minute,previous){
   const m = row.m;
   if(!m?.parsed) return {pairs:[],note:"等待解析"};
   const {start,end}=tempoRange(m,minute);
-  const terminal=minute===LATE || (minute===35 && end<35);
+  const terminal=minute===LATE || minute===AFTER20 || (minute===35 && end<35);
   if(terminal && end-start<1) return {pairs:[],note:end<=start?"比赛已结束":"不足一分钟"};
   if(!terminal && minute !== ALL && (m.dur || row.dur) < minute*60) return {pairs:[],note:"比赛已结束"};
   const pairs = [1,2,3,4,5].map(pos=>{
@@ -70,7 +90,7 @@ function tempoFrame(row,minute,previous){
     tempoPair(ally,enemy);
     return {pos,ally,enemy};
   });
-  const frame = {pairs,...rankTempo(m,pairs.flatMap(pair=>[pair.ally,pair.enemy]),minute)};
+  const frame = {minute,pairs,...rankTempo(m,pairs.flatMap(pair=>[pair.ally,pair.enemy]),minute)};
   if(frame.ranked){
     const early=minute===10 ? frame : previous?.[0] || tempoFrame(row,10);
     const mid=minute===20 ? frame : minute===ALL && m.dur>=1200
@@ -85,7 +105,7 @@ function tempoFrame(row,minute,previous){
 function windowStats(m,side,minute){
   const p = side.player, full = minute===ALL;
   const {start,end}=tempoRange(m,minute);
-  const terminal=minute===LATE || (minute===35 && end<35);
+  const terminal=minute===LATE || minute===AFTER20 || (minute===35 && end<35);
   const before = start ? tempoPlayer(m,p,start) : null;
   const delta = key => start ? difference(side[key],before[key]) : side[key];
   const k = delta("k"), d = delta("d");
