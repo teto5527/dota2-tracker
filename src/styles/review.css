@@ -64,3 +64,13 @@
 @media(max-width:360px){.review-awards .hs{display:none}}
 .phase-coverage{padding:10px 12px;margin:10px 0;background:var(--well);border-left:2px solid var(--gilt);font-size:13px;color:var(--sand);line-height:1.7}
 .phase-coverage button{margin-left:10px;min-height:32px}
+
+.coach{display:grid;gap:10px;margin:16px 0;padding:16px;border:1px solid var(--edge);background:var(--well);border-radius:var(--radius);min-width:0}
+.coach button,.coach label{width:min(100%,360px);box-sizing:border-box}
+.coach button{background:var(--bone);color:#162027;border-radius:8px;font-weight:700;padding:12px;cursor:pointer}
+.coach button:disabled{opacity:.55;cursor:wait}
+.coach label,.coach small{font-size:13px;color:var(--mist);line-height:1.65}
+.coach input{display:block;width:100%;box-sizing:border-box;padding:10px;margin-top:4px;background:var(--ridge);color:var(--bone);border:1px solid var(--edge);border-radius:8px}
+.coach article{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.85;color:var(--bone);max-width:78ch}
+.coach [role=status]{color:var(--best)}
+.coach :empty:not(input){display:none}

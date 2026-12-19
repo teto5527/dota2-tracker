@@ -81,6 +81,8 @@ function matchAttribution(row,frames){
     const kp=teamKills>0 && Number.isFinite(w.a)?Math.round(r.kp*100):null;
     const damage=share(e,"hd"), buildings=share(e,"td");
     const other=full.ranked.find(x=>x.player.pos===p.pos && x.player.rad!==p.rad);
+    const lead20=p.pos===1 && other && Number.isFinite(p.g?.[20]) && Number.isFinite(other.player.g?.[20])
+      ? p.g[20]-other.player.g[20] : null;
     const farmGap=difference(w.gpm,other?.window.gpm);
     const laneRival=early.find(x=>x.player.rad!==p.rad && x.player.pos===1 && x.player.lane===p.lane);
     const laneGap=difference(roleEntry(frames[0],p)?.gold,laneRival?.gold);
@@ -97,8 +99,9 @@ function matchAttribution(row,frames){
     else if(damage>=30 && p.hd>=5000) focus="damage";
     else if(kp>=65 && teamKills>=10) focus="fight";
     else if(e===full.leader) focus="tempo";
+    else if(lead20>=1000 && farmGap<=-50 && m.dur>=1800) focus="lostLead";
     else if(p.pos<=3 && Math.abs(farmGap)>=50) focus="farm";
-    return {e,focus,kp,damage,buildings,mid,core,gap,other,farmGap,laneGap,laneRival};
+    return {e,focus,kp,damage,buildings,mid,core,gap,other,lead20,farmGap,laneGap,laneRival};
   }
   // Look for a five-minute change that actually established a winner's lead.
   const gold=(m.ga || []).slice(0,Math.floor(m.dur/60)+1)

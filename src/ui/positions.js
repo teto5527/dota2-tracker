@@ -190,7 +190,7 @@ function posHtml(filteredRows){
     const status=board?"终局记分板 · 尚无分段记录":S.offline?"离线模式":
       selected.boardState==="failed" || selected.boardState==="empty"?
         '<button class="lnk" type="button" data-refresh-phase>重新获取记分板</button>':"正在读取比赛详情…";
-    return picker+`<div class="phase-coverage"><b>${esc(hname(selected.hero))} · ${selected.win?"胜":"负"} · ${dur(selected.dur)}</b>
+    return picker+coachPanel(selected)+`<div class="phase-coverage"><b>${esc(hname(selected.hero))} · ${selected.win?"胜":"负"} · ${dur(selected.dur)}</b>
       <p>KDA ${kda(selected)} · GPM ${value(selected.gpm)} · XPM ${value(selected.xpm)} · 正补 ${value(selected.lh)}</p>
       ${status}　${state==="wait"?"解析排队中，完成后自动刷新":!board && !selected.boardState && !S.offline?"":
         `<button class="lnk" type="button" data-parse="${selected.id}">请求解析</button>`}
@@ -201,6 +201,7 @@ function posHtml(filteredRows){
   const state=missing && phaseRequests.get(selected.m);
   const notice=merged?"缺少完整的 35 分钟记录，已合并展示 20 分钟至终局。":missing?"部分分钟记录缺失，已保留可用统计。":"";
   return picker+`
+    ${coachPanel(selected)}
     ${reviewHeader(selected,frames[4])}
     ${notice?`<div class="phase-coverage">${notice}${missing?(S.offline?" 离线模式":state==="failed" || state==="partial"?
       '<button type="button" class="lnk" data-refresh-phase>重新补取</button>':" 正在补取…"):""}

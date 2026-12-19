@@ -222,6 +222,23 @@ function offlanePressure(match,p,q){
     direct,ganks,losses,deaths,damage,rivalDamage,lead:Math.min(...lead)};
 }
 
+// Repeated direct losses and low impact after laning are independent of
+// which opponent leads the second phase. Require complete team context.
+function persistentMidDeficit(match,p,opp,teamKills,kp){
+  if(!match.winnerKnown || match.rw===p.rad || match.dur<1800 ||
+     p.pos!==2 || opp.pos!==2 || p.lane!==2 || opp.lane!==2 ||
+     !p.heroKey || match.players.filter(x=>x.heroKey===p.heroKey).length!==1 ||
+     !p.hasAssists || teamKills<15 || !(kp<=.22) || p.d<6 ||
+     !opp.hasKills || opp.kl?.length!==opp.k || !(opp.hd>=12000) ||
+     !Number.isFinite(p.hd) || p.hd>opp.hd*.35 || !(p.td>=0 && p.td<1000) || p.td==null) return null;
+  const kills=new Set(opp.kl.filter(([t,key])=>t>=0 && t<=600 && key==="npc_dota_hero_"+p.heroKey)
+    .map(([t])=>t)).size;
+  const late=p.kda?.[10];
+  if(kills<3 || !(late?.[1]>=kills) || !Number.isFinite(late[0]) ||
+     !Number.isFinite(late[2]) || p.k+p.a-late[0]-late[2]>Math.floor((match.dur/60-10)/4)) return null;
+  return {kills,damageRatio:Math.round(100*p.hd/opp.hd)};
+}
+
 function selectResponsibility(candidates){
   candidates.sort((a,b)=>b.responsibility-a.responsibility);
   const [first,second]=candidates;
@@ -269,6 +286,7 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
       const comeback=full ? comebackImpact(match,p,mid) : null;
       const performance=Math.round(roleClamp(base+teamwork));
       const midCase=midPressure(entry,rival,early,mid,full?frame:null);
+      const deficit=full && persistentMidDeficit(match,p,rival.player,teamKills,kp);
       const penalty=midCase?.penalty ?? 0;
       const source=deathSource(entry,frame,minute);
       const previous=sustained.find(c=>c.entry===entry);
@@ -296,15 +314,16 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
       // Keep the independently observed first two windows when late assists
       // would otherwise erase a sustained deficit in the final averages.
       const earlyGap=previous ? roleClamp(previous.severity*1.5) : 0;
-      const components=[.35*Math.max(failure,earlyGap),.25*Math.max(impact,earlyGap),
-        .20*persistence,.20*Math.max(exposure,earlyGap),penalty,-mitigation];
+      const sustainedGap=deficit ? 100-deficit.damageRatio : 0;
+      const components=[.35*Math.max(failure,earlyGap,sustainedGap),.25*Math.max(impact,earlyGap,sustainedGap),
+        .20*(deficit?100:persistence),.20*Math.max(exposure,earlyGap,deficit?Math.min(100,25*deficit.kills):0),penalty,-mitigation];
       const responsibility=Math.round(roleClamp(components.reduce((sum,n)=>sum+n,0)));
-      entry.role={offlane,components,carry,comeback,performance,responsibility,penalty,midCase,source,teamwork,kp,phases,lane,...metrics};
+      entry.role={deficit,offlane,components,carry,comeback,performance,responsibility,penalty,midCase,source,teamwork,kp,phases,lane,...metrics};
       const snowball=(penalty>=28 || (midCase?.collapse && penalty>=20)) && !recovery && (!full || (frame.ranked.slice(0,3).includes(rival) &&
         v.score>=w.score+15));
       if(entry===frame.leader || relieved || recovery) continue;
-      if(helper ? !supportFailure : !(strict || previous || snowball || wastedFarm || offlane)) continue;
-      const reason=offlane?"三号位发育未转化为战斗优势":helper?"同路核心受压":snowball?(midCase.collapse?"中期失控":"中单对位失控"):wastedFarm?"经济未转化为输出":previous?"前中期持续受压":"发育与参战落后";
+      if(helper ? !supportFailure : !(deficit || strict || previous || snowball || wastedFarm || offlane)) continue;
+      const reason=deficit?"中路多次阵亡，后续贡献偏低":offlane?"三号位发育未转化为战斗优势":helper?"同路核心受压":snowball?(midCase.collapse?"中期失控":"中单对位失控"):wastedFarm?"经济未转化为输出":previous?"前中期持续受压":"发育与参战落后";
       candidates.push({...previous,entry,rival,reason,responsibility,
         provisional:!!(previous?.provisional || w.a==null || p.positionConfidence==="low" ||
           rival.player.positionConfidence==="low" || (snowball && roleEntry(mid,p).window.a==null))});

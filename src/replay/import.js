@@ -33,7 +33,7 @@ self.onmessage = async ev => {
     const head = String.fromCharCode(...new Uint8Array(await file.slice(0, 8).arrayBuffer()));
     if(head.startsWith("BZh")) throw new Error("BZ2");
     if(!head.startsWith("PBDEMS2")) throw new Error("MAGIC");
-    self.postMessage({ type: "done", id, res: await parseDemo(file, pct => self.postMessage({ type: "progress", id, pct })) });
+    self.postMessage({ type: "done", id, res: await parseDemo(file, pct => self.postMessage({ type: "progress", id, pct }), ev.data.coach) });
   }catch(e){ self.postMessage({ type: "error", id, code: String(e && e.message || e) }); }
 };
 // Death notifications can name a player even when their kill counter did
@@ -53,11 +53,11 @@ function reconcileKills(events,players,states){
     for(const e of claims) if(confirmed.size>p.k || !confirmed.has(e)) e[1]=null;
   }
 }
-async function parseDemo(file, onPct){
+async function parseDemo(file, onPct, detailed=false){
   const parser = new D.Parser();
   const per = new Map(), kills = [], ga = [], xa = [];
   let nextAssist = -Infinity;
-  let info = null, nextMin = 0, nextPos = 60, lastPct = -1;
+  let nextCoach = 0, info = null, nextMin = 0, nextPos = 60, lastPct = -1;
   const P = pid => { if(!per.has(pid)) per.set(pid, { killWindows: [], assistWindows: [], kda: [], g: [], x: [], lht: [], dnt: [], pos: { top: 0, mid: 0, bot: 0, jng: 0, base: 0 } }); return per.get(pid); };
   const players = demo => {
     const res = demo.getEntitiesByClassName("CDOTA_PlayerResource")[0]; if(!res) return [];
@@ -98,6 +98,48 @@ async function parseDemo(file, onPct){
       while(nextPos <= s) nextPos += 5;
       for(const q of players(demo)){ const xy = q.hero && readPos(q.hero); if(xy) P(q.pid).pos[classify(xy[0], xy[1])]++; }
     }
+    if(detailed && s >= nextCoach){
+      const sec = Math.floor(s);
+      nextCoach = sec + 1;
+      const list = players(demo);
+      const names = demo.stringTableContainer.getByType(D.StringTableType.ENTITY_NAMES);
+      const positions = list.map(q=>{
+        try{
+          const xy = q.hero && readPos(q.hero), hp = q.hero && q.hero.getField("m_iHealth");
+          return xy && hp > 0 ? [q.b.m_nSelectedHeroID,Math.round(xy[0]*100),Math.round(xy[1]*100),hp] : null;
+        }catch{ return null; }
+      }).filter(Boolean);
+      for(const q of list){
+        const o = P(q.pid);
+        if(!o.coach){
+          o.coach = { gear:[], cooldown:[], minutes:[], deaths:[] };
+          o.seen = new Set(); o.cd = new Map(); o.history = [];
+        }
+        const c = o.coach, hd = q.d?.m_flHeroDamage;
+        if(q.d && c.minutes.at(-1)?.[0] !== Math.floor(sec/60))
+          c.minutes.push([Math.floor(sec/60),q.d.m_iNetWorth,q.d.m_iLastHitCount,hd]);
+        if(!q.hero) continue;
+        try{
+          const hp = q.hero.getField("m_iHealth");
+          if(hp <= 0 && o.hp > 0) c.deaths.push([sec,o.history.filter(a=>[1,5,10].includes(sec-a[0]))]);
+          o.hp = hp;
+          o.history.push([sec,hd,positions]);
+          if(o.history.length>10) o.history.shift();
+          const hs = q.hero.getField("m_Inventory.m_hItems") || q.hero.getField("m_hItems");
+          for(let i=0;i<6;i++){
+            if(hs?.[i]==null) continue;
+            const item = demo.getEntityByHandle(hs[i]);
+            if(!item) continue;
+            const name = names?.getEntryById(item.getField("m_pEntity.m_nameStringTableIndex"))?.key;
+            if(!name) continue;
+            if(!o.seen.has(name)){ o.seen.add(name); c.gear.push([sec,name]); }
+            const cd = item.getField("m_fCooldown");
+            if(cd>2 && o.cd.has(name) && cd>o.cd.get(name)+2) c.cooldown.push([sec,name,Math.round(cd)]);
+            if(Number.isFinite(cd)) o.cd.set(name,cd);
+          }
+        }catch{ /* A missing entity must not abort replay import. */ }
+      }
+    }
     while(s >= nextMin * 60){
       let rg = 0, dg = 0, rx = 0, dx = 0;
       for(const q of players(demo)){
@@ -134,7 +176,7 @@ async function parseDemo(file, onPct){
     out.players.push({ pid: q.pid, team: q.team, slot: q.b.m_iTeamSlot, hero: q.b.m_nSelectedHeroID, name: q.a.m_iszPlayerName || "", steam: steam != null ? String(steam) : null,
       k: q.b.m_iKills, d: q.b.m_iDeaths, a: q.b.m_iAssists, lh: q.d ? q.d.m_iLastHitCount : null, dn: q.d ? q.d.m_iDenyCount : null, nw: q.d ? q.d.m_iNetWorth : null,
       hd: q.d ? q.d.m_flHeroDamage : null, td: q.d ? q.d.m_flTowerDamage : null, gold: q.d ? q.d.m_iTotalEarnedGold : null, xp: q.d ? q.d.m_iTotalEarnedXP : null,
-      items, nt, assistWindows:o.assistWindows, kda: o.kda, g: o.g, x: o.x, lht: o.lht, dnt: o.dnt, pos: o.pos });
+      items, nt, coach:o.coach, assistWindows:o.assistWindows, kda: o.kda, g: o.g, x: o.x, lht: o.lht, dnt: o.dnt, pos: o.pos });
   }
   reconcileKills(kills,out.players,per);
   await parser.dispose();
