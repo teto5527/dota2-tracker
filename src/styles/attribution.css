@@ -1,0 +1,17 @@
+.match-analysis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:16px 0}
+.match-analysis header{grid-column:1/-1;display:flex;justify-content:space-between;flex-wrap:wrap;align-items:center;gap:4px}
+.match-analysis details{margin:0;background:var(--well);border:1px solid var(--edge);border-radius:var(--radius);padding:9px 12px;min-width:0;align-self:start}
+.match-analysis details[open]{border-color:var(--ridge2)}
+.match-analysis summary{cursor:pointer;list-style:none;position:relative;padding-right:16px}
+.match-analysis summary::after{content:"+";position:absolute;right:0;top:4px;color:var(--mist)}
+.match-analysis [open] summary::after{content:"−"}
+.match-analysis summary small{display:block;color:var(--gilt);font-size:12px;margin-bottom:4px}
+.match-analysis summary b{font-size:14px;line-height:1.5;color:var(--bone)}
+.match-analysis p{font-size:13px;color:var(--sand);margin:8px 0;line-height:1.65}
+.match-analysis .lnk{min-height:32px}
+@media(max-width:650px){
+ .match-analysis{grid-template-columns:1fr}
+ .match-analysis summary{display:grid;grid-template-columns:78px 1fr;align-items:center;min-height:32px;gap:4px}
+ .match-analysis summary small{margin:0}
+ .match-analysis summary b{font-size:13px}
+}

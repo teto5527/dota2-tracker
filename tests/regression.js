@@ -618,6 +618,8 @@ test('position UI hides unreachable phases, hides breakdowns and avoids repeatin
   run(read('src/ui/labels.js'));
   run(read('src/ui/components.js'));
   run(read('src/ui/review.js'));
+  run(read('src/analytics/attribution.js'));
+  run(read('src/ui/attribution.js'));
   run(read('src/ui/positions.js').split('function changeTempoMatch')[0]);
   run('Object.assign(game,{id:m.id,hero:6,dur:m.dur,start:1});m.players[0].name="<unsafe>";S.tempoPeriod=null');
   for(const t of [10,20,35,99]){
@@ -731,4 +733,117 @@ test('compact list defers pending cards until opened and preserves the parse con
   assert.match(html,/data-locate="17"/);
   assert.doesNotMatch(html,/data-parse/);
   assert.match(run('S.open.add(17); withDays(pending,1)'),/data-parse/);
+});
+
+test('lane matchup follows roles even when Mirana has more gold than Earthshaker',()=>{
+  const {run}=environment();
+  run(`const player=(pos,rad,gold,xp)=>({pos,rad,slot:pos+(rad?0:128),lane:3,g:{5:1400,10:gold},x:{10:xp}});
+    const players=[player(1,false,3810,4388),player(5,false,2701,4139),
+      player(4,true,3059,2558),player(3,true,3084,2342)];
+    const match={players,dur:1800,parsed:true}, rules={win:8,stomp:20};
+    const lane=rad=>compareLane(match,rad,3,10,rules);
+    const pairMap=rad=>lane(rad).pairs.map(([a,b])=>a.pos+'-'+b.pos).join(',');
+    const personal=analyseMatch({m:match,rad:false,slot:129},{minute:10,rules});`);
+  assert.equal(run('pairMap(false)'),'1-3,5-4');
+  assert.equal(run('pairMap(true)'),'3-1,4-5');
+  assert.equal(run('personal.opp.pos'),3);
+  assert.equal(run('personal.oppG'),726);
+  assert.equal(run('personal.oppX'),2046);
+  assert.equal(run('lane(false).diff'),368);
+  run('players.splice(2,1)');
+  assert.equal(run('pairMap(false)'),'1-3,5-3');
+  assert.equal(run('lane(false).perHead'),true);
+});
+
+test('even lanes and unsupported or minor changes never produce advice',()=>{
+  const {run}=environment();
+  run(`const laneHero=(pos,rad,gold,xp)=>({pos,rad,lane:3,g:{5:1500,10:gold},x:{10:xp}});
+    const m={dur:2400,players:[laneHero(1,false,3100,3369),laneHero(5,false,1294,2481),
+      laneHero(3,true,2824,3069),laneHero(4,true,1682,2922)]};
+    const c=compareLane(m,false,3,10,{win:8,stomp:20}), row={m,an:{myL:c}};`);
+  assert.equal(run('c.diff'),-112);
+  assert.equal(run('c.xdiff'),-141);
+  assert.equal(run('c.verdict'),'draw');
+  assert.equal(run('myGap(row,10)'),null);
+  run('c.verdict="lose"');
+  assert.equal(run('myGap(row,10)'),null);
+  run('c.diff=-700');
+  assert.equal(run('myGap(row,10).change'),-700);
+  assert.equal(run('myGap(row,20)'),null);
+  assert.equal(run('myGap(row,ALL)'),null);
+  run('delete m.players[0].g[5]');
+  assert.equal(run('myGap(row,10)'),null);
+});
+
+test('missing team gold splits the curve and cannot create a swing',()=>{
+  const {run}=environment();
+  run('let svgId=0');
+  run(read('src/ui/charts.js'));
+  run(read('src/ui/curves.js'));
+  run('const sample=teamPerspective([3000,3000,3000,3000,null,3000,3000,3000,3000],false)');
+  assert.equal(run('sample[4]'),null);
+  assert.equal(run('sample[0]'),-3000);
+  assert.equal(run('keySwing(sample,true)'),null);
+  assert.equal(run('keySwing([0,0,0,0,null,3000,3000,3000,3000],true)'),null);
+  const html=run('lineSvg([{d:sample,c:"red"}],{fill:true})');
+  assert.equal((html.match(/<polyline/g)||[]).length,2);
+  assert.equal((html.match(/<path /g)||[]).length,2);
+  assert.doesNotMatch(html,/NaN|undefined/);
+  assert.match(run('lineSvg([{d:[null,null]}])'),/数据不足/);
+});
+
+test('match highlights retain a lost lane even when the team wins',()=>{
+  const {run}=environment();
+  run(read('src/ui/maps.js'));
+  run(read('src/ui/matchList.js'));
+  run(`const mid=(rad,gold)=>({rad,pos:2,lane:2,g:Array(21).fill(gold),x:Array(21).fill(gold)});
+    const row={rad:true,m:{players:[mid(true,2000),mid(false,4000)]},an:{me:{pos:2}}};`);
+  const win=run('matchWhy({...row,win:true})');
+  assert.deepEqual(win,run('matchWhy({...row,win:false})'));
+  assert.match(win.join(' '),/中路 10′ 被碾压.*经济落后 2,000/);
+});
+
+test('attribution stays consistent for all ten viewpoints and explains mid pressure',()=>{
+  const run=replayFixture();
+  run(read('src/analytics/attribution.js'));
+  run(`function summary(p){
+    const r={m,slot:p.slot,rad:p.rad}, frames=[];
+    for(const t of [10,20,35,LATE,ALL]) frames.push(tempoFrame(r,t,frames));
+    return matchAttribution(r,frames);
+  }`);
+  const views=run('m.players.map(summary)');
+  assert.equal(views.length,10);
+  assert.equal(views.filter(v=>v.won).length,5);
+  for(const v of views){
+    assert.equal(v.impact.e.player.slot,3);
+    assert.equal(v.pressure.entry.player.slot,130);
+    assert.equal(v.midLoss.rival.player.slot,3);
+    assert.equal(v.impact.mid.k,6);
+  }
+  assert.equal(views.find(v=>v.me.e.player.slot===130).me.focus,'pressure');
+  assert.equal(run('m.winnerKnown=false; summary(m.players[0]).midLoss'),null);
+  assert.equal(run('summary(m.players[0]).swing'),null);
+  assert.equal(run('matchAttribution(game,[{},{},{},{},{}])'),null);
+});
+
+test('attribution credits the support on a winning lane and identifies a comeback',()=>{
+  const run=replayFixture();
+  run(read('src/analytics/attribution.js'));
+  run('const frames=[]; for(const t of [10,20,35,LATE,ALL]) frames.push(tempoFrame(game,t,frames))');
+  run(`const support=frames[4].ranked.find(e=>e.player.pos===5 && !e.player.rad);
+    const creditRow={m,slot:support.player.slot,rad:false};
+    support.role.shared=10;
+    support.role.comeback=null;
+    support.player.positionConfidence="high";
+    support.player.lane=3;
+    const entry=(pos,rad)=>frames[0].ranked.find(e=>e.player.pos===pos && e.player.rad===rad);
+    entry(1,false).player.lane=3; entry(1,false).gold=4000;
+    entry(3,true).player.lane=3; entry(3,true).gold=3000;
+    m.ga=[2500,2000,1000,0,-500,-2000]; m.rw=false;
+    const result=matchAttribution(creditRow,frames);`);
+  assert.equal(run('result.me.focus'),'lane');
+  assert.equal(run('result.me.gap'),1000);
+  assert.equal(run('result.swing.delta'),4500);
+  assert.equal(run('m.ga[2]=null; matchAttribution(creditRow,frames).swing'),null);
+  assert.notEqual(run('entry(1,false).player.lane=1; matchAttribution(creditRow,frames).me.focus'),'lane');
 });

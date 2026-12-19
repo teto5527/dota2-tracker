@@ -7,7 +7,7 @@ function reportText(r){
   if(op) L.push(`对位 ${hname(op.hero)}（${op.pos ? op.pos + " 号位" : "位置未知"}）：${tl(T)}经济 ${nz(vG(m, me, T))} 对 ${nz(vG(m, op, T))}，经验 ${nz(vX(m, me, T))} 对 ${nz(vX(m, op, T))}，正补 ${nz(vLH(m, me, T))} 对 ${nz(vLH(m, op, T))}`);
   if(laneMode()) L.push(`三路 ${T} 分钟：` + ROLES.map(k => { const c = an.lanes[LANE_OF(k, r.rad)]; return ROLE_CN[k] + " " + (c && c.verdict ? V[c.verdict][0] + " " + sign(c.diff) : "—"); }).join("；"));
   else L.push(`五个位置 ${tl(T)}：` + [1, 2, 3, 4, 5].map(k => { const c = an.pc[k]; return k + " 号位 " + (c && c.verdict ? V[c.verdict][0] + " " + sign(c.diff) : "—"); }).join("；"));
-  const why = matchWhy(r); if(why.length) L.push(`${r.win ? "赢在" : "输在"}：${why.join("；")}`);
+  const why = matchWhy(r); if(why.length) L.push(`战况：${why.join("；")}`);
   L.push(`全队${T === ALL ? "" : " "}${tl(T)}经济差 ${sign(an.teamG)}，参战率 ${an.kp == null ? "—" : Math.round(an.kp * 100) + "%"}`);
   L.push(`https://www.opendota.com/matches/${r.id}`);
   return L.join("\n");

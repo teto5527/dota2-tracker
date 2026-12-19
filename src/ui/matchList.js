@@ -78,24 +78,25 @@ function matchesHtml(F){
   return `<div class="mtool"><span class="mist">${F.length < S.rows.length ? `已筛选 ${F.length}/${S.rows.length} 场` : `共 ${F.length} 场`}</span><button type="button" data-density aria-pressed="${!!S.compactMatches}">紧凑列表</button><button type="button" class="lnk" data-csv="1">导出 CSV</button></div>` + withDays(F, n) + (rest > 0 ? `<button type="button" class="more" data-more="1">加载更多 · 剩余 ${rest} 场</button>` : "");
 }
 const CHEV = '<svg class="mr-arrow" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-/* 每场比赛一句话说明输赢的关键：哪一路在 10 分钟被打爆或打爆对面，哪个位置在 20 分钟领先最多 */
+// Report recorded gaps independently of the final result.
 function matchWhy(r){
-  const m = r.m, parts = [];
-  const lanes = LANES.map(L => ({k:roleKey(L.id, r.rad), c:laneCompare(m, r.rad, L.id, 10)}));
-  const bad = lanes.filter(x => x.c.verdict === "stomped").map(x => ROLE_CN[x.k]), good = lanes.filter(x => x.c.verdict === "stomp").map(x => ROLE_CN[x.k]);
-  if(!r.win && bad.length) parts.push(bad.join("、") + " 10′ 被碾压");
-  if(r.win && good.length) parts.push(good.join("、") + " 10′ 碾压");
-  const n = Math.min(TMAX, Math.max(...m.players.map(p => p.g.length)) - 1);
-  if(n >= 15){
-    const pc = posCompare(m, r.rad, Math.min(20, n)); let best = null;
-    [1, 2, 3, 4, 5].forEach(k => { const x = pc[k]; if(!x || x.diff == null) return; const v = r.win ? x.diff : -x.diff; if(v > 1000 && (!best || v > best.v)) best = {k, v}; });
-    if(best) parts.push(`${r.win ? "我方" : "对方"} ${best.k}号位 ${Math.min(20, n)}′ 领先 ${kf(best.v).replace("+", "")}${r.an.me.pos === best.k ? (r.win ? "（你）" : "（你的对位）") : ""}`);
+  const m=r.m, parts=[];
+  const lanes=LANES.map(L=>({name:ROLE_CN[roleKey(L.id,r.rad)],v:laneCompare(m,r.rad,L.id,10).verdict}));
+  for(const [v,label] of [["stomp","碾压"],["stomped","被碾压"]]){
+    const names=lanes.filter(l=>l.v===v).map(l=>l.name);
+    if(names.length) parts.push(names.join("、")+" 10′ "+label);
+  }
+  const t=Math.min(20,Math.max(...m.players.map(p=>p.g.length))-1);
+  if(t>=15){
+    const best=Object.values(posCompare(m,r.rad,t)).filter(x=>Number.isFinite(x.diff) && Math.abs(x.diff)>1000)
+      .sort((a,b)=>Math.abs(b.diff)-Math.abs(a.diff))[0];
+    if(best) parts.push(`${t}′ 我方 ${best.k} 号位${r.an.me.pos===best.k?"（你）":""}经济${best.diff>0?"领先":"落后"} ${fmt(Math.abs(best.diff))}`);
   }
   return parts;
 }
 function whyHtml(r){
   const p = matchWhy(r);
-  return p.length ? `<div class="mr-why ${r.win ? "w" : "l"}" style="grid-area:why"><b>${r.win ? "赢在" : "输在"}</b>${p.map(esc).join("；")}</div>` : "";
+  return p.length ? `<div class="mr-why ${r.win ? "w" : "l"}" style="grid-area:why"><b>战况</b>${p.map(esc).join("；")}</div>` : "";
 }
 function cardHtml(r,canReview=false){
   const an = r.an, me = an && an.me, T = S.T, open = S.open.has(r.id);
@@ -110,7 +111,7 @@ function cardHtml(r,canReview=false){
     const k = me.lane ? roleKey(me.lane, r.rad) : null;
     const solo = an.myL && an.myL.A && an.myL.B && an.myL.A.length === 1 && an.myL.B.length === 1;
     lane = `<div class="top">${k && me.lane <= 3 ? `<b>${ROLE_CN[k]}</b>` : '<b class="mist">野区或游走</b>'}${an.myL ? vPill(an.v) : ""}${an.v && !solo ? `<span class="mist" style="font-size:12px">全路</span><span class="n ${cls(Math.round(an.myL.diff))}">${sign(an.myL.diff)}</span>` : ""}</div>` +
-      (an.opp ? `<div class="vsl"><span class="vl">对位</span><span title="对位：${esc(hname(an.opp.hero))}">${himg(an.opp.hero, "hs")}</span>${tug(rel(at(me.g, T), at(an.opp.g, T)), .35, "", "与对位的经济差")}<span class="vn"><span class="mist">经济</span> <b class="n ${cls(Math.round(an.oppG))}">${sign(an.oppG)}</b><span class="mist">经验</span> <b class="n ${cls(Math.round(an.oppX))}">${sign(an.oppX)}</b></span></div>` : '<div class="mist">这一路没有对位</div>');
+      (an.opp ? `<div class="vsl"><span class="vl">对位</span><span title="对位：${esc(hname(an.opp.hero))}">${himg(an.opp.hero, "hs")}</span>${tug(rel(vG(r.m,me,T), vG(r.m,an.opp,T)), .35, "", "与对位的经济差")}<span class="vn"><span class="mist">经济</span> <b class="n ${cls(Math.round(an.oppG))}">${sign(an.oppG)}</b><span class="mist">经验</span> <b class="n ${cls(Math.round(an.oppX))}">${sign(an.oppX)}</b></span></div>` : '<div class="mist">这一路没有对位</div>');
   }else{ map = `<div class="mr-map ghost">${mapSvg({}, {label:"这场还没有对线数据"})}</div>`; const imp = '<button type="button" class="lnk" data-import="1">导入录像</button>', ps = parseState(r), q = PQ[r.id], btn = t => `<button type="button" class="lnk" data-parse="${r.id}">${t}</button>`;
     lane = `<div class="mr-pending ps-${ps}">${ps === "wait" ? `<b><i class="pdot"></i>解析排队中</b><span>${Math.max(1, Math.round((nowS() - q.t) / 60))} 分钟前提交 · 自动刷新</span>` :
       ps === "expired" ? `<b>录像可能过期</b><span>超过 ${REPLAY_DAYS} 天 · ${btn("仍然尝试")}${imp}</span>` :
@@ -122,12 +123,12 @@ function cardHtml(r,canReview=false){
   const tags = (pc != null && Math.abs(pc) >= .08 ? `<span class="tag pace ${pc > 0 ? "up" : "down"}" title="${paceT()} 分钟经济和${esc((ghostOf(r) || {}).label || "平时")}相比">${paceWord(pc)}</span>` : "") + (r.lobby === 7 ? '<span class="tag">天梯</span>' : "") + (r.party > 1 ? `<span class="tag">${r.party} 人组排</span>` : "") + (r.m && SRC[r.m.src] ? `<span class="tag src">${SRC[r.m.src]}</span>` : "");
   const kp = an && an.kp != null;
   const why = an ? whyHtml(r) : "";
-  const gp = an ? myGap(r, T) : null, gpShow = gp && (gp.deaths === 1 || (!gp.sup && gp.lh != null && gp.lh <= 20)) ? `<div class="gapl" title="估算：一个正补约 40 经济，少死一次约等于双方经济经验各变化数百">差一点：${gapText(gp, true)}</div>` : "";
+  const gp=myGap(r,T), gpShow=gp ? `<div class="gapl">${esc(gapText(gp,true))}</div>` : "";
   let h = `<article class="mr ${r.win ? "win" : "loss"}${open ? " open" : ""}${why ? " has-why" : ""}" data-id="${r.id}"${an ? ` tabindex="0" aria-expanded="${open}"` : ""}>
     <div class="mr-art">${himg(r.hero, "art")}<div class="who"><b>${esc(hname(r.hero))}</b>${an ? posB(an.pos) : ""}</div></div>
     <div class="mr-res"><div class="l1"><span class="res">${r.win ? "胜" : "负"}</span><span class="n">${dur(r.dur)}</span></div><div class="md">${esc(modeName(r))}</div><div class="l3">${sideB(r.rad)}<span>${ago(r.start)}</span></div>${tags ? `<div class="tags">${tags}</div>` : ""}</div>
     <div class="mr-kda">${an ? `<div class="rg">${ring(an.score)}<small>评分</small></div>` : ""}<div><div class="k n">${r.k}<i>/</i><span class="d">${r.d}</span><i>/</i>${r.a}</div><small>KDA ${kdaR(r.k, r.d, r.a).toFixed(2)}</small>${an && an.mvp ? `<span class="mvp">${an.mvp}</span>` : ""}</div></div>
-    <div class="mr-stats"><div><span>正补</span><b>${fmt(r.lh)}</b>${me && T !== ALL && atn(me.lht, T) != null ? `<i>${T} 分钟 ${atn(me.lht, T)}</i>` : ""}</div><div><span>GPM</span><b>${fmt(r.gpm)}</b><i>XPM ${fmt(r.xpm)}</i></div><div><span>${kp ? "参战" : "伤害"}</span><b>${kp ? Math.round(an.kp * 100) + "%" : kAbs(r.hd)}</b>${kp ? `<i>伤害 ${kAbs(r.hd)}</i>` : ""}</div></div>
+    <div class="mr-stats"><div><span>正补</span><b>${fmt(r.lh)}</b>${me && T !== ALL && vLH(r.m,me,T) != null ? `<i>${T} 分钟 ${vLH(r.m,me,T)}</i>` : ""}</div><div><span>GPM</span><b>${fmt(r.gpm)}</b><i>XPM ${fmt(r.xpm)}</i></div><div><span>${kp ? "参战" : "伤害"}</span><b>${kp ? Math.round(an.kp * 100) + "%" : kAbs(r.hd)}</b>${kp ? `<i>伤害 ${kAbs(r.hd)}</i>` : ""}</div></div>
     ${map}<div class="mr-lane">${lane}${gpShow}${canReview && an && r.m?.parsed ? `<button type="button" class="lnk card-review" data-review="${r.id}" aria-label="复盘 ${esc(hname(r.hero))} ${r.id}">复盘 ›</button>` : ""}</div>${why}
     <div class="mr-items">${(me ? me.items : r.items).map(i => iimg(i)).join("")}${me && me.nt ? iimg(me.nt, true) : ""}</div>
     ${an ? CHEV : ""}</article>`;

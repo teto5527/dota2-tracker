@@ -60,10 +60,7 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
       check('变化太小时不标出关键时段', p.w.eval('keySwing([0,100,200,300,200,100,0,100,200,300,400], true)') === null);
     }
     {
-      const g = p.w.eval(`(() => { const c = {A:[{}], B:[{}], perHead:false, sumA:3000, sumB:3600, xA:3500, xB:3900}; c.verdict = verdict(mixPct((3000 - 3600) / 3600, (3500 - 3900) / 3900, 7400));
-        return Object.assign({v:c.verdict}, laneGap(c, {players:[]}, {dl:[100, 400], kl:[], d:2}, 10)); })()`);
-      check('差多少能赢线：落后 600 经济时再补约 10 刀或少死 1 次就是均势', g.v === 'lose' && g.target === 'draw' && g.lh >= 9 && g.lh <= 11 && g.deaths === 1, JSON.stringify(g));
-      check('已经占优时不给差距', p.w.eval('laneGap({A:[{}],B:[{}],sumA:4000,sumB:3000,xA:4000,xB:3000,verdict:"win"}, {players:[]}, {dl:[]}, 10)') === null);
+      check('均势不评价', p.w.eval('laneGoldTrend({verdict:"draw",diff:-112}, {})') === null);
       p.w.__gs = p.w.eval('JSON.stringify(gapStats(filtered().filter(r => r.an), 10))'); console.log('    （劣势局：' + p.w.__gs + '）');
     }
     {
@@ -125,8 +122,8 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
         await p.click(`[data-dtab$="|${t}"]`);
         const b = p.broken(); check(`T=${T} 详情 ${t} 没有异常数值`, !b, b);
         if (t === 'lane' && T !== 99) {
-          const gd = p.$('.gapd'), r0 = p.w.eval('(() => { const r = S.rows.find(r => String(r.id) === document.querySelector(".mr.open").dataset.id); return r && BADV(r.an.v) || (r && r.an.v === "draw"); })()');
-          if (r0) check(`T=${T} 我落后时详情里给出差多少能赢线`, !!gd && /差多少能赢线/.test(gd.textContent) && !/undefined|NaN/.test(gd.textContent), gd && gd.textContent);
+          const gd = p.$('.gapd'), expected = p.w.eval('myGap(S.rows.find(r => String(r.id) === document.querySelector(".mr.open").dataset.id), S.T)');
+          check(`T=${T} 仅在有实际经济变化时展示`, !!gd===!!expected && (!gd || /经济差/.test(gd.textContent)));
         }
         if (t === 'perf' && p.$('.fly')) {
           const rows = p.$$('.fly .fbar.l').map((l, i) => [l, p.$$('.fly .fbar.r')[i]]).filter(x => x[1]);
@@ -159,8 +156,8 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
     check('对线占优筛选数量正确', p.$$('.mr').length === good, `${p.$$('.mr').length} vs ${good}`);
     await p.click('[data-reset]');
     check('比赛列表先显示 30 场', p.$$('.mr').length === 30, p.$$('.mr').length);
-    check('比赛卡片在差得不多时提示怎么拉回', p.$$('.gapl').length > 0 && p.$$('.gapl').every(e => /差一点：(少死 \d 次|再补 \d+ 刀)/.test(e.textContent) && /→ (均势|优势)$/.test(e.textContent)), p.$$('.gapl').map(e => e.textContent).slice(0, 3).join(' | '));
-    check('比赛卡片说明输赢关键', p.$$('.mr-why').length > 0 && p.$$('.mr-why').every(e => /^(赢在|输在)/.test(e.textContent) && !/undefined|NaN/.test(e.textContent)), p.$$('.mr-why').length);
+    check('比赛卡片不推算额外补刀或阵亡', p.$$('.gapl').every(e => /经济差/.test(e.textContent) && !/再补|少死/.test(e.textContent)));
+    check('比赛卡片显示战况', p.$$('.mr-why').length > 0 && p.$$('.mr-why').every(e => /^战况/.test(e.textContent) && !/undefined|NaN/.test(e.textContent)), p.$$('.mr-why').length);
     {
       const rows = p.$$('.vsl').filter(v => v.querySelector('.tug i') && v.querySelector('.vn b'));
       const ok = rows.every(v => { const t = v.querySelector('.vn b').textContent.trim(), c = v.querySelector('.tug i').className; return t.startsWith('+') ? c === 'pos' : t.startsWith('−') || t.startsWith('-') ? c === 'neg' : true; });

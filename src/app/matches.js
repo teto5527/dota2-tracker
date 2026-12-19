@@ -20,8 +20,7 @@ const laneMode = () => S.T === 10;
 const verdict = pct => classify(pct,currentRules());
 const laneCompare = (match,rad,lane,t) => compareLane(match,rad,lane,t,currentRules());
 const posCompare = (match,rad,t) => comparePositions(match,rad,t,currentRules());
-const laneGap = (comparison,match,me,t) => estimateGap(comparison,match,me,t,currentRules());
-const myGap = (row,t) => estimatePlayerGap(row,t,currentRules());
+const myGap = (row,t) => t===10 ? laneGoldTrend(row.an?.myL,row.m) : null;
 function analyse(row){
   return analyseMatch(row,{minute:S.T,accountId:S.acc,rules:currentRules()});
 }
