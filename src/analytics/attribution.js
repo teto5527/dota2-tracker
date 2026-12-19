@@ -99,6 +99,7 @@ function matchAttribution(row,frames){
     else if(damage>=30 && p.hd>=5000) focus="damage";
     else if(kp>=65 && teamKills>=10) focus="fight";
     else if(e===full.leader) focus="tempo";
+    else if(r.activity?.ratio>=.25 && farmGap<0) focus="outnumbered";
     else if(lead20>=1000 && farmGap<=-50 && m.dur>=1800) focus="lostLead";
     else if(p.pos<=3 && Math.abs(farmGap)>=50) focus="farm";
     return {e,focus,kp,damage,buildings,mid,core,gap,other,lead20,farmGap,laneGap,laneRival};

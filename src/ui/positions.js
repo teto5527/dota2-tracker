@@ -108,6 +108,8 @@ function posHtml(filteredRows){
     if(!r) return "";
     const title=["","核心发育与输出","中路节奏","压制敌方核心","对线与游走","保护核心"][p.player.pos];
     const facts=[title];
+    if(r.activity?.ratio) facts.push("1v2+ · "+dur(p.player.activity.solo)+" / "+dur(p.player.activity.lane)+" · "+Math.round(100*r.activity.ratio)+"%");
+    if(r.activity?.idle) facts.push("AFK? · "+dur(r.activity.idle)+" · −"+r.activity.penalty);
     if(r.shared>0) facts.push("同路 "+esc(hname(r.lane.core))+" 优势 · 本阶段基础分 +"+r.shared);
     if(r.lane.denial>=70) facts.push("限制敌方一号位");
     if(r.offlane){
