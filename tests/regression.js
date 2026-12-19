@@ -618,6 +618,8 @@ test('position UI hides unreachable phases, hides breakdowns and avoids repeatin
   run(read('src/ui/labels.js'));
   run(read('src/ui/components.js'));
   run(read('src/ui/review.js'));
+  run(read('src/analytics/attribution.js'));
+  run(read('src/ui/attribution.js'));
   run(read('src/ui/positions.js').split('function changeTempoMatch')[0]);
   run('Object.assign(game,{id:m.id,hero:6,dur:m.dur,start:1});m.players[0].name="<unsafe>";S.tempoPeriod=null');
   for(const t of [10,20,35,99]){
@@ -799,4 +801,49 @@ test('match highlights retain a lost lane even when the team wins',()=>{
   const win=run('matchWhy({...row,win:true})');
   assert.deepEqual(win,run('matchWhy({...row,win:false})'));
   assert.match(win.join(' '),/中路 10′ 被碾压.*经济落后 2,000/);
+});
+
+test('attribution stays consistent for all ten viewpoints and explains mid pressure',()=>{
+  const run=replayFixture();
+  run(read('src/analytics/attribution.js'));
+  run(`function summary(p){
+    const r={m,slot:p.slot,rad:p.rad}, frames=[];
+    for(const t of [10,20,35,LATE,ALL]) frames.push(tempoFrame(r,t,frames));
+    return matchAttribution(r,frames);
+  }`);
+  const views=run('m.players.map(summary)');
+  assert.equal(views.length,10);
+  assert.equal(views.filter(v=>v.won).length,5);
+  for(const v of views){
+    assert.equal(v.impact.e.player.slot,3);
+    assert.equal(v.pressure.entry.player.slot,130);
+    assert.equal(v.midLoss.rival.player.slot,3);
+    assert.equal(v.impact.mid.k,6);
+  }
+  assert.equal(views.find(v=>v.me.e.player.slot===130).me.focus,'pressure');
+  assert.equal(run('m.winnerKnown=false; summary(m.players[0]).midLoss'),null);
+  assert.equal(run('summary(m.players[0]).swing'),null);
+  assert.equal(run('matchAttribution(game,[{},{},{},{},{}])'),null);
+});
+
+test('attribution credits the support on a winning lane and identifies a comeback',()=>{
+  const run=replayFixture();
+  run(read('src/analytics/attribution.js'));
+  run('const frames=[]; for(const t of [10,20,35,LATE,ALL]) frames.push(tempoFrame(game,t,frames))');
+  run(`const support=frames[4].ranked.find(e=>e.player.pos===5 && !e.player.rad);
+    const creditRow={m,slot:support.player.slot,rad:false};
+    support.role.shared=10;
+    support.role.comeback=null;
+    support.player.positionConfidence="high";
+    support.player.lane=3;
+    const entry=(pos,rad)=>frames[0].ranked.find(e=>e.player.pos===pos && e.player.rad===rad);
+    entry(1,false).player.lane=3; entry(1,false).gold=4000;
+    entry(3,true).player.lane=3; entry(3,true).gold=3000;
+    m.ga=[2500,2000,1000,0,-500,-2000]; m.rw=false;
+    const result=matchAttribution(creditRow,frames);`);
+  assert.equal(run('result.me.focus'),'lane');
+  assert.equal(run('result.me.gap'),1000);
+  assert.equal(run('result.swing.delta'),4500);
+  assert.equal(run('m.ga[2]=null; matchAttribution(creditRow,frames).swing'),null);
+  assert.notEqual(run('entry(1,false).player.lane=1; matchAttribution(creditRow,frames).me.focus'),'lane');
 });

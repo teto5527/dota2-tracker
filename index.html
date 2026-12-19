@@ -1050,6 +1050,23 @@ button:disabled{cursor:not-allowed}
  .mirror>*{grid-template-columns:1fr 60px 1fr;gap:3px}
 }
 @media(max-width:360px){.review-awards .hs{display:none}}
+.match-analysis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:16px 0}
+.match-analysis header{grid-column:1/-1;display:flex;justify-content:space-between;flex-wrap:wrap;align-items:center;gap:4px}
+.match-analysis details{margin:0;background:var(--well);border:1px solid var(--edge);border-radius:var(--radius);padding:9px 12px;min-width:0;align-self:start}
+.match-analysis details[open]{border-color:var(--ridge2)}
+.match-analysis summary{cursor:pointer;list-style:none;position:relative;padding-right:16px}
+.match-analysis summary::after{content:"+";position:absolute;right:0;top:4px;color:var(--mist)}
+.match-analysis [open] summary::after{content:"−"}
+.match-analysis summary small{display:block;color:var(--gilt);font-size:12px;margin-bottom:4px}
+.match-analysis summary b{font-size:14px;line-height:1.5;color:var(--bone)}
+.match-analysis p{font-size:13px;color:var(--sand);margin:8px 0;line-height:1.65}
+.match-analysis .lnk{min-height:32px}
+@media(max-width:650px){
+ .match-analysis{grid-template-columns:1fr}
+ .match-analysis summary{display:grid;grid-template-columns:78px 1fr;align-items:center;min-height:32px;gap:4px}
+ .match-analysis summary small{margin:0}
+ .match-analysis summary b{font-size:13px}
+}
 .recent-games{margin-bottom:14px}
 .recent-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
 .game-line,.compact-game,.game-main{display:flex;align-items:center;gap:10px;min-width:0}
@@ -3429,6 +3446,72 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
       frame.dominator=cores[0];
   }
 }
+// Match-wide interpretation only. Never feed the selected account into scoring.
+function matchAttribution(row,frames){
+  const m=row.m, full=frames[4];
+  if(!m?.parsed || full?.ranked?.length!==10) return null;
+  const known=m.winnerKnown!==false && typeof m.rw==="boolean";
+  const won=known && row.rad===m.rw;
+  const me=full.ranked.find(e=>e.player.slot===row.slot && e.player.rad===row.rad);
+  const pressure=full.pressure;
+  const pool=full.ranked.filter(e=>e.role?.performance>=65 && e!==pressure?.entry &&
+    (!known || e.player.rad===m.rw)).sort((a,b)=>b.role.performance-a.role.performance);
+  const best=pool[0], tied=!!best && best.role.performance===pool[1]?.role.performance;
+  const impact=tied?null:best;
+  const share=(entry,key)=>{
+    const team=full.ranked.filter(e=>e.player.rad===entry.player.rad);
+    if(team.length!==5 || team.some(e=>!Number.isFinite(e.player[key]))) return null;
+    const sum=team.reduce((n,e)=>n+e.player[key],0);
+    return sum>0 ? Math.round(100*entry.player[key]/sum) : null;
+  };
+  function profile(e){
+    if(!e?.role) return null;
+    const p=e.player, w=e.window, r=e.role;
+    const early=frames[0]?.ranked || [];
+    const mid=roleEntry(frames[1],p)?.window;
+    const core=early.find(x=>x.player.rad===p.rad && x.player.lane===p.lane &&
+      x.player.pos===(p.pos===5?1:3));
+    const opponent=early.find(x=>x.player.rad!==p.rad && x.player.lane===p.lane &&
+      x.player.pos===(p.pos===5?3:1));
+    const gap=core && opponent ? difference(core.gold,opponent.gold) : null;
+    const teamKills=full.ranked.filter(x=>x.player.rad===p.rad).reduce((n,x)=>n+x.window.k,0);
+    const kp=teamKills>0 && Number.isFinite(w.a)?Math.round(r.kp*100):null;
+    const damage=share(e,"hd"), buildings=share(e,"td");
+    const other=full.ranked.find(x=>x.player.pos===p.pos && x.player.rad!==p.rad);
+    const farmGap=difference(w.gpm,other?.window.gpm);
+    const laneRival=early.find(x=>x.player.rad!==p.rad && x.player.pos===1 && x.player.lane===p.lane);
+    const laneGap=difference(roleEntry(frames[0],p)?.gold,laneRival?.gold);
+    let focus="performance";
+    if(pressure?.entry===e) focus="pressure";
+    else if(r.comeback?.shutdowns>0) focus="recovery";
+    else if(p.pos>=4 && r.shared>0 && gap>=500 && p.positionConfidence!=="low") focus="lane";
+    else if(p.pos===2 && mid?.k>=5 && Number.isFinite(mid.d) && mid.d<=1) focus="mid";
+    else if(p.pos===3 && r.lane.denial>=70 && laneGap>=500) focus="denial";
+    else if(p.pos>=3 && w.cross>=3) focus="roam";
+    else if(p.pos>=4 && kp>=55 && w.a>=8) focus="support";
+    else if(buildings>=35 && p.td>=2000) focus="push";
+    else if(damage>=30 && p.hd>=5000) focus="damage";
+    else if(kp>=65 && teamKills>=10) focus="fight";
+    else if(e===full.leader) focus="tempo";
+    else if(p.pos<=3 && Math.abs(farmGap)>=50) focus="farm";
+    return {e,focus,kp,damage,buildings,mid,core,gap,other,farmGap,laneGap,laneRival};
+  }
+  // Look for a five-minute change that actually established a winner's lead.
+  const gold=(m.ga || []).slice(0,Math.floor(m.dur/60)+1)
+    .map(v=>Number.isFinite(v)?(m.rw?v:-v):null);
+  let swing=null;
+  if(known) for(let end=5;end<gold.length;end++){
+    const start=end-5, a=gold[start], b=gold[end];
+    if(b<1500 || !gold.slice(start,end+1).every(Number.isFinite) || b-a<2000) continue;
+    if(!swing || b-a>swing.delta) swing={start,end,a,b,delta:b-a};
+  }
+  const midLoss=pressure && !pressure.provisional && known && pressure.entry.player.rad!==m.rw &&
+    pressure.entry.player.pos===2 && pressure.entry.role?.midCase?.streak &&
+    pressure.rival.player===frames[1]?.leader?.player ? pressure : null;
+  const midGap=midLoss ? difference(roleEntry(frames[0],midLoss.rival.player)?.gold,
+    roleEntry(frames[0],midLoss.entry.player)?.gold) : null;
+  return {known,won,me:profile(me),impact:profile(impact),tied,pressure,midLoss,midGap,swing};
+}
 // Cumulative XP approximation. https://dota2-tools.com/gpm-xpm-calculator/
 const TEMPO_XP = [0,250,650,1200,2000,2850,3775,4825,5975,7200,8500,9875,11325,12850,14450,
   16125,17875,19700,21600,23600,25800,28200,30800,33600,36600,40600,45600,51600,58600,66600];
@@ -3825,6 +3908,86 @@ function bindReview(root,showFull){
     }
   });
 }
+function attributionHtml(row,frames){
+  const a=matchAttribution(row,frames);
+  if(!a) return "";
+  const full=frames[4], risk=a.pressure;
+  const name=e=>hname(e.player.hero);
+  const side=e=>e.player.rad===row.rad?"己方":"敌方";
+  const kda=w=>[w.k,w.d,w.a].map(v=>v??"—").join("/");
+  function card(key,label,title,facts,entry){
+    return `<details data-fold="analysis-${esc(row.id)}-${key}"><summary><small>${label}</small><b>${esc(title)}</b></summary>
+      <p>${facts.map(esc).join("。")}。</p>
+      ${entry?`<button type="button" class="lnk" data-jump="${entry.player.slot}">查看${esc(name(entry))}的全局对位 ›</button>`:""}</details>`;
+  }
+  function contribution(person,personal){
+    const key=personal?"me":"impact", label=personal?"个人作用":a.known?"胜方关键贡献":"关键贡献";
+    if(!person) return card(key,label,personal?"个人数据不足":a.tied?"多名选手表现并列":"暂无突出人选",
+      [personal?"缺少可核实的个人职责评分":"按全局职责表现选取，至少 65 分且需单独领先"]);
+    const {e,focus,kp,damage,buildings,mid,core,gap}=person;
+    const r=e.role,w=e.window;
+    const facts=[`${name(e)}全局表现 ${r.performance} 分，KDA ${kda(w)}`];
+    let title="职责表现 "+r.performance+" 分";
+    if(focus==="performance"){
+      if(e.player.pos<=3 && damage!=null){
+        title="贡献全队 "+damage+"% 的英雄伤害输出";
+        facts.push(`英雄伤害 ${fmt(e.player.hd)}，建筑伤害 ${e.player.td==null?"未记录":fmt(e.player.td)}`);
+      }else if(kp!=null){
+        title="参战率 "+kp+"%";
+        facts.push(`参与全队 ${w.k+w.a} 次击杀`);
+      }
+    }
+    switch(focus){
+      case "pressure": title=(risk.provisional?"待核实 · ":"")+risk.reason; facts.push("责任分 "+r.responsibility); break;
+      case "lane": title="对线保障"; facts.push(`10 分钟时，同路的${name(core)}领先对线核心 ${fmt(gap)} 经济`); break;
+      case "denial": title="对线压制"; facts.push(`10 分钟时，领先同路的敌方一号位${name(person.laneRival)} ${fmt(person.laneGap)} 经济`); break;
+      case "farm": title=person.farmGap>0?"发育领先":"发育受限"; facts.push(`全局 GPM ${fmt(w.gpm)}，同位置的${name(person.other)}为 ${fmt(person.other.window.gpm)}`); break;
+      case "mid": title="中期节奏"; facts.push(`10–20 分钟取得 ${mid.k} 次击杀，仅阵亡 ${mid.d} 次`); break;
+      case "recovery": title="逆风反击"; facts.push(`逆风时击杀中期节奏领先者 ${r.comeback.shutdowns} 次`); break;
+      case "roam": title="游走支援"; facts.push(`参与 Gank ${w.partial?"至少 ":""}${w.cross} 次，包含可确认的助攻`); break;
+      case "support": title="团队支援"; facts.push(`全场 ${w.a} 次助攻，参战率 ${kp}%`); break;
+      case "push": title="建筑推进"; facts.push(`建筑伤害 ${fmt(e.player.td)}，占全队 ${buildings}%`); break;
+      case "damage": title="主要输出"; facts.push(`英雄伤害 ${fmt(e.player.hd)}，占全队 ${damage}%`); break;
+      case "fight": title="团战参与"; facts.push(`参战率 ${kp}%`); break;
+      case "tempo": title="节奏主导"; facts.push(`全局节奏分 ${w.score.toFixed(1)}，排名第一`); break;
+    }
+    if(personal && focus!=="pressure" && r.performance>=65 && a.known && !a.won)
+      facts.push("尽管比赛失利，你的职责表现达到了关键贡献候选标准");
+    if(personal && a.known && e===a.impact?.e) facts.push("你的职责表现位列胜方第一");
+    return card(key,label,(personal?"":name(e)+" · ")+title,facts,e);
+  }
+  let title="暂无明确转折", facts=["缺少连续的经济变化或明确的对位证据"], target;
+  if(!a.known){
+    title="胜负未知"; facts=["保留个人表现，不推断胜负原因"];
+  }else if(a.midLoss){
+    target=a.midLoss.rival;
+    const w=frames[1].leader.window;
+    title=a.won?"中路优势带动中期节奏":"中路受压，对方中单接管节奏";
+    facts=[...(a.midGap>0?[`10 分钟时，${name(target)}领先${name(risk.entry)} ${fmt(a.midGap)} 经济`]:[]),
+      `${name(target)}在 10–20 分钟取得 ${w.k} 次击杀，节奏分 ${w.score.toFixed(1)}，位列全场第一`];
+  }else if(a.swing){
+    const {start,end,a:before,b,delta}=a.swing;
+    const team=a.won?"己方":"敌方";
+    title=`${start}–${end}′ ${team}${before<0?"实现经济反超":before===0?"建立经济优势":"扩大经济优势"}`;
+    facts=[`${team}经济差从 ${sign(before)} 变为 ${sign(b)}，5 分钟净增 ${fmt(delta)}`];
+  }else if(a.impact){
+    target=a.impact.e;
+    title=side(target)+name(target)+"的职责表现突出";
+    facts=[`胜方表现最高，${target.role.performance} 分。没有足够证据定位决定性时段`];
+  }
+  const blame=risk?card("risk",risk.provisional?"主要责任 · 待核实":"主要责任",
+    side(risk.entry)+name(risk.entry)+" · "+risk.reason,
+    [`责任分 ${risk.responsibility}，同位置对手为${name(risk.rival)}`,
+      ...(risk.entry.player.rad===row.m.rw && a.known?["该选手所在队伍最终获胜，责任分反映个人表现，不代表失利归因"]:[]),
+      ...(risk.history?risk.history.map(({own,opp},i)=>`${i?"10–20":"0–10"}′ 节奏分 ${own.score.toFixed(1)} 对 ${opp.score.toFixed(1)}`):
+        [`全局 KDA ${kda(risk.entry.window)}，对手 ${kda(risk.rival.window)}`]),
+      ...(risk.provisional?["助攻记录或位置识别存在不确定性"]:[])],risk.entry)
+    :card("risk","主要责任",full.pressureNote==="责任接近"?"多人责任接近":"无明确责任人",
+      ["需满足职责失误条件、责任分至少 70，且领先下一候选人至少 8 分"]);
+  return `<section class="match-analysis"><header><b>全局复盘</b><small>基于比赛数据推断 · 展开查看依据</small></header>
+    ${card("result",a.known?(a.won?"获胜关键":"失利关键"):"胜负分析",title,facts,target)}
+    ${contribution(a.impact,false)}${blame}${contribution(a.me,true)}</section>`;
+}
 function posHtml(filteredRows){
   const rows = tempoRows(filteredRows);
   const selected = rows.find(r=>r.id===S.tempoMatch) || rows.find(r=>r.m?.parsed) || rows[0];
@@ -3997,6 +4160,7 @@ function posHtml(filteredRows){
       <button type="button" data-move="1" ${index===rows.length-1?"disabled":""}>下一场</button>
     </div>
     ${reviewHeader(selected,frames[4])}
+    ${attributionHtml(selected,frames)}
     <div class="tempo-caption">阶段节奏<small>#${esc(selected.id)}</small></div>
     <div class="tempo-cards" style="--stages:${available.filter(Boolean).length}" role="group" aria-label="比赛阶段">${cards.join("")}</div>
     ${reviewGraph(selected,frames,time)}

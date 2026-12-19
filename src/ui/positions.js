@@ -170,6 +170,7 @@ function posHtml(filteredRows){
       <button type="button" data-move="1" ${index===rows.length-1?"disabled":""}>下一场</button>
     </div>
     ${reviewHeader(selected,frames[4])}
+    ${attributionHtml(selected,frames)}
     <div class="tempo-caption">阶段节奏<small>#${esc(selected.id)}</small></div>
     <div class="tempo-cards" style="--stages:${available.filter(Boolean).length}" role="group" aria-label="比赛阶段">${cards.join("")}</div>
     ${reviewGraph(selected,frames,time)}

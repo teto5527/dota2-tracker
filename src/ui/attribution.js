@@ -1,0 +1,80 @@
+function attributionHtml(row,frames){
+  const a=matchAttribution(row,frames);
+  if(!a) return "";
+  const full=frames[4], risk=a.pressure;
+  const name=e=>hname(e.player.hero);
+  const side=e=>e.player.rad===row.rad?"己方":"敌方";
+  const kda=w=>[w.k,w.d,w.a].map(v=>v??"—").join("/");
+  function card(key,label,title,facts,entry){
+    return `<details data-fold="analysis-${esc(row.id)}-${key}"><summary><small>${label}</small><b>${esc(title)}</b></summary>
+      <p>${facts.map(esc).join("。")}。</p>
+      ${entry?`<button type="button" class="lnk" data-jump="${entry.player.slot}">查看${esc(name(entry))}的全局对位 ›</button>`:""}</details>`;
+  }
+  function contribution(person,personal){
+    const key=personal?"me":"impact", label=personal?"个人作用":a.known?"胜方关键贡献":"关键贡献";
+    if(!person) return card(key,label,personal?"个人数据不足":a.tied?"多名选手表现并列":"暂无突出人选",
+      [personal?"缺少可核实的个人职责评分":"按全局职责表现选取，至少 65 分且需单独领先"]);
+    const {e,focus,kp,damage,buildings,mid,core,gap}=person;
+    const r=e.role,w=e.window;
+    const facts=[`${name(e)}全局表现 ${r.performance} 分，KDA ${kda(w)}`];
+    let title="职责表现 "+r.performance+" 分";
+    if(focus==="performance"){
+      if(e.player.pos<=3 && damage!=null){
+        title="贡献全队 "+damage+"% 的英雄伤害输出";
+        facts.push(`英雄伤害 ${fmt(e.player.hd)}，建筑伤害 ${e.player.td==null?"未记录":fmt(e.player.td)}`);
+      }else if(kp!=null){
+        title="参战率 "+kp+"%";
+        facts.push(`参与全队 ${w.k+w.a} 次击杀`);
+      }
+    }
+    switch(focus){
+      case "pressure": title=(risk.provisional?"待核实 · ":"")+risk.reason; facts.push("责任分 "+r.responsibility); break;
+      case "lane": title="对线保障"; facts.push(`10 分钟时，同路的${name(core)}领先对线核心 ${fmt(gap)} 经济`); break;
+      case "denial": title="对线压制"; facts.push(`10 分钟时，领先同路的敌方一号位${name(person.laneRival)} ${fmt(person.laneGap)} 经济`); break;
+      case "farm": title=person.farmGap>0?"发育领先":"发育受限"; facts.push(`全局 GPM ${fmt(w.gpm)}，同位置的${name(person.other)}为 ${fmt(person.other.window.gpm)}`); break;
+      case "mid": title="中期节奏"; facts.push(`10–20 分钟取得 ${mid.k} 次击杀，仅阵亡 ${mid.d} 次`); break;
+      case "recovery": title="逆风反击"; facts.push(`逆风时击杀中期节奏领先者 ${r.comeback.shutdowns} 次`); break;
+      case "roam": title="游走支援"; facts.push(`参与 Gank ${w.partial?"至少 ":""}${w.cross} 次，包含可确认的助攻`); break;
+      case "support": title="团队支援"; facts.push(`全场 ${w.a} 次助攻，参战率 ${kp}%`); break;
+      case "push": title="建筑推进"; facts.push(`建筑伤害 ${fmt(e.player.td)}，占全队 ${buildings}%`); break;
+      case "damage": title="主要输出"; facts.push(`英雄伤害 ${fmt(e.player.hd)}，占全队 ${damage}%`); break;
+      case "fight": title="团战参与"; facts.push(`参战率 ${kp}%`); break;
+      case "tempo": title="节奏主导"; facts.push(`全局节奏分 ${w.score.toFixed(1)}，排名第一`); break;
+    }
+    if(personal && focus!=="pressure" && r.performance>=65 && a.known && !a.won)
+      facts.push("尽管比赛失利，你的职责表现达到了关键贡献候选标准");
+    if(personal && a.known && e===a.impact?.e) facts.push("你的职责表现位列胜方第一");
+    return card(key,label,(personal?"":name(e)+" · ")+title,facts,e);
+  }
+  let title="暂无明确转折", facts=["缺少连续的经济变化或明确的对位证据"], target;
+  if(!a.known){
+    title="胜负未知"; facts=["保留个人表现，不推断胜负原因"];
+  }else if(a.midLoss){
+    target=a.midLoss.rival;
+    const w=frames[1].leader.window;
+    title=a.won?"中路优势带动中期节奏":"中路受压，对方中单接管节奏";
+    facts=[...(a.midGap>0?[`10 分钟时，${name(target)}领先${name(risk.entry)} ${fmt(a.midGap)} 经济`]:[]),
+      `${name(target)}在 10–20 分钟取得 ${w.k} 次击杀，节奏分 ${w.score.toFixed(1)}，位列全场第一`];
+  }else if(a.swing){
+    const {start,end,a:before,b,delta}=a.swing;
+    const team=a.won?"己方":"敌方";
+    title=`${start}–${end}′ ${team}${before<0?"实现经济反超":before===0?"建立经济优势":"扩大经济优势"}`;
+    facts=[`${team}经济差从 ${sign(before)} 变为 ${sign(b)}，5 分钟净增 ${fmt(delta)}`];
+  }else if(a.impact){
+    target=a.impact.e;
+    title=side(target)+name(target)+"的职责表现突出";
+    facts=[`胜方表现最高，${target.role.performance} 分。没有足够证据定位决定性时段`];
+  }
+  const blame=risk?card("risk",risk.provisional?"主要责任 · 待核实":"主要责任",
+    side(risk.entry)+name(risk.entry)+" · "+risk.reason,
+    [`责任分 ${risk.responsibility}，同位置对手为${name(risk.rival)}`,
+      ...(risk.entry.player.rad===row.m.rw && a.known?["该选手所在队伍最终获胜，责任分反映个人表现，不代表失利归因"]:[]),
+      ...(risk.history?risk.history.map(({own,opp},i)=>`${i?"10–20":"0–10"}′ 节奏分 ${own.score.toFixed(1)} 对 ${opp.score.toFixed(1)}`):
+        [`全局 KDA ${kda(risk.entry.window)}，对手 ${kda(risk.rival.window)}`]),
+      ...(risk.provisional?["助攻记录或位置识别存在不确定性"]:[])],risk.entry)
+    :card("risk","主要责任",full.pressureNote==="责任接近"?"多人责任接近":"无明确责任人",
+      ["需满足职责失误条件、责任分至少 70，且领先下一候选人至少 8 分"]);
+  return `<section class="match-analysis"><header><b>全局复盘</b><small>基于比赛数据推断 · 展开查看依据</small></header>
+    ${card("result",a.known?(a.won?"获胜关键":"失利关键"):"胜负分析",title,facts,target)}
+    ${contribution(a.impact,false)}${blame}${contribution(a.me,true)}</section>`;
+}
