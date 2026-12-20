@@ -77,9 +77,8 @@ function reviewHeader(row,full){
     [full.pressure?.provisional?"疑似背锅位":"背锅位",full.pressure?.entry]];
   const scoreHtml=`<div class="review-score">${side(true)}<div><b>${result} · ${m.dur>0?dur(Math.round(m.dur)):"时长未知"}</b><small>${scoreNote}</small></div>${side(false)}</div>`;
   if(!awards.some(([,entry])=>entry)) return scoreHtml;
-  return scoreHtml+`<div class="review-awards" aria-label="全局荣誉">${awards.map(([title,e])=>e?
-      `<button type="button" data-jump="${e.player.slot}">${himg(e.player.hero,"hs")}<span><small>全局 · ${title}</small>${esc(hname(e.player.hero))}</span></button>`:
-      `<div><small>全局 · ${title}</small>${title==="背锅位" && full.pressureNote==="责任接近"?"责任接近":"—"}</div>`).join("")}</div>`;
+  return scoreHtml+`<div class="review-awards" aria-label="全局荣誉">${awards.filter(([,e])=>e).map(([title,e])=>
+      `<button type="button" class="${e===full.pressure?.entry?"risk-award":""}" data-jump="${e.player.slot}">${himg(e.player.hero,"hs")}<span><small>${title}</small>${esc(hname(e.player.hero))}</span></button>`).join("")}</div>`;
 }
 
 function reviewGraph(row,frames,time){
@@ -126,21 +125,26 @@ function reviewGraph(row,frames,time){
     </section>`;
 }
 
-function mirrorStats(a,b,terminal,rateLabel,full=terminal){
+function mirrorStats(a,b,terminal,rateLabel,full=terminal,best){
   if(!a||!b) return "";
   const rows=[["击杀",a.window.k,b.window.k],["死亡",a.window.d,b.window.d],["助攻",a.window.a,b.window.a],
-    [rateLabel,a.window.gpm,b.window.gpm],["XPM",a.window.xpm,b.window.xpm],[terminal?"净资产":"累计经济",a.gold,b.gold]];
+    [rateLabel,a.window.gpm,b.window.gpm,best?.gpm],["XPM",a.window.xpm,b.window.xpm,best?.xpm],[terminal?"净资产":"累计经济",a.gold,b.gold]];
   if(full) rows.push(["英雄伤害",a.player.hd,b.player.hd],["建筑伤害",a.player.td,b.player.td]);
-  return `<div class="mirror"><header><b>${esc(hname(a.player.hero))}</b><small>阶段对比</small><b>${esc(hname(b.player.hero))}</b></header>${rows.filter(([,l,r])=>Number.isFinite(l)||Number.isFinite(r)).map(([label,l,r])=>{
+  if(full && (a.role?.siege || b.role?.siege)){
+    const stat=(entry,key)=>entry.player.td===0?0:entry.role?.siege?.[key];
+    for(const [label,key] of [["敌方五人存活","five"],["敌方四人存活","four"],["敌方至少两人阵亡","depleted"],["存活人数未确认","unknown"],["加权建筑伤害","credit"]])
+      rows.push([label,stat(a,key),stat(b,key)]);
+  }
+  return `<div class="mirror"><header><b>${esc(hname(a.player.hero))}</b><small>阶段对比</small><b>${esc(hname(b.player.hero))}</b></header>${rows.filter(([,l,r])=>Number.isFinite(l)||Number.isFinite(r)).map(([label,l,r,peak])=>{
     const max=Math.max(1,Math.abs(l??0),Math.abs(r??0));
-    const cell=v=>Number.isFinite(v)?`<span style="--extent:${Math.abs(v)/max*100}%">${fmt(Math.round(v))}</span>`:"<span>—</span>";
+    const cell=v=>Number.isFinite(v)?`<span class="${v===peak?"pace-first":""}" style="--extent:${Math.abs(v)/max*100}%">${fmt(Math.round(v))}</span>`:"<span>—</span>";
     return `<div>${cell(l)}<small>${label}</small>${cell(r)}</div>`;
   }).join("")}</div>`;
 }
 
 function responsibilityBars(role,scale){
   if(!role?.components) return "";
-  const labels=["职责缺口","对位差距","持续受压","风险","中路失控","贡献减免"];
+  const labels=["职责缺口","对位差距","持续受压","风险","中路失控","贡献减免","参与与资源"];
   return `<div class="risk-bars"><b>责任分 ${role.responsibility}</b>${role.components.map((n,i)=>Math.abs(n)>=.05?
     `<div><span>${labels[i]}</span><i class="${n>0?"cost":"credit"}" style="--points:${50*Math.abs(n)/scale}%"></i><span>${n>0?"+":""}${n.toFixed(1)}</span></div>`:"").join("")}<small>合计限制在 0–100 分，四舍五入。</small></div>`;
 }

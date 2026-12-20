@@ -8,6 +8,13 @@ function canonicalPlayer(raw, fixed, heroKey){
   if(!Number.isInteger(raw?.slot)) throw new TypeError("Invalid player slot");
   const position = raw.declaredPosition ?? (fixed ? raw.pos : null);
   return {
+    ...(raw.conduct ? {conduct:{
+      farm:(Array.isArray(raw.conduct.farm)?raw.conduct.farm:[]).filter(v=>Array.isArray(v) && v.length===4 && v.every(Number.isInteger)),
+      blocks:(Array.isArray(raw.conduct.blocks)?raw.conduct.blocks:[]).filter(v=>Array.isArray(v) && v.length===3 && v.every(Number.isInteger)),
+      missed:series(raw.conduct.missed).filter(Number.isInteger)
+    }} : {}),
+    ...(Array.isArray(raw.siege) && raw.siege.length===6 && raw.siege.every(n=>Number.isFinite(n) && n>=0)
+      ? {siege:[...raw.siege]} : {}),
     ...(raw.activity ? {activity:Object.fromEntries(["lane","solo","idle","start","peak","low"]
       .map(k=>[k,numeric(raw.activity[k])]))} : {}),
     slot:raw.slot, rad:raw.slot<128, hero:raw.hero, heroKey:heroKey(raw.hero) || raw.heroKey || "",

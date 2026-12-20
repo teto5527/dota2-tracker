@@ -1,17 +1,72 @@
-.match-analysis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:16px 0}
-.match-analysis header{grid-column:1/-1;display:flex;justify-content:space-between;flex-wrap:wrap;align-items:center;gap:4px}
-.match-analysis details{margin:0;background:var(--well);border:1px solid var(--edge);border-radius:var(--radius);padding:9px 12px;min-width:0;align-self:start}
-.match-analysis details[open]{border-color:var(--ridge2)}
-.match-analysis summary{cursor:pointer;list-style:none;position:relative;padding-right:16px}
-.match-analysis summary::after{content:"+";position:absolute;right:0;top:4px;color:var(--mist)}
-.match-analysis [open] summary::after{content:"−"}
-.match-analysis summary small{display:block;color:var(--gilt);font-size:12px;margin-bottom:4px}
-.match-analysis summary b{font-size:14px;line-height:1.5;color:var(--bone)}
-.match-analysis p{font-size:13px;color:var(--sand);margin:8px 0;line-height:1.65}
-.match-analysis .lnk{min-height:32px}
-@media(max-width:650px){
- .match-analysis{grid-template-columns:1fr}
- .match-analysis summary{display:grid;grid-template-columns:78px 1fr;align-items:center;min-height:32px;gap:4px}
- .match-analysis summary small{margin:0}
- .match-analysis summary b{font-size:13px}
+.review-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px 16px}
+.review-tools .ph{margin:0;padding:0;border:0;justify-content:start;gap:12px}
+.review-tools .tempo-picker{grid-column:1/-1;margin:0}
+.tempo-board details.review-ai{margin:0;grid-column:2;grid-row:1}
+.tempo-board .review-ai>summary{list-style:none;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600;padding:5px 12px;border-radius:7px;background:var(--well);border:1px solid var(--ridge2);color:var(--gilt)}
+.review-ai>summary::after{content:"＋"}
+.review-ai[open]>summary::after{content:"−"}
+.tempo-board details.review-ai[open]{grid-column:1/-1;grid-row:2}
+.review-ai[open]>summary{width:fit-content;margin-left:auto}
+.review-ai .coach{margin:8px 0 0}
+.review-ai summary::-webkit-details-marker,.finding summary::-webkit-details-marker{display:none}
+.review-result{display:flex;align-items:center;gap:20px;margin:16px 0;background:var(--well);border-radius:var(--radius);padding:12px 16px}
+.review-result .review-score{border:0;padding:0;gap:20px;flex-shrink:0;margin:auto}
+.review-result .review-awards{display:flex;flex:1;flex-wrap:wrap;justify-content:space-evenly;margin:0;border-left:1px solid var(--edge);gap:4px;padding-left:14px}
+.review-result .review-awards button{background:transparent;min-width:0;padding:5px 8px;overflow-wrap:anywhere;line-height:1.4}
+.review-result .review-awards button:hover{background:var(--ridge)}
+.review-result .review-awards small{font-size:12px}
+.match-analysis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px;margin:16px 0 22px}
+.match-analysis header,.tempo-board .phase-heading{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:15px;grid-column:1/-1;padding-bottom:6px}
+.match-analysis header small,.phase-heading small{font-weight:400}
+.tempo-board .finding{margin:0;border-top:1px solid var(--edge);min-width:0;line-height:1.5;align-self:start}
+.tempo-board .finding summary{cursor:pointer;list-style:none;display:grid;grid-template-columns:86px minmax(0,1fr) 12px;align-items:center;gap:8px;padding:11px 0;min-height:44px}
+.finding summary::after{content:"+";color:var(--mist)}
+.finding[open] summary::after{content:"−";color:var(--gilt)}
+.finding summary b{font-size:14px;color:var(--bone);overflow-wrap:anywhere}
+.finding summary:hover b,.finding[open] summary b,.finding-me summary small{color:var(--gilt)}
+.finding p{font-size:13px;color:var(--sand);margin:0 0 6px;line-height:1.7}
+.finding .lnk{min-height:32px;margin-bottom:6px}
+.tempo-board .tempo-cards{gap:0;background:var(--well);border-radius:var(--radius);overflow:hidden}
+.tempo-board .tempo-cards button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:0;border-radius:0;border-bottom:3px solid transparent;padding:9px 3px;background:transparent}
+.tempo-board .tempo-cards button:hover{background:var(--ridge)}
+.tempo-board .tempo-cards button[aria-pressed=true]{border-color:var(--gilt);background:var(--ridge)}
+.tempo-board .phase-avatar{font-size:13px;justify-content:center}
+.tempo-board .phase-avatar b{color:var(--side);font-weight:500}
+.tempo-board .phase-time{font-size:14px}
+
+@media(max-width:950px){
+ .review-result{flex-direction:column;gap:10px;padding:12px 8px}
+ .review-result .review-awards{padding:6px 0 0;border:0;border-top:1px solid var(--edge);width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .review-result .review-awards button{padding:4px;justify-content:center}
+ .review-awards button:only-child{grid-column:1/-1}
+}
+@media(max-width:700px){
+ .match-analysis{grid-template-columns:1fr;margin:12px 0 16px}
+ .tempo-board .finding summary{grid-template-columns:76px 1fr 12px;gap:5px;padding:7px 0}
+ .finding summary b{font-size:13px}
+ .review-tools .ph{gap:6px}
+ .review-result .review-score{gap:12px}
+ .tempo-board .phase-time{font-size:12px}
+ .tempo-board .tempo-cards button .phase-avatar{font-size:11px}
+ .tempo-board .tempo-cards button .phase-avatar b{display:none}
+ .tempo-board .phase-avatar.no-leader::before{content:"—";color:var(--mist)}
+ .tempo-board .tempo-cards button{justify-content:flex-start;gap:6px;padding:8px 1px}
+}
+
+.tempo-board .tempo-person.review-self .tempo-name b{color:var(--gilt)}
+.tempo-board .tempo-person .pace-line{background:none;margin:0;padding:0;display:flex;gap:4px 14px}
+.tempo-board .pace-line .window-kda{flex-basis:100%}
+.tempo-board .pace-line:empty{display:none}
+.tempo-board .tempo-gap{background:none}
+.tempo-board .duel-more>summary{padding:3px 0 9px;font-size:12px}
+@media(max-width:800px){
+ .tempo-board .tempo-person .pace-line{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:4px 2px}
+ .tempo-board .pace-line span:not(.window-kda) b{display:block}
+ .tempo-board .pace-line span:not(.window-kda){white-space:normal;overflow-wrap:anywhere}
+ .tempo-board .tempo-person{padding:8px 3px;gap:4px}
+ .tempo-board .tempo-person .tempo-name{min-height:24px}
+ html:lang(en) .tempo-board .tempo-person .pace-line{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .tempo-board .phase-avatar .hero-fallback{color:var(--side)}
+ html:lang(en) .tempo-board .pace-line span:not(.window-kda){font-size:10px}
+ html:lang(en) .tempo-board .pace-line span:not(.window-kda) b{font-size:12px}
 }

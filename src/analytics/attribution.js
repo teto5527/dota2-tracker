@@ -95,7 +95,8 @@ function matchAttribution(row,frames){
     else if(p.pos===3 && r.lane.denial>=70 && laneGap>=500) focus="denial";
     else if(p.pos>=3 && w.cross>=3) focus="roam";
     else if(p.pos>=4 && kp>=55 && w.a>=8) focus="support";
-    else if(buildings>=35 && p.td>=2000) focus="push";
+    else if(r.siege?.five>=2000 || (buildings>=35 && (r.siege?.credit??p.td)>=2000 &&
+      (!r.siege || r.siege.factor>=.65))) focus="push";
     else if(damage>=30 && p.hd>=5000) focus="damage";
     else if(kp>=65 && teamKills>=10) focus="fight";
     else if(e===full.leader) focus="tempo";

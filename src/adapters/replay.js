@@ -7,7 +7,7 @@ function adaptReplay(res, base, row, file, heroKey, itemId){
     const c = p.pos || {}, ln = {top:c.top | 0, mid:c.mid | 0, bot:c.bot | 0}, tot = ln.top + ln.mid + ln.bot + (c.jng | 0);
     const best = Object.keys(ln).sort((x, y) => ln[y] - ln[x])[0];
     const lane = !tot ? 0 : ln[best] / tot >= .4 ? {top:3, mid:2, bot:1}[best] : 4;
-    const o = {activity:p.activity,slot, rad, hero:p.hero || (bp && bp.hero), name:(bp && bp.name) || p.name, acc:(bp && bp.acc) || steamAcc(steam),
+    const o = {siege:p.siege,activity:p.activity,conduct:p.conduct,slot, rad, hero:p.hero || (bp && bp.hero), name:(bp && bp.name) || p.name, acc:(bp && bp.acc) || steamAcc(steam),
       lane, lr:lane === 2 ? 2 : lane === 4 ? 4 : lane === 0 ? 0 : (lane === 1) === rad ? 1 : 3,
       k:bp ? bp.k : p.k | 0, d:bp ? bp.d : p.d | 0, a:bp ? bp.a : p.a | 0, lh:bp ? bp.lh : p.lh | 0, dn:bp ? bp.dn : p.dn | 0,
       gpm:bp ? bp.gpm : p.gold != null ? Math.round(p.gold / durMin) : null, xpm:bp ? bp.xpm : p.xp != null ? Math.round(p.xp / durMin) : null,

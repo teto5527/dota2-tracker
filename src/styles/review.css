@@ -7,10 +7,9 @@
 .review-awards>*{padding:8px 12px;background:var(--well);border-radius:var(--radius);text-align:left;font-size:13px;color:var(--mist)}
 .review-awards button{gap:9px;color:var(--bone);font-weight:600;min-height:48px}
 .review-awards button small{color:var(--best);font-weight:400}
-.review-awards button:last-child small{color:var(--negative)}
+.review-awards button.risk-award small{color:var(--negative)}
 .review-awards button:hover,.gold-events button:hover{background:var(--ridge)}
 .tempo-board .tempo-cards{grid-template-columns:repeat(var(--stages),minmax(0,1fr))}
-.tempo-board .tempo-cards button{border-top:3px solid var(--side,var(--ridge2));padding:9px;gap:4px}
 .tempo-cards .phase-avatar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .tempo-cards .phase-avatar b{color:var(--side,var(--bone))}
 .tempo-board .tempo-person:focus{outline:2px solid var(--best);outline-offset:-2px}
@@ -36,8 +35,6 @@
 .mirror span:last-child:before{left:0;background:var(--negative)}
 .mirror :is(span,b):first-child{text-align:right}
 .mirror :is(span,b):last-child{text-align:left}
-.tempo-board .pressure-chip span{color:inherit}
-.tempo-board .pressure-chip span::after{content:" · "}
 .risk-bars{margin-top:8px;border-top:1px solid var(--edge);padding-top:8px}
 .risk-bars>div{display:grid;align-items:center;grid-template-columns:5em 1fr 3.5em;gap:6px}
 .risk-bars i{height:8px;position:relative;background:linear-gradient(to right,transparent calc(50% - 1px),var(--mist) 50%,transparent calc(50% + 1px))}
@@ -52,16 +49,13 @@
  .review-score{font-size:13px}
  .tempo-board .tempo-cards button{padding:5px 0}
  .tempo-cards .phase-avatar{flex-direction:column;flex-wrap:nowrap;gap:3px;font-size:11px}
- .tempo-board .tempo-cards button .pressure-chip{display:block;font-size:11px;overflow-wrap:anywhere;padding-top:4px}
  .tempo-board .tempo-cards button{text-align:center;align-content:start}
  .tempo-board .tempo-cards button .phase-avatar b{white-space:normal;overflow-wrap:anywhere}
- .tempo-board .tempo-cards button .pressure-chip span{display:block;font-size:10px}
- .tempo-board .pressure-chip span::after{content:none}
  .gold-review{padding:10px}
  .mirror{padding:5px}
  .mirror>*{grid-template-columns:1fr 60px 1fr;gap:3px}
 }
-@media(max-width:360px){.review-awards .hs{display:none}}
+
 .phase-coverage{padding:10px 12px;margin:10px 0;background:var(--well);border-left:2px solid var(--gilt);font-size:13px;color:var(--sand);line-height:1.7}
 .phase-coverage button{margin-left:10px;min-height:32px}
 

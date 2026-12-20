@@ -34,7 +34,6 @@
 .tempo-name{gap:4px}
 .tempo-picker button{padding:8px 5px}
 }
-.tempo-cards button[aria-pressed=true]::after{content:"";position:absolute;inset:auto 0 0;height:3px;background:var(--gilt)}
 .pace-focus,.pace-rank{display:grid;gap:12px;margin:16px 0}
 .pace-focus{grid-template-columns:repeat(2,minmax(0,1fr));background:linear-gradient(110deg,#253a40,var(--well));padding:18px;border-radius:12px}
 .pace-focus>div{display:grid;align-content:start;gap:5px;min-width:0}
@@ -60,8 +59,7 @@
 .tempo-picker button{font-size:var(--secondary)}
 }
 
-.tempo-board .pressure-chip,.tempo-board .pressure-box small{color:var(--ember-t)}
-.tempo-cards .pressure-chip{border-top:1px solid var(--ridge2);padding-top:6px;width:100%}
+.tempo-board .pressure-box small{color:var(--ember-t)}
 
 .tempo-board .pressure-box{padding-left:14px;border-left:2px solid var(--ember)}
 .tempo-person.under-pressure{background:linear-gradient(115deg,color-mix(in srgb,var(--ember) 13%,transparent),transparent);box-shadow:inset 0 -2px var(--ember)}
@@ -74,7 +72,6 @@
 .tempo-board :is(summary,button):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .tempo-cards button{min-width:0;overflow-wrap:anywhere;position:relative;overflow:hidden}
 .tempo-cards button[aria-pressed=true] b{color:var(--gilt)}
-.tempo-board .phase-result{color:var(--sand);font-size:var(--secondary)}
 .tempo-board .pace-focus{margin:10px 0;padding:14px}
 .pace-focus span{color:var(--sand);line-height:1.55;display:block}
 .tempo-board details:is(.pace-more,.role-award,.duel-more),.pace-focus details{margin:0}
@@ -102,7 +99,6 @@
 @media(max-width:800px){
   .tempo-board .tempo-cards{gap:4px}
   .tempo-board .tempo-cards button{justify-items:center;align-content:center;padding:6px 1px;min-height:44px;font-size:var(--secondary)}
-  .tempo-board .tempo-cards :is(.phase-result,.pressure-chip){display:none}
   .tempo-board .tempo-cards button b{white-space:nowrap}
   .tempo-board .pace-focus b{font-size:15px}
   .tempo-board .pace-focus{gap:8px;padding:10px}
