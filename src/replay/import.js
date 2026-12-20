@@ -12,13 +12,133 @@ function clock(demo){
   const tick = g.getField("m_pGameRules.m_bGamePaused") ? g.getField("m_pGameRules.m_nPauseStartTick") : demo.serverTick;
   return (tick - g.getField("m_pGameRules.m_nTotalPausedTicks")) * demo.server.tickInterval - horn;
 }
-const PREFIX = ["CBodyComponent.m_skeletonInstance.m_vecOrigin.", "CBodyComponent.m_skeletonInstance.", "CBodyComponent."];
+const PREFIX = ["CBodyComponent.m_sceneNode.m_vecOrigin.", "CBodyComponent.m_skeletonInstance.m_vecOrigin.", "CBodyComponent.m_skeletonInstance.", "CBodyComponent."];
 function readPos(e){
   for(const cp of PREFIX) for(const vp of PREFIX){
     const cx = e.getField(cp + "m_cellX"), cy = e.getField(cp + "m_cellY"), vx = e.getField(vp + "m_vecX"), vy = e.getField(vp + "m_vecY");
     if(typeof cx === "number" && typeof cy === "number" && typeof vx === "number" && typeof vy === "number") return [(cx + vx / 128 - 128) / 72, (cy + vy / 128 - 128) / 72];
   }
   return null;
+}
+// Sample both ends of each interval. A death, buyback or missing entity
+// leaves that interval unclassified rather than guessing when damage landed.
+function sampleSiege(list,time,P){
+  const defense=team=>{
+    const enemies=list.filter(q=>q.team!==team).sort((a,b)=>a.pid-b.pid);
+    if(enemies.length!==5) return null;
+    const states=[];
+    for(const q of enemies){
+      const hp=q.hero?.getField("m_iHealth");
+      const life=q.hero?.getField("m_lifeState");
+      if(!Number.isFinite(hp) || !Number.isInteger(q.b.m_iDeaths)) return null;
+      states.push([q.pid,q.b.m_iDeaths,hp>0 && (life==null || life===0)]);
+    }
+    return {key:JSON.stringify(states),alive:states.filter(s=>s[2]).length};
+  };
+  const teams={2:defense(2),3:defense(3)};
+  for(const q of list){
+    const o=P(q.pid),prev=o.lastSiege,def=teams[q.team],td=q.d?.m_flTowerDamage;
+    o.lastSiege=def && Number.isFinite(td)?{time,key:def.key,td}:null;
+    if(!prev || !o.lastSiege || prev.key!==def.key || time-prev.time>1.5 ||
+       time<=prev.time || td<=prev.td) continue;
+    o.siege ||= Array(6).fill(0);
+    o.siege[def.alive]+=td-prev.td;
+  }
+}
+
+// Keep a short rolling window in the worker. Only evidence survives import.
+function observePlay(demo,sec,samples,history,P){
+  const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)*9216;
+  const point=e=>{
+    const xy=readPos(e);
+    return xy?.every(Number.isFinite)?{x:xy[0],y:xy[1]}:null;
+  };
+  const units=cls=>demo.getEntitiesByClassName(cls).filter(e=>e.active && e.getField("m_iHealth")>0)
+    .map(e=>({e,...point(e)})).filter(v=>Number.isFinite(v.x));
+  const now=samples.map(({q,hp,x,y,lane})=>({
+    id:q.pid,slot:q.b.m_iTeamSlot+(q.team===2?0:128),team:q.team,hp,x,y,lane,
+    gold:q.d?.m_iCreepKillGold,neutral:q.d?.m_iNeutralKillGold,damage:q.d?.m_flHeroDamage,
+    tower:q.d?.m_flTowerDamage,k:q.b.m_iKills,a:q.b.m_iAssists,d:q.b.m_iDeaths
+  })).sort((a,b)=>a.id-b.id);
+  if(history.at(-1)?.sec!==sec-5 || now.some((u,i)=>history.at(-1)?.list[i]?.id!==u.id)) history.length=0;
+  const evidence=u=>P(u.id).conduct ||= {farm:[],blocks:[],missed:[]};
+  const before=history.at(-1)?.list;
+  const camps=demo.getEntitiesByClassName("CDOTA_NeutralSpawner").filter(e=>e.active)
+    .map(e=>({id:e.index,...point(e)})).filter(c=>Number.isFinite(c.x));
+  const unchanged=(u,b,key)=>Number.isFinite(u[key]) && u[key]===b[key];
+  const alive=(u,b)=>u.hp>0 && b.hp>0 && unchanged(u,b,"d");
+  if(before && sec<=1800){
+    for(const [i,u] of now.entries()){
+      const b=before[i];
+      if(!alive(u,b)) continue;
+      const lane=u.gold-b.gold, jungle=u.neutral-b.neutral;
+      if(!(lane>0 || jungle>0)) continue;
+      for(const [j,v] of now.entries()){
+        const old=before[j];
+        if(i===j || u.team!==v.team || !alive(v,old) || dist(u,v)>950) continue;
+        const shared=sec<=900 && lane>0 && u.lane===v.lane && ["bot","mid","top"].includes(u.lane)
+          && dist(b,old)<=1000 && !now.some(e=>e.team!==u.team && e.hp>0 && dist(e,u)<1100);
+        // A teammate was already farming this camp before the other hero arrived.
+        const camp=jungle>0 && history.length>=3 && camps.find(c=>dist(c,u)<650 && dist(c,v)<650 &&
+          dist(c,old)<650 && history.slice(-3).some((h,k,window)=>dist(c,h.list[i])>1000 &&
+          window.slice(k).every(sample=>alive(sample.list[j],v) && dist(c,sample.list[j])<650 &&
+            alive(sample.list[i],u)) && old.neutral>h.list[j].neutral));
+        if(shared || camp) evidence(u).farm.push([sec,v.slot,shared?lane:0,camp?jungle:0]);
+      }
+    }
+  }
+  // Require a live ward bracketing the spawn tick, an empty camp and no other nearby blocker.
+  const tick=sec%60;
+  let blockers=[];
+  if(camps.length && (tick>=55 || tick<5)){
+    const wards=["CDOTA_NPC_Observer_Ward","CDOTA_NPC_Observer_Ward_TrueSight"].flatMap(units);
+    const creeps=[...units("CDOTA_BaseNPC_Creep_Neutral"),...units("CDOTA_BaseNPC_Creep_Lane")];
+    if(creeps.some(v=>v.e.getField("m_iTeamNum")===4)){
+      for(const c of camps){
+        const near=wards.filter(w=>dist(w,c)<650);
+        if(near.length!==1 || dist(near[0],c)>260 || creeps.some(v=>dist(v,c)<650) ||
+           now.some(v=>v.hp>0 && dist(v,c)<650)) continue;
+        const ward=near[0].e;
+        const u=now.find(v=>v.id===ward.getField("m_nPlayerOwnerID") && v.team===ward.getField("m_iTeamNum"));
+        if(!u || (u.team===2?-1:1)*(c.y+c.x)<.22) continue;
+        blockers.push([u.id,c.id,ward.handle]);
+      }
+    }
+  }
+  history.push({sec,list:now,blockers});
+  if(history.length>7) history.shift();
+  if(tick>=5 && tick<10 && history.length>=3){
+    const prior=history.slice(-3,-1);
+    if(prior[0].sec%60>=55 && prior[1].blockers.length){
+      const creeps=units("CDOTA_BaseNPC_Creep_Neutral");
+      if(creeps.length) for(const [id,cid,handle] of prior[1].blockers){
+        const c=camps.find(c=>c.id===cid);
+        if(c && prior[0].blockers.some(b=>b[2]===handle && b[1]===cid) && !creeps.some(v=>dist(v,c)<650))
+          evidence(now.find(v=>v.id===id)).blocks.push([sec-tick,cid,handle]);
+      }
+    }
+  }
+  if(sec<1200 || history.length<7) return;
+  // Centre a 30s window on a sustained 3v3+ with at least two allied deaths.
+  const first=history[0].list, middle=history[3].list;
+  for(const [i,u] of now.entries()){
+    const b=first[i];
+    if(!history.every(h=>alive(h.list[i],b) && ["k","a","tower","damage"].every(key=>unchanged(h.list[i],b,key)))
+       || !(u.gold>b.gold || u.neutral>b.neutral)) continue;
+    const missed=evidence(u).missed;
+    if(sec-15-(missed.at(-1)??-100)<90) continue;
+    for(const center of middle){
+      if(center.team!==u.team || center.hp<=0 || history.some(h=>dist(h.list[i],center)<3200)) continue;
+      const involved=middle.map((_,j)=>j).filter(j=>history.filter(h=>h.list[j].hp>0 &&
+        dist(h.list[j],center)<1800).length>=2 && now[j].damage>first[j].damage);
+      const allies=involved.filter(j=>now[j].team===u.team);
+      if(allies.length>=3 && involved.length-allies.length>=3 &&
+         allies.filter(j=>now[j].d>first[j].d && history.slice(1).some((h,k)=>
+           h.list[j].d>history[k].list[j].d && dist(history[k].list[j],center)<2000)).length>=2){
+        missed.push(sec-15);break;
+      }
+    }
+  }
 }
 function classify(x, y){
   if((x < -.62 && y < -.62) || (x > .62 && y > .62)) return "base";
@@ -55,7 +175,7 @@ function reconcileKills(events,players,states){
 }
 async function parseDemo(file, onPct, detailed=false){
   const parser = new D.Parser();
-  const per = new Map(), kills = [], ga = [], xa = [];
+  const history = [], per = new Map(), kills = [], ga = [], xa = [];
   let nextAssist = -Infinity;
   let nextActivity = 30, nextCoach = 0, info = null, nextMin = 0, nextPos = 60, lastPct = -1;
   const P = pid => { if(!per.has(pid)) per.set(pid, { killWindows: [], assistWindows: [], kda: [], g: [], x: [], lht: [], dnt: [], pos: { top: 0, mid: 0, bot: 0, jng: 0, base: 0 } }); return per.get(pid); };
@@ -77,7 +197,9 @@ async function parseDemo(file, onPct, detailed=false){
     if(s == null) return;
     if(s >= nextAssist){
       nextAssist = Math.floor(s)+1;
-      for(const q of players(demo)){
+      const list=players(demo);
+      if(s>=0) sampleSiege(list,s,P);
+      for(const q of list){
         const state = P(q.pid), count = q.b.m_iAssists;
         const killsNow=q.b.m_iKills;
         if(Number.isInteger(killsNow)){
@@ -111,6 +233,7 @@ async function parseDemo(file, onPct, detailed=false){
         }catch{return null;}
       });
       const complete=samples.length===10 && samples.every(Boolean);
+      if(complete) observePlay(demo,sec,samples,history,P);
       for(const q of list){
         const o=P(q.pid), a=o.activity ||= {lane:0,solo:0,idle:0,start:0,peak:0,low:0};
         const u=samples.find(v=>v?.q===q), d=q.d;
@@ -220,7 +343,7 @@ async function parseDemo(file, onPct, detailed=false){
     out.players.push({ pid: q.pid, team: q.team, slot: q.b.m_iTeamSlot, hero: q.b.m_nSelectedHeroID, name: q.a.m_iszPlayerName || "", steam: steam != null ? String(steam) : null,
       k: q.b.m_iKills, d: q.b.m_iDeaths, a: q.b.m_iAssists, lh: q.d ? q.d.m_iLastHitCount : null, dn: q.d ? q.d.m_iDenyCount : null, nw: q.d ? q.d.m_iNetWorth : null,
       hd: q.d ? q.d.m_flHeroDamage : null, td: q.d ? q.d.m_flTowerDamage : null, gold: q.d ? q.d.m_iTotalEarnedGold : null, xp: q.d ? q.d.m_iTotalEarnedXP : null,
-      items, nt, activity:o.activity, coach:o.coach, assistWindows:o.assistWindows, kda: o.kda, g: o.g, x: o.x, lht: o.lht, dnt: o.dnt, pos: o.pos });
+      items, nt, siege:o.siege, activity:o.activity, conduct:o.conduct, coach:o.coach, assistWindows:o.assistWindows, kda: o.kda, g: o.g, x: o.x, lht: o.lht, dnt: o.dnt, pos: o.pos });
   }
   reconcileKills(kills,out.players,per);
   await parser.dispose();

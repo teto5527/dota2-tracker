@@ -1,4 +1,10 @@
 {
+  "GPM / XPM · Gank · 评分依据见对位详情": "Expand matchups for GPM, XPM, ganks and scoring.",
+  "AI 复盘": "AI review",
+  "参与与资源": "Participation & farm",
+  "资源分配或关键团战参与异常": "Farm or fight participation flagged",
+  "仅列线索，未扣分": "For review only. No penalty",
+  "录像不能确认主观意图，需结合分工、兵线与技能状态判断": "Intent is unknown. Check roles, wave position and cooldowns",
   "边路长期以少打多": "Frequently outnumbered in lane",
   "长时间停留基地，参与受限": "Extended inactivity in base",
   "参与异常": "Participation anomaly",
@@ -377,5 +383,20 @@
   "场经济差向敌方倾斜": "games lost more ground",
   "场追回部分经济": "games recovered gold",
   "对比的时间点": "Comparison time",
-  "生成战绩海报": "Create a poster"
+  "生成战绩海报": "Create a poster",
+  "敌方五人存活时推进": "Pushing against five living enemies",
+  "敌方四人存活": "Four alive",
+  "存活人数未确认": "Unknown defense",
+  "敌方五人存活": "All five alive",
+  "敌方至少两人阵亡": "2+ enemies dead",
+  "加权建筑伤害": "Weighted building damage",
+  "推进贡献": "Push bonus",
+  "建筑伤害": "Building damage",
+  "敌方五人存活时": "With five alive",
+  "敌方至少两人阵亡时": "With 2+ dead",
+  "建筑推进": "Building pressure",
+  "占全队": "team share",
+  "录像中敌方存活 5、4、3、2、1、0 人时，建筑伤害分别按 130%、90%、45%、20%、10%、5% 计。无法确认时按原值计。中单及辅助在敌方五人存活时造成至少 2000 建筑伤害，额外获得 2–5 分。": "Building damage counts for 130%, 90%, 45%, 20%, 10% or 5% with 5 to 0 enemies alive. Unknown intervals count at face value. Mid and supports earn 2–5 extra points for 2,000+ damage against five living enemies.",
+  "净资产": "Net worth",
+  "英雄伤害": "Hero damage"
 }

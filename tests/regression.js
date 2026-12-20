@@ -1101,3 +1101,171 @@ test('base inactivity requires a valid sustained window, not just low net worth'
   context.a.start=2450;
   assert.equal(score().penalty,0);
 });
+
+test('replay farm signals need sustained, disproportionate income beside the same core',()=>{
+  const {run,context}=environment();
+  const p={slot:4,pos:5,rad:true,conduct:{farm:[],blocks:[],missed:[]}};
+  const core={slot:0,pos:1,rad:true,hero:6,conduct:{farm:[]}};
+  context.p=p;
+  context.m={src:'replay',players:[p,core],dur:2000};
+  const score=()=>run('replayConduct(m,p)');
+  p.conduct.farm=Array.from({length:9},(_,i)=>[60+i*40,0,45,0]);
+  assert.equal(score().penalty,10);
+  core.conduct.farm=[[65,4,600,0]];
+  assert.equal(score(),null);
+  p.conduct.farm=[[480,0,0,60],[500,0,0,60],[560,0,0,60]];
+  assert.equal(score(),null);
+  p.conduct.farm.push([690,0,0,60]);
+  assert.equal(score().penalty,7);
+  p.positionConfidence='low';
+  assert.equal(score().penalty,0);
+  context.m.src='opendota';
+  assert.equal(score(),null);
+});
+
+test('one ward, one prolonged fight and disconnected players cannot stack penalties',()=>{
+  const {run,context}=environment();
+  const p={slot:4,pos:4,conduct:{farm:[],blocks:[[60,1,2],[120,1,2],[180,1,2]],missed:[1200,1210,1220]}};
+  context.p=p;
+  context.m={src:'replay',players:[p],dur:2100};
+  const score=()=>run('replayConduct(m,p)');
+  assert.equal(score().penalty,0);
+  p.conduct.blocks.push([300,2,3]);
+  assert.equal(score().penalty,6);
+  p.conduct.missed.push(1400,1600);
+  assert.equal(score().penalty,16);
+  p.pos=1;
+  assert.equal(score().penalty,6);
+  p.pos=4;
+  context.m.events={absences:[{slot:4,start:1500,end:2000}]};
+  assert.equal(score().penalty,6);
+});
+
+function playObserver(){
+  const code=read('src/replay/import.js');
+  const observe=new Function('readPos',code.slice(code.indexOf('function observePlay'),code.indexOf('function classify'))+';return observePlay')(e=>e.xy);
+  return observe;
+}
+
+test('worker verifies ward ownership across spawn and ignores occupied camps',()=>{
+  const observe=playObserver();
+  const unit=(xy,team)=>({xy,active:true,index:7,handle:123,getField:k=>({m_iHealth:1,m_iTeamNum:team,m_nPlayerOwnerID:0})[k]});
+  const camp=unit([0,-.6],0),ward=unit([0,-.6],2),creep=unit([.5,.5],4);
+  const demo={getEntitiesByClassName:k=>({CDOTA_NeutralSpawner:[camp],CDOTA_NPC_Observer_Ward:[ward],CDOTA_BaseNPC_Creep_Neutral:[creep]})[k]||[]};
+  const samples=[{q:{pid:0,team:2,b:{m_iTeamSlot:0}},hp:1,x:0,y:0}];
+  const state={},history=[];
+  for(const t of [55,60,65]) observe(demo,t,samples,history,()=>state);
+  assert.deepEqual(state.conduct.blocks,[[60,7,123]]);
+  creep.xy=camp.xy;
+  for(const t of [115,120,125]) observe(demo,t,samples,history,()=>state);
+  assert.equal(state.conduct.blocks.length,1);
+});
+
+test('jungle evidence requires earlier core income and continuous presence at the same camp',()=>{
+  const observe=playObserver();
+  const demo={getEntitiesByClassName:k=>k==='CDOTA_NeutralSpawner'?[{active:true,index:3,xy:[0,-.6]}]:[]};
+  function simulate(earned,left){
+    const history=[],states=[{},{}];
+    for(let i=0;i<4;i++){
+      const samples=[0,1].map(pid=>({
+        q:{pid,team:2,b:{m_iTeamSlot:pid,m_iDeaths:0},d:{m_iNeutralKillGold:pid?(i===3?60:0):(i>=1?earned:0)}},
+        hp:100,x:pid?(i<2?.2:0):(left && i===3?.2:0),y:-.6,lane:'bot'
+      }));
+      observe(demo,420+5*i,samples,history,id=>states[id]);
+    }
+    return states[1].conduct?.farm??[];
+  }
+  assert.deepEqual(simulate(40,false),[[435,0,0,60]]);
+  assert.deepEqual(simulate(0,false),[]);
+  assert.deepEqual(simulate(40,true),[]);
+});
+
+test('major fight requires nearby deaths and excludes split pushing, death and assist credit',()=>{
+  const observe=playObserver(),demo={getEntitiesByClassName:()=>[]};
+  function simulate(change){
+    const states=Array.from({length:10},()=>({})),history=[];
+    for(let i=0;i<7;i++){
+      const samples=states.map((_,pid)=>{
+        const died=pid>0 && pid<3 && i>=4;
+        const q={pid,team:pid<5?2:3,b:{m_iTeamSlot:pid%5,m_iDeaths:+died,m_iKills:0,m_iAssists:0},
+          d:{m_iCreepKillGold:pid?0:i*35,m_flHeroDamage:pid?i*50:0,m_flTowerDamage:0}};
+        const u={q,hp:died?0:100,x:pid?0:.6,y:0,lane:'mid'};
+        if(pid===0 && i>=3) change(u);
+        return u;
+      });
+      observe(demo,1300+i*5,samples,history,id=>states[id]);
+    }
+    return states[0].conduct?.missed??[];
+  }
+  assert.deepEqual(simulate(()=>{}),[1315]);
+  assert.deepEqual(simulate(u=>u.q.d.m_flTowerDamage=200),[]);
+  assert.deepEqual(simulate(u=>u.q.b.m_iAssists=1),[]);
+  assert.deepEqual(simulate(u=>u.hp=0),[]);
+  assert.deepEqual(simulate(u=>u.x=0),[]);
+});
+
+test('building credit drops with each defender lost, even when everyone pushes together',()=>{
+  const {run,context}=environment();
+  context.team=Array.from({length:5},()=>({player:{rad:true,nw:15000,td:4000,hd:10000},
+    role:{performance:60,damage:55},window:{score:60}}));
+  const score=()=>run('conversion(team[0],team,"td")');
+  const battle=()=>run('battleScore(team[0],team)');
+  assert.equal(score(),50);
+  const initial=battle();
+  for(const [alive,expected] of [2.5,5,10,22.5,45,65].entries()){
+    for(const e of context.team) e.player.siege=Array.from({length:6},(_,n)=>n===alive?4000:0);
+    assert.equal(score(),expected);
+    assert.equal(run('conversion(team[0],team,"hd")'),50);
+    if(alive<=2) assert.ok(battle()<initial);
+  }
+  assert.equal(context.team[0].player.td,4000);
+});
+
+test('siege credit handles partial coverage, incompatible totals and role bonuses',()=>{
+  const {run,context}=environment();
+  context.p={pos:2,td:5000,siege:[0,0,1000,0,0,2000]};
+  const value=()=>run('siegeValue(p)');
+  assert.equal(value().credit,4800);
+  assert.equal(value().unknown,2000);
+  assert.equal(value().bonus,2);
+  context.p.pos=1;
+  assert.equal(value().bonus,0);
+  context.p.td=500;
+  assert.equal(value(),null);
+  delete context.p.siege;
+  assert.equal(value(),null);
+});
+
+test('siege sampling excludes transitions, buybacks, gaps and missing heroes',()=>{
+  const code=read('src/replay/import.js');
+  const sample=new Function(code.slice(code.indexOf('function sampleSiege'),code.indexOf('function observePlay'))+';return sampleSiege')();
+  const state={},attacker={team:2,pid:0,d:{m_flTowerDamage:0}};
+  const defenders=Array.from({length:5},(_,i)=>({team:3,pid:i+5,b:{m_iDeaths:0},
+    hero:{hp:100,getField(key){return key==='m_iHealth'?this.hp:0;}}}));
+  function step(time){
+    attacker.d.m_flTowerDamage=time*100;
+    sample([attacker,...defenders],time,id=>state[id]??={});
+  }
+  step(0);step(1);
+  defenders[0].hero.hp=0;
+  defenders[0].b.m_iDeaths++;
+  step(2);step(3);
+  defenders[0].hero.hp=100;
+  step(4);step(7);
+  defenders[1].hero=null;
+  step(8);
+  assert.deepEqual(state[0].siege,[0,0,0,0,100,100]);
+});
+
+test('review omits empty awards and preserves access to phase-leading rates',()=>{
+  const {run}=environment();
+  run(read('src/ui/review.js'));
+  const html=run('reviewHeader({rad:true,m:{parsed:true,radiantScore:4,direScore:3,rw:true,dur:90}},{helper:{player:{slot:3,hero:12}}})');
+  assert.match(html,/data-jump="3"/);
+  assert.doesNotMatch(html,/背锅位|战场主宰/);
+  run('const a={player:{hero:1},window:{gpm:620,xpm:580}},b={player:{hero:2},window:{gpm:590,xpm:650}}');
+  const mirror=run('mirrorStats(a,b,false,"GPM",false,{gpm:620,xpm:750})');
+  assert.equal(mirror.match(/pace-first/g).length,1);
+  assert.match(mirror,/GPM/);
+  assert.match(mirror,/XPM/);
+});
