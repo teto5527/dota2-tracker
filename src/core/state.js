@@ -15,8 +15,6 @@ const VCOL = {stomp:"#3fd59a", win:"#8fcdb2", draw:"#71838e", lose:"#e8a090", st
 const GOODV = v => v === "stomp" || v === "win", BADV = v => v === "lose" || v === "stomped";
 const PROJECT = ["match_id","player_slot","radiant_win","duration","game_mode","lobby_type","hero_id","start_time","version","kills","deaths","assists",
   "gold_per_min","xp_per_min","last_hits","denies","hero_damage","tower_damage","item_0","item_1","item_2","item_3","item_4","item_5","party_size"];
-const BM = [["gold_per_min","GPM"],["xp_per_min","XPM"],["last_hits_per_min","正补/分钟"],["kills_per_min","击杀/分钟"],["deaths_per_min","死亡/分钟（少为好）"],
-  ["assists_per_min","助攻/分钟"],["hero_damage_per_min","英雄伤害/分钟"],["tower_damage","建筑伤害"]];
 const S = {acc:null, profile:null, wl:null, peers:null, rows:[], T:10, tab:"overview", f:{hero:"", pos:"", res:"", lane:""},
   open:new Set(), dtab:{}, sort:{}, win:8, stomp:20, run:0, loading:false, intro:false, auto:true, showN:30, compactMatches:false, reviewOrigin:null, fOpen:false, szUse:false, szErr:null, szMiss:new Set(), imp:[]};
 let cache = {}, EXTRA = {};

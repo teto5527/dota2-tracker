@@ -17,12 +17,24 @@ function countUp(root){
     tn.nodeValue = show(0); requestAnimationFrame(step);
   });
 }
+function openPlayerTab(tab){
+  if(tab===S.tab) return;
+  if(tab==="matches"){
+    S.beforeMatches=S.T;
+    S.T=S.matchTime??ALL;
+  }else if(S.tab==="matches" && S.beforeMatches!=null){
+    S.T=S.beforeMatches;
+    S.beforeMatches=null;
+  }
+  S.tab=tab;
+}
 function act(t){
   const q = s => t.closest(s);
   let el;
   const origin=S.reviewOrigin;
   if(origin && S.tab==="pos" && (q("[data-return-review]") || q("[data-tab]")?.dataset.tab===origin.tab)){
     S.tab=origin.tab;
+    if(origin.time!=null) S.T=origin.time;
     S.reviewOrigin=null;
     const index=filtered().findIndex(r=>r.id===origin.id);
     if(S.tab==="matches") S.showN=Math.max(S.showN,index+1);
@@ -62,11 +74,11 @@ function act(t){
     if(index<0) return false;
     const review=el.hasAttribute("data-review") && tempoRows(rows).some(r=>r.id===id && r.m?.parsed);
     if(review){
-      S.reviewOrigin={id,tab:S.tab,top:el.getBoundingClientRect().top};
+      S.reviewOrigin={id,tab:S.tab,time:S.T,top:el.getBoundingClientRect().top};
       S.tempoMatch=id;
       S.tab="pos";
     }else{
-      S.tab="matches";
+      openPlayerTab("matches");
       S.showN=Math.max(S.showN,index+1);
       if(rows[index].an || S.compactMatches) S.open.add(id);
     }
@@ -78,11 +90,11 @@ function act(t){
     }
     return true;
   }
-  if((el = q("[data-tab]"))){ if(S.tab !== el.dataset.tab) S.showN = 30; S.tab = el.dataset.tab; vt(render); if(window.scrollY > $("out").offsetTop) window.scrollTo(0, $("out").offsetTop); return true; }
+  if((el = q("[data-tab]"))){ if(S.tab !== el.dataset.tab) S.showN = 30; openPlayerTab(el.dataset.tab); vt(render); if(window.scrollY > $("out").offsetTop) window.scrollTo(0, $("out").offsetTop); return true; }
   if((el = q("[data-t]"))){
     const time=+el.dataset.t;
     S.tempoPeriod=TS.includes(time) ? null : time;
-    if(TS.includes(time)){ S.T=time; saveForm(); }
+    if(TS.includes(time)){ S.T=time; if(S.tab==="matches") S.matchTime=time; saveForm(); }
     vt(render); return true;
   }
   if((el = q("[data-reset]"))){ S.f = {hero:"", pos:"", res:"", lane:""}; S.showN = 30; render(); return true; }
@@ -107,8 +119,8 @@ function act(t){
   if((el = q("[data-tip]"))){ const box = el.closest(".duo"), cap = box && box.querySelector(".kcap");
     if(cap){ box.querySelectorAll("[data-tip].on").forEach(e => e.classList.remove("on")); el.classList.add("on"); cap.textContent = el.dataset.tip; } return true; }
   if((el = q("[data-dtab]"))){ const [id, n] = el.dataset.dtab.split("|"); S.dtab[id] = n; render(); return true; }
-  if((el = q("[data-hero]"))){ S.f.hero = el.dataset.hero; S.tab = "matches"; render(); window.scrollTo({top:$("out").offsetTop, behavior:"smooth"}); return true; }
-  if((el = q("[data-posf]"))){ S.f.pos = el.dataset.posf; S.tab = "matches"; render(); window.scrollTo({top:$("out").offsetTop, behavior:"smooth"}); return true; }
+  if((el = q("[data-hero]"))){ S.f.hero = el.dataset.hero; openPlayerTab("matches"); render(); window.scrollTo({top:$("out").offsetTop, behavior:"smooth"}); return true; }
+  if((el = q("[data-posf]"))){ S.f.pos = el.dataset.posf; openPlayerTab("matches"); render(); window.scrollTo({top:$("out").offsetTop, behavior:"smooth"}); return true; }
   if(q("a") || q("button") || q("select") || q("input") || q("details") || q(".detail")) return false;
   if((el = q(".mr"))){ const id = +el.dataset.id, r = S.rows.find(x => x.id === id); if(!r || !r.an) return false;
     S.open.has(id) ? S.open.delete(id) : S.open.add(id); vt(render);

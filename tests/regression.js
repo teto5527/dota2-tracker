@@ -1269,3 +1269,63 @@ test('review omits empty awards and preserves access to phase-leading rates',()=
   assert.match(mirror,/GPM/);
   assert.match(mirror,/XPM/);
 });
+
+test('match detail rates only the final snapshot and handles unavailable gold gaps',()=>{
+  const {run}=environment();
+  run(read('src/ui/maps.js'));
+  run(read('src/ui/matchDetail.js'));
+  run('const sample={score:7.25,k:3,d:2,a:4,lh:100,dn:3,g:[0],x:[0],kl:[],dl:[]}; S.T=ALL');
+  assert.match(run('duelStats({m:{players:[]}},sample,false)'),/7\.3/);
+  assert.match(run('duelStats({m:{players:[]}},{...sample,score:null},true)'),/duel-rating.*—/);
+  run('S.T=20');
+  assert.doesNotMatch(run('duelStats({m:{players:[]}},sample,false)'),/duel-rating/);
+  const html=run('positionGaps({1:{diff:-100},2:{diff:50},3:{diff:0},4:{diff:null}},2)');
+  assert.equal(html.match(/class="gap-role/g).length,5);
+  assert.match(html,/gap-role mine/);
+  assert.match(html,/--width:25%/);
+  assert.doesNotMatch(html,/NaN|undefined/);
+});
+
+test('ten-minute cards use replay samples, preserve zeroes and never substitute final totals',()=>{
+  const {run,context}=environment();
+  run(read('src/ui/matchList.js'));
+  const p={k:11,d:4,a:16,hd:30000,level:23,kda:[],g:[],levels:[],x:[],hdt:[],lht:[],dnt:[]};
+  context.row={m:{src:'replay',dur:2000},an:{me:p}};
+  p.kda[10]=[0,2,3];p.g[10]=2163;p.levels[10]=6;p.hdt[10]=3261;
+  p.lht[10]=24;p.dnt[10]=6;p.x[10]=3000;
+  const html=()=>run('tenMinuteHtml(row)');
+  for(const expected of ['0<i>/</i>','24/6','2,163','3,261','等级</span><b>6']) assert.ok(html().includes(expected));
+  delete p.levels;delete p.hdt;delete p.kda;
+  assert.match(html(),/≈6/);
+  assert.doesNotMatch(html(),/30,000|NaN|undefined|>23<|>11</);
+  context.row.m.dur=590;
+  assert.doesNotMatch(html(),/2,163|24\/6|≈6/);
+});
+
+test('matches opens at full game and remembers its own selected time independently',()=>{
+  const {run}=environment();
+  const events=read('src/ui/events.js');
+  run(events.slice(events.indexOf('function openPlayerTab'),events.indexOf('function act(')));
+  assert.equal(run('S.T=10;openPlayerTab("matches");S.T'),99);
+  assert.equal(run('S.matchTime=S.T=20;openPlayerTab("overview");S.T'),10);
+  assert.equal(run('openPlayerTab("matches");S.T'),20);
+});
+
+test('match highlights use the selected time and strongest non-even comparison',()=>{
+  const {run,context}=environment();
+  run(read('src/ui/maps.js'));
+  run(read('src/ui/matchList.js'));
+  const lanes={
+    1:{mix:.12,diff:900,xdiff:120,verdict:'win'},
+    2:{mix:-.32,diff:-750,xdiff:-2000,verdict:'stomped',perHead:true},
+    3:{mix:0,diff:500,xdiff:-500,verdict:'draw'}
+  };
+  context.row={rad:true,an:{me:{pos:1,lane:1},lanes,pc:{1:{k:1,mix:.22,diff:3200,xdiff:null,verdict:'stomp'}}}};
+  assert.match(run('matchWhy(row)[0]'),/中路 10′ 被碾压 · 人均经济落后 750 · 人均经验落后 2,000/);
+  assert.doesNotMatch(run('matchMap(row)'),/lane-marker|◆/);
+  assert.match(run('matchMap(row)'),/ln me/);
+  for(const lane of Object.values(lanes)) lane.verdict='draw';
+  assert.equal(run('matchWhy(row).length'),0);
+  assert.match(run('S.T=20; matchWhy(row)[0]'),/1号位（你） 20′ 碾压 · 经济领先 3,200$/);
+  assert.match(run('S.T=ALL; matchWhy(row)[0]'),/全局 碾压/);
+});

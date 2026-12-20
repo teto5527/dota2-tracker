@@ -72,7 +72,9 @@ function matchMap(r, big){
   const an = r.an, st = {};
   LANES.forEach(L => { const c = an.lanes[L.id], k = roleKey(L.id, r.rad);
     st[k] = {c:c.verdict ? VCOL[c.verdict] : null, me:an.me.lane === L.id, t:c.verdict ? sign(c.diff) : "", dir:GOODV(c.verdict) ? 1 : BADV(c.verdict) ? -1 : 0}; });
-  return mapSvg(st, {big, label:"本场三路对线结果（我方基地在左下）"});
+  const mine=ROLES.find(k=>st[k]?.me);
+  const label="本场三路对线结果（我方基地在左下）"+(!big && mine?" · "+ROLE_CN[mine]:"");
+  return mapSvg(st, {big, label});
 }
 
 /* 五个位置对位的小图：每个位置一根柱子，朝上我方领先，朝下对方领先 */

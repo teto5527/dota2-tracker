@@ -117,19 +117,18 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
         const b = p.broken(); check(`T=${T} ${tab} 页没有异常数值`, !b, b);
       }
       await p.click('[data-tab="matches"]');
+      await p.click(`[data-t="${T}"]`);
       await p.click('.mr[tabindex]');
-      for (const t of ['lane', 'board', 'curve', 'perf']) {
+      for (const t of ['lane', 'board', 'curve']) {
         await p.click(`[data-dtab$="|${t}"]`);
         const b = p.broken(); check(`T=${T} 详情 ${t} 没有异常数值`, !b, b);
         if (t === 'lane' && T !== 99) {
           const gd = p.$('.gapd'), expected = p.w.eval('myGap(S.rows.find(r => String(r.id) === document.querySelector(".mr.open").dataset.id), S.T)');
           check(`T=${T} 仅在有实际经济变化时展示`, !!gd===!!expected && (!gd || /经济差/.test(gd.textContent)));
         }
-        if (t === 'perf' && p.$('.fly')) {
-          const rows = p.$$('.fly .fbar.l').map((l, i) => [l, p.$$('.fly .fbar.r')[i]]).filter(x => x[1]);
-          const ok = rows.every(([l, r]) => { const a = +l.querySelector('.n').textContent, b = +r.querySelector('.n').textContent;
-            return a - b >= 5 ? l.classList.contains('lead') && r.classList.contains('trail') : b - a >= 5 ? l.classList.contains('trail') && r.classList.contains('lose') : l.classList.contains('even'); });
-          check(`T=${T} 表现条按谁更高上色`, rows.length > 0 && ok);
+        if (t === 'lane') {
+          check('详情不再显示表现页', !p.$('[data-dtab$="|perf"]'));
+          check('只在全局显示双方评分', p.$$('.duel-rating').length === (T==='99'?10:0));
         }
         if (t === 'curve' && p.w.eval('(() => { const r = S.rows.find(r => String(r.id) === document.querySelector(".mr.open").dataset.id); return !!(r && ghostOf(r)); })()')) {
           check(`T=${T} 曲线页有和平时的你比`, !!p.$('.duo.ghost svg') && /参照：/.test(p.text('.duo.ghost')) && !/undefined|NaN/.test(p.text('.duo.ghost')), p.text('.duo.ghost').slice(0, 60));
