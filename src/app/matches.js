@@ -6,7 +6,10 @@ const fromReplay = (result,base,row,file) => adaptReplay(result,base,row,file,he
 
 function readMatch(raw){
   if(!raw) return null;
-  if(raw.schemaVersion===MATCH_SCHEMA && raw._v!==0) return raw;
+  if(raw.schemaVersion===MATCH_SCHEMA && raw._v!==0){
+    if(raw.ratingVersion!==RATING_VERSION) applyMatchRatings(raw);
+    return raw;
+  }
   return canonicalMatch(raw,raw.src || "opendota",heroKeyFor);
 }
 function rowFrom(summary){
