@@ -16,7 +16,7 @@
       .replace(/进入(.+)正在打的野点后获得 (\d+) 野怪经济，共 (\d+) 次/g,"$2 neutral gold across $3 visits to camps already being farmed by $1")
       .replace(/(\d+) 个己方眼位靠近空野点，(\d+) 次整分钟未见刷新/g,"$1 allied wards near empty camps, $2 missed spawns")
       .replace(/(\d+) 次关键团战期间远离战场且有打钱记录，未记录击杀、助攻、英雄或建筑伤害/g,"Farmed away from $1 major fights without kills, assists, hero or building damage")
-      .replace(/全局表现 -(\d+)，责任 \+(\d+)（同类不叠加）/g,"Impact -$1, liability +$2 (once per category)")
+      .replace(/全局表现 -([\d.]+)，责任 \+(\d+)（同类不叠加）/g,"Impact -$1, liability +$2 (once per category)")
       .replace(/(\d+) 月 (\d+) 日/g,(_,m,d)=>d+" "+["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][m-1])
       .replace(/(\d+) 年 /g,"$1 ")
       .replace(/，按 /g,", at ")

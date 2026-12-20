@@ -6,13 +6,9 @@ function score(p){
 }
 function prepareMatch(m){
   for(const rad of [true,false]) assignPositions(m.players.filter(p=>p.rad===rad));
-  m.players.forEach(p => p.score = score(p));
-  [true, false].forEach(rad => {
-    const ps = m.players.filter(p => p.rad === rad && p.score != null).sort((a, b) => b.score - a.score);
-    if(ps[0]) ps[0].mvp = rad === m.rw ? "MVP" : "败方MVP";
-  });
   m.tkR = m.players.filter(p => p.rad).reduce((s, p) => s + p.k, 0);
   m.tkD = m.players.filter(p => !p.rad).reduce((s, p) => s + p.k, 0);
+  applyMatchRatings(m);
 }
 const killsAt = (p, t) => p.kl.filter(e => e[0] <= t * 60).length;
 function deathsAt(m, p, t){

@@ -13,11 +13,11 @@ function attributionHtml(row,frames){
   function contribution(person,personal){
     const key=personal?"me":"impact", label=personal?"个人作用":a.known?"胜方关键贡献":"关键贡献";
     if(!person) return card(key,label,personal?"个人数据不足":a.tied?"多名选手表现并列":"暂无突出人选",
-      [personal?"缺少可核实的个人职责评分":"按全局职责表现选取，至少 65 分且需单独领先"]);
+      [personal?"缺少可核实的个人职责评分":"按全局职责表现选取，至少 6.5 分且需单独领先"]);
     const {e,focus,kp,damage,buildings,mid,core,gap}=person;
     const r=e.role,w=e.window;
-    const facts=[`${name(e)}全局表现 ${r.performance} 分，KDA ${kda(w)}`];
-    let title="职责表现 "+r.performance+" 分";
+    const facts=[`${name(e)}全局表现 ${formatRating(r.performance)} 分，KDA ${kda(w)}`];
+    let title="职责表现 "+formatRating(r.performance)+" 分";
     if(focus==="performance"){
       if(e.player.pos<=3 && damage!=null){
         title="贡献全队 "+damage+"% 的英雄伤害输出";
@@ -95,7 +95,7 @@ function attributionHtml(row,frames){
   }else if(a.impact){
     target=a.impact.e;
     title=side(target)+name(target)+"的职责表现突出";
-    facts=[`胜方表现最高，${target.role.performance} 分。没有足够证据定位决定性时段`];
+    facts=[`胜方表现最高，${formatRating(target.role.performance)} 分。没有足够证据定位决定性时段`];
   }
   const absence=a.absences.find(x=>a.known && x.entry.player.rad!==row.m.rw) || a.absences[0];
   const disruption=absence && card("absence","阵容影响",
@@ -130,7 +130,7 @@ function attributionHtml(row,frames){
       }[kind];
       return label+" · "+times.map(dur).join(" / ");
     });
-    facts.push(penalty?"全局表现 -"+penalty+"，责任 +"+penalty+"（同类不叠加）":"仅列线索，未扣分");
+    facts.push(penalty?"全局表现 -"+formatRating(penalty)+"，责任 +"+penalty+"（同类不叠加）":"仅列线索，未扣分");
     facts.push("录像不能确认主观意图，需结合分工、兵线与技能状态判断");
     return card("conduct-"+e.player.slot,"参与与资源",side(e)+name(e),facts,e);
   }).join("");
@@ -139,7 +139,7 @@ function attributionHtml(row,frames){
     return card("idle-"+e.player.slot,"参与异常",side(e)+name(e)+" · "+dur(x.idle),
       [dur(x.start)+"–"+dur(x.start+x.idle),"存活时在己方基地近乎静止，补刀、伤害、击杀和助攻均未增长",
        ...(e.role.activity.collapse?["净资产曾超过五千，结束前连续至少三十秒低于一百"]:[]),
-       "表现分调整 −"+e.role.activity.penalty,"可能存在掉线，无法据此判断主观意图"],e);
+       "表现分调整 −"+formatRating(e.role.activity.penalty),"可能存在掉线，无法据此判断主观意图"],e);
   }).join("");
   return `<section class="match-analysis"><header><b>全局复盘</b><small>展开查看依据</small></header>
     ${card("result",a.known?(a.won?"获胜关键":"失利关键"):"胜负分析",title,facts,target)}

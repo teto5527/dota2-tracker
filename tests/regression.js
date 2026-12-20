@@ -12,7 +12,7 @@ function environment(){
   const run = source => vm.runInContext(source, context);
   for(const file of ['domain/rules','core/state','core/helpers','storage/cache','domain/positions','domain/model',
     'domain/match','domain/comparison','domain/analysis','adapters/opendota','adapters/stratz',
-    'adapters/replay','ui/status','app/matches','analytics/roles','analytics/tempo']){
+    'adapters/replay','ui/status','app/matches','analytics/roles','analytics/tempo','analytics/ratings']){
     run(read('src/'+file+'.js'));
   }
   context.setStatus = ()=>{};
@@ -1328,4 +1328,96 @@ test('match highlights use the selected time and strongest non-even comparison',
   assert.equal(run('matchWhy(row).length'),0);
   assert.match(run('S.T=20; matchWhy(row)[0]'),/1号位（你） 20′ 碾压 · 经济领先 3,200$/);
   assert.match(run('S.T=ALL; matchWhy(row)[0]'),/全局 碾压/);
+});
+
+for(const id of [9153367662,9152020331]){
+  test(id+' unified ratings preserve both teams and reconcile adjustments',()=>{
+    const run=closingFixture(id,130);
+    const before=run('JSON.stringify(match)');
+    const result=run('const ratings=rateMatch(match); ratings');
+    assert.equal(run('JSON.stringify(match)'),before);
+    assert.equal(new Set(result.players.map(p=>p.slot)).size,10);
+    assert.ok(result.players.every(p=>p.overall!=null));
+    assert.ok(run(`ratings.players.every(r=>{
+      const p=match.players.find(p=>p.slot===r.slot), e=roleEntry(frames[4],p);
+      return r.overall===e.role.performance && r.responsibility===e.role.responsibility &&
+        r.matchup10===e.rating && r.benchmark10===score(p) && r.tempo===e.window.score;
+    })`));
+    for(const p of result.players){
+      const e=p.evidence;
+      const sum=a=>a.reduce((s,v)=>s+v,0);
+      const clamp=n=>Math.round(Math.min(100,Math.max(0,n)));
+      assert.equal(clamp(e.blendedBase+sum(Object.values(e.adjustments))),p.overall);
+      assert.equal(clamp(sum(e.responsibilityTerms)),p.responsibility);
+    }
+    assert.equal(run('JSON.stringify(rateMatch(match))'),JSON.stringify(result));
+  });
+}
+
+test('missing match data never produces a zero or a benchmark-based overall',()=>{
+  const {run}=environment();
+  const p=run('rateMatch({parsed:false,players:[{slot:0,pos:1,bm:{gold_per_min:0.9}}]}).players[0]');
+  assert.equal(p.confidence.level,'unrated');
+  assert.equal(p.confidence.available,0);
+  assert.equal(p.benchmark10,9);
+  for(const key of ['overall','responsibility','tempo','matchup10','evidence']) assert.equal(p[key],null);
+});
+
+test('replay ratings retain phase weights without requiring benchmarks',()=>{
+  const run=replayFixture();
+  const players=run('rateMatch(m).players');
+  assert.equal(players.length,10);
+  for(const p of players){
+    assert.equal(p.benchmark10,null);
+    const e=p.evidence;
+    assert.ok(e.phases.length>0);
+    assert.equal(e.phaseWeight,e.phases.reduce((sum,x)=>sum+x.weight,0)*.006);
+    assert.equal(e.blendedBase,e.roleScore*(1-e.phaseWeight)+e.phaseScore*e.phaseWeight);
+  }
+});
+
+test('cached benchmarks and MVP labels are replaced with role ratings',()=>{
+  const run=closingFixture(9153367662,130);
+  run(`delete match.ratingVersion;
+    match.players.forEach(p=>{p.score=10;p.mvp="old"});
+    readMatch(match);`);
+  assert.ok(run(`match.players.every(p=>p.score===roleEntry(frames[4],p).role.performance/10)`));
+  assert.ok(run(`[true,false].every(rad=>{
+    const team=match.players.filter(p=>p.rad===rad).sort((a,b)=>b.score-a.score);
+    return team.slice(1).every(p=>!p.mvp) && team[0].mvp===(team[0].score===team[1].score?
+      undefined:rad===match.rw?"MVP":"败方MVP");
+  })`));
+  run('match.winnerKnown=false;applyMatchRatings(match)');
+  assert.ok(run('match.players.every(p=>!p.mvp)'));
+});
+
+test('replay scores agree with review across perspectives and display scales',()=>{
+  const run=replayFixture();
+  assert.ok(run(`[true,false].every(rad=>{
+    const full=reviewFrames({m,rad})[4];
+    return m.players.every(p=>p.score!=null && p.score.toFixed(1)===formatRating(roleEntry(full,p).role.performance));
+  })`));
+  assert.equal(run('formatRating(0)'),'0.0');
+  assert.equal(run('formatRating(null)'),'—');
+});
+
+test('MVP requires a complete team with a unique highest rating',()=>{
+  const {run}=environment();
+  run(`const game={rw:true,winnerKnown:true,players:Array.from({length:10},(_,i)=>({rad:i<5}))};
+    const scores=[90,90,70,60,50,95,80,70,60,null];
+    rateMatch=()=>({players:scores.map(overall=>({overall}))});
+    applyMatchRatings(game);`);
+  assert.ok(run('game.players.every(p=>!p.mvp)'));
+  run('scores[1]=89;scores[9]=0;applyMatchRatings(game)');
+  assert.equal(run('game.players[0].mvp'),'MVP');
+  assert.equal(run('game.players[5].mvp'),'败方MVP');
+});
+
+test('STRATZ full ratings work without OpenDota percentiles',()=>{
+  const {run}=environment();
+  assert.ok(run(`adaptStratz({id:42,parsedDateTime:1,durationSeconds:1800,
+    players:Array.from({length:10},(_,i)=>({playerSlot:i,isRadiant:i<5,
+      position:"POSITION_"+(i%5+1),hero:{id:i+1},goldPerMinute:400,experiencePerMinute:450,
+      networth:11000,assists:5,kills:2,deaths:2,stats:{networthPerMinute:[0,100],experiencePerMinute:[20,30]}
+    }))}).players.every(p=>!p.bm && Number.isFinite(p.score))`));
 });

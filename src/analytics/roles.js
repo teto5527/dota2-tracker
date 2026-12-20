@@ -106,9 +106,9 @@ function rolePerformance(entry,rival,frame,context){
   const base=weighted(weights[pos]);
   // Do not score later support windows from survival alone.
   if(pos>=4 && laneResult==null && participation==null && roam==null && damage==null)
-    return {base:null,shared:0,damage,tower,participation,score:null};
+    return {base:null,shared:0,farm,damage,tower,participation,score:null};
   const shared=Math.round(lane.shared || 0);
-  return {base,shared,damage,tower,participation,score:roleClamp(base+shared)};
+  return {base,shared,farm,damage,tower,participation,score:roleClamp(base+shared)};
 }
 
 // Use the last completed minute before each kill, never the post-kill lead.
@@ -397,7 +397,7 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
       const components=[.35*Math.max(failure,earlyGap,sustainedGap,activity.penalty*4),.25*Math.max(impact,earlyGap,sustainedGap),
         .20*(deficit || activity.idle?100:persistence),.20*Math.max(exposure,earlyGap,deficit?Math.min(100,25*deficit.kills):0),penalty,-mitigation,disruption];
       const responsibility=Math.round(roleClamp(components.reduce((sum,n)=>sum+n,0)));
-      entry.role={activity,conduct,siege,deficit,offlane,components,carry,comeback,performance,responsibility,penalty,midCase,source,teamwork,kp,phases,lane,...metrics};
+      entry.role={blendedBase:base,phaseScore,mix,activity,conduct,siege,deficit,offlane,components,carry,comeback,performance,responsibility,penalty,midCase,source,teamwork,kp,phases,lane,...metrics};
       const snowball=(penalty>=28 || (midCase?.collapse && penalty>=20)) && !recovery && (!full || (frame.ranked.slice(0,3).includes(rival) &&
         v.score>=w.score+15));
       if(entry===frame.leader || relieved || recovery) continue;
