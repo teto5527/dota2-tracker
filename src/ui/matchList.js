@@ -32,13 +32,32 @@ function dayLabel(t){
   const wd = "日一二三四五六"[d.getDay()];
   return (d.getFullYear() !== now.getFullYear() ? d.getFullYear() + " 年 " : "") + `${d.getMonth() + 1} 月 ${d.getDate()} 日，星期${wd}`;
 }
+function tenMinuteStats(r){
+  const m=r.m,p=r.an?.me;
+  if(!p || !m || (m.dur>0 && m.dur<600)) return {};
+  const stats=tempoPlayer(m,p,10), level=sampleAt(m,p.levels,10);
+  const exact=Number.isInteger(level) && level>0 && level<=30;
+  return {...stats,lh:vLH(m,p,10),dn:vDN(m,p,10),damage:sampleAt(m,p.hdt,10),
+    level:exact?level:stats.level,estimated:!exact && stats.level!=null};
+}
+function tenMinuteHtml(r){
+  const {k,d,a,lh,dn,gold,level,estimated,damage}=tenMinuteStats(r);
+  return `<div class="mr-kda"><div><div class="k n">${fmt(k)}<i>/</i><span class="d">${fmt(d)}</span><i>/</i>${fmt(a)}</div><small>10′ K/D/A</small></div></div>
+    <div class="mr-stats minute-stats">
+      <div><span>正/反补</span><b>${fmt(lh)}/${fmt(dn)}</b></div>
+      <div><span>经济</span><b>${fmt(gold)}</b></div>
+      <div><span>等级</span><b>${estimated?"≈":""}${fmt(level)}</b></div>
+      <div><span>伤害</span><b>${fmt(damage)}</b></div>
+    </div>`;
+}
 function gameLine(r,canReview){
+  const score=S.tab==="matches" && S.T===10 ? tenMinuteStats(r) : r;
   const unknown=r.m?.winnerKnown===false;
   const result=unknown?"未知":r.win?"胜":"负";
   const tone=unknown?"mist":r.win?"up":"down";
   const label=esc(hname(r.hero));
   const summary=`${himg(r.hero,"hs")}<b class="game-name">${label}</b><b class="${tone}">${result}</b>
-    <span class="game-kda n">${r.k}/${r.d}/${r.a}</span><span class="mist n">${dur(r.dur)}</span>`;
+    <span class="game-kda n">${fmt(score.k)}/${fmt(score.d)}/${fmt(score.a)}</span><span class="mist n">${dur(Math.floor(r.dur))}</span>`;
   const review=canReview && r.m?.parsed;
   return `<div class="game-line">
     <div class="game-main">${summary}<span class="game-extra mist">${ago(r.start)}</span></div>
@@ -80,19 +99,23 @@ function matchesHtml(F){
 const CHEV = '<svg class="mr-arrow" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 // Report recorded gaps independently of the final result.
 function matchWhy(r){
-  const m=r.m, parts=[];
-  const lanes=LANES.map(L=>({name:ROLE_CN[roleKey(L.id,r.rad)],v:laneCompare(m,r.rad,L.id,10).verdict}));
-  for(const [v,label] of [["stomp","碾压"],["stomped","被碾压"]]){
-    const names=lanes.filter(l=>l.v===v).map(l=>l.name);
-    if(names.length) parts.push(names.join("、")+" 10′ "+label);
-  }
-  const t=Math.min(20,Math.max(...m.players.map(p=>p.g.length))-1);
-  if(t>=15){
-    const best=Object.values(posCompare(m,r.rad,t)).filter(x=>Number.isFinite(x.diff) && Math.abs(x.diff)>1000)
-      .sort((a,b)=>Math.abs(b.diff)-Math.abs(a.diff))[0];
-    if(best) parts.push(`${t}′ 我方 ${best.k} 号位${r.an.me.pos===best.k?"（你）":""}经济${best.diff>0?"领先":"落后"} ${fmt(Math.abs(best.diff))}`);
-  }
-  return parts;
+  const t=S.T, lanes=t===10;
+  const choices=lanes ? LANES.map(({id})=>({
+    ...(r.an?.lanes?.[id] ?? laneCompare(r.m,r.rad,id,t)),
+    label:ROLE_CN[roleKey(id,r.rad)]
+  })) : Object.values(r.an?.pc ?? posCompare(r.m,r.rad,t)).map(c=>({
+    ...c,label:c.k+"号位"+(c.k===r.an?.me?.pos?"（你）":"")
+  }));
+  // Match the verdict scale, including per-player normalization on uneven lanes.
+  const best=choices.filter(c=>Number.isFinite(c.mix) && (GOODV(c.verdict)||BADV(c.verdict)))
+    .sort((a,b)=>Math.abs(b.mix)-Math.abs(a.mix) || Math.abs(b.diff)-Math.abs(a.diff))[0];
+  if(!best) return [];
+  const gap=(label,n)=>label+(n>0?"领先":n<0?"落后":"持平")+(n?" "+fmt(Math.abs(n)):"");
+  const prefix=best.perHead?"人均":"";
+  const facts=[best.label+" "+(t===ALL?"全局":t+"′")+" "+V[best.verdict][0],
+    gap(prefix+"经济",Math.round(best.diff))];
+  if(Number.isFinite(best.xdiff)) facts.push(gap(prefix+"经验",Math.round(best.xdiff)));
+  return [facts.join(" · ")];
 }
 function whyHtml(r){
   const p = matchWhy(r);
@@ -124,11 +147,11 @@ function cardHtml(r,canReview=false){
   const kp = an && an.kp != null;
   const why = an ? whyHtml(r) : "";
   const gp=myGap(r,T), gpShow=gp ? `<div class="gapl">${esc(gapText(gp,true))}</div>` : "";
-  let h = `<article class="mr ${r.win ? "win" : "loss"}${open ? " open" : ""}${why ? " has-why" : ""}" data-id="${r.id}"${an ? ` tabindex="0" aria-expanded="${open}"` : ""}>
+  let h = `<article class="mr ${T===10?"at-ten":""} ${r.win ? "win" : "loss"}${open ? " open" : ""}${why ? " has-why" : ""}" data-id="${r.id}"${an ? ` tabindex="0" aria-expanded="${open}"` : ""}>
     <div class="mr-art">${himg(r.hero, "art")}<div class="who"><b>${esc(hname(r.hero))}</b>${an ? posB(an.pos) : ""}</div></div>
-    <div class="mr-res"><div class="l1"><span class="res">${r.win ? "胜" : "负"}</span><span class="n">${dur(r.dur)}</span></div><div class="md">${esc(modeName(r))}</div><div class="l3">${sideB(r.rad)}<span>${ago(r.start)}</span></div>${tags ? `<div class="tags">${tags}</div>` : ""}</div>
-    <div class="mr-kda">${an ? `<div class="rg">${ring(an.score)}<small>评分</small></div>` : ""}<div><div class="k n">${r.k}<i>/</i><span class="d">${r.d}</span><i>/</i>${r.a}</div><small>KDA ${kdaR(r.k, r.d, r.a).toFixed(2)}</small>${an && an.mvp ? `<span class="mvp">${an.mvp}</span>` : ""}</div></div>
-    <div class="mr-stats"><div><span>正补</span><b>${fmt(r.lh)}</b>${me && T !== ALL && vLH(r.m,me,T) != null ? `<i>${T} 分钟 ${vLH(r.m,me,T)}</i>` : ""}</div><div><span>GPM</span><b>${fmt(r.gpm)}</b><i>XPM ${fmt(r.xpm)}</i></div><div><span>${kp ? "参战" : "伤害"}</span><b>${kp ? Math.round(an.kp * 100) + "%" : kAbs(r.hd)}</b>${kp ? `<i>伤害 ${kAbs(r.hd)}</i>` : ""}</div></div>
+    <div class="mr-res"><div class="l1"><span class="res">${r.win ? "胜" : "负"}</span><span class="n">${dur(Math.floor(r.dur))}</span></div><div class="md">${esc(modeName(r))}</div><div class="l3">${sideB(r.rad)}<span>${ago(r.start)}</span></div>${tags ? `<div class="tags">${tags}</div>` : ""}</div>
+    ${T===10 ? tenMinuteHtml(r) : `<div class="mr-kda">${an ? `<div class="rg">${ring(an.score)}<small>评分</small></div>` : ""}<div><div class="k n">${r.k}<i>/</i><span class="d">${r.d}</span><i>/</i>${r.a}</div><small>KDA ${kdaR(r.k, r.d, r.a).toFixed(2)}</small>${an && an.mvp ? `<span class="mvp">${an.mvp}</span>` : ""}</div></div>
+    <div class="mr-stats"><div><span>正补</span><b>${fmt(r.lh)}</b>${me && T !== ALL && vLH(r.m,me,T) != null ? `<i>${T} 分钟 ${vLH(r.m,me,T)}</i>` : ""}</div><div><span>GPM</span><b>${fmt(r.gpm)}</b><i>XPM ${fmt(r.xpm)}</i></div><div><span>${kp ? "参战" : "伤害"}</span><b>${kp ? Math.round(an.kp * 100) + "%" : kAbs(r.hd)}</b>${kp ? `<i>伤害 ${kAbs(r.hd)}</i>` : ""}</div></div>`}
     ${map}<div class="mr-lane">${lane}${gpShow}${canReview && an && r.m?.parsed ? `<button type="button" class="lnk card-review" data-review="${r.id}" aria-label="复盘 ${esc(hname(r.hero))} ${r.id}">复盘 ›</button>` : ""}</div>${why}
     <div class="mr-items">${(me ? me.items : r.items).map(i => iimg(i)).join("")}${me && me.nt ? iimg(me.nt, true) : ""}</div>
     ${an ? CHEV : ""}</article>`;

@@ -82,20 +82,3 @@ function curveDetail(r){
     <div><h4>三路经济差，前 ${n} 分钟</h4>${lineSvg(laneS("g"), {v:S.T === ALL ? null : S.T, label:"三路经济差", note:"上方为我方领先"})}</div>
     <div><h4>三路经验差，前 ${n} 分钟</h4>${lineSvg(laneS("x"), {v:S.T === ALL ? null : S.T, label:"三路经验差", note:"金色虚线为所选时间点"})}</div></div>`;
 }
-function perfDetail(r){
-  const me = r.an.me, op = r.an.opp;
-  if(!me.bm) return `<p class="mist">这场比赛没有同英雄百分位数据，所以没有表现评分。</p>`;
-  const ob = op && op.bm;
-  // 每一行谁更高谁的条就上色：我高为绿、对位高为红，较低的一方为灰；相差不到 5 视为持平
-  const val = (v, inv) => v == null ? null : inv ? 1 - v : v;
-  const bar = (v, inv, side, other) => { if(v == null) return `<div class="fbar ${side}"><span class="tr"></span><span class="n mist">—</span></div>`; const x = val(v, inv), o = val(other, inv);
-    const st = o == null ? (x >= .5 ? (side === "l" ? "lead" : "lose") : "trail") : x - o >= .05 ? (side === "l" ? "lead" : "lose") : o - x >= .05 ? "trail" : "even";
-    return `<div class="fbar ${side} ${st}"><span class="tr"><i style="width:${(x * 100).toFixed(1)}%"></i></span><span class="n">${Math.round(x * 100)}</span></div>`; };
-  return `<p class="fly-note">同英雄百分位，越高越好　评分：我 ${scB(me.score)}${op ? `　对位 ${scB(op.score)}` : ""}</p>
-    <div class="fly"><div class="fr fh"><div class="h l">我 ${esc(hname(me.hero))}</div><div class="c"></div><div class="h r">${ob ? "对位 " + esc(hname(op.hero)) : '<span class="mist">没有对位数据</span>'}</div></div>
-    ${BM.map(([k, l]) => { const inv = k === "deaths_per_min", a = val(me.bm[k], inv), b = ob ? val(op.bm[k], inv) : null, d = a != null && b != null ? Math.round((a - b) * 100) : null;
-      return `<div class="fr">${bar(me.bm[k], inv, "l", ob ? op.bm[k] : null)}<div class="c">${l.replace("（少为好）", "少")}${d != null && Math.abs(d) >= 5 ? `<small class="${d > 0 ? "up" : "down"}">${d > 0 ? "我高 " + d : "对位高 " + (-d)}</small>` : d != null ? '<small class="mist">持平</small>' : ""}</div>${ob ? bar(op.bm[k], inv, "r", me.bm[k]) : "<div></div>"}</div>`; }).join("")}</div>
-    <p class="fly-key"><span><i class="k-lead"></i>我更高</span><span><i class="k-lose"></i>对位更高</span><span><i class="k-trail"></i>较低的一方</span></p>`;
-}
-
-/* 英雄 */

@@ -1,6 +1,7 @@
 function detailHtml(r){
-  const tabs = [["lane", MU()],["board","计分板"],["curve","曲线"],["perf","表现"]], cur = S.dtab[r.id] || "lane";
-  const body = {lane:laneMode() ? laneDetail : posDetail, board:boardDetail, curve:curveDetail, perf:perfDetail}[cur](r);
+  const tabs = [["lane", MU()],["board","计分板"],["curve","曲线"]];
+  const cur = tabs.some(([id])=>id===S.dtab[r.id]) ? S.dtab[r.id] : "lane";
+  const body = {lane:laneMode() ? laneDetail : posDetail, board:boardDetail, curve:curveDetail}[cur](r);
   return `<div class="dtabs">${tabs.map(t => `<button type="button" data-dtab="${r.id}|${t[0]}" class="${cur === t[0] ? "on" : ""}">${t[1]}</button>`).join("")}
     <span class="sp"></span><span class="mist" style="font-size:12px">来源 · ${({stratz:"STRATZ", replay:"本地录像"})[r.m.src] || "OpenDota"} · #${r.id}</span><a href="https://www.opendota.com/matches/${r.id}" target="_blank" rel="noopener">OpenDota</a><a href="https://stratz.com/matches/${r.id}" target="_blank" rel="noopener">STRATZ</a><button type="button" class="lnk cpy" data-poster="${r.id}">生成海报</button><button type="button" class="lnk cpy" data-copy="${r.id}">${S.copied === r.id ? "已复制" : canShare() ? "分享战报" : "复制战报"}</button></div>${body}`;
 }
@@ -15,17 +16,30 @@ function duelStats(r, p, right){
   const cells = [[fmt(vG(m, p, T)), "经济"], [fmt(vX(m, p, T)), "经验"],
     [T === ALL ? `${p.k}/${p.d}/${p.a}` : vK(m, p, T) + "/" + (d == null ? "?" : d), T === ALL ? "杀/死/助" : "杀/死"],
     [lh == null ? "—" : lh + "/" + (dn == null ? "—" : dn), "正/反补"]];
-  return `<div class="d-stats ${right ? "r" : "l"}">${cells.map(c => `<div><span class="n">${c[0]}</span><small>${c[1]}</small></div>`).join("")}</div>`;
+  const rating=T===ALL ? `<div class="duel-rating">${scB(p.score)}<small>评分</small></div>` : "";
+  return `<div class="d-stats ${right ? "r" : "l"}">${rating}${cells.map(c => `<div><span class="n">${c[0]}</span><small>${c[1]}</small></div>`).join("")}</div>`;
+}
+function positionGaps(pc,mine){
+  const gaps=[1,2,3,4,5].map(k=>pc[k]?.diff);
+  const max=Math.max(1,...gaps.filter(Number.isFinite).map(Math.abs));
+  return `<div class="position-gaps" role="group" aria-label="经济差">${gaps.map((gap,i)=>{
+    const known=Number.isFinite(gap), width=known?50*Math.abs(gap)/max:0;
+    return `<div class="gap-role${mine===i+1?" mine":""}">
+      <span>${i+1}号位</span><b class="n ${known?cls(gap):"mist"}">${known?kf(gap):"—"}</b>
+      <i aria-hidden="true" style="--width:${width}%;--edge:${gap<0?50:50-width}%"></i>
+    </div>`;
+  }).join("")}</div>`;
 }
 function posDetail(r){
   const an = r.an, T = S.T;
-  let h = `<div class="ld"><div class="ld-map">${posGlyph(an.pc, an.me.pos, {big:1})}<p>${tl(T)}经济差</p></div><div><section class="lane"><header><b>五个位置对位</b><span class="mist">${tl(T)}，我方每个位置和对方同位置比较</span></header>`;
+  let h = `<section class="lane role-matchups${T===ALL?" rated":""}"><header><b>五个位置对位</b><span class="mist">${tl(T)}经济差</span></header>
+    ${positionGaps(an.pc,an.me.pos)}`;
   for(let k = 1; k <= 5; k++){
     const c = an.pc[k], p = c.a, q = c.b;
     const mid = p && q ? `<div class="d-mid">${vPill(c.verdict)}${tug(c.pct, .4)}<span class="n"><span class="mist">经济</span> <span class="${cls(Math.round(c.diff))}">${sign(c.diff)}</span>　<span class="mist">经验</span> <span class="${cls(Math.round(c.xdiff))}">${sign(c.xdiff)}</span></span></div>` : '<div class="d-mid mist">—</div>';
     h += `<div class="duel${p && p.slot === r.slot ? " me" : ""}">${duelSide(r, p)}${duelStats(r, p)}${mid}${duelStats(r, q, true)}${duelSide(r, q, true)}</div>`;
   }
-  return h + "</section></div></div>";
+  return h + "</section>";
 }
 function laneDetail(r){
   const an = r.an, T = S.T;

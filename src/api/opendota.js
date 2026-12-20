@@ -54,13 +54,15 @@ function normId(raw){
 const TABS = ["overview", "matches", "heroes", "pos", "lane", "draft", "peers"];
 function syncHash(){
   if(!S.acc) return;
-  const h = "#" + S.acc + (S.tab !== "overview" ? "/" + S.tab : "") + (S.T !== 10 ? "/" + (S.T === ALL ? "all" : S.T) : "");
+  const h = "#" + S.acc + (S.tab !== "overview" ? "/" + S.tab : "") + (S.T !== 10 || S.tab==="matches" ? "/" + (S.T === ALL ? "all" : S.T) : "");
   if(location.hash !== h) try{ history.replaceState(null, "", h); }catch(e){}
 }
 function readHash(){
   const parts = (location.hash || "").slice(1).split("/").filter(Boolean);
   if(!parts.length || !/^\d+$/.test(parts[0])) return null;
+  if(parts.includes("matches")) S.T=ALL;
   parts.slice(1).forEach(x => { if(TABS.includes(x)) S.tab = x; else if(x === "all") S.T = ALL; else if(+x === 10 || +x === 20) S.T = +x; });
+  if(S.tab==="matches") S.matchTime=S.T;
   return parts[0];
 }
 window.addEventListener("hashchange", () => {
