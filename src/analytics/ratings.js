@@ -1,4 +1,4 @@
-const RATING_VERSION=5;
+const RATING_VERSION=14;
 const rating10=value=>Number.isFinite(value)?value/10:null;
 const formatRating=value=>rating10(value)?.toFixed(1) ?? "—";
 
@@ -12,7 +12,7 @@ function rateMatch(match){
     const entry=roleEntry(full,player), role=entry?.role;
     const lane=role?.lane || laneEvidence(frames[0],player);
     const dimensions={
-      laning:weighted([[lane.advantage,1],[lane.denial,1]]),
+      laning:role?.features.laneResult??weighted([[lane.advantage,1],[lane.denial,1]]),
       farming:role?.farm ?? null,
       combat:role?.damage ?? null,
       tempo:entry?.window.score ?? null,
@@ -33,7 +33,7 @@ function rateMatch(match){
       confidence:{level:!role?"unrated":limited?"limited":"complete",available,total:values.length,observedPhases,expectedPhases},
       benchmark10:score(player),matchup10:side?.player===player ? side.rating : null,
       evidence:role ? {
-        features:{...role.features,...matchFeatures(match,entry)},
+        features:{visits:role.lane.visits??null,protection:role.lane.protection??null,access:role.lane.access??null,trading:role.lane.trading??null,presence:lane.presence??null,...role.features,...matchFeatures(match,entry)},
         source:match.src,conflicts:role.conflicts,coverage:role.coverage,breakdown:role.breakdown,
         base:role.base,shared:role.shared,roleScore:role.score,
         phaseScore:role.phaseScore,phaseWeight:role.phaseWeight,

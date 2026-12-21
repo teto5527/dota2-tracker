@@ -209,3 +209,55 @@ At full time, positions 4 and 5 use the stronger of damage efficiency and observ
 ### Rating v5 (1.51.0)
 
 Core fight efficiency compares team damage share with economic share at the minute a fight begins. Equal shares score 5/10, capped at 10 per fight before averaging. Require at least three observed fights after 20 minutes, three active players per side and 2,000 team damage. Skip overlapping repeats, recorded absences and incomplete team inputs. For position 1 only, move five percentage points from full-match damage to this metric when both are available. Positions 2 and 3 see it for context. No attendance penalty applies.
+
+### Rating v6 (1.52.0)
+
+After minute 10, a single death in a fight with at least two more enemy deaths than allied deaths can reduce the full-game survival deduction. Require three allied contributors, 2,000 team damage and either 10% personal damage share or 500 healing. Exclude overlapping windows, known absences and inconsistent death totals. Discount half a death per qualifying exchange, capped at 25% of deaths. Actual KDA, phase inputs and tempo remain unchanged. The exchange is an observed team result, not an inference of intent.
+
+### Rating v7 (1.53.0)
+
+Tempo keeps its 35-point combat budget. Use the greater of kills and 75% of confirmed Gank takedowns, capped at the higher of the leading kill count and three kills per ten minutes. The existing death adjustment still applies. The separate 20-point Gank term counts confirmed kills and assists equally. When cross-lane kills cannot be compared across all ten players, combat falls back to kills. Contradictory assist logs are excluded. The 0.75 factor is an initial heuristic.
+
+### Rating v8 (1.54.0)
+
+New replay imports sample living teammates within 2,200 units of a side-lane core every five seconds from 0:30 to 10:00. With at least 180 seconds of valid lane samples, a same-lane support receives the full positive lane adjustment at 50% proximity, scaled linearly below that threshold. This affects the above-neutral portion of lane performance and shared credit only. Proximity cannot establish intent. Older recordings need reimporting for this evidence. Missing snapshots preserve the previous evaluation.
+
+### Rating v9 (1.55.0)
+
+New replay imports pair direct hero damage with same-second side-lane positions in minutes 0–10. Require unique hero identities and at least 480 seconds of complete position samples. Exclude illusions and friendly damage. These figures cover observed lane exchanges only. Old imports and API records without this evidence retain earlier scoring.
+
+- For positions 1 and 3, compare support output (45%), damage to opposing cores (35%) and damage absorbed by supports (20%) across five two-minute intervals. The ten-minute farm expectation uses the larger of the trading adjustment (up to 20%) and the existing outnumbered adjustment.
+- For positions 4 and 5, adjust the lane component by −20 to +15 points out of 100. Reward absorbing damage only alongside return damage with at most two deaths. Early healing or three assists prevent a trading deduction. Low exchanges while nearby under repeated core pressure can remove shared credit. This does not establish intent.
+- These initial thresholds are heuristic. Reimport the original replay to populate lane damage data.
+
+### Rating v10 (1.56.0)
+
+New replay imports detect target-specific opening disables and low-health heals. Require a recorded stun of at least 0.5 seconds after four seconds without observed hero damage or a stun on the target. Another teammate must damage that target within four seconds and the team must kill it within eight. Credit one opener per side per ten seconds. This identifies an opening on a target, not necessarily the first move of an entire teamfight.
+
+A low-health heal must restore at least 100 HP to another ally at 300 HP or below within three seconds of enemy damage. Require ten subsequent seconds of survival with a complete death log. Early plays involving the lane core can protect a support from the trading deduction. For supports with reliable positions, each qualifying opener or heal earns 0.2 points. Follow-up stuns with teammate damage and a kill within four seconds earn 0.1. Each target death counts once per player. Total credit is capped at 0.8, taking the higher of this and the existing teamwork bonus. Missing event logs preserve previous scores.
+
+### Lane access (1.57.0)
+
+New replay imports split direct lane-creep kills into two-minute buckets. The core log must reconcile with the 10-minute scoreboard. A partial opponent log is a lower bound. For a lane death, show sampled support proximity within 2,200 units and the time from the first recorded incoming hero damage in the preceding eight seconds to the first observed damage or stun against those attackers. This descriptive evidence does not imply a missed save or assign an automatic penalty.
+
+### Rating v11 (1.58.0)
+
+New replay imports track side-lane bursts from 0:30 through 9:45, requiring at least 250 direct enemy hero damage within five seconds. Observe the next 15 seconds without overlapping episodes. Show retaliation, disables of recorded attackers, healing, survival and subsequent wave kills. A response is observed through five seconds after the threshold or death, whichever comes first. The paired support can offset up to three points of an existing trading deduction per surviving episode with a disable of at least 0.5s or healing of at least 100, capped at five points out of 100. Unknown death coverage, low-confidence roles and missing logs earn no relief. No additional deduction applies for a missing response or a death. These observations do not establish whether a save was possible.
+
+### Rating v12 (1.59.0)
+
+Replay imports sample live lane positions every second from 0:30 to 10:00. With at least 480 complete position samples, a kill or linked assist can override the victim's usual lane if a hit or stun against that target occurred on the same lane within six seconds and the player stayed there through the kill. Unlocated events retain lane-based estimation. The breakdown separates these sources.
+
+After 30 observed seconds on the paired core's lane, show visits to other lanes lasting at least 15 continuous seconds or containing a verified takedown. Show the core's concurrent home-lane last hits and sampled outnumbered time where available. A visit without a verified kill or assist incurs no penalty. It may have created space, provided vision or covered another lane.
+
+### Rating v13 (1.60.0)
+
+Support lane credit is capped at 2/100. Teamwork, stacks and siege share a 3/100 cap. Position 4 has no additional participation or setup bonus. Its role path uses the strongest of lane performance, proactive plays and control/rescue evidence. Participation is takedowns divided by (team kills + 1), with a maximum weight of 25% even when damage is missing. Position 5 uses the stronger of play and participation credit. Confirmed support stack counts earn 0.25/100 per camp for the first four and 0.10/100 thereafter, capped at 1.5/100 within the remaining budget after teamwork and siege. This full-match credit never unlocks utility or assumes realized income.
+
+Through minute 10, Ganks measure rotations. Afterwards, replay combat contacts within 12 seconds of each kill define the group connected to that victim. Pickoffs need two attackers and a single opposing hero. A fight needs at least three on each side. The scoring side's early disable with prompt teammate follow-up can earn initiation credit once per 12 seconds. Teamfight kills keep their normal kill credit but receive no pickoff bonus. With no replay contact graph, isolated kills with linked assists and complete kill logs outside recorded fights are estimates. Unclassified takedowns get no extra Gank credit. Side-lane victim counts remain distinct evidence in mid/offlane liability analysis.
+
+### v1.61.0 — Position 4 control evidence
+
+Control competes with lane and rotation in the role path. Replay samples group converted disables into 12-second windows and require complete death logs. Additional kills require a linked takedown. Allied deaths are team-wide, so simultaneous separate fights can understate the exchange. When no such windows are available, aggregate stun time, healing, damage share and logged spell use can indicate sustained contribution but cannot identify an initiator.
+Above 75/100 control impact, up to 15 percentage points shift from output to the role path and the phase blend drops from at most 60% to 20%. Participation keeps its 25% weight. These are heuristic weights.
+The three -od fixtures are reduced OpenDota match responses without player identities.

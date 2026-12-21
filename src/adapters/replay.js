@@ -11,6 +11,38 @@ function replayTactics(res,players,heroKey){
     byName.set(name,byName.has(name)?null:p);
     groups.set(p,new Map());
   }
+  // Match combat-log identities to the same-second positions. Missing data
+  // and ambiguous hero names must not create a zero-damage support.
+  const samples=res.laneSamples;
+  if(Array.isArray(samples) && Array.isArray(res.laneHits) && players.length===10 &&
+     byName.size===10 && [...byName.values()].every(Boolean)){
+    const pid=new Map(players.map((p,i)=>[p,res.players[i].pid]));
+    const snapshots=samples.slice(0,600).map(rows=>Array.isArray(rows) && rows.length===10 && rows.every(Array.isArray)
+      ? new Map(rows) : null);
+    const hits=new Map();
+    if(new Set(pid.values()).size===10 && snapshots.filter(s=>s?.size===10 && [...pid.values()].every(id=>s.has(id))).length>=480){
+      for(const [t,from,to,value] of res.laneHits){
+        const a=byName.get(from),b=byName.get(to),s=snapshots[t];
+        if(!a || !b || a.rad===b.rad || s?.size!==10 || !Number.isFinite(value) || value<=0) continue;
+        const lane=s.get(pid.get(a));
+        if(![1,3].includes(lane) || lane!==s.get(pid.get(b))) continue;
+        const bucket=Math.floor(t/120),id=[lane,a.slot,b.slot,bucket].join("/");
+        if(!hits.has(id)) hits.set(id,[lane,a.slot,b.slot,0,bucket]);
+        hits.get(id)[3]+=value;
+      }
+      if(hits.size) for(const p of players) p.laneHits=[...hits.values()].filter(h=>h[1]===p.slot);
+    }
+  }
+  if(Array.isArray(res.farmLog) && byName.size===10 && [...byName.values()].every(Boolean)){
+    for(const [t,name,kind] of res.farmLog){
+      const p=byName.get(name);
+      if(p && Number.isInteger(t) && t>=0 && t<600 && [1,2,3].includes(kind))
+        (p.farmLog??=[]).push([t,kind]);
+    }
+  }
+  replayEngagements(res,players,byName);
+  replayLaneVisits(res,players,byName);
+  replaySupportEvents(res,players,byName);
   for(const [t,actor,name,target,type] of res.actions){
     const p=byName.get(actor);
     if(!p || !Number.isFinite(t) || ![5,6].includes(type) || !/^[a-z0-9_]{1,100}$/i.test(name)) continue;
@@ -43,7 +75,7 @@ function adaptReplay(res, base, row, file, heroKey, itemId){
     const c = p.pos || {}, ln = {top:c.top | 0, mid:c.mid | 0, bot:c.bot | 0}, tot = ln.top + ln.mid + ln.bot + (c.jng | 0);
     const best = Object.keys(ln).sort((x, y) => ln[y] - ln[x])[0];
     const lane = !tot ? 0 : ln[best] / tot >= .4 ? {top:3, mid:2, bot:1}[best] : 4;
-    const o = {siege:p.siege,activity:p.activity,conduct:p.conduct,slot, rad, hero:p.hero, name:p.name, acc:steamAcc(steam),
+    const o = {siege:p.siege,activity:p.activity,laneTrace:p.laneTrace,conduct:p.conduct,slot, rad, hero:p.hero, name:p.name, acc:steamAcc(steam),
       missing:["k","d","a","lh","dn"].filter(key=>!Number.isFinite(p[key])),
       lane, lr:lane === 2 ? 2 : lane === 4 ? 4 : lane === 0 ? 0 : (lane === 1) === rad ? 1 : 3,
       k:p.k | 0, d:p.d | 0, a:p.a | 0, lh:p.lh | 0, dn:p.dn | 0,
@@ -83,4 +115,200 @@ function adaptReplay(res, base, row, file, heroKey, itemId){
     rw:[2,3].includes(res.winner) ? res.winner === 2 : null, parsed:true, ga:fullGa, players}, "replay", heroKey);
   if(!base || base.match_id!==replay.id) return replay;
   return fuseMatches(replay,adaptOpenDota(base,heroKey)) ?? replay;
+}
+
+// Resolve identities once and persist only the evidence for qualifying sequences.
+function replaySupportEvents(res,players,byName){
+  if(!Array.isArray(res.exchanges) || byName.size!==10 || ![...byName.values()].every(Boolean)) return;
+  const targets=new Map(players.map(p=>[p,[]]));
+  const pid=new Map(players.map((p,i)=>[res.players[i].pid,p]));
+  for(const [t,type,from,to,value,hp] of res.exchanges){
+    const a=byName.get(from),b=byName.get(to);
+    if(!a || !b || a===b || !Number.isFinite(t) || t<0 || t>res.dur ||
+       !Number.isFinite(value) || value<=0 || (a.rad===b.rad)!==(type===1)) continue;
+    targets.get(b).push({t,type,a,value,hp});
+  }
+  replayLanePressure(res,targets);
+  const candidates=[];
+  // Preserve only short, target-specific response windows around lane deaths.
+  for(const [victim,events] of targets){
+    for(const death of victim.dl.filter(t=>t>=30 && t<=600)){
+      const incoming=events.filter(e=>e.type===0 && e.t>=death-8 && e.t<=death);
+      if(!incoming.length) continue;
+      const start=Math.min(...incoming.map(e=>e.t));
+      const threats=new Set(incoming.map(e=>e.a));
+      const replies=[...threats].flatMap(q=>targets.get(q).filter(e=>e.type!==1 &&
+        e.a.rad===victim.rad && e.a!==victim && e.t>=start-1 && e.t<=death));
+      for(const ally of players.filter(q=>q!==victim && q.rad===victim.rad)){
+        const acts=replies.filter(e=>e.a===ally);
+        const heal=events.some(e=>e.a===ally && e.type===1 && e.t>=start && e.t<=death);
+        (victim.laneResponses??=[]).push([death,ally.slot,start,acts.length?Math.min(...acts.map(e=>e.t)):null,
+          acts.some(e=>e.type===2),heal]);
+      }
+    }
+  }
+  for(const [victim,events] of targets){
+    events.sort((a,b)=>a.t-b.t || b.type-a.type);
+    let lastContact=-Infinity,lastDamage=-Infinity,lastHeal=-Infinity;
+    for(const [i,e] of events.entries()){
+      if(e.type===1){
+        if(e.value>=100 && e.hp>=e.value && e.hp-e.value<=300 && e.t-lastDamage<=3 &&
+           e.t-lastHeal>=10 && e.t+10<=res.dur && victim.dl.length===victim.d &&
+           !victim.dl.some(t=>t>=e.t && t<=e.t+10)){
+          candidates.push({p:e.a,t:e.t,target:victim.slot,kind:1,value:e.value});
+          lastHeal=e.t;
+        }
+        continue;
+      }
+      if(e.type===2 && e.value>=.5){
+        const opening=e.t-lastContact>=4;
+        const kill=res.kills?.find(([t,k,v])=>pid.get(v)===victim && pid.get(k)?.rad===e.a.rad &&
+          t>e.t && t<=e.t+(opening?8:4));
+        if(kill){
+          const follow=events.slice(i+1).find(x=>x.type===0 && x.a!==e.a && x.t>e.t &&
+            x.t<=Math.min(e.t+4,kill[0]));
+          if(follow) candidates.push({p:e.a,t:e.t,target:victim.slot,kind:opening?2:3,value:kill[0],ally:follow.a.slot});
+        }
+      }
+      if(e.type===0) lastDamage=e.t;
+      lastContact=e.t;
+    }
+  }
+  const last=new Map(),credited=new Set();
+  for(const e of candidates.sort((a,b)=>a.t-b.t)){
+    const id=[e.p.slot,e.target,e.value].join("/");
+    if(e.kind!==1 && credited.has(id)) continue;
+    if(e.kind!==1) credited.add(id);
+    if(e.kind===2 && e.t-(last.get(e.p.rad)??-Infinity)<10) continue;
+    if(e.kind===2) last.set(e.p.rad,e.t);
+    (e.p.supportEvents??=[]).push([e.t,e.kind,e.target,e.value,e.ally??null]);
+  }
+}
+
+// Select episodes by incoming damage before looking at outcomes. Keep both
+// deaths and survivals, including windows with no observable ally action.
+function replayLanePressure(res,targets){
+  if(!Array.isArray(res.laneSamples) || res.dur<600) return;
+  const pid=new Map([...targets.keys()].map((p,i)=>[p,res.players[i].pid]));
+  const samples=res.laneSamples.slice(0,600).map(rows=>Array.isArray(rows) && rows.length===10 &&
+    rows.every(Array.isArray)?new Map(rows):null);
+  if(samples.filter(s=>s?.size===10).length<480) return;
+  for(const [core,events] of targets){
+    const damage=events.filter(e=>e.type===0 && e.t>=30 && e.t<600).sort((a,b)=>a.t-b.t);
+    const episodes=core.pressureLog=[];
+    let next=30;
+    for(const [i,hit] of damage.entries()){
+      if(hit.t<next || hit.t>585) continue;
+      const lane=samples[Math.floor(hit.t)]?.get(pid.get(core));
+      if(![1,3].includes(lane)) continue;
+      const burst=damage.slice(0,i+1).filter(x=>x.t>=Math.max(next,hit.t-5) &&
+        samples[Math.floor(x.t)]?.get(pid.get(core))===lane);
+      const amount=burst.reduce((n,x)=>n+x.value,0);
+      if(amount<250) continue;
+      const start=burst[0].t,end=hit.t+15;
+      const death=core.dl.find(t=>t>=start && t<=end);
+      const until=Math.min(hit.t+5,death??end);
+      const replies=[];
+      for(const [ally] of targets){
+        if(ally===core || ally.rad!==core.rad) continue;
+        const actions=[];
+        for(const attacker of new Set(burst.map(x=>x.a))){
+          const first=burst.find(x=>x.a===attacker).t;
+          for(const e of targets.get(attacker)){
+            if(e.a===ally && e.type!==1 && e.t>=first && e.t<=until) actions.push(e);
+          }
+        }
+        const heal=events.filter(e=>e.type===1 && e.a===ally && e.t>=start && e.t<=until);
+        if(actions.length || heal.length) replies.push([ally.slot,Math.min(...actions.concat(heal).map(e=>e.t)),
+          actions.some(e=>e.type===2 && e.value>=.5),heal.reduce((n,e)=>n+e.value,0)]);
+      }
+      const outcome=death!=null?1:core.dl.length===core.d && !core.missing?.includes("d")?0:null;
+      episodes.push([lane,start,hit.t,amount,outcome,replies]);
+      next=end+.01;
+    }
+  }
+}
+
+// Preserve continuous live position runs, not movement through fog or respawns.
+// A takedown needs a direct interaction at the destination and a linked kill/assist.
+function replayLaneVisits(res,players,byName){
+  if(!Array.isArray(res.laneSamples) || !Array.isArray(res.exchanges) || players.length!==10 ||
+    byName.size!==10 || ![...byName.values()].every(Boolean)) return;
+  const byPid=new Map(players.map((p,i)=>[res.players[i].pid,p]));
+  if(byPid.size!==10) return;
+  const seconds=res.laneSamples.slice(0,600).map(rows=>{
+    if(!Array.isArray(rows) || rows.length!==10 || !rows.every(r=>Array.isArray(r) &&
+      byPid.has(r[0]) && typeof r[2]==="boolean")) return null;
+    const positions=new Map(rows.map(([id,lane,alive])=>[byPid.get(id),alive?lane:0]));
+    return positions.size===10?positions:null;
+  });
+  if(seconds.filter(Boolean).length<480) return;
+  const contacts=new Map(players.map(p=>[p,[]]));
+  for(const [t,type,from,to,value] of res.exchanges){
+    if(t<30 || t>=600 || ![0,2].includes(type) || !(value>0)) continue;
+    const a=byName.get(from),b=byName.get(to),sec=Math.floor(t),s=seconds[sec];
+    if(!a || !b || a.rad===b.rad || !s?.get(a) || s.get(a)!==s.get(b)) continue;
+    contacts.get(a).push([t,b.slot]);
+  }
+  for(const p of players){
+    const runs=p.laneRuns=[];
+    for(let t=30;t<600;t++){
+      const lane=seconds[t]?.get(p);
+      if(![1,2,3].includes(lane)) continue;
+      const last=runs.at(-1);
+      if(last && last[1]===t && last[2]===lane) last[1]++;
+      else runs.push([t,t+1,lane,[]]);
+    }
+    for(const [time,k,v] of res.kills||[]){
+      const killer=byPid.get(k),target=byPid.get(v);
+      if(!target || target.rad===p.rad || killer?.rad!==p.rad || time<30 || time>=600) continue;
+      if(killer!==p && !p.assistLog?.some(([t,slot])=>t===time && slot===target.slot)) continue;
+      const hit=contacts.get(p).filter(([t,slot])=>slot===target.slot && t<=time && t>=time-6)
+        .sort((a,b)=>b[0]-a[0])[0];
+      if(!hit) continue;
+      const run=runs.find(([start,end])=>hit[0]>=start && time<end);
+      if(run && !run[3].some(x=>x[0]===time && x[1]===target.slot))
+        run[3].push([time,target.slot,killer===p?1:0]);
+    }
+  }
+}
+
+// Build only the combat component connected to a victim. A simultaneous fight
+// elsewhere must not turn a pickoff into a teamfight. Never use post-kill data.
+function replayEngagements(res,players,byName){
+  if(!Array.isArray(res.exchanges) || byName.size!==10 || ![...byName.values()].every(Boolean)) return;
+  const pid=new Map(players.map((p,i)=>[res.players[i].pid,p]));
+  const contacts=[];
+  for(const [t,type,from,to,value] of res.exchanges){
+    const a=byName.get(from),b=byName.get(to);
+    if(!a || !b || a.rad===b.rad || !Number.isFinite(t) || !(value>0) || ![0,2].includes(type)) continue;
+    contacts.push({t,a,b,disable:type===2 && value>=.5});
+  }
+  if(!contacts.length) return;
+  contacts.sort((a,b)=>a.t-b.t);
+  let left=0,lastOpen=-Infinity;
+  for(const [time,k,v] of [...(res.kills||[])].sort((a,b)=>a[0]-b[0])){
+    const killer=pid.get(k),victim=pid.get(v);
+    if(!(time>600 && time<=res.dur) || !killer || !victim || killer.rad===victim.rad) continue;
+    while(left<contacts.length && contacts[left].t<time-12) left++;
+    const edges=[];
+    for(let i=left;i<contacts.length && contacts[i].t<=time;i++) edges.push(contacts[i]);
+    const group=new Set([victim]);
+    let prev;
+    do{
+      prev=group.size;
+      for(const e of edges) if(group.has(e.a)||group.has(e.b)){group.add(e.a);group.add(e.b);}
+    }while(prev!==group.size);
+    if(!group.has(killer)) continue;
+    const linked=edges.filter(e=>group.has(e.a));
+    const allies=[...group].filter(p=>p.rad===killer.rad).length,foes=group.size-allies;
+    const fight=allies>=3 && foes>=3;
+    const pick=foes===1 && new Set(linked.filter(e=>e.b===victim).map(e=>e.a)).size>=2;
+    const first=linked[0];
+    const opener=fight && first.t>600 && first.t>time-10 && first.t-lastOpen>=12 &&
+      linked.find(e=>e.disable && e.t<=first.t+2 && e.a.rad===killer.rad && e.a.rad===first.a.rad &&
+        linked.some(x=>x.a!==e.a && x.a.rad===e.a.rad && x.b===e.b && x.t>e.t && x.t<=e.t+4));
+    if(opener) lastOpen=opener.t;
+    (victim.engagements??=[]).push([time,pick?1:fight?2:0,opener?opener.a.slot:null]);
+  }
 }

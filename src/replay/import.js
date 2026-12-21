@@ -240,6 +240,7 @@ function reconcileKills(events,players,states){
 async function parseDemo(file, onPct, detailed=false){
   const parser = new D.Parser();
   const history = [], per = new Map(), kills = [], ga = [], xa = [], actions=[];
+  const laneSamples=[],laneHits=[],exchanges=[],farmLog=[];
   let nextAssist = -Infinity;
   let nextActivity = 30, nextCoach = 0, info = null, nextMin = 0, nextPos = 60, lastPct = -1;
   const P = pid => { if(!per.has(pid)) per.set(pid, { killWindows: [], assistWindows: [], kda: [], hdt: [], levels: [], g: [], x: [], lht: [], dnt: [], pos: { top: 0, mid: 0, bot: 0, jng: 0, base: 0 } }); return per.get(pid); };
@@ -262,6 +263,15 @@ async function parseDemo(file, onPct, detailed=false){
     if(s >= nextAssist){
       nextAssist = Math.floor(s)+1;
       const list=players(demo);
+      if(!detailed && s>=0 && s<600 && list.length===10){
+        const positions=list.map(q=>{
+          const xy=q.hero && readPos(q.hero);
+          if(!xy?.every(Number.isFinite)) return null;
+          const name=classify(...xy);
+          return [q.pid,name==="bot"?1:name==="top"?3:name==="mid"?2:0,q.hero.getField("m_iHealth")>0];
+        });
+        if(positions.every(Boolean)) laneSamples[Math.floor(s)]=positions;
+      }
       if(s>=0) sampleSiege(list,s,P);
       for(const q of list){
         const state = P(q.pid), count = q.b.m_iAssists;
@@ -305,7 +315,15 @@ async function parseDemo(file, onPct, detailed=false){
         if(!u || !(u.hp>0)){o.anchor=null;continue;}
         if(sec<600 && complete && ["bot","top"].includes(u.lane)){
           const near=samples.filter(v=>v!==u && v.hp>0 && Math.hypot(u.x-v.x,u.y-v.y)*9216<=2200);
+          const allies=near.filter(v=>v.q.team===q.team).reduce((mask,v)=>mask|(1<<v.q.b.m_iTeamSlot),0);
+          const enemies=near.filter(v=>v.q.team!==q.team && v.lane===u.lane).length;
+          (o.laneTrace ||= []).push([sec,u.lane==="bot"?1:3,allies,enemies,Math.round(u.hp)]);
           a.lane+=5;
+          a.withAlly ||= [0,0,0,0,0];
+          for(const v of near){
+            const slot=v.q.b?.m_iTeamSlot;
+            if(v.q.team===q.team && Number.isInteger(slot) && slot>=0 && slot<5) a.withAlly[slot]+=5;
+          }
           if(!near.some(v=>v.q.team===q.team) && near.filter(v=>v.lane===u.lane).length>=2) a.solo+=5;
         }
         const nw=d?.m_iNetWorth;
@@ -392,11 +410,29 @@ async function parseDemo(file, onPct, detailed=false){
   parser.registerPostInterceptor(D.InterceptorStage.MESSAGE_PACKET, (dp, mp) => {
     if(!detailed && mp.is(D.MessagePacketType.DOTA_UM_COMBAT_LOG_DATA_HLTV)){
       const e=mp.data;
-      if(!e || (e.type!==5 && e.type!==6) || !e.isAttackerHero || e.isAttackerIllusion) return;
+      if(!e || ![0,1,2,4,5,6].includes(e.type) || !e.isAttackerHero || e.isAttackerIllusion) return;
       const demo=parser.getDemo(),t=clock(demo);
+      if(e.type===4 && !(Number.isFinite(t) && t>=0 && t<600 && !e.isTargetHero && e.attackerTeam!==e.targetTeam)) return;
+      if(e.type<=2 && !(Number.isFinite(t) && t>=0 && e.isTargetHero && !e.isTargetIllusion &&
+        (e.type===2 ? e.stunDuration>0 : e.value>0) && !e.healFromRegen && !e.healFromLifesteal)) return;
       const table=demo.stringTableContainer.getByType(D.StringTableType.COMBAT_LOG_NAMES);
       const name=id=>Number.isInteger(id)?table?.getEntryById(id)?.key:null;
       const actor=name(e.attackerName),key=name(e.inflictorName);
+      if(e.type===4){
+        const target=name(e.targetName);
+        if(!actor || !target) return;
+        const kind=/^npc_dota_(creep_(goodguys|badguys)_|(?:goodguys|badguys)_siege)/.test(target)?1:
+          target.startsWith("npc_dota_neutral_")?2:3;
+        farmLog.push([Math.floor(t),actor,kind]);
+        return;
+      }
+      if(e.type<=2){
+        const target=name(e.targetName);
+        if(!actor || !target || actor===target) return;
+        exchanges.push([Math.round(t*100)/100,e.type,actor,target,e.type===2?e.stunDuration:e.value,e.health]);
+        if(e.type===0 && t<600) laneHits.push([Math.floor(t),actor,target,e.value]);
+        return;
+      }
       if(Number.isFinite(t) && actor && key)
         actions.push([Math.round(t*10)/10,actor,key,e.isTargetHero && !e.isTargetIllusion?name(e.targetName):null,e.type]);
       return;
@@ -424,10 +460,10 @@ async function parseDemo(file, onPct, detailed=false){
     out.players.push({ pid: q.pid, team: q.team, slot: q.b.m_iTeamSlot, hero: q.b.m_nSelectedHeroID, name: q.a.m_iszPlayerName || "", steam: steam != null ? String(steam) : null,
       k: q.b.m_iKills, d: q.b.m_iDeaths, a: q.b.m_iAssists, lh: q.d ? q.d.m_iLastHitCount : null, dn: q.d ? q.d.m_iDenyCount : null, nw: q.d ? q.d.m_iNetWorth : null,
       hd: q.d ? q.d.m_flHeroDamage : null, td: q.d ? q.d.m_flTowerDamage : null, gold: q.d ? q.d.m_iTotalEarnedGold : null, xp: q.d ? q.d.m_iTotalEarnedXP : null,
-      items, nt, nwt:o.nwt,tdt:o.tdt,healt:o.healt,heal:q.d?.m_fHealing, siege:o.siege, activity:o.activity, conduct:o.conduct, coach:o.coach, assistWindows:o.assistWindows, kda: o.kda, hdt:o.hdt, levels:o.levels, g: o.g, x: o.x, lht: o.lht, dnt: o.dnt, pos: o.pos });
+      items, nt, nwt:o.nwt,tdt:o.tdt,healt:o.healt,heal:q.d?.m_fHealing, siege:o.siege, activity:o.activity, laneTrace:o.laneTrace, conduct:o.conduct, coach:o.coach, assistWindows:o.assistWindows, kda: o.kda, hdt:o.hdt, levels:o.levels, g: o.g, x: o.x, lht: o.lht, dnt: o.dnt, pos: o.pos });
   }
   reconcileKills(kills,out.players,per);
-  if(!detailed){ replayMovement(out.players,per,kills); out.actions=actions; }
+  if(!detailed){ replayMovement(out.players,per,kills); out.actions=actions; out.laneSamples=laneSamples; out.laneHits=laneHits; out.exchanges=exchanges; out.farmLog=farmLog; }
   await parser.dispose();
   return out;
 }`;

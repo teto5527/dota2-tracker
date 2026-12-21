@@ -30,8 +30,39 @@ function canonicalPlayer(raw, fixed, heroKey){
     }} : {}),
     ...(Array.isArray(raw.siege) && raw.siege.length===6 && raw.siege.every(n=>Number.isFinite(n) && n>=0)
       ? {siege:[...raw.siege]} : {}),
-    ...(raw.activity ? {activity:Object.fromEntries(["lane","solo","idle","start","peak","low"]
-      .map(k=>[k,numeric(raw.activity[k])]))} : {}),
+    ...(raw.activity ? {activity:{
+      ...(Array.isArray(raw.activity.withAlly) && raw.activity.withAlly.length===5 &&
+        raw.activity.withAlly.every(t=>Number.isInteger(t) && t>=0 && t<=raw.activity.lane && t%5===0)
+        ? {withAlly:[...raw.activity.withAlly]} : {}),
+      ...Object.fromEntries(["lane","solo","idle","start","peak","low"]
+      .map(k=>[k,numeric(raw.activity[k])]))}} : {}),
+    ...(Array.isArray(raw.laneHits)?{laneHits:raw.laneHits.filter(h=>Array.isArray(h) &&
+      [1,3].includes(h[0]) && h[1]===raw.slot && Number.isInteger(h[2]) && Number.isFinite(h[3]) && h[3]>0 && Number.isInteger(h[4]) && h[4]>=0 && h[4]<5)}:{}),
+    ...(Array.isArray(raw.supportEvents)?{supportEvents:raw.supportEvents.filter(x=>Array.isArray(x) &&
+      Number.isFinite(x[0]) && x[0]>=0 && [1,2,3].includes(x[1]) && Number.isInteger(x[2]) &&
+      Number.isFinite(x[3]) && (x[1]===1 || Number.isInteger(x[4])))}:{}),
+    ...(Array.isArray(raw.engagements)?{engagements:raw.engagements.filter(x=>Array.isArray(x) &&
+      Number.isFinite(x[0]) && x[0]>600 && [0,1,2].includes(x[1]) && (x[2]===null || Number.isInteger(x[2])))}:{}),
+    ...(Array.isArray(raw.laneRuns) && raw.laneRuns.every((r,i)=>Array.isArray(r) &&
+      Number.isInteger(r[0]) && r[0]>=30 && Number.isInteger(r[1]) && r[1]>r[0] && r[1]<=600 &&
+      (!i || r[0]>=raw.laneRuns[i-1][1]) && [1,2,3].includes(r[2]) && Array.isArray(r[3]) &&
+      r[3].every(x=>Array.isArray(x) && Number.isFinite(x[0]) && x[0]>=r[0] && x[0]<r[1] &&
+        Number.isInteger(x[1]) && [0,1].includes(x[2]))) ? {laneRuns:raw.laneRuns}:{}),
+    ...(Array.isArray(raw.pressureLog)?{pressureLog:raw.pressureLog.filter(e=>Array.isArray(e) &&
+      [1,3].includes(e[0]) && Number.isFinite(e[1]) && e[1]>=30 && Number.isFinite(e[2]) &&
+      e[2]>=e[1] && e[2]<=585 && e[2]-e[1]<=5.001 && Number.isFinite(e[3]) && e[3]>=250 &&
+      [0,1,null].includes(e[4]) && Array.isArray(e[5]) && e[5].every(a=>Array.isArray(a) &&
+        Number.isInteger(a[0]) && Number.isFinite(a[1]) && a[1]>=e[1] && a[1]<=e[2]+5 &&
+        typeof a[2]==="boolean" && Number.isFinite(a[3]) && a[3]>=0))}:{}),
+    ...(Array.isArray(raw.laneResponses)?{laneResponses:raw.laneResponses.filter(x=>Array.isArray(x) &&
+      x.length===6 && Number.isFinite(x[0]) && x[0]>=30 && x[0]<=600 && Number.isInteger(x[1]) &&
+      Number.isFinite(x[2]) && x[2]<=x[0] && x[2]>=x[0]-8 && (x[3]===null ||
+      Number.isFinite(x[3]) && x[3]>=x[2]-1 && x[3]<=x[0]) && typeof x[4]==="boolean" && typeof x[5]==="boolean")}:{}),
+    ...(Array.isArray(raw.farmLog)?{farmLog:raw.farmLog.filter(x=>Array.isArray(x) && Number.isInteger(x[0]) &&
+      x[0]>=0 && x[0]<600 && [1,2,3].includes(x[1]))}:{}),
+    ...(Array.isArray(raw.laneTrace)?{laneTrace:raw.laneTrace.filter(x=>Array.isArray(x) && x.length===5 &&
+      x.every(Number.isInteger) && x[0]>=30 && x[0]<600 && [1,3].includes(x[1]) &&
+      x[2]>=0 && x[2]<32 && x[3]>=0 && x[3]<=5 && x[4]>0)}:{}),
     tactics:canonicalTactics(raw.tactics),
     missing:Array.isArray(raw.missing)?[...raw.missing]:[],
     slot:raw.slot, rad:raw.slot<128, hero:raw.hero, heroKey:heroKey(raw.hero) || raw.heroKey || "",
