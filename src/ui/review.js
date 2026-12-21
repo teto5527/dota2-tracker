@@ -60,6 +60,30 @@ function reviewSeries(row,frames){
   return {values,events:events.sort((a,b)=>a.minute-b.minute),high,low};
 }
 
+function qualityReview(row){
+  const m=row.m, meta=m?.provenance;
+  if(!meta) return "";
+  const labels={k:"击杀",d:"死亡",a:"助攻",lh:"正补",dn:"反补",hd:"英雄伤害",td:"建筑伤害",
+    gpm:"GPM",xpm:"XPM",level:"等级",nw:"净资产",heal:"治疗量",totalXp:"经验"};
+  const source=key=>({opendota:"OpenDota",replay:"本地录像",stratz:"STRATZ"})[key] || "—";
+  const coverage=key=>m.players.filter(p=>fieldQuality(m,p,key).status!=="missing").length;
+  const gap=c=>Math.abs((m.players.find(p=>p.slot===c.slot)?.[c.field] ?? 0)-c.value);
+  const conflicts=[...meta.conflicts].sort((a,b)=>gap(b)-gap(a)).map(c=>{
+    const p=m.players.find(x=>x.slot===c.slot);
+    if(!p || !Object.hasOwn(labels,c.field)) return "";
+    const chosen=fieldQuality(m,p,c.field);
+    return `<div>${esc(hname(p.hero))} · ${labels[c.field]}　${source(c.source)} ${fmt(c.value)}
+      → 采用 ${source(chosen.source)} ${fmt(chosen.value)}</div>`;
+  }).join("");
+  const metrics=["hd","td","nw","gpm","xpm"].map(k=>labels[k]+" "+coverage(k)+"/"+m.players.length);
+  return `<details class="combat-review quality-review" data-fold="quality-${esc(m.id)}">
+    <summary>数据来源 · ${meta.sources.map(source).join(" + ")}${conflicts?" · 数值差异 "+meta.conflicts.length:""}</summary>
+    <div>全局覆盖 · ${metrics.join(" · ")}</div>
+    ${meta.sources.length>1?`<div>跨来源一致字段 · ${meta.verified.length}</div>`:""}
+    ${conflicts?"<small>仅比较可核对的终局字段。计时和取整也会产生差异。</small>"+conflicts:""}
+  </details>`;
+}
+
 function reviewHeader(row,full){
   const m=row.m;
   if(!m?.parsed) return "";
@@ -129,7 +153,12 @@ function mirrorStats(a,b,terminal,rateLabel,full=terminal,best){
   if(!a||!b) return "";
   const rows=[["击杀",a.window.k,b.window.k],["死亡",a.window.d,b.window.d],["助攻",a.window.a,b.window.a],
     [rateLabel,a.window.gpm,b.window.gpm,best?.gpm],["XPM",a.window.xpm,b.window.xpm,best?.xpm],[terminal?"净资产":"累计经济",a.gold,b.gold]];
-  if(full) rows.push(["英雄伤害",a.player.hd,b.player.hd],["建筑伤害",a.player.td,b.player.td]);
+  const through=a.window.healingThrough ?? b.window.healingThrough;
+  const healing=through==null ? "治疗量" : "治疗量 · ≤"+through+"′";
+  for(const [label,key] of [["净资产变化","netWorthDelta"],["英雄伤害","heroDamage"],
+    ["建筑伤害","towerDamage"],[healing,"healing"],["死亡经济损失","goldLost"]]){
+    rows.push([label,a.window[key],b.window[key]]);
+  }
   if(full && (a.role?.siege || b.role?.siege)){
     const stat=(entry,key)=>entry.player.td===0?0:entry.role?.siege?.[key];
     for(const [label,key] of [["敌方五人存活","five"],["敌方四人存活","four"],["敌方至少两人阵亡","depleted"],["存活人数未确认","unknown"],["加权建筑伤害","credit"]])

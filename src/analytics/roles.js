@@ -80,35 +80,34 @@ function carryContext(match,entry,entries){
 }
 
 function rolePerformance(entry,rival,frame,context){
-  const {lane,period,final}=context;
-  const w=entry.window, v=rival.window, pos=entry.player.pos;
-  const expected=n=>Number.isFinite(n)?n*(context.farmFactor??1):null;
-  const farm=weighted([[relativeRole(w.gpm,expected(v.gpm)),6],[relativeRole(w.xpm,expected(v.xpm)),4]]);
-  const teamKills=frame.ranked.filter(e=>e.player.rad===entry.player.rad)
-    .reduce((sum,e)=>sum+e.window.k,0);
-  const participation=Number.isFinite(w.a) && teamKills>0 ? roleClamp(130*(w.k+w.a)/teamKills) : null;
-  const survival=roleClamp(85-22*w.d/period);
-  const roam=w.cross==null || (w.partial && !w.cross) ? null : roleClamp(50*w.cross/period);
-  const damage=final ? conversion(entry,frame.ranked,"hd") : null;
-  const tower=final ? conversion(entry,frame.ranked,"td") : null;
-  const laneResult=weighted([[lane.advantage,1],[lane.denial,1]]);
-  const supportPath=Math.max(laneResult??0,roam??0) || (laneResult??roam);
+  const {lane}=context,pos=entry.player.pos;
+  const features=roleFeatures(entry,rival,frame,context);
+  const {farm,damage,tower,participation,roam,laneResult}=features;
   const carry=context.carry;
   const weights={
     1:carry?.underPressure
-      ? [[farm,30],[damage,30],[tower,carry.limited?5:15],[survival,10],[participation,carry.limited?25:15]]
-      : [[farm,45],[damage,20],[tower,15],[survival,10],[participation,10]],
-    2:[[farm,20],[w.score,25],[roam,20],[100-v.score,20],[survival,10],[participation,5]],
-    3:[[lane.denial,30],[farm,15],[participation,35],[tower,10],[survival,10]],
-    4:[[supportPath,40],[participation,40],[damage,10],[survival,10]],
-    5:[[lane.advantage,35],[laneResult,20],[participation,25],[damage,10],[survival,10]]
+      ? {farm:30,damage:30,tower:carry.limited?5:15,survival:10,participation:carry.limited?25:15}
+      : {farm:45,damage:20,tower:15,survival:10,participation:10},
+    2:{farm:20,initiative:50,pressure:20,survival:10},
+    3:{denial:30,farm:15,participation:35,tower:10,survival:10},
+    4:{supportPath:40,participation:40,supportOutput:10,survival:10},
+    5:{laneResult:40,participation:30,supportOutput:15,survival:15}
   };
-  const base=weighted(weights[pos]);
-  // Do not score later support windows from survival alone.
-  if(pos>=4 && laneResult==null && participation==null && roam==null && damage==null)
-    return {base:null,shared:0,farm,damage,tower,participation,score:null};
-  const shared=Math.round(lane.shared || 0);
-  return {base,shared,farm,damage,tower,participation,score:roleClamp(base+shared)};
+  if(pos===1 && features.fights && damage!=null){
+    weights[1].damage-=5;
+    weights[1].fightOutput=5;
+  }
+  const breakdown=Object.entries(weights[pos]).map(([key,weight])=>({key,weight,value:features[key]}));
+  const coverage=breakdown.reduce((n,x)=>n+(Number.isFinite(x.value)?x.weight:0),0);
+  const eligible=breakdown.some(x=>x.key!=="survival" && Number.isFinite(x.value));
+  let base=eligible?0:null;
+  for(const x of breakdown){
+    x.share=eligible && Number.isFinite(x.value)?x.weight/coverage:0;
+    x.points=x.share?x.value*x.share:0;
+    if(eligible) base+=x.points;
+  }
+  const shared=entry.player.positionConfidence==="low" || !eligible || (pos===4 && roam>laneResult) ? 0 : Math.min(8,Math.round(lane.shared || 0));
+  return {features,breakdown,coverage,base,shared,farm,damage,tower,participation,score:eligible?roleClamp(base+shared):null};
 }
 
 // Use the last completed minute before each kill, never the post-kill lead.
@@ -337,8 +336,9 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
       const carry=full && p.pos===1 ? carryContext(match,entry,frame.ranked) : null;
       const activity=participationContext(p,minute,match.dur);
       const conduct=full?replayConduct(match,p):null;
-      const disruption=conduct?.penalty||0;
-      const metrics=rolePerformance(entry,rival,frame,{lane,period,final:full,carry,
+      const disruption=Math.min(conduct?.penalty||0,25-activity.penalty);
+      if(conduct) conduct.penalty=disruption;
+      const metrics=rolePerformance(entry,rival,frame,{match,lane,period,final:full,carry,
         farmFactor:minute===10 ? 1-.35*activity.ratio : 1});
       const weights=ROLE_PHASES[p.pos];
       const phases=[];
@@ -349,21 +349,24 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
           const me=roleEntry(phase,p);
           if(!me || length<=0) continue;
           const rating=me.role?.performance;
-          if(Number.isFinite(rating)) phases.push({i,rating,k:me.window.k,d:me.window.d,weight:weights[i]*Math.min(1,length/10)});
+          if(Number.isFinite(rating)) phases.push({i,rating,base:me.role.base,shared:me.role.shared,coverage:me.role.coverage,breakdown:me.role.breakdown,k:me.window.k,d:me.window.d,weight:weights[i]*Math.min(1,length/10)});
         }
       }
       const phaseScore=weighted(phases.map(x=>[x.rating,x.weight]));
       const mix=phases.reduce((sum,x)=>sum+x.weight,0)*.006;
       if(metrics.score==null && phaseScore==null) continue;
-      const teamKills=frame.ranked.filter(q=>q.player.rad===p.rad).reduce((n,q)=>n+q.window.k,0);
-      const kp=teamKills && Number.isFinite(w.a) ? Math.min(1,(w.k+w.a)/teamKills) : 0;
-      const teamwork=full && p.pos>=4 && w.a>=8 && kp>=.55 && w.a>=4*Math.max(1,w.d)
+      const teamKills=metrics.features.teamKills,kp=metrics.features.killParticipation??0;
+      const teamwork=full && p.positionConfidence!=="low" && p.pos>=4 && w.a>=8 && kp>=.55 && w.a>=4*Math.max(1,w.d)
         ? Math.min(8,Math.round(4+(kp-.55)*20)) : 0;
+      const phaseWeight=metrics.score==null?1:phaseScore==null?0:mix;
       const base=metrics.score==null ? phaseScore : phaseScore==null ? metrics.score :
         metrics.score*(1-mix)+phaseScore*mix;
       const comeback=full ? comebackImpact(match,p,mid) : null;
       const siege=full?siegeValue(p):null;
-      const performance=Math.round(roleClamp(base+teamwork+(siege?.bonus||0)-activity.penalty-disruption));
+      if(siege) siege.bonus=Math.min(siege.bonus,10-teamwork);
+      const adjustments={teamwork,siege:siege?.bonus??0,inactivity:-activity.penalty,conduct:-disruption};
+      const beforePenalty=base+teamwork+adjustments.siege;
+      const performance=Math.round(roleClamp(beforePenalty-activity.penalty-disruption));
       const midCase=midPressure(entry,rival,early,mid,full?frame:null);
       const deficit=full && persistentMidDeficit(match,p,rival.player,teamKills,kp);
       const penalty=midCase?.penalty ?? 0;
@@ -374,13 +377,13 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
       const supportFailure=helper && badLane && lane.coreDeaths>=2 && w.d>=2*period &&
         w.a===0 && w.k===0 && !(w.cross>0) && minute!==20;
       const offlane=full ? offlanePressure(match,p,rival.player) : null;
-      const relieved=(helper && (lane.shared>0 || w.cross>=2)) ||
+      const relieved=(helper && (metrics.shared>0 || w.cross>=2)) ||
         (p.pos===3 && lane.denial>=70 && !offlane);
       const wastedFarm=p.pos===1 && full && metrics.damage!=null && metrics.tower!=null &&
         metrics.damage<25 && metrics.tower<25 && entry.gold>=rival.gold && w.d>=2*period &&
         (!carry.limited || (teamKills>=5 && Number.isFinite(w.a) && kp<.35));
       const impact=offlane ? roleClamp(20*(offlane.rivalKills-offlane.kills)) : roleClamp((v.score-w.score)*(midCase?1:1.6));
-      const failure=offlane ? roleClamp(100*(1-offlane.kills/offlane.rivalKills)) : wastedFarm ? 100 : roleClamp((60-performance)*2);
+      const failure=offlane ? roleClamp(100*(1-offlane.kills/offlane.rivalKills)) : wastedFarm ? 100 : roleClamp((60-Math.round(beforePenalty))*2);
       const persistence=previous ? 100 : offlane ? roleClamp(35*offlane.losses) : midCase ? midCase.streak*5 :
         strict || supportFailure || wastedFarm ? 75 : 0;
       const exposure=offlane ? roleClamp(25*offlane.deaths+15*offlane.direct) : midCase ? roleClamp(20*w.d/period) :
@@ -389,7 +392,7 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
       const recovery=full && (frame.leader===entry || (comeback?.bonus>=6 && comeback.shutdowns>=1) || (third || fourth) &&
         phases.some(x=>x.i>=2 && x.rating>=75 && x.weight>=10 && x.k>=3 && x.k/(1+x.d)>=2));
       const efficient=p.pos===1 && metrics.damage>=75 && metrics.tower>=50;
-      const mitigation=Math.round(20*activity.ratio)+(efficient?15:0)+(relieved?25:0)+(recovery?30:0)+(w.cross>=2 && !midCase && !offlane?15:0)+(source?.relief ?? 0);
+      const mitigation=Math.round(20*activity.ratio)+(efficient?15:0)+(recovery?30:0)+(relieved?25:w.cross>=2 && !midCase && !offlane?15:0)+(source?.relief ?? 0);
       // Keep the independently observed first two windows when late assists
       // would otherwise erase a sustained deficit in the final averages.
       const earlyGap=previous ? roleClamp(previous.severity*1.5) : 0;
@@ -397,14 +400,16 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
       const components=[.35*Math.max(failure,earlyGap,sustainedGap,activity.penalty*4),.25*Math.max(impact,earlyGap,sustainedGap),
         .20*(deficit || activity.idle?100:persistence),.20*Math.max(exposure,earlyGap,deficit?Math.min(100,25*deficit.kills):0),penalty,-mitigation,disruption];
       const responsibility=Math.round(roleClamp(components.reduce((sum,n)=>sum+n,0)));
-      entry.role={blendedBase:base,phaseScore,mix,activity,conduct,siege,deficit,offlane,components,carry,comeback,performance,responsibility,penalty,midCase,source,teamwork,kp,phases,lane,...metrics};
+      const conflicts=match.provenance?.conflicts?.filter(c=>c.slot===p.slot).map(c=>c.field)??[];
+      const limited=metrics.coverage<100 || w.partial || w.cross==null || p.positionConfidence==="low" || conflicts.length>0;
+      entry.role={limited,conflicts,adjustments,phaseWeight,blendedBase:base,phaseScore,mix,activity,conduct,siege,deficit,offlane,components,carry,comeback,performance,responsibility,penalty,midCase,source,teamwork,kp,phases,lane,...metrics};
       const snowball=(penalty>=28 || (midCase?.collapse && penalty>=20)) && !recovery && (!full || (frame.ranked.slice(0,3).includes(rival) &&
         v.score>=w.score+15));
       if(entry===frame.leader || relieved || recovery) continue;
       if(!activity.idle && disruption<10 && (helper ? !supportFailure : !(deficit || strict || previous || snowball || wastedFarm || offlane))) continue;
       const reason=activity.idle?"长时间停留基地，参与受限":disruption>=10?"资源分配或关键团战参与异常":deficit?"中路多次阵亡，后续贡献偏低":offlane?"三号位发育未转化为战斗优势":helper?"同路核心受压":snowball?(midCase.collapse?"中期失控":"中单对位失控"):wastedFarm?"经济未转化为输出":previous?"前中期持续受压":"发育与参战落后";
       candidates.push({...previous,entry,rival,reason,responsibility,
-        provisional:!!(disruption>=10 || previous?.provisional || w.a==null || p.positionConfidence==="low" ||
+        provisional:!!(conflicts.length || disruption>=10 || previous?.provisional || w.a==null || p.positionConfidence==="low" ||
           rival.player.positionConfidence==="low" || (snowball && roleEntry(mid,p).window.a==null))});
     }
   }

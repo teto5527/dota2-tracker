@@ -10,18 +10,24 @@ function tempoPlayer(match, player, minute){
   const end = minute === ALL;
   let k, d, a;
   if(end){
-    [k,d,a] = [player.k,player.d,player.a];
+    [k,d,a] = ["k","d","a"].map(key=>player.missing?.includes(key)?null:player[key]);
   }else if(match.src === "replay"){
     [k,d,a] = player.kda?.[minute] ?? [];
+    if(k==null && player.kl?.length===player.k) k=killsAt(player,minute);
+    if(d==null && player.dl?.length===player.d) d=deathsAt(match,player,minute);
+    if(a==null && player.assistTimes?.length===player.a)
+      a=player.assistTimes.filter(t=>t<=minute*60).length;
   }else{
+    if(player.assistTimes) a=player.assistTimes.filter(t=>t<=minute*60).length;
     if(player.hasKills !== false && Array.isArray(player.kl)) k = killsAt(player,minute);
     if(player.hasDeaths !== false && (player.dl || match.players.every(p => p.hasKills !== false && Array.isArray(p.kl)))){
       d = deathsAt(match,player,minute);
     }
   }
   const xp = end ? (player.totalXp ?? vX(match,player,minute)) : vX(match,player,minute);
-  const exact = end && Number.isInteger(player.level) && player.level > 0;
-  const level = exact ? player.level : Number.isFinite(xp) && xp >= 0 ? TEMPO_XP.filter(t => t <= xp).length : null;
+  const observed=end?player.level:sampleAt(match,player.levels,minute);
+  const exact=Number.isInteger(observed) && observed>0 && observed<=30;
+  const level = exact ? observed : Number.isFinite(xp) && xp >= 0 ? TEMPO_XP.filter(t => t <= xp).length : null;
   return {player,k,d,a,level,estimated:!exact,gold:vG(match,player,minute),rating:null};
 }
 
@@ -101,6 +107,35 @@ function tempoFrame(row,minute,previous){
 }
 
 // Intervals are open on the left except for the first window.
+// Cumulative counters use final totals for the last partial minute. Healing
+// timelines can differ from the final summary, so never subtract across them.
+function phaseTotals(p,start,end,terminal,full){
+  const final=terminal || full;
+  const delta=(values,total,allowNegative=false)=>{
+    const last=final ? total : values?.[end];
+    const first=start || allowNegative ? values?.[start] : 0;
+    const change=difference(last,first);
+    return !allowNegative && change<0 ? null : change;
+  };
+  const healingEnd=Math.floor(end);
+  const healing=full ? p.heal : healingEnd>start ?
+    difference(p.healt?.[healingEnd],start ? p.healt?.[start] : 0) : null;
+  let goldLost=null;
+  const lossTimes=p.lossTimes ?? p.dl;
+  if(lossTimes && lossTimes.length===p.d && p.deathLoss?.length===p.d){
+    goldLost=0;
+    for(const [i,t] of lossTimes.entries()){
+      if((start && t<=start*60) || t>Math.round(end*60)) continue;
+      if(!Number.isFinite(p.deathLoss[i])){ goldLost=null; break; }
+      goldLost+=p.deathLoss[i];
+    }
+  }
+  return {heroDamage:delta(p.hdt,p.hd),towerDamage:delta(p.tdt,p.td),
+    netWorthDelta:delta(p.nwt,p.nw,true),goldLost,
+    healing:Number.isFinite(healing) && healing>=0 ? healing : null,
+    healingThrough:terminal && healingEnd<end ? healingEnd : null};
+}
+
 // Keep cumulative scoreboard numbers separate from window deltas.
 function windowStats(m,side,minute){
   const p = side.player, full = minute===ALL;
@@ -138,7 +173,7 @@ function windowStats(m,side,minute){
   }
   if(kills==null) victims.length=0;
   // A confirmed zero over the whole match is also zero in any subwindow.
-  const assists = p.hasAssists===false ? null : (delta("a") ?? (p.a===0 && p.hasAssists===true ? 0 : null));
+  const assists = p.missing?.includes("a") || p.hasAssists===false ? null : (delta("a") ?? (p.a===0 && p.hasAssists===true ? 0 : null));
   let linked=0, assisted=0;
   for(const [time,slot] of (p.assistLog || []).filter(inWindow)){
     const id=time+":"+slot;
@@ -151,7 +186,8 @@ function windowStats(m,side,minute){
   const partial = !Number.isFinite(assists) || linked!==assists;
   const gankAssists = assisted || !partial ? assisted : null;
   const cross = kills==null ? null : kills+assisted;
-  return {gpm,xpm,k,d,a:assists,cross,gankKills:kills,gankAssists,partial,victims};
+  return {gpm,xpm,k,d,a:assists,cross,gankKills:kills,gankAssists,partial,victims,
+    ...phaseTotals(p,start,end,terminal,full)};
 }
 
 // Evaluate poor performance independently of the leader ranking.

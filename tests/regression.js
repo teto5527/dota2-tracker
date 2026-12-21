@@ -10,9 +10,9 @@ function environment(){
     localStorage:{setItem(){},getItem(){return null}}, setStatus(){}});
   context.window = context;
   const run = source => vm.runInContext(source, context);
-  for(const file of ['domain/rules','core/state','core/helpers','storage/cache','domain/positions','domain/model',
+  for(const file of ['domain/rules','core/state','core/helpers','storage/cache','domain/positions','domain/fusion','domain/model',
     'domain/match','domain/comparison','domain/analysis','adapters/opendota','adapters/stratz',
-    'adapters/replay','ui/status','app/matches','analytics/roles','analytics/tempo','analytics/ratings']){
+    'adapters/replay','ui/status','app/matches','analytics/features','analytics/roles','analytics/tempo','analytics/ratings','analytics/combat','ui/combat','analytics/support','ui/support','ui/tactics']){
     run(read('src/'+file+'.js'));
   }
   context.setStatus = ()=>{};
@@ -630,7 +630,7 @@ test('position UI hides unreachable phases, hides breakdowns and avoids repeatin
     assert.equal((html.match(/<details class="duel-more" data-fold="duel-/g)||[]).length,5);
     assert.equal((html.match(/class="window-kda"/g)||[]).length,t===10||t===99?0:10);
     assert.ok(!html.includes('<unsafe>'));
-    assert.match(html,/&lt;unsafe&gt;/);
+    assert.match(html,/&lt;unsafe&gt;/i);
     assert.doesNotMatch(html,/undefined|NaN/);
   }
   const fallback=run('S.tempoPeriod=LATE;posHtml([game])');
@@ -1420,4 +1420,661 @@ test('STRATZ full ratings work without OpenDota percentiles',()=>{
       position:"POSITION_"+(i%5+1),hero:{id:i+1},goldPerMinute:400,experiencePerMinute:450,
       networth:11000,assists:5,kills:2,deaths:2,stats:{networthPerMinute:[0,100],experiencePerMinute:[20,30]}
     }))}).players.every(p=>!p.bm && Number.isFinite(p.score))`));
+});
+
+function phaseLogFixture(){
+  const {run}=environment();
+  run(`const key="npc_dota_hero_h3", kill={time:600,key};
+    const source={match_id:10,duration:2481,players:[
+      {player_slot:0,hero_id:1,lane:1,kills:0,kills_log:[],deaths:2,assists:3,
+       times:[-60,0,600,1200,2100,2460],gold_t:[0,0,3200,6800,12000,14200],
+       networth_t:[0,600,3000,2700,9500,11000],net_worth:11200,
+       hero_damage_t:[0,0,1000,1800,3200,3700],hero_damage:3900,
+       tower_damage_t:[0,0,0,150,200,400],tower_damage:450,
+       hero_healing_t:[0,0,120,210,300,420],hero_healing:270,
+       deaths_log:[{time:600,gold_lost:0},{time:1200,gold_lost:180}],
+       assists_log:[kill,{time:601,key},{time:2100,key}]},
+      {player_slot:1,hero_id:2,lane:1,kills:2,kills_log:[kill,{time:2100,key}]},
+      {player_slot:128,hero_id:3,lane:3}
+    ]};
+    for(const player of source.players){
+      player.times=source.players[0].times;
+      player.gold_t=source.players[0].gold_t;
+      player.xp_t=[0,0,2800,6500,11000,12500];
+    }
+    const build=()=>adaptOpenDota(source,id=>"h"+id);
+    const match=build(), p=match.players[0];
+    const stage=t=>windowStats(match,tempoPlayer(match,p,t===LATE?ALL:t),t);`);
+  return run;
+}
+
+test('OpenDota phase boundaries preserve unmatched assists and count only verified ganks',()=>{
+  const run=phaseLogFixture();
+  const [early,mid,third,late,full]=run('[10,20,35,LATE,ALL].map(stage)');
+  assert.deepEqual([early,mid,third,late].map(w=>[w.a,w.d,w.goldLost]),
+    [[1,1,0],[1,1,180],[1,0,0],[0,0,0]]);
+  assert.equal(early.gankAssists,1);
+  assert.equal(mid.gankAssists,null);
+  assert.equal(mid.partial,true);
+  assert.equal(full.gankAssists,2);
+  assert.equal(full.a,3);
+  assert.equal(full.goldLost,180);
+  run('source.players[1].kills_log.push(kill)');
+  assert.equal(run('build().players[0].assistLog.length'),1);
+});
+
+test('minute deltas preserve net worth losses and use separate terminal healing',()=>{
+  const run=phaseLogFixture();
+  const mid=run('stage(20)'),late=run('stage(LATE)');
+  assert.equal(mid.netWorthDelta,-300);
+  assert.equal(mid.heroDamage,800);
+  assert.equal(mid.towerDamage,150);
+  assert.equal(mid.healing,90);
+  assert.equal(late.heroDamage,700);
+  assert.equal(late.healingThrough,41);
+  assert.equal(late.healing,120);
+  assert.equal(run('stage(ALL).healing'),270);
+  assert.equal(run('p.hdt[9]'),null);
+  assert.equal(run('p.hdt[10]'),1000);
+  assert.equal(run('p.hdt[10]=null;stage(20).heroDamage'),null);
+});
+
+test('incomplete logs never fabricate assists or death costs',()=>{
+  const run=phaseLogFixture();
+  run('source.players[0].assists_log.pop();delete source.players[0].deaths_log[1].gold_lost;const badMatch=build(),incompletePlayer=badMatch.players[0]');
+  assert.equal(run('incompletePlayer.assistTimes'),null);
+  assert.equal(run('tempoPlayer(badMatch,incompletePlayer,10).a'),undefined);
+  assert.equal(run('phaseTotals(incompletePlayer,10,20,false,false).goldLost'),null);
+  assert.equal(run('phaseTotals(incompletePlayer,0,10,false,false).goldLost'),0);
+  run('source.players[0].deaths_log.pop();source.players[0].kills=2;const incomplete=build()');
+  assert.equal(run('tempoPlayer(incomplete,incomplete.players[0],10).d'),undefined);
+  assert.equal(run('tempoPlayer(incomplete,incomplete.players[0],10).k'),undefined);
+});
+
+test('legacy cache refresh fills phase data once and survives canonical round trip',()=>{
+  const run=phaseLogFixture();
+  run(read('src/app/query.js'));
+  run(`const old=JSON.parse(JSON.stringify(match));
+    for(const q of old.players) for(const key of ['phaseData','dl','deathLoss','assistLog','assistTimes','nwt','hdt','healt','tdt','heal']) delete q[key];
+    old.players[0].score=9;
+    const repaired=supplementMinutes(old,match);
+    const saved=canonicalMatch(JSON.parse(JSON.stringify(repaired)),'opendota');`);
+  assert.ok(run('needsReviewData(old) && !needsReviewData(repaired)'));
+  assert.equal(run('repaired.players[0].score'),null);
+  assert.equal(run('saved.players[0].assistLog.length'),2);
+  assert.equal(run('saved.players[0].deathLoss[1]'),180);
+  assert.equal(run('saved.players[0].nwt[20]'),2700);
+  assert.equal(run('saved.players[0].healt[41]'),420);
+});
+
+function combatFixture(){
+  const {run}=environment();
+  run(`const players=Array.from({length:10},(_,i)=>({player_slot:i<5?i:i+123,hero_id:i+1}));
+    const actions={ability_uses:{test_spell:2},item_uses:{blink:1},
+      ability_targets:{test_spell:{npc_dota_hero_h6:1,npc_dota_hero_h2:2}}};
+    Object.assign(players[0],actions,{
+      damage:{npc_dota_hero_h6:250,npc_dota_hero_h1:110,npc_dota_hero_h2:55,npc_dota_creep:1},
+      damage_taken:{npc_dota_hero_h7:90},damage_targets:{test_spell:{npc_dota_hero_h6:250}}});
+    const fightPlayers=players.map((_,i)=>({damage:i*100,deaths:i===1?1:0,gold_delta:i<5?25:-10,
+      xp_delta:i<5?100:75,buybacks:0,healing:50}));
+    Object.assign(fightPlayers[0],actions,{killed:{npc_dota_hero_h6:1}});
+    const raw={match_id:42,duration:2300,players,teamfights:[
+      {start:590,end:600,players:fightPlayers},{start:595,end:640,players:fightPlayers}],
+      objectives:[{type:"CHAT_MESSAGE_ROSHAN_KILL",time:600,team:3},
+        {type:"CHAT_MESSAGE_AEGIS",time:601,player_slot:128},
+        {type:"CHAT_MESSAGE_FIRSTBLOOD",time:210,player_slot:0,victim_player_slot:128},
+        {type:"building_kill",time:650,key:"npc_dota_badguys_tower1_bot"},
+        {type:"CHAT_MESSAGE_AEGIS",time:2700,player_slot:128}]};
+    const match=adaptOpenDota(raw,id=>"h"+id);
+    const view=(t,rad=true)=>combatTimeline({m:match,rad},t);
+    const first=(rad=true)=>view(10,rad).find(e=>e.kind==="fight");`);
+  return run;
+}
+
+test('D2 assigns overlapping fights once and flips team swings with perspective',()=>{
+  const run=combatFixture();
+  assert.equal(run('view(10).filter(e=>e.kind==="fight").length'),1);
+  assert.equal(run('view(20).find(e=>e.kind==="fight").start'),595);
+  assert.equal(run('view(ALL).length'),6);
+  assert.equal(run('first().goldSwing'),175);
+  assert.equal(run('first(false).goldSwing'),-175);
+  assert.equal(run('first(false).xpSwing'),-125);
+  assert.equal(run('first(false).enemyDeaths'),1);
+  assert.equal(run('first(false).allies[0].slot'),128);
+  assert.equal(run('first().allies[0].kills[0][0]'),128);
+  run('match.events.fights[0].players[0].gold=null');
+  assert.equal(run('first().goldSwing'),null);
+});
+
+test('D2 filters self, allied and creep damage while retaining friendly spell targets',()=>{
+  const run=combatFixture();
+  const p=run('match.events.combat[0]');
+  assert.equal(p.dealt.length,1);
+  assert.equal(p.dealt[0][0],128);
+  assert.equal(p.taken[0][0],129);
+  assert.equal(p.sources[0][1][0][1],250);
+  assert.equal(p.casts[0][1].length,2);
+  assert.equal(p.abilities[0][1],2);
+  assert.equal(p.items[0][0],'blink');
+  assert.equal(run('adaptOpenDota(raw,()=>"h6").events.combat[0].dealt.length'),0);
+});
+
+test('D2 events preserve objective ownership, slot zero and building side through backups',()=>{
+  const run=combatFixture();
+  const events=run('canonicalMatch(JSON.parse(JSON.stringify(match)),"opendota").events');
+  assert.equal(events.objectives.length,4);
+  assert.equal(events.objectives[0].slot,0);
+  assert.equal(events.objectives[1].rad,false);
+  assert.equal(events.objectives[2].slot,128);
+  assert.equal(events.objectives[3].building,'tower1_bot');
+  assert.equal(events.objectives[3].rad,false);
+  assert.equal(events.buildings.length,0);
+  assert.equal(events.fights[0].players[0].healing,50);
+  assert.equal(events.combat[0].dealt[0][1],250);
+});
+
+test('D2 refreshes D1 caches and escapes skill names in the review',()=>{
+  const run=combatFixture();
+  run(read('src/app/query.js'));
+  run(`const old=JSON.parse(JSON.stringify(match)); delete old.events.combat;
+    delete old.events.objectives;delete old.events.fights[0].players[0].gold;
+    old.parsed=true;match.parsed=true;
+    const repaired=supplementMinutes(old,match);
+    match.events.fights[0].players[0].abilities.push(["<unsafe>",3]);`);
+  assert.equal(run('repaired.events.fights[0].players[0].gold'),25);
+  assert.equal(run('repaired.events.objectives.length'),4);
+  const html=run('combatReview({m:match,rad:true,slot:0},10)');
+  assert.match(html,/&lt;unsafe&gt;/i);
+  assert.doesNotMatch(html,/<unsafe>/);
+  assert.match(html,/击杀肉山/);
+  assert.doesNotMatch(html,/拾取不朽盾/);
+});
+
+function supportFixture(){
+  const {run}=environment();
+  run(`const players=[
+    {player_slot:0,hero_id:1,observer_kills:1,sentry_kills:0,obs_placed:1,obs_log:[{time:-35,ehandle:7}],
+      obs_left_log:[{time:325,ehandle:7,attackername:"npc_dota_hero_h1"}],
+      camps_stacked:4,creeps_stacked:11,stuns:16.5,
+      times:[0,600,1200,2100],camps_stacked_t:[0,1,3,3],
+      runes_log:[{time:601,key:"8"},{time:600,key:"5"},{time:0,key:"0"}],
+      purchase_log:[{time:1200,key:"blink"},{time:-30,key:"boots"},{time:700,key:"<unsafe>"}]},
+    {player_slot:128,hero_id:2,obs_log:[{time:599,ehandle:10},{time:620,ehandle:11}],
+      obs_left_log:[{time:601,ehandle:10,attackername:"npc_dota_hero_h1"},
+        {time:601,ehandle:10,attackername:"npc_dota_hero_h1"},
+        {time:980,ehandle:11,attackername:"npc_dota_hero_h2"},
+        {time:1200,ehandle:999,attackername:"npc_dota_hero_h1"}]}];
+    for(const p of players){
+      p.times=[0,600,1200,2100];
+      p.gold_t=[0,2500,7200,13000];
+      p.xp_t=[0,2800,6300,14500];
+    }
+    const build=()=>adaptOpenDota({match_id:3,duration:2440,players},id=>"h"+id);
+    const m=build(),s=m.events.support[0],get=t=>supportStats(m,s,t);`);
+  return run;
+}
+
+test('D3 matches enemy ward handles once, excludes expirations and preserves pregame setup',()=>{
+  const run=supportFixture();
+  assert.equal(run('get(10).obs.count'),1);
+  assert.equal(run('get(10).obs.kills'),0);
+  assert.equal(run('get(20).obs.kills'),1);
+  assert.equal(run('JSON.stringify(get(20).obs.removed)'),'[[601,128,2]]');
+  assert.equal(run('m.events.support[1].obs.removed'),null);
+  assert.equal(run('get(20).sen.kills'),0);
+  assert.equal(run('get(20).sen.count'),null);
+  assert.equal(run('s.obs.kills=2;get(20).obs.kills'),null);
+  assert.equal(run('get(ALL).obs.kills'),2);
+});
+
+test('D3 keeps stack deltas, wisdom runes, item timestamps and match totals distinct',()=>{
+  const run=supportFixture();
+  assert.equal(run('JSON.stringify([10,20,35,LATE,ALL].map(t=>get(t).stacks))'),'[1,2,0,1,4]');
+  assert.equal(run('get(20).creeps'),null);
+  assert.equal(run('get(ALL).creeps'),11);
+  assert.equal(run('get(10).pickups'),2);
+  assert.equal(run('get(20).pickups'),0);
+  assert.equal(run('get(20).wisdom'),1);
+  assert.equal(run('get(20).stuns'),null);
+  assert.equal(run('get(ALL).stuns'),16.5);
+  assert.equal(run('JSON.stringify(get(20).purchases)'),'[[1200,"blink"]]');
+  assert.equal(run('get(10).purchases[0][0]'),-30);
+  assert.equal(run('s.stackTimeline[10]=null;get(20).stacks'),null);
+});
+
+test('D3 survives cache enrichment and backup restore without changing D2 events',()=>{
+  const run=supportFixture();
+  run(read('src/app/query.js'));
+  run(`const old=JSON.parse(JSON.stringify(m));delete old.events.support;
+    const updated=supplementMinutes(old,m);
+    const restored=canonicalMatch(JSON.parse(JSON.stringify(updated)),"opendota");`);
+  assert.ok(run('needsReviewData(old) && !needsReviewData(updated)'));
+  assert.ok(run('updated.events.combat===old.events.combat && !old.events.support'));
+  assert.equal(run('restored.events.support[0].obs.removed[0][2]'),2);
+  assert.equal(run('restored.events.support[0].runes.length'),3);
+});
+
+test('D3 review respects selected phase and hides empty sources',()=>{
+  const run=supportFixture();
+  const html=run('supportReview({m,slot:0,rad:true},20)');
+  assert.match(html,/10:01/);
+  assert.match(html,/20:00/);
+  assert.match(html,/blink/);
+  assert.doesNotMatch(html,/unsafe|boots|眩晕时长/);
+  assert.equal(run('supportReview({m:{events:null}},ALL)'),'');
+});
+
+function fusionFixture(){
+  const run=replayFixture();
+  run(`const od=canonicalMatch({id:m.id,dur:Math.floor(m.dur),parsed:true,
+    events:{buildings:[],buybacks:[],absences:[],fights:[],support:[{slot:0,stuns:12}]},
+    players:m.players.map((p,i)=>({slot:p.slot,hero:p.hero,k:p.k,d:p.d,a:p.a,hd:p.hd+100,
+      td:0,heal:12,phaseData:true,level:20,g:Array(11).fill(4000),nwt:Array(11).fill(3200),
+      assistTimes:Array(p.a).fill(150),dl:Array(p.d).fill(300),deathLoss:Array(p.d).fill(25)}))},"opendota");
+    const sz=canonicalMatch({id:m.id,dur:m.dur,parsed:true,players:m.players.map(p=>({
+      slot:p.slot,hero:p.hero,declaredPosition:p.pos,k:p.k,d:p.d,a:p.a,g:Array(21).fill(9999)
+    }))},"stratz");`);
+  return run;
+}
+
+test('D4 merges by identity, preserves replay evidence and tracks conflicting final stats',()=>{
+  const run=fusionFixture();
+  run(`m.players[0].g[10]=null;
+    const before=JSON.stringify([m,od]);
+    const merged=fuseMatches(od,m),p=merged.players[0];
+    const info=(key,t)=>fieldQuality(merged,p,key,t);`);
+  assert.equal(run('JSON.stringify([m,od])===before'),true);
+  assert.equal(run('merged.src'),'replay');
+  assert.equal(run('JSON.stringify(p.kda)===JSON.stringify(m.players[0].kda)'),true);
+  assert.equal(run('info("hd").status'),'conflicting');
+  assert.equal(run('info("hd").source'),'opendota');
+  assert.equal(run('info("k").status'),'verified');
+  assert.equal(run('info("td").value'),0);
+  assert.equal(run('info("g",10).source'),'opendota');
+  assert.equal(run('info("g",9).source'),'replay');
+  assert.equal(run('info("g",120).status'),'missing');
+  assert.equal(run('p.deathLoss.length===p.d && merged.events.support[0].stuns===12'),true);
+  assert.ok(run('merged.players.every(p=>p.score===rating10(roleEntry(reviewFrames({m:merged,rad:true})[4],p)?.role?.performance))'));
+});
+
+test('D4 rejects unrelated matches, differing teams, duplicate slots and account conflicts',()=>{
+  const run=fusionFixture();
+  assert.ok(run('fuseMatches(m,{...od,id:1})===null && fuseMatches(m,{...od,dur:m.dur+30})===null'));
+  assert.equal(run('fuseMatches({...m,rw:true,winnerKnown:true},{...od,rw:false,winnerKnown:true})'),null);
+  assert.equal(run('od.players[0].acc=77;m.players[0].acc=55;fuseMatches(m,od)'),null);
+  assert.ok(run('od.players[0].acc=4294967295;!!fuseMatches(m,od)'));
+  assert.equal(run('od.players[0].slot=1;fuseMatches(m,od)'),null);
+  assert.equal(run('sz.players[0].rad=!sz.players[0].rad;fuseMatches(m,sz)'),null);
+});
+
+test('D4 never treats STRATZ net worth as earned gold, even with different slot order',()=>{
+  const run=fusionFixture();
+  run(`m.players[0].g[10]=null;
+    [sz.players[0].slot,sz.players[1].slot]=[sz.players[1].slot,sz.players[0].slot];
+    const merged=fuseMatches(m,sz),p=merged.players[0]`);
+  assert.equal(run('p.g[10]'),null);
+  assert.equal(run('p.nwt[10]'),9999);
+  assert.equal(run('fieldQuality(merged,p,"nwt",10).source'),'stratz');
+  assert.equal(run('p.declaredPosition'),run('sz.players[0].declaredPosition'));
+  assert.equal(run('fieldQuality(merged,p,"gpm").status'),'estimated');
+});
+
+test('D4 source evidence survives backups, repeated fusion and three sources',()=>{
+  const run=fusionFixture();
+  run(`const merged=fuseMatches(fuseMatches(m,od),sz);
+    const restored=canonicalMatch(JSON.parse(JSON.stringify(merged)),merged.src);
+    const again=fuseMatches(restored,od);`);
+  assert.equal(run('restored.provenance.sources.length'),3);
+  assert.ok(run('JSON.stringify(merged.provenance)===JSON.stringify(restored.provenance)'));
+  assert.equal(run('again.provenance.conflicts.length'),run('merged.provenance.conflicts.length'));
+  assert.equal(run('fieldQuality(again,again.players[0],"hd").source'),'opendota');
+});
+
+test('D4 rejects an unrelated OpenDota response before applying any replay overrides',()=>{
+  const run=replayFixture();
+  assert.ok(run(`adaptReplay(demo,{match_id:1,players:[{player_slot:0,kills:300}]},null,
+    {lastModified:0},id=>names[id][2],()=>0).players[0].k===m.players[0].k`));
+});
+
+test('D4 preserves replay death timestamps while accounting for OpenDota losses independently',()=>{
+  const run=fusionFixture();
+  run(`const index=m.players.findIndex(p=>p.d>0);
+    const merged=fuseMatches(m,od),p=merged.players[index];`);
+  assert.ok(run('JSON.stringify(p.dl)===JSON.stringify(m.players[index].dl)'));
+  assert.equal(run('phaseTotals(p,0,10,false,false).goldLost'),run('p.d*25'));
+  assert.equal(run('fieldQuality(merged,p,"lossTimes",0).source'),'opendota');
+});
+
+test('D4 selected replay refresh merges once and leaves the source object unchanged',async()=>{
+  const run=fusionFixture();
+  run(read('src/app/query.js'));
+  run(`const row={id:m.id,m};cache[m.id]=m;S.offline=false;S.run=42;S.tab="matches";
+    let requests=0;const api=async()=>{requests++;return od};
+    adaptOpenDota=x=>x;saveCache=async()=>true;`);
+  await run('refreshPhaseData(row)');
+  await run('refreshPhaseData(row)');
+  assert.equal(run('requests'),1);
+  assert.ok(run('row.m!==m && row.m===cache[row.id] && row.m.src==="replay"'));
+  assert.equal(run('m.provenance.sources.length'),1);
+});
+
+function szFixture(){
+  const {context,run}=environment();
+  run(`const raw={id:77,parsedDateTime:1,durationSeconds:2520,players:Array.from({length:10},(_,i)=>({
+    isRadiant:i<5,playerSlot:i,hero:{id:i+11},lane:"SAFE_LANE",position:"POSITION_"+(1+i%5),
+    kills:0,deaths:0,assists:0,networth:16000,level:4,heroHealing:400,heroDamage:4000,
+    goldPerMinute:400,experiencePerMinute:500,towerDamage:360,
+    stats:{networthPerMinute:[600,...Array(42).fill(5000)],experiencePerMinute:Array(42).fill(500),
+      heroDamagePerMinute:Array(42).fill(90),towerDamagePerMinute:Array(42).fill(8),
+      healPerMinute:Array(42).fill(9),level:[-88,60,600,645],lastHitsPerMinute:[1,2,3,4],
+      assistEvents:[],deathEvents:[],killEvents:[]}
+  }))};
+  const [killer,helper,,,,victim]=raw.players;
+  killer.kills=helper.assists=victim.deaths=2;
+  for(const time of [600,2200]){
+    killer.stats.killEvents.push({time,target:16});
+    helper.stats.assistEvents.push({time,target:16});
+    victim.stats.deathEvents.push({time,goldLost:77});
+  }
+  const build=()=>adaptStratz(raw,id=>"h"+id);
+  const m=build(),row={m,rad:true},frames=reviewFrames(row);`);
+  return {context,run};
+}
+
+test('D5 STRATZ keeps late ganks, death costs, actual levels and minute deltas',()=>{
+  const {run}=szFixture();
+  assert.equal(run('tempoPlayer(m,m.players[1],10).a'),1);
+  assert.equal(run('tempoPlayer(m,m.players[1],10).level'),3);
+  assert.equal(run('tempoPlayer(m,m.players[1],10).estimated'),false);
+  assert.equal(run('m.players[0].lht[4]'),10);
+  assert.equal(run('roleEntry(frames[3],m.players[1]).window.gankAssists'),1);
+  assert.equal(run('roleEntry(frames[4],m.players[0]).window.gankKills'),2);
+  assert.equal(run('roleEntry(frames[3],m.players[5]).window.goldLost'),77);
+  assert.equal(run('roleEntry(frames[1],m.players[0]).window.heroDamage'),900);
+  assert.equal(run('roleEntry(frames[1],m.players[0]).window.healing'),90);
+  assert.equal(run('roleEntry(frames[1],m.players[0]).window.towerDamage'),80);
+  assert.equal(run('m.players[0].nwt[0]'),600);
+});
+
+test('D5 STRATZ gaps and ambiguous victims stay unknown',()=>{
+  const {run}=szFixture();
+  run(`victim.stats.deathEvents.pop();
+    helper.stats.heroDamagePerMinute[4]=null;
+    helper.stats.level=[1,2,3,4];
+    const badMatch=build();`);
+  assert.equal(run('badMatch.players[1].assistLog.length'),0);
+  assert.equal(run('badMatch.players[1].assistTimes.length'),2);
+  assert.equal(run('badMatch.players[5].hasDeaths'),false);
+  assert.equal(run('badMatch.players[0].kl[0][1]'),null);
+  assert.equal(run('badMatch.players[1].levels.length'),0);
+  assert.equal(run('sampleAt(badMatch,badMatch.players[1].hdt,10)'),null);
+});
+
+test('D5 STRATZ enrichment translates victim slots and preserves native death clocks',()=>{
+  const {run}=szFixture();
+  run(`const native=canonicalMatch({...m,players:m.players.map(p=>({...p,slot:p.slot===128?129:p.slot===129?128:p.slot,
+      dl:p.d?[590,2190]:[],deathLoss:[],assistLog:null,assistTimes:null}))},"opendota");
+    const result=fuseMatches(native,m);`);
+  assert.equal(run('result.players[1].assistLog[0][1]'),129);
+  assert.equal(run('result.players[5].dl[0]'),590);
+  assert.equal(run('result.players[5].lossTimes[0]'),600);
+  assert.equal(run('fieldQuality(result,result.players[1],"assistTimes").source'),'stratz');
+});
+
+function szApi(){
+  const {context,run}=environment();
+  context.document.getElementById=()=>({value:"test"});
+  run(read('src/api/stratz.js'));
+  run(`const calls=[],queue=[];
+    async function fetch(url,init){
+      calls.push(JSON.parse(init.body));
+      const {status=200,...body}=queue.shift();
+      return {status,ok:status===200,json:async()=>body};
+    }`);
+  return run;
+}
+
+test('D5 introspection only enables advertised extensions and preserves required fields',async()=>{
+  const run=szApi();
+  run('queue.push({data:{MatchPlayerStatsType:{fields:[{name:"healPerMinute"},{name:"assistEvents"}]}}})');
+  await run('szDiscover()');
+  assert.match(run('szFrag()'),/healPerMinute/);
+  assert.doesNotMatch(run('szFrag()'),/heroDamagePerMinute/);
+  assert.match(run('szFrag()'),/networthPerMinute/);
+});
+
+test('D5 drops rejected fields on GraphQL 400 and remembers the decision across batches',async()=>{
+  const run=szApi();
+  run(`queue.push({status:400,errors:[{message:"Cannot query field 'target' on type 'MatchPlayerStatsAssistEventType'."}]},
+    {data:{m0:{id:1},m1:null}},{data:{m0:{id:2}}});`);
+  const first=await run('stratzMatches([1,2])');
+  assert.equal(first[0].id,1);
+  assert.equal(first[1],null);
+  await run('stratzMatches([2])');
+  assert.equal(run('calls.length'),3);
+  assert.match(run('calls[2].query'),/killEvents \{ time target/);
+  assert.doesNotMatch(run('calls[2].query'),/assistEvents \{ time target/);
+});
+
+test('D5 never retries HTTP authorization or rate failures',async()=>{
+  for(const status of [401,403,429]){
+    const run=szApi();
+    run('queue.push({status:'+status+'})');
+    await assert.rejects(run('stratzMatches([1])'));
+    assert.equal(run('calls.length'),1);
+  }
+});
+
+test('D5 repeated validation failures fall back to the basic query and preserve partial data',async()=>{
+  const run=szApi();
+  run(`queue.push({errors:[{message:"Cannot query field 'level' on type 'MatchPlayerType'"}]},
+    {errors:[{message:"Cannot query field 'healPerMinute'"}]},
+    {data:{m0:{id:1},m1:null},errors:[{message:"Unavailable"}]});`);
+  const result=await run('stratzMatches([1,2])');
+  assert.equal(run('calls.length'),3);
+  assert.doesNotMatch(run('calls[2].query'),/heroHealing|assistEvents|goldLost|heroDamagePerMinute/);
+  assert.match(run('calls[2].query'),/killEvents/);
+  assert.equal(result[0].id,1);
+  assert.equal(result[1],null);
+});
+
+test('D5 refreshes the selected legacy STRATZ match once even when OpenDota fails',async()=>{
+  const {run}=szFixture();
+  run(read('src/app/query.js'));
+  run(`const old=JSON.parse(JSON.stringify(m));
+    for(const p of old.players){delete p.nwt;delete p.hdt;p.kl.forEach(e=>e[1]=null)}
+    const selected={id:m.id,m:old};
+    cache[m.id]=old; S.szUse=true; S.offline=false; S.tab="matches";
+    const szToken=()=>"test",api=async()=>{throw Error("offline")};
+    let requests=0;
+    const stratzMatches=async()=>{requests++;return [raw]};
+    saveCache=async()=>true;HEROES[16]=["","","h16"];`);
+  await run('refreshPhaseData(selected)');
+  await run('refreshPhaseData(selected)');
+  assert.equal(run('requests'),1);
+  assert.equal(run('selected.m.players[0].hdt[10]'),900);
+  assert.equal(run('selected.m.players[0].kl[0][1]'),'npc_dota_hero_h16');
+});
+
+function movementFixture(){
+  const code=read('src/replay/import.js');
+  const movement=new Function(code.slice(code.indexOf('function replayMovement('),
+    code.indexOf('function reconcileKills('))+';return replayMovement')();
+  const players=Array.from({length:10},(_,pid)=>({pid,team:pid<5?2:3}));
+  const states=new Map(players.map(({pid})=>[pid,{trace:Array.from({length:46},(_,t)=>({
+    x:pid===4 && t<15?6000:0,y:0,hp:90,mana:70,alive:true,k:0,d:0,a:t>16?1:0,
+    damage:t*5,tower:0,lh:t
+  }))}]));
+  return {players,states,movement};
+}
+
+test('D6 movement records 15-second follow-up and a single local fight without retaining traces',()=>{
+  const {players,states,movement}=movementFixture();
+  movement(players,states,[[20,0,5],[22,1,6],[24,2,7]]);
+  assert.deepEqual(players[4].jumps,[[15,6000,4,5,1,0]]);
+  assert.ok(players.every(p=>p.clashes.length===1 && !p.trace));
+  assert.deepEqual(players[0].clashes[0],[20,0,90,70,100,0,20,1,0]);
+});
+
+test('D6 rejects respawns, missing samples, isolated deaths and distant second deaths',()=>{
+  for(const mode of ['respawn','gap']){
+    const {players,states,movement}=movementFixture();
+    if(mode==='respawn') states.get(4).trace[14].alive=false;
+    else delete states.get(4).trace[14];
+    states.get(6).trace[22].x=7000;
+    movement(players,states,[[20,0,5],[22,1,6]]);
+    assert.equal(players[4].jumps.length,0);
+    assert.equal(players[0].clashes.length,0);
+  }
+});
+
+test('D6 scrolls require one continuous matching jump and unresolved targets remain unknown',()=>{
+  const {run}=environment();
+  run(`const ps=[{slot:0,hero:1},{slot:128,hero:2}];
+    const actions=[10,40,70,100].map(t=>[t,"npc_dota_hero_h1","item_tpscroll",null,6]);
+    actions.push([600,"npc_dota_hero_h1","h1_spell","npc_dota_hero_h2",5],
+      [601,"npc_dota_hero_h1","h1_spell","unknown",5]);
+    const jumps=[[14,4000,2,1,2,0],[44,3000,1,0,1,42],[73,2400,0,0,0,45],[75,2500,1,0,0,45]];
+    replayTactics({actions,players:[{jumps},{}]},ps,id=>"h"+id);
+    const player=canonicalPlayer(ps[0],false,()=>"");
+    const phase=t=>tacticsPeriod({dur:1800},player,t);`);
+  assert.equal(run('phase(10).arrivals'),1);
+  assert.equal(run('phase(10).teleports.length'),4);
+  assert.equal(run('phase(10).teleports[0][5]'),2);
+  assert.equal(run('phase(10).skills'),1);
+  assert.equal(run('phase(20).skills'),1);
+  assert.equal(run('phase(20).actions[0][2][0][1]'),null);
+  assert.equal(run('player.tactics.actions[1][2][0][1]'),128);
+});
+
+test('D6 replay evidence survives backups, fusion and older replays render without the panel',()=>{
+  const run=fusionFixture();
+  assert.equal(run('tacticsReview({m},ALL)'),"");
+  run(`m.players[0].tactics={actions:[[5,"test_spell",[[140,null]]],[6,"<unsafe>",[[41,null]]]],
+    teleports:[[25]],clashes:[[92,750,92,75,800,0,1,1,0]]};
+    const merged=fuseMatches(od,m);
+    const restored=canonicalMatch(JSON.parse(JSON.stringify(merged)),"replay");`);
+  const html=run('tacticsReview({m:restored,slot:0,rad:true},10)');
+  assert.match(html,/Test Spell/);
+  assert.match(html,/未确认位移/);
+  assert.doesNotMatch(html,/unsafe|NaN|undefined/);
+  assert.equal(run('tacticsReview({m:restored},20)'),"");
+});
+
+test('R1 overlapping fights count once and missing activity stays unknown',()=>{
+  const run=closingFixture(9153367662,129);
+  run(`const f=(start,damage)=>({start,end:start+20,players:[{slot:0,damage,deaths:0,healing:0}]});
+    const observed=fights=>fightParticipation({events:{fights}},{slot:0});`);
+  assert.equal(run('observed([f(1,300),f(15,400),f(50,0)])'),.5);
+  assert.equal(run('observed([f(1,null)])'),null);
+  assert.equal(run('observed([])'),null);
+  assert.ok(run('rateMatch(match).players.every(p=>p.evidence.features.resourceShare>0)'));
+});
+
+test('rating weights reconcile across phases, including omitted fields',()=>{
+  for(const id of [9153367662,9152020331]){
+    const run=closingFixture(id,130);
+    for(const {evidence:e} of run('rateMatch(match).players')){
+      for(const part of [e,...e.phases]){
+        if(part.base==null) continue;
+        const sum=key=>part.breakdown.reduce((n,x)=>n+x[key],0);
+        assert.equal(sum('weight'),100);
+        assert.ok(Math.abs(sum('share')-1)<1e-8);
+        assert.equal(sum('points'),part.base);
+        assert.equal(part.coverage,part.breakdown.filter(x=>x.share).reduce((n,x)=>n+x.weight,0));
+      }
+      assert.ok(e.adjustments.teamwork+e.adjustments.siege<=10);
+      assert.ok(e.adjustments.inactivity+e.adjustments.conduct>=-25);
+    }
+  }
+});
+
+test('unknown assists exclude initiative, confirmed zero assists retain it',()=>{
+  const run=closingFixture(9153367662,130);
+  const evaluate=missing=>run(`(()=>{
+    const p=match.players.find(q=>q.pos===2);
+    Object.assign(p,{a:0,hasAssists:true,missing:${JSON.stringify(missing)},assistLog:[]});
+    return rateMatch(match).players.find(q=>q.slot===p.slot).evidence.breakdown.find(x=>x.key==="initiative");
+  })()`);
+  assert.equal(evaluate(['a']).share,0);
+  assert.equal(evaluate([]).share,.5);
+});
+
+test('frozen sample retains tempo leaders and responsibility decisions',()=>{
+  const baseline=require('./ratings-v1.48.0.json');
+  const current=require('./rating-baseline')();
+  for(const [id,m] of Object.entries(baseline)){
+    assert.equal(current[id].leader,m.leader,id);
+    assert.equal(current[id].pressure,m.pressure,id);
+    for(const p of m.players){
+      const after=current[id].players.find(q=>q.slot===p.slot);
+      assert.equal(after.tempo,p.tempo);
+      assert.equal(after.overall==null,p.overall==null);
+    }
+  }
+});
+
+test('support impact requires distinct observed contributions and respects role confidence',()=>{
+  const run=closingFixture(9153367662,130);
+  run(`const supportPlayer={slot:1,pos:5,heal:0};
+    const utilityTest={dur:1800,events:{support:[{slot:1,stuns:120}]}};
+    const impact=()=>supportImpact(utilityTest,supportPlayer);`);
+  assert.equal(run('impact()'),null);
+  assert.equal(run('supportPlayer.heal=2500;impact().score'),75);
+  assert.equal(run('supportPlayer.positionConfidence="low";impact()'),null);
+  assert.equal(run('supportPlayer.positionConfidence="high";supportPlayer.pos=3;impact()'),null);
+});
+
+test('observed utility replaces damage only when stronger, within the existing support weight',()=>{
+  let gains=0;
+  for(const [id,rows] of Object.entries(require('./fixtures/support-impact.json'))){
+    const run=closingFixture(id,130);
+    const before=run('rateMatch(match).players');
+    const after=run(`payload.players.forEach(p=>Object.assign(p,${JSON.stringify(rows)}.find(q=>q.player_slot===p.player_slot)));
+      rateMatch(adaptOpenDota(payload,id=>names[id][2])).players`);
+    for(const p of after){
+      const old=before.find(q=>q.slot===p.slot);
+      const delta=p.overall-old.overall;
+      if(p.position<4) assert.equal(delta,0);
+      else {
+        const expected={'9152020331.0':1,'9152020331.1':1,'9153367662.128':2};
+        assert.equal(delta,expected[id+'.'+p.slot]??0);
+        assert.ok(delta>=0 && delta<=(p.position===4?10:15));
+        if(delta>0) gains++;
+      }
+    }
+  }
+  assert.ok(gains>0);
+});
+
+test('R5 fight efficiency uses pre-fight resources and counts separate observed fights only',()=>{
+  const run=closingFixture(9152020331,130);
+  run(`const group=Array.from({length:10},(_,slot)=>({slot,pos:1,rad:slot<5,g:Array(40).fill(5000)}));
+    const fightAt=start=>({start,end:start+20,players:group.map(p=>({slot:p.slot,damage:500}))});
+    const sample={players:group,dur:2400,events:{fights:[fightAt(1200),fightAt(1210),fightAt(1320),fightAt(1440)]}};
+    const output=()=>coreFightOutput(sample,group[0]);`);
+  assert.equal(run('output().samples.length'),3);
+  assert.equal(run('output().score'),50);
+  assert.equal(run('group[0].nw=50000;output().score'),50);
+  assert.equal(run('group[0].g.fill(10000);output().score'),30);
+  assert.equal(run('sample.events.absences=[{start:1320,end:1350}];output()'),null);
+  assert.equal(run('sample.events.absences=[];sample.events.fights[2].players[0].damage=0;output()'),null);
+  assert.equal(run('sample.events.fights[2].players[0].deaths=1;output().score'),20);
+  assert.equal(run('group[1].g[22]=null;output()'),null);
+});
+
+test('R5 only reallocates carry damage weight, leaving other roles unchanged',()=>{
+  const run=closingFixture(9152020331,130);
+  const ratings=run('rateMatch(match).players');
+  let counted=0;
+  for(const p of ratings){
+    const e=p.evidence, term=e.breakdown.find(t=>t.key==='fightOutput');
+    if(p.position!==1 || !e.features.fights) assert.equal(term,undefined);
+    else {
+      assert.equal(term.weight,5);
+      assert.ok(e.features.fights.samples.length>=3);
+      counted++;
+    }
+  }
+  assert.ok(counted>0);
 });
