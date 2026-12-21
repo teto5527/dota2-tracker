@@ -16,7 +16,7 @@ function isolated(){
       run(source);
     }
   }
-  for(const file of ['roles','tempo','ratings'])
+  for(const file of ['features','roles','tempo','ratings'])
     run(fs.readFileSync(path.join(__dirname,'..','src','analytics',file+'.js'),'utf8'));
   return {ctx,run};
 }

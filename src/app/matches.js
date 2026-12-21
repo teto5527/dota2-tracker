@@ -2,11 +2,17 @@
 const heroKeyFor = id => hero(id)[2];
 const slim = payload => adaptOpenDota(payload, heroKeyFor);
 const fromStratz = payload => adaptStratz(payload, heroKeyFor);
-const fromReplay = (result,base,row,file) => adaptReplay(result,base,row,file,heroKeyFor,itemId);
+function fromReplay(result,base,row,file){
+  const replay=adaptReplay(result,base,row,file,heroKeyFor,itemId);
+  const prior=readMatch(row?.m || cache[replay.id]);
+  if(!prior) return replay;
+  return fuseMatches(replay,prior) ?? replay;
+}
 
 function readMatch(raw){
   if(!raw) return null;
   if(raw.schemaVersion===MATCH_SCHEMA && raw._v!==0){
+    if(!raw.provenance) raw.provenance=matchProvenance(null,raw.src);
     if(raw.ratingVersion!==RATING_VERSION) applyMatchRatings(raw);
     return raw;
   }

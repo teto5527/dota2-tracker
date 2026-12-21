@@ -62,6 +62,42 @@
 
 `app/matches.js` 注入当前账号、分钟和胜负阈值。`analyseMatch(row, {minute, accountId, rules: {win, stomp}})` 只读取标准化数据，阈值单位为百分数。修改 DOM 和文案时优先查看 `ui/`，样式顺序由模板中的 `styles/` 引用决定。
 
+### 本地录像交战细节
+
+重新导入 .dem 后，可按阶段查看技能、物品、可识别的英雄目标和 TP 记录。技能与物品的使用事件不代表命中。TP 卷轴使用后 2–8 秒内，若每秒采样保持存活且唯一一次位移至少 2200 单位，记录位移后的附近人数和随后 15 秒内的击杀与助攻。未匹配不代表传送被打断。
+
+交战片段使用阵亡前的最后存活位置。双方至少各三人在 2000 范围内，12 秒内有另一名英雄在 2500 范围内死亡时，截取首次阵亡前 5 秒至后 15 秒。片段归入首次阵亡所在阶段，保留窗口内最近距离和统计变化。位置轨迹留在本地 Worker，仅保存摘要。此信息与 OpenDota 团战分开展示，不因距离、TP 或技能记录额外扣分。
+
+### STRATZ 扩展数据
+
+设置中的「测试连接」尝试通过 GraphQL Introspection 识别支持的扩展字段。服务端关闭 Introspection 时仍可查询。批量请求只对字段校验错误重试，先移除被拒字段，再退回基础查询。鉴权和限流失败直接返回。仅在启用 STRATZ 且有 Token 时，打开仍未解析的旧 STRATZ 复盘会尝试更新当前场次。
+
+逐分钟伤害、治疗、补刀和经验按增量累计，遇到缺失采样停止累计。净资产保留原始曲线，升级时间转换为整分钟等级。击杀、死亡和助攻日志需与终局数量一致。Gank 助攻还要求与队友击杀、敌方英雄和同秒死亡记录匹配。字段可用性取决于服务端 Schema 和实际比赛记录。
+
+### 多来源复盘
+
+导入录像时合并已缓存的同场数据。在线打开缺少 OpenDota 明细的录像或 STRATZ 复盘时，仅补取当前比赛。合并要求比赛编号相同、双方各十条玩家记录一一匹配、已知胜方一致，且已知时长相差不超过五秒。账号冲突或英雄身份不明确时跳过合并。
+
+录像保留分路、行为和阶段记录。可核对的终局统计优先使用 OpenDota，STRATZ 的净资产不会补入累计收入。通过来源标记、逐分钟补值记录和原始差异值追踪选择，旧缓存只能追溯到已有来源。复盘中的「数据来源」列出终局字段覆盖和差异，不把差异本身计入评分。
+
+### 视野、叠野与装备
+
+复盘按阶段展示侦查及岗哨守卫的放置和反眼次数，开局前的眼位计入首段。反眼使用同一眼位的放置和消失记录，并核对敌方英雄。括号内是眼位被反时的存活时长。明细与全局计数不一致时，保留可核实事件，阶段次数显示为「—」。
+
+叠野按营地累计值计算阶段增量。全局另列堆叠野怪数量及眩晕时长。神符日志将智慧符单列。装备展示常见关键装备和终局持有装备的购买或合成记录，时间不能证明装备已送达或已使用。
+
+### 团战与关键目标
+
+复盘按团战结束时间归入阶段。展开单场可查看十人伤害、治疗、死亡、买活、经济和经验变化，以及有记录的技能与物品使用。经济差变化等于己方五人的经济变化之和减去对方五人的变化之和。缺少任一玩家的数据时对应差值显示为「—」。团战区间可能重叠，不跨场累计。
+
+时间线还标记一血、Roshan、不朽盾和建筑损失。建筑标注所属方。全局对位详情按英雄展示伤害去向、承伤来源和技能目标。目标统计排除自伤、友军伤害及无法唯一定位的英雄，仍可能包含幻象。D2 数据仅用于复盘，不增加评分项。
+
+### OpenDota 阶段数据
+
+复盘的「对位详情」显示阶段净资产变化、英雄与建筑伤害、治疗量和死亡经济损失。净资产变化包含初始资产的扣除，允许负值，独立于 GPM。末段治疗截至最后一个整分钟，终局治疗单独读取，避免混用两种统计口径。
+
+阶段助攻使用与终局计数一致的日志。只有时间与目标能唯一匹配队友击杀的助攻才参与 Gank 判定。旧缓存仅在打开对应复盘时尝试补取，不批量刷新。
+
 ### 位置职责评分
 
 比赛列表、计分板、复盘、统计和导出共用全局职责表现分。下文算法按百分制计算，表现分及其加减项在页面换算为十分制。节奏与责任仍为百分制，对位分单独按十分制计算。缺少评分时显示「—」，不使用同英雄百分位补分。胜负已知时，队内五人均有评分且第一名无并列才标记 MVP 或败方 MVP。
@@ -156,3 +192,12 @@ OpenDota 记录可用时，以下终局证据优先于前中期的经济变化�
 重新解析本地录像后，按秒记录建筑伤害增量。敌方存活 5 / 4 / 3 / 2 / 1 / 0 人时分别计入 130% / 90% / 45% / 20% / 10% / 5%。相邻采样间阵亡、复活、数据中断或缺失的部分保留原值。旧录像缓存及只有赛后统计的比赛沿用原算法。
 
 原始建筑伤害用于战报和团队推进机会评估。个人推进转化和战场评分保留原始团队基准，按个人的伤害时机调整，避免全队一起拆塔时抵消折扣。中单和辅助没有常规推塔权重，敌方五人存活时打出至少 2,000 建筑伤害，每满 1,000 点加 1 分，最多 5 分。存活人数衡量潜在防守能力，无法单独证明是分推、正面推进或无人回防。
+
+### Rating v3 (1.49.0)
+
+Run `node tests/rating-baseline.js` to compare six fixtures with the frozen v1.48.0 results. Scores use 0–100 internally and 0–10 for display.
+
+- Mid initiative accounts for 50% of the base. A kill counts as 0.7 and an assist as 0.35. A confirmed Gank upgrades either to 1. The response reaches half credit at 1.5 weighted actions per ten minutes.
+- Position 5 uses one lane term (40%). Shared lane credit is capped at 8 points. Teamwork plus siege adds at most 10, inactivity plus conduct deducts at most 25.
+- Missing terms are excluded and remaining weights normalized. Survival alone cannot produce a base. Missing assists exclude initiative. Missing K/D or GPM/XPM still prevents a ten-player tempo comparison.
+- `rateMatch` exposes per-term weights, phase scores, adjustments and conflicts. Coverage measures available weight, not accuracy. The UI rounds each displayed value separately.

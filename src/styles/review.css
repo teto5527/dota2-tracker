@@ -68,3 +68,34 @@
 .coach article{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.85;color:var(--bone);max-width:78ch}
 .coach [role=status]{color:var(--best)}
 .coach :empty:not(input){display:none}
+
+.combat-review{margin:10px 0;padding:10px 14px;background:var(--well);border-radius:var(--radius);font-size:13px;line-height:1.6}
+.combat-review summary,.combat-log summary{cursor:pointer;color:var(--best)}
+.combat-review small,.combat-log small,.combat-event time{color:var(--mist)}
+.combat-fight,.combat-event{border-top:1px solid var(--edge);padding:7px 0;margin-top:4px}
+.combat-fight summary span,.combat-event time{display:inline-block;margin-inline:10px}
+.combat-fight>div{overflow-x:auto}
+.combat-fight table{width:100%;min-width:540px;font-variant-numeric:tabular-nums}
+.combat-fight :is(td,th){text-align:right;padding:5px;vertical-align:top}
+.combat-fight :is(td,th):first-child{text-align:left}
+.combat-log{font-size:12px;line-height:1.65;margin:3px 0;max-width:32em;white-space:normal;overflow-wrap:anywhere;color:var(--mist)}
+.combat-log b{color:var(--bone)}
+
+.support-row{display:grid;grid-template-columns:minmax(0,2fr) 1fr 1fr .7fr 1.3fr;align-items:center;gap:4px;padding:6px 0;border-bottom:1px solid var(--edge);font-variant-numeric:tabular-nums;text-align:center}
+.support-row>:first-child{text-align:left;overflow-wrap:anywhere}
+.support-row::-webkit-details-marker{display:none}
+summary.support-row span:first-child:before{content:"▸ ";color:var(--mist)}
+details[open]>summary.support-row span:first-child:before{content:"▾ "}
+.support-head{color:var(--mist);margin-top:8px}
+.support-data{padding:8px 12px;line-height:1.85;color:var(--mist);overflow-wrap:anywhere}
+.support-data b{color:var(--bone);margin-right:6px}
+.support-items{display:flex;flex-wrap:wrap;gap:4px 16px}
+.support-items span{display:inline-flex;align-items:center;gap:5px}
+.support-items img.it{width:28px;height:21px}
+@media(max-width:540px){.support-row{font-size:11px;gap:2px;grid-template-columns:1.65fr 1fr 1fr .65fr 1.2fr}.support-review{padding-inline:8px}}
+
+.tactics-review>small,.tactics-review b{display:block;margin:6px 0}
+.tactic-player{border-top:1px solid var(--edge);padding:6px 0;overflow-wrap:anywhere}
+.tactic-player b,.tactic-player time{color:var(--bone)}
+.tactic-player>div,.tactic-player>details{color:var(--mist);padding:4px 8px;font-variant-numeric:tabular-nums}
+.tactic-player>details summary{color:var(--bone)}

@@ -1117,6 +1117,37 @@ button:disabled{cursor:not-allowed}
 .coach article{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.85;color:var(--bone);max-width:78ch}
 .coach [role=status]{color:var(--best)}
 .coach :empty:not(input){display:none}
+
+.combat-review{margin:10px 0;padding:10px 14px;background:var(--well);border-radius:var(--radius);font-size:13px;line-height:1.6}
+.combat-review summary,.combat-log summary{cursor:pointer;color:var(--best)}
+.combat-review small,.combat-log small,.combat-event time{color:var(--mist)}
+.combat-fight,.combat-event{border-top:1px solid var(--edge);padding:7px 0;margin-top:4px}
+.combat-fight summary span,.combat-event time{display:inline-block;margin-inline:10px}
+.combat-fight>div{overflow-x:auto}
+.combat-fight table{width:100%;min-width:540px;font-variant-numeric:tabular-nums}
+.combat-fight :is(td,th){text-align:right;padding:5px;vertical-align:top}
+.combat-fight :is(td,th):first-child{text-align:left}
+.combat-log{font-size:12px;line-height:1.65;margin:3px 0;max-width:32em;white-space:normal;overflow-wrap:anywhere;color:var(--mist)}
+.combat-log b{color:var(--bone)}
+
+.support-row{display:grid;grid-template-columns:minmax(0,2fr) 1fr 1fr .7fr 1.3fr;align-items:center;gap:4px;padding:6px 0;border-bottom:1px solid var(--edge);font-variant-numeric:tabular-nums;text-align:center}
+.support-row>:first-child{text-align:left;overflow-wrap:anywhere}
+.support-row::-webkit-details-marker{display:none}
+summary.support-row span:first-child:before{content:"▸ ";color:var(--mist)}
+details[open]>summary.support-row span:first-child:before{content:"▾ "}
+.support-head{color:var(--mist);margin-top:8px}
+.support-data{padding:8px 12px;line-height:1.85;color:var(--mist);overflow-wrap:anywhere}
+.support-data b{color:var(--bone);margin-right:6px}
+.support-items{display:flex;flex-wrap:wrap;gap:4px 16px}
+.support-items span{display:inline-flex;align-items:center;gap:5px}
+.support-items img.it{width:28px;height:21px}
+@media(max-width:540px){.support-row{font-size:11px;gap:2px;grid-template-columns:1.65fr 1fr 1fr .65fr 1.2fr}.support-review{padding-inline:8px}}
+
+.tactics-review>small,.tactics-review b{display:block;margin:6px 0}
+.tactic-player{border-top:1px solid var(--edge);padding:6px 0;overflow-wrap:anywhere}
+.tactic-player b,.tactic-player time{color:var(--bone)}
+.tactic-player>div,.tactic-player>details{color:var(--mist);padding:4px 8px;font-variant-numeric:tabular-nums}
+.tactic-player>details summary{color:var(--bone)}
 .review-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px 16px}
 .review-tools .ph{margin:0;padding:0;border:0;justify-content:start;gap:12px}
 .review-tools .tempo-picker{grid-column:1/-1;margin:0}
@@ -1258,9 +1289,9 @@ button:disabled{cursor:not-allowed}
     <p><b>缓存与限流</b>：已解析的比赛缓存在本浏览器里，再次查询不会重复请求。免费接口大约每分钟 60 次，首次加载 100 场需要一两分钟；触发限流时会自动等待后继续。网址末尾加 #好友ID 可以直接打开某人的战绩。</p>
     <p><b>备份与换设备</b>：「设置 → 本机数据」可以导出备份文件，在另一台设备上导入，比如把电脑上解析的录像数据带到手机上。导入只会补充本机没有的比赛，不会覆盖已有数据。</p>
     <p><b>离线</b>：通过网址打开过一次之后，没有网络时也能打开页面，显示上次查到的比赛列表和已缓存的详细数据。有新版本时页面底部会提示，点「刷新」即可更新。</p>
-    <p class="ver">版本 1.42.0。<a href="https://github.com/teto5527/dota2-tracker/blob/main/CHANGELOG.md" target="_blank" rel="noopener">更新记录</a>，<a href="https://github.com/teto5527/dota2-tracker" target="_blank" rel="noopener">源代码</a></p>
+    <p class="ver">版本 1.49.0。<a href="https://github.com/teto5527/dota2-tracker/blob/main/CHANGELOG.md" target="_blank" rel="noopener">更新记录</a>，<a href="https://github.com/teto5527/dota2-tracker" target="_blank" rel="noopener">源代码</a></p>
   </details>
-  <p class="verline">Dota 2 战绩追踪 v1.42.0</p>
+  <p class="verline">Dota 2 战绩追踪 v1.49.0</p>
 </main>
 
 <script type="text/plain" id="deadem-src">/* @deademx/dota2, MIT License, https://github.com/Igor-Losev/deadem */
@@ -1272,7 +1303,7 @@ button:disabled{cursor:not-allowed}
 const ROLE_MAX = 35, TMAX = 20, PAIR_T = 10, ALL = 99;
 const W_CORE = {gold_per_min:.2, last_hits_per_min:.15, xp_per_min:.1, kills_per_min:.1, deaths_per_min:.15, hero_damage_per_min:.15, tower_damage:.1, assists_per_min:.05};
 const W_SUP = {xp_per_min:.15, gold_per_min:.1, kills_per_min:.1, deaths_per_min:.2, assists_per_min:.3, hero_damage_per_min:.15};
-const VERSION = "1.42.0";
+const VERSION = "1.49.0";
 const API = "https://api.opendota.com/api";
 const CDN = "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/";
 const HEROES = {"1":["敌法师","Anti-Mage","antimage"],"2":["斧王","Axe","axe"],"3":["祸乱之源","Bane","bane"],"4":["血魔","Bloodseeker","bloodseeker"],"5":["水晶室女","Crystal Maiden","crystal_maiden"],"6":["卓尔游侠","Drow Ranger","drow_ranger"],"7":["撼地者","Earthshaker","earthshaker"],"8":["主宰","Juggernaut","juggernaut"],"9":["米拉娜","Mirana","mirana"],"10":["变体精灵","Morphling","morphling"],"11":["影魔","Shadow Fiend","nevermore"],"12":["幻影长矛手","Phantom Lancer","phantom_lancer"],"13":["帕克","Puck","puck"],"14":["帕吉","Pudge","pudge"],"15":["雷泽","Razor","razor"],"16":["沙王","Sand King","sand_king"],"17":["风暴之灵","Storm Spirit","storm_spirit"],"18":["斯温","Sven","sven"],"19":["小小","Tiny","tiny"],"20":["复仇之魂","Vengeful Spirit","vengefulspirit"],"21":["风行者","Windranger","windrunner"],"22":["宙斯","Zeus","zuus"],"23":["昆卡","Kunkka","kunkka"],"25":["莉娜","Lina","lina"],"26":["莱恩","Lion","lion"],"27":["暗影萨满","Shadow Shaman","shadow_shaman"],"28":["斯拉达","Slardar","slardar"],"29":["潮汐猎人","Tidehunter","tidehunter"],"30":["巫医","Witch Doctor","witch_doctor"],"31":["巫妖","Lich","lich"],"32":["力丸","Riki","riki"],"33":["谜团","Enigma","enigma"],"34":["修补匠","Tinker","tinker"],"35":["狙击手","Sniper","sniper"],"36":["瘟疫法师","Necrophos","necrolyte"],"37":["术士","Warlock","warlock"],"38":["兽王","Beastmaster","beastmaster"],"39":["痛苦女王","Queen of Pain","queenofpain"],"40":["剧毒术士","Venomancer","venomancer"],"41":["虚空假面","Faceless Void","faceless_void"],"42":["冥魂大帝","Wraith King","skeleton_king"],"43":["死亡先知","Death Prophet","death_prophet"],"44":["幻影刺客","Phantom Assassin","phantom_assassin"],"45":["帕格纳","Pugna","pugna"],"46":["圣堂刺客","Templar Assassin","templar_assassin"],"47":["冥界亚龙","Viper","viper"],"48":["露娜","Luna","luna"],"49":["龙骑士","Dragon Knight","dragon_knight"],"50":["戴泽","Dazzle","dazzle"],"51":["发条技师","Clockwerk","rattletrap"],"52":["拉席克","Leshrac","leshrac"],"53":["自然先知","Nature's Prophet","furion"],"54":["噬魂鬼","Lifestealer","life_stealer"],"55":["黑暗贤者","Dark Seer","dark_seer"],"56":["克林克兹","Clinkz","clinkz"],"57":["全能骑士","Omniknight","omniknight"],"58":["魅惑魔女","Enchantress","enchantress"],"59":["哈斯卡","Huskar","huskar"],"60":["暗夜魔王","Night Stalker","night_stalker"],"61":["育母蜘蛛","Broodmother","broodmother"],"62":["赏金猎人","Bounty Hunter","bounty_hunter"],"63":["编织者","Weaver","weaver"],"64":["杰奇洛","Jakiro","jakiro"],"65":["蝙蝠骑士","Batrider","batrider"],"66":["陈","Chen","chen"],"67":["幽鬼","Spectre","spectre"],"68":["远古冰魄","Ancient Apparition","ancient_apparition"],"69":["末日使者","Doom","doom_bringer"],"70":["熊战士","Ursa","ursa"],"71":["裂魂人","Spirit Breaker","spirit_breaker"],"72":["矮人直升机","Gyrocopter","gyrocopter"],"73":["炼金术士","Alchemist","alchemist"],"74":["祈求者","Invoker","invoker"],"75":["沉默术士","Silencer","silencer"],"76":["殁境神蚀者","Outworld Devourer","obsidian_destroyer"],"77":["狼人","Lycan","lycan"],"78":["酒仙","Brewmaster","brewmaster"],"79":["暗影恶魔","Shadow Demon","shadow_demon"],"80":["独行德鲁伊","Lone Druid","lone_druid"],"81":["混沌骑士","Chaos Knight","chaos_knight"],"82":["米波","Meepo","meepo"],"83":["树精卫士","Treant Protector","treant"],"84":["食人魔魔法师","Ogre Magi","ogre_magi"],"85":["不朽尸王","Undying","undying"],"86":["拉比克","Rubick","rubick"],"87":["干扰者","Disruptor","disruptor"],"88":["司夜刺客","Nyx Assassin","nyx_assassin"],"89":["娜迦海妖","Naga Siren","naga_siren"],"90":["光之守卫","Keeper of the Light","keeper_of_the_light"],"91":["艾欧","Io","wisp"],"92":["维萨吉","Visage","visage"],"93":["斯拉克","Slark","slark"],"94":["美杜莎","Medusa","medusa"],"95":["巨魔战将","Troll Warlord","troll_warlord"],"96":["半人马战行者","Centaur Warrunner","centaur"],"97":["马格纳斯","Magnus","magnataur"],"98":["伐木机","Timbersaw","shredder"],"99":["钢背兽","Bristleback","bristleback"],"100":["巨牙海民","Tusk","tusk"],"101":["天怒法师","Skywrath Mage","skywrath_mage"],"102":["亚巴顿","Abaddon","abaddon"],"103":["上古巨神","Elder Titan","elder_titan"],"104":["军团指挥官","Legion Commander","legion_commander"],"105":["工程师","Techies","techies"],"106":["灰烬之灵","Ember Spirit","ember_spirit"],"107":["大地之灵","Earth Spirit","earth_spirit"],"108":["孽主","Underlord","abyssal_underlord"],"109":["恐怖利刃","Terrorblade","terrorblade"],"110":["凤凰","Phoenix","phoenix"],"111":["神谕者","Oracle","oracle"],"112":["寒冬飞龙","Winter Wyvern","winter_wyvern"],"113":["天穹守望者","Arc Warden","arc_warden"],"114":["齐天大圣","Monkey King","monkey_king"],"119":["邪影芳灵","Dark Willow","dark_willow"],"120":["石鳞剑士","Pangolier","pangolier"],"121":["天涯墨客","Grimstroke","grimstroke"],"123":["森海飞霞","Hoodwink","hoodwink"],"126":["虚无之灵","Void Spirit","void_spirit"],"128":["电炎绝手","Snapfire","snapfire"],"129":["玛尔斯","Mars","mars"],"131":["百戏大王","Ring Master","ringmaster"],"135":["破晓辰星","Dawnbreaker","dawnbreaker"],"136":["玛西","Marci","marci"],"137":["兽","Primal Beast","primal_beast"],"138":["琼英碧灵","Muerta","muerta"],"145":["凯","Kez","kez"],"150":["贝格至友","Bex","bex"],"155":["朗戈","Largo","largo"]};
@@ -1631,11 +1662,188 @@ function assignPositions(roster){
     player.positionConfidence = reported ? "reported" : margin<12 ? "low" : margin<36 ? "medium" : "high";
   });
 }
+// The primary source owns the slot namespace. Other sources only fill
+// compatible fields. In particular STRATZ gold samples are net worth.
+const MATCH_SOURCES=["replay","opendota","stratz"];
+function matchProvenance(raw,source){
+  const sources=MATCH_SOURCES.filter(s=>s===source || (Array.isArray(raw?.sources) && raw.sources.includes(s)));
+  const fields=Object.fromEntries(Object.entries(raw?.fields || {}).filter(([key,s])=>
+    /^(?:[0-9]+\.)?[a-zA-Z]+(?:\.[0-9]+)?$/.test(key) && sources.includes(s)));
+  const verified=Array.isArray(raw?.verified)?raw.verified.filter(k=>typeof k==="string"):[];
+  const conflicts=Array.isArray(raw?.conflicts)?raw.conflicts.filter(c=>
+    Number.isInteger(c?.slot) && typeof c.field==="string" && sources.includes(c.source) &&
+    Number.isFinite(c.value)):[];
+  return {sources,fields,verified,conflicts};
+}
+
+function fieldQuality(match,p,key,minute){
+  const path=p.slot+"."+key;
+  const meta=match.provenance;
+  const source=meta?.fields[path+"."+minute] ?? meta?.fields[path] ?? match.src;
+  const value=minute==null?p[key]:p[key]?.[minute];
+  const missing=value==null || p.missing?.includes(key) || (Array.isArray(value) && !value.length);
+  const status=missing?"missing":meta?.conflicts.some(c=>c.slot===p.slot && c.field===key)?"conflicting":
+    meta?.verified.includes(path)?"verified":source==="replay" && ["gpm","xpm"].includes(key)?"estimated":"observed";
+  return {source:missing?null:source,status,value:missing?null:value};
+}
+
+function fuseMatches(a,b){
+  if(!a || !b || !a.id || a.id!==b.id || a.players.length!==10 || b.players.length!==10 ||
+    (a.dur && b.dur && Math.abs(a.dur-b.dur)>5) ||
+    (a.winnerKnown && b.winnerKnown && a.rw!==b.rw)) return null;
+  const [main,extra]=MATCH_SOURCES.indexOf(a.src)<=MATCH_SOURCES.indexOf(b.src)?[a,b]:[b,a];
+  const known=id=>id && !["0","4294967295"].includes(String(id));
+  const pairs=main.players.map(p=>{
+    const options=extra.players.filter(q=>p.hero && p.hero===q.hero && p.rad===q.rad &&
+      (p.slot===q.slot || extra.src==="stratz") && !(known(p.acc) && known(q.acc) && String(p.acc)!==String(q.acc)));
+    return options.length===1?options[0]:null;
+  });
+  if(pairs.includes(null) || new Set(pairs.map(q=>q.slot)).size!==10 ||
+    new Set(main.players.map(p=>p.slot)).size!==10) return null;
+  const meta=matchProvenance(main.provenance,main.src);
+  for(const source of extra.provenance?.sources || [extra.src])
+    if(!meta.sources.includes(source)) meta.sources.push(source);
+  const result={...main,provenance:meta};
+  if(!main.dur && extra.dur){ result.dur=extra.dur; meta.fields.dur=extra.src; }
+  const inherit=(field,source=extra.src)=>{meta.fields[field]=extra.provenance?.fields[field] ?? source;};
+  for(const key of ["start","mode","lobby","radiantScore","direScore"]){
+    if(result[key]==null && extra[key]!=null){ result[key]=extra[key]; inherit(key); }
+  }
+  if(!main.winnerKnown && extra.winnerKnown){
+    result.rw=extra.rw;
+    result.winnerKnown=true;
+    inherit("rw");
+  }
+  if(extra.events && !main.events){ result.events=extra.events; inherit("events"); }
+  if(extra.events && main.events){
+    result.events={...main.events};
+    for(const key of ["fights","objectives","combat","support","buildings","absences","buybacks"]){
+      if(!main.events[key]?.length && extra.events[key]?.length) result.events[key]=extra.events[key];
+    }
+  }
+  if(extra.src==="opendota" && extra.start && main.src==="replay"){
+    result.start=extra.start;
+    inherit("start");
+  }
+  if(!main.ga?.length && extra.ga?.length){ result.ga=extra.ga; inherit("ga"); }
+  if(!main.xa?.length && extra.xa?.length){ result.xa=extra.xa; inherit("xa"); }
+  result.players=main.players.map((p,i)=>{
+    const q=pairs[i], out={...p,missing:[...(p.missing || [])]};
+    const path=key=>p.slot+"."+key;
+    function copy(key){
+      out[key]=q[key];
+      out.missing=out.missing.filter(k=>k!==key);
+      meta.fields[path(key)]=extra.provenance?.fields[q.slot+"."+key] ?? extra.src;
+    }
+    for(const key of ["k","d","a","lh","dn","hd","td","nw","gpm","xpm","level","heal","totalXp"]){
+      const other=fieldQuality(extra,q,key);
+      if(!Number.isFinite(other.value)) continue;
+      if(fieldQuality(main,p,key).status==="missing"){ copy(key); continue; }
+      if(fieldQuality(main,p,key).source===other.source) continue;
+      const preferred=other.source==="opendota" && main.src==="replay";
+      if(p[key]===q[key]){
+        if(!meta.verified.includes(path(key))) meta.verified.push(path(key));
+      }else{
+        const source=preferred?fieldQuality(main,p,key).source:other.source;
+        const value=preferred?p[key]:q[key];
+        if(!meta.conflicts.some(c=>c.slot===p.slot && c.field===key && c.source===source))
+          meta.conflicts.push({slot:p.slot,field:key,source,value});
+      }
+      if(preferred) copy(key);
+    }
+    if(out.a!==p.a || p.missing?.includes("a")) out.hasAssists=!out.missing.includes("a");
+    for(const key of ["name","acc","rank","bm","nt","lane","lr","declaredPosition","conduct","siege","activity","tactics"])
+      if(!out[key] && q[key]) copy(key);
+    if(!out.items.some(Boolean) && q.items.some(Boolean)) copy("items");
+    if(!known(out.acc) && known(q.acc)) copy("acc");
+    for(const key of ["g","x","lht","dnt","hdt","tdt","nwt","healt","levels"]){
+      if(key==="g" && extra.src==="stratz" && main.src!=="stratz") continue;
+      const values=key==="nwt" && extra.src==="stratz"?q.g:q[key];
+      if(!values?.length) continue;
+      if(!p[key]?.some(Number.isFinite) && values.some(Number.isFinite)){
+        out[key]=[...values];
+        inherit(path(key));
+        continue;
+      }
+      const merged=[...(p[key] || [])];
+      values.forEach((v,t)=>{
+        if(Number.isFinite(v) && !Number.isFinite(merged[t])){
+          merged[t]=v;
+          inherit(path(key)+"."+t);
+        }
+      });
+      out[key]=merged;
+    }
+    if(extra.src==="opendota" || extra.provenance?.sources.includes("opendota")){
+      out.phaseData=p.phaseData || q.phaseData;
+      if(!p.lossTimes && q.dl?.length===out.d && q.deathLoss?.length===out.d){
+        // Costs and timestamps form one log. Never zip separate sources by index.
+        if(p.dl?.length!==out.d) copy("dl");
+        out.lossTimes=q.lossTimes ?? q.dl;
+        meta.fields[path("lossTimes")]=extra.provenance?.fields[q.slot+".lossTimes"] ?? extra.src;
+        copy("deathLoss");
+        out.hasDeaths=true;
+      }
+      if(q.assistTimes?.length===out.a){
+        copy("assistTimes");
+        if((q.assistLog?.length??0)>(p.assistLog?.length??0)) copy("assistLog");
+      }
+      if(q.hasKills && q.kl.length===out.k && p.kl.length!==out.k){
+        copy("kl"); out.hasKills=true;
+      }
+    }
+    if(extra.src==="stratz"){
+      // STRATZ uses team-local ordering. Translate victims into the primary
+      // slot namespace and keep each log paired with its own timestamps.
+      if(q.assistTimes?.length===out.a && !out.assistTimes){
+        copy("assistTimes");
+        if((q.assistLog?.length || 0)>(out.assistLog?.length || 0)){
+          copy("assistLog");
+          out.assistLog=q.assistLog.map(([t,id])=>[t,main.players[pairs.findIndex(x=>x.slot===id)]?.slot])
+            .filter(([,slot])=>Number.isInteger(slot));
+        }
+      }
+      if(q.hasKills && q.kl.length===out.k && (!p.hasKills || p.kl.length!==out.k ||
+          (main.src==="stratz" && !p.kl.some(e=>e[1]) && q.kl.some(e=>e[1])))){
+        copy("kl"); out.hasKills=true;
+      }
+      if(q.hasDeaths && q.dl?.length===out.d){
+        if(!p.hasDeaths || p.dl?.length!==out.d){ copy("dl"); out.hasDeaths=true; }
+        if(!p.deathLoss?.some(Number.isFinite) && q.deathLoss?.some(Number.isFinite)){
+          copy("deathLoss"); out.lossTimes=q.dl; meta.fields[path("lossTimes")]=extra.src;
+        }
+      }
+    }
+    if(extra.src==="replay"){
+      for(const key of ["assistTimes","assistLog","kda"])
+        if(!out[key]?.length && q[key]?.length && out.a===q.a) copy(key);
+    }
+    return out;
+  });
+  prepareMatch(result);
+  result.fixedPos=result.players.every(p=>p.positionMethod==="reported");
+  return result;
+}
 // Persist the compact v1 field names used by existing exports.
 // Event absence is distinct from a present but empty event stream.
 const MATCH_SCHEMA = 1;
 const numeric = value => Number.isFinite(value) ? value : null;
 const series = values => Array.isArray(values) ? Array.from(values,numeric) : [];
+
+function canonicalTactics(raw){
+  if(!raw) return null;
+  const rows=(values,length)=>Array.isArray(values) ? values.filter(v=>
+    Array.isArray(v) && length.includes(v.length) && Number.isFinite(v[0]) &&
+    v.every(n=>n===null || Number.isFinite(n))) : [];
+  const actions=[];
+  for(const entry of Array.isArray(raw.actions)?raw.actions:[]){
+    if(!Array.isArray(entry)) continue;
+    const [type,key,uses]=entry;
+    if(![5,6].includes(type) || typeof key!=="string" || !/^[a-z0-9_]{1,100}$/i.test(key)) continue;
+    actions.push([type,key,rows(uses,[2])]);
+  }
+  return {actions,teleports:rows(raw.teleports,[1,6]),clashes:rows(raw.clashes,[9])};
+}
 
 function canonicalPlayer(raw, fixed, heroKey){
   if(!Number.isInteger(raw?.slot)) throw new TypeError("Invalid player slot");
@@ -1650,6 +1858,8 @@ function canonicalPlayer(raw, fixed, heroKey){
       ? {siege:[...raw.siege]} : {}),
     ...(raw.activity ? {activity:Object.fromEntries(["lane","solo","idle","start","peak","low"]
       .map(k=>[k,numeric(raw.activity[k])]))} : {}),
+    tactics:canonicalTactics(raw.tactics),
+    missing:Array.isArray(raw.missing)?[...raw.missing]:[],
     slot:raw.slot, rad:raw.slot<128, hero:raw.hero, heroKey:heroKey(raw.hero) || raw.heroKey || "",
     name:raw.name || "", acc:raw.acc ?? null, lane:raw.lane || 0, lr:raw.lr || 0,
     declaredPosition:Number.isInteger(position) && position>=1 && position<=5 ? position : null,
@@ -1659,6 +1869,11 @@ function canonicalPlayer(raw, fixed, heroKey){
     items:Array.isArray(raw.items) ? [...raw.items] : [], nt:raw.nt ?? null, bm:raw.bm ?? null,
     g:series(raw.g), x:series(raw.x), lht:series(raw.lht), dnt:series(raw.dnt),
     hdt:series(raw.hdt), levels:series(raw.levels),
+    phaseData:raw.phaseData===true,nwt:series(raw.nwt),tdt:series(raw.tdt),healt:series(raw.healt),heal:numeric(raw.heal),
+    deathLoss:series(raw.deathLoss),
+    lossTimes:Array.isArray(raw.lossTimes) && raw.lossTimes.every(Number.isFinite) ? [...raw.lossTimes] : null,
+    assistTimes:Array.isArray(raw.assistTimes) && raw.assistTimes.length===raw.a &&
+      raw.assistTimes.every(Number.isFinite) ? [...raw.assistTimes] : null,
     kda:Array.isArray(raw.kda) ? raw.kda.map(v=>Array.isArray(v)?series(v):null) : [],
     hasAssists:raw.hasAssists, hasKills:raw.hasKills ?? Array.isArray(raw.kl), hasDeaths:raw.hasDeaths ?? (Array.isArray(raw.dl) ? true : undefined),
     assistLog:Array.isArray(raw.assistLog) ? raw.assistLog.filter(e=>
@@ -1672,10 +1887,16 @@ function canonicalMatch(raw, source, heroKey=()=>""){
   if(!Array.isArray(raw?.players) || !["opendota","stratz","replay"].includes(source))
     throw new TypeError("Invalid match or source");
   const match = {
+    provenance:matchProvenance(raw.provenance,source),
     events:raw.events && ["buildings","buybacks","absences"].every(k=>Array.isArray(raw.events[k])) ?
       {fights:Array.isArray(raw.events.fights)?raw.events.fights.filter(f=>
          Number.isInteger(f?.start) && Number.isInteger(f.end) && Array.isArray(f.players) &&
          f.players.every(p=>Number.isInteger(p?.slot))).sort((a,b)=>a.start-b.start):null,
+       support:Array.isArray(raw.events.support)?raw.events.support.filter(p=>Number.isInteger(p?.slot)):null,
+       combat:Array.isArray(raw.events.combat)?raw.events.combat.filter(p=>Number.isInteger(p?.slot)):null,
+       objectives:Array.isArray(raw.events.objectives)?raw.events.objectives.filter(e=>
+         Number.isInteger(e?.time) && e.time>=0 && e.time<=raw.dur &&
+         ["firstBlood","roshan","aegis","steal","building"].includes(e.kind)).sort((a,b)=>a.time-b.time):null,
        buildings:raw.events.buildings.filter(b=>Number.isInteger(b?.time) && typeof b.kind==="string" && typeof b.rad==="boolean"),
        buybacks:raw.events.buybacks.filter(b=>Number.isInteger(b?.time) && Number.isInteger(b.slot)),
        absences:raw.events.absences.filter(a=>Number.isInteger(a?.slot) && Number.isInteger(a.start) && Number.isInteger(a.end) && a.end-a.start>=300)} : null,
@@ -1832,12 +2053,93 @@ function analyseMatch(r, {minute:T, accountId, rules}){
     oppG:opponentGap(vG), oppX:opponentGap(vX),
     kp:tk ? Math.min(1, (me.k + me.a) / tk) : null};
 }
-// Keep only objective and availability evidence needed for the review.
-function openDotaEvents(m){
+// Keep hero interactions by slot. Unit names can also refer to illusions,
+// so target breakdowns stay separate from the official hero damage total.
+function odCombatIndex(players,heroKey){
+  const heroes=new Map();
+  for(const p of players){
+    const name=heroKey(p.hero_id);
+    if(!name) continue;
+    const key="npc_dota_hero_"+name;
+    heroes.set(key,heroes.has(key)?null:p.player_slot);
+  }
+  const counts=map=>Object.entries(map || {}).filter(([key,n])=>
+    /^[a-z0-9_]{1,90}$/i.test(key) && Number.isFinite(n) && n>0).sort((a,b)=>b[1]-a[1]);
+  const targets=(map,slot)=>counts(map).map(([key,n])=>[heroes.get(key),n])
+    .filter(([id])=>Number.isInteger(id) && (slot==null || (id<128)!==(slot<128)));
+  const uses=x=>({
+    abilities:counts(x?.ability_uses),items:counts(x?.item_uses),
+    casts:Object.entries(x?.ability_targets || {}).filter(([key])=>/^[a-z0-9_]{1,90}$/i.test(key))
+      .map(([key,map])=>[key,targets(map)]).filter(([,list])=>list.length)
+  });
+  const combat=players.map(p=>({
+    slot:p.player_slot,...uses(p),dealt:targets(p.damage,p.player_slot),
+    taken:targets(p.damage_taken,p.player_slot),
+    sources:Object.entries(p.damage_targets || {}).filter(([key])=>/^[a-z0-9_]{0,90}$/i.test(key))
+      .map(([key,map])=>[key,targets(map,p.player_slot)]).filter(([,list])=>list.length)
+  }));
+  return {combat,uses,targets,heroes};
+}
+
+// Match removals by handle and enemy hero. Expirations can name the owner.
+function odSupport(m,heroes){
+  const players=m.players || [];
+  const valid=e=>Number.isInteger(e?.time) && e.time<=m.duration;
+  const log=(events,accept,pack)=>Array.isArray(events) ? events.filter(e=>valid(e) && accept(e))
+    .sort((a,b)=>a.time-b.time).map(pack) : null;
+  const result=players.map(p=>({
+    slot:p.player_slot,stuns:numeric(p.stuns),creeps:numeric(p.creeps_stacked),
+    stacks:numeric(p.camps_stacked),stackTimeline:odMinutes(p,p.camps_stacked_t,ROLE_MAX),
+    purchases:log(p.purchase_log,e=>typeof e.key==="string" && /^[a-z0-9_]{1,90}$/.test(e.key),e=>[e.time,e.key]),
+    runes:log(p.runes_log,e=>/^\d{1,3}$/.test(e.key),e=>[e.time,+e.key])
+  }));
+  for(const [kind,counter] of [["obs","observer_kills"],["sen","sentry_kills"]]){
+    const removed=new Map(players.map(p=>[p.player_slot,[]]));
+    const seen=new Set();
+    for(const [i,p] of players.entries()){
+      const handles=new Map();
+      const placed=log(p[kind+"_log"],()=>true,e=>{
+        if(Number.isInteger(e.ehandle)) handles.set(e.ehandle,e.time);
+        return e.time;
+      });
+      result[i][kind]={placed,count:numeric(p[kind+"_placed"]),kills:numeric(p[counter])};
+      const left=p[kind+"_left_log"];
+      if(!Array.isArray(left)) continue;
+      for(const e of left){
+        const slot=heroes.get(e?.attackername);
+        if(!valid(e) || !Number.isInteger(slot) || (slot<128)===(p.player_slot<128) ||
+          !handles.has(e.ehandle) || e.time<handles.get(e.ehandle) || seen.has(e.ehandle)) continue;
+        seen.add(e.ehandle);
+        removed.get(slot).push([e.time,p.player_slot,e.time-handles.get(e.ehandle)]);
+      }
+    }
+    for(const s of result){
+      const rows=removed.get(s.slot).sort((a,b)=>a[0]-b[0]);
+      s[kind].removed=rows.length || s[kind].kills===0 ? rows : null;
+    }
+  }
+  return result;
+}
+
+function openDotaEvents(m,heroKey=()=>""){
+  const {combat,uses,targets,heroes}=odCombatIndex(m.players || [],heroKey);
+  const support=odSupport(m,heroes);
+  const objectives=[];
+  const types=new Map([["CHAT_MESSAGE_ROSHAN_KILL","roshan"],["CHAT_MESSAGE_AEGIS","aegis"],
+    ["CHAT_MESSAGE_FIRSTBLOOD","firstBlood"],["CHAT_MESSAGE_AEGIS_STOLEN","steal"]]);
   const buildings=[], buybacks=[], absences=[];
   const valid=t=>Number.isInteger(t) && t>=0 && t<=m.duration;
   for(const e of m.objectives || []){
-    if(e.type!=="building_kill" || !valid(e.time)) continue;
+    if(!valid(e?.time)) continue;
+    const slot=Number.isInteger(e.player_slot)?e.player_slot:null;
+    if(types.has(e.type)){
+      const rad=e.team===2?true:e.team===3?false:slot==null?null:slot<128;
+      objectives.push({time:e.time,kind:types.get(e.type),slot,rad,
+        victim:Number.isInteger(e.victim_player_slot)?e.victim_player_slot:null});
+    }
+    if(e.type!=="building_kill") continue;
+    const tower=/^npc_dota_(goodguys|badguys)_(tower[1-4](?:_top|_mid|_bot)?|(?:range|melee)_rax_(?:top|mid|bot)|fort)$/.exec(e.key);
+    if(tower) objectives.push({time:e.time,kind:"building",building:tower[2],rad:tower[1]==="goodguys",slot});
     const key=/^npc_dota_(goodguys|badguys)_(fort|tower4|(?:range|melee)_rax_(?:top|mid|bot))$/.exec(e.key);
     if(!key) continue;
     buildings.push({time:e.time,rad:key[1]==="goodguys",kind:key[2],slot:Number.isInteger(e.player_slot)?e.player_slot:null});
@@ -1861,27 +2163,88 @@ function openDotaEvents(m){
   const fights=[];
   for(const fight of m.teamfights || []){
     if(!valid(fight.start) || !valid(fight.end) || fight.end<fight.start || fight.players?.length!==10) continue;
-    const players=fight.players.map((x,i)=>({slot:i<5?i:128+i-5,damage:x?.damage,deaths:x?.deaths}));
+    const players=fight.players.map((x,i)=>{
+      const slot=i<5?i:128+i-5;
+      return {slot,damage:numeric(x?.damage),deaths:numeric(x?.deaths),
+        gold:numeric(x?.gold_delta),xp:numeric(x?.xp_delta),healing:numeric(x?.healing),
+        buybacks:numeric(x?.buybacks),kills:targets(x?.killed,slot),...uses(x)};
+    });
     fights.push({start:fight.start,end:fight.end,players});
   }
-  return {fights,buildings:buildings.sort((a,b)=>a.time-b.time),buybacks,absences};
+  return {fights,combat,support,objectives,buildings:buildings.sort((a,b)=>a.time-b.time),buybacks,absences};
 }
 
 /* ---------- 数据整理 ---------- */
-function adaptOpenDota(m, heroKey){
-  const cut = a => (a || []).slice(0, ROLE_MAX + 1);
+// Preserve minute indices when a parser skips a sample or includes pregame time.
+function odMinutes(p,values,limit){
+  if(!Array.isArray(values)) return [];
+  const result=[];
+  for(let i=0;i<values.length;i++){
+    const seconds=p.times?.length ? p.times[i] : i*60;
+    if(!Number.isInteger(seconds) || seconds<0 || seconds%60 || seconds>limit*60) continue;
+    const v=values[i];
+    result[seconds/60]=Number.isFinite(v) && v>=0 ? v : null;
+  }
+  return result;
+}
+
+// A second event at the same time against the same hero makes the link ambiguous.
+function odKillIndex(players){
+  const index=new Map();
+  for(const p of players){
+    for(const e of Array.isArray(p.kills_log) ? p.kills_log : []){
+      if(!Number.isFinite(e?.time) || !e.key) continue;
+      const id=e.time+":"+e.key;
+      index.set(id,index.has(id) ? null : p.player_slot);
+    }
+  }
+  return index;
+}
+
+function odPhaseData(p,players,duration,heroKey,killIndex){
+  const limit=duration>0 ? Math.min(360,Math.floor(duration/60)) : ROLE_MAX;
+  const samples=values=>odMinutes(p,values,limit);
+  const complete=(log,total)=>Array.isArray(log) && log.length===total &&
+    log.every(e=>Number.isFinite(e?.time) && e.time<=duration);
+  const deaths=complete(p.deaths_log,p.deaths) ? p.deaths_log : null;
+  const assists=complete(p.assists_log,p.assists) ? p.assists_log : null;
+  const assistLog=[];
+  // Unmatched assists still count toward KDA. Credit a gank only on a unique allied kill.
+  const rad=p.player_slot<128;
+  for(const {time,key} of assists || []){
+    const killer=killIndex.get(time+":"+key);
+    if(!key || killer==null || killer===p.player_slot || (killer<128)!==rad) continue;
+    const targets=players.filter(q=>(q.player_slot<128)!==rad && heroKey(q.hero_id) &&
+      key==="npc_dota_hero_"+heroKey(q.hero_id));
+    if(targets.length===1) assistLog.push([time,targets[0].player_slot]);
+  }
+  return {
+    hasKills:complete(p.kills_log,p.kills),
+    hasDeaths:Array.isArray(p.deaths_log) ? deaths!==null : undefined,
+    phaseData:true,nwt:samples(p.networth_t),hdt:samples(p.hero_damage_t),
+    tdt:samples(p.tower_damage_t),healt:samples(p.hero_healing_t),heal:p.hero_healing,
+    dl:deaths?.map(e=>e.time),deathLoss:deaths?.map(e=>e.gold_lost>=0 ? e.gold_lost : null),
+    assistTimes:assists?.map(e=>e.time),assistLog:assists ? assistLog : null
+  };
+}
+
+function adaptOpenDota(m, heroKey=()=>""){
   const bm = b => { if(!b) return null; const o = {}; for(const k in b) if(b[k] && b[k].pct != null) o[k] = Math.round(b[k].pct * 100) / 100; return o; };
   const ps = m.players || [];
-  return canonicalMatch({events:openDotaEvents(m),id:m.match_id, start:m.start_time, dur:m.duration, mode:m.game_mode, lobby:m.lobby_type, rw:m.radiant_win,
+  const killIndex=odKillIndex(ps);
+  return canonicalMatch({events:openDotaEvents(m,heroKey),id:m.match_id, start:m.start_time, dur:m.duration, mode:m.game_mode, lobby:m.lobby_type, rw:m.radiant_win,
     radiantScore:m.radiant_score,direScore:m.dire_score,
     parsed:ps.some(p => Array.isArray(p.gold_t) && p.gold_t.length > 1),
     ga:m.radiant_gold_adv || [], xa:m.radiant_xp_adv || [],
     players:ps.map(p => ({slot:p.player_slot, rad:p.player_slot < 128, hero:p.hero_id, name:p.personaname || "", acc:p.account_id || null,
+      missing:["k","d","a","lh","dn"].filter((_,i)=>!Number.isFinite([p.kills,p.deaths,p.assists,p.last_hits,p.denies][i])),
       lane:p.lane || 0, lr:p.lane_role || 0, k:p.kills | 0, d:p.deaths | 0, a:p.assists | 0, lh:p.last_hits | 0, dn:p.denies | 0,
-      gpm:p.gold_per_min, xpm:p.xp_per_min, nw:p.net_worth, level:p.level, hasAssists:Number.isInteger(p.assists), hasKills:Array.isArray(p.kills_log), hd:p.hero_damage, td:p.tower_damage,
+      gpm:p.gold_per_min, xpm:p.xp_per_min, nw:p.net_worth, level:p.level, hasAssists:Number.isInteger(p.assists), hd:p.hero_damage, td:p.tower_damage,
       items:[p.item_0, p.item_1, p.item_2, p.item_3, p.item_4, p.item_5], nt:p.item_neutral, rank:p.rank_tier,
-      bm:bm(p.benchmarks), g:cut(p.gold_t), x:cut(p.xp_t), lht:cut(p.lh_t), dnt:cut(p.dn_t),
-      kl:(p.kills_log || []).filter(e => Number.isFinite(e.time)).map(e => [e.time, e.key])}))}, "opendota", heroKey);
+      bm:bm(p.benchmarks), g:odMinutes(p,p.gold_t,ROLE_MAX), x:odMinutes(p,p.xp_t,ROLE_MAX),
+      lht:odMinutes(p,p.lh_t,ROLE_MAX), dnt:odMinutes(p,p.dn_t,ROLE_MAX),
+      ...odPhaseData(p,ps,m.duration,heroKey,killIndex),
+      kl:(Array.isArray(p.kills_log) ? p.kills_log : []).filter(e => Number.isFinite(e?.time)).map(e => [e.time, e.key])}))}, "opendota", heroKey);
 }
 
 function adaptRow(x, match){
@@ -1891,43 +2254,128 @@ function adaptRow(x, match){
     hd:x.hero_damage, td:x.tower_damage, items:[x.item_0, x.item_1, x.item_2, x.item_3, x.item_4, x.item_5], party:x.party_size,
     parsed:x.version === undefined ? undefined : x.version != null, m:match ?? null};
 }
-const cumOf = a => { const o = [0]; let s = 0; (a || []).forEach(v => { s += v || 0; o.push(s); }); return o.slice(0, ROLE_MAX + 1); };
-function asCum(a, total){
-  if(!Array.isArray(a) || a.length < 2) return [];
-  const mono = a.every((v, i) => i === 0 || (v || 0) >= (a[i - 1] || 0)), last = a[a.length - 1] || 0;
-  return mono && Math.abs(last - (total || 0)) <= Math.max(5, (total || 0) * .1) ? a.slice(0, ROLE_MAX + 1) : cumOf(a);
+// A missing delta invalidates later cumulative samples, not earlier ones.
+function cumOf(values,limit=ROLE_MAX){
+  if(!Array.isArray(values) || !values.length) return [];
+  const result=[0];
+  for(const v of values.slice(0,limit)){
+    if(!Number.isFinite(v) || v<0) break;
+    result.push(result[result.length-1]+v);
+  }
+  return result;
 }
-function adaptStratz(sm, heroKey){
+function szLevels(times,level){
+  if(!Array.isArray(times) || !times.length || times[0]>0 || times.length>30 ||
+     (Number.isInteger(level) && level!==times.length) ||
+     times.some((t,i)=>!Number.isFinite(t) || (i && t<times[i-1]))) return [];
+  return Array.from({length:ROLE_MAX+1},(_,i)=>times.filter(t=>t<=i*60).length);
+}
+
+function szEvents(p,players,duration,heroKey){
+  const s=p.stats;
+  const complete=(rows,total)=>Array.isArray(rows) && rows.length===total &&
+    rows.every(e=>Number.isFinite(e?.time) && e.time<=duration);
+  const kills=complete(s.killEvents,p.kills)?s.killEvents:null;
+  const deaths=complete(s.deathEvents,p.deaths)?s.deathEvents:null;
+  const assists=complete(s.assistEvents,p.assists)?s.assistEvents:null;
+  // A target ID alone cannot establish identity. Require an opposing hero
+  // and exactly one matching victim death at the logged second.
+  const victim=e=>{
+    if(!Number.isInteger(e.target)) return null;
+    const targets=players.filter(q=>q.isRadiant!==p.isRadiant && q.hero?.id===e.target &&
+      complete(q.stats.deathEvents,q.deaths) && q.stats.deathEvents.some(d=>d.time===e.time));
+    return targets.length===1?targets[0]:null;
+  };
+  const links=[];
+  for(const e of assists || []){
+    const target=victim(e);
+    if(!target) continue;
+    const allies=players.filter(q=>q.isRadiant===p.isRadiant && complete(q.stats.killEvents,q.kills) &&
+      q.stats.killEvents.some(k=>k.time===e.time && k.target===e.target));
+    if(allies.length===1 && allies[0]!==p) links.push([e.time,target.slot]);
+  }
+  return {
+    hasAssists:Number.isInteger(p.assists),hasKills:!!kills,hasDeaths:!!deaths,
+    kl:(kills || []).map(e=>[e.time,victim(e) && heroKey(e.target)?"npc_dota_hero_"+heroKey(e.target):null]),
+    dl:deaths?.map(e=>e.time),deathLoss:deaths?.map(e=>Number.isFinite(e.goldLost) && e.goldLost>=0?e.goldLost:null),
+    assistTimes:assists?.map(e=>e.time),assistLog:assists?links:null
+  };
+}
+function adaptStratz(sm, heroKey=()=>""){
   const ps = (sm && sm.players || []).filter(Boolean);
-  if(!sm || !sm.parsedDateTime || ps.length < 10 || !ps.every(p => p.stats && Array.isArray(p.stats.networthPerMinute) && p.stats.networthPerMinute.length > 1)) return null;
+  if(!sm || !sm.parsedDateTime || ps.length!==10 || ps.filter(p=>p.isRadiant===true).length!==5 || ps.filter(p=>p.isRadiant===false).length!==5 || !ps.every(p => p.stats && Array.isArray(p.stats.networthPerMinute) && p.stats.networthPerMinute.length > 1)) return null;
   const LM = {SAFE_LANE:1, MID_LANE:2, OFF_LANE:3, JUNGLE:4, ROAMING:0}, idx = {r:0, d:0};
-  const players = ps.slice().sort((a, b) => (a.playerSlot || 0) - (b.playerSlot || 0)).map(p => {
-    const rad = !!p.isRadiant, lr = LM[p.lane] != null ? LM[p.lane] : 0, i = rad ? idx.r++ : idx.d++, s = p.stats, pm = /POSITION_(\d)/.exec(p.position || "");
-    return {slot:rad ? i : 128 + i, rad, hero:p.hero && p.hero.id, name:(p.steamAccount && p.steamAccount.name) || "", acc:p.steamAccountId || null,
+  const roster=ps.slice().sort((a,b)=>(a.playerSlot || 0)-(b.playerSlot || 0))
+    .map(p=>({...p,slot:p.isRadiant?idx.r++:128+idx.d++}));
+  const players=roster.map(p=>{
+    const rad = !!p.isRadiant, lr = LM[p.lane] != null ? LM[p.lane] : 0, s = p.stats, pm = /POSITION_(\d)/.exec(p.position || "");
+    return {slot:p.slot, rad, hero:p.hero && p.hero.id, name:(p.steamAccount && p.steamAccount.name) || "", acc:p.steamAccountId || null,
       lane:lr === 2 ? 2 : lr === 1 ? (rad ? 1 : 3) : lr === 3 ? (rad ? 3 : 1) : lr === 4 ? 4 : 0, lr, declaredPosition:pm ? +pm[1] : null,
+      missing:["k","d","a","lh","dn"].filter((_,i)=>!Number.isFinite([p.kills,p.deaths,p.assists,p.numLastHits,p.numDenies][i])),
       k:p.kills | 0, d:p.deaths | 0, a:p.assists | 0, lh:p.numLastHits | 0, dn:p.numDenies | 0, gpm:p.goldPerMinute, xpm:p.experiencePerMinute, nw:p.networth, hd:p.heroDamage, td:p.towerDamage,
       items:[p.item0Id, p.item1Id, p.item2Id, p.item3Id, p.item4Id, p.item5Id], nt:p.neutral0Id, rank:null, bm:null,
-      g:s.networthPerMinute.slice(0, ROLE_MAX + 1), x:cumOf(s.experiencePerMinute), lht:asCum(s.lastHitsPerMinute, p.numLastHits), dnt:asCum(s.deniesPerMinute, p.numDenies),
-      hasAssists:Number.isInteger(p.assists), hasKills:Array.isArray(s.killEvents), hasDeaths:Array.isArray(s.deathEvents), kl:(s.killEvents || []).filter(e => e && e.time <= ROLE_MAX * 60).map(e => [e.time, null]), dl:(s.deathEvents || []).filter(e => e && e.time <= ROLE_MAX * 60).map(e => e.time)};
+      g:s.networthPerMinute.slice(0,ROLE_MAX+1),nwt:s.networthPerMinute.slice(0,ROLE_MAX+1),
+      x:cumOf(s.experiencePerMinute),lht:cumOf(s.lastHitsPerMinute),dnt:cumOf(s.deniesPerMinute),
+      level:p.level,levels:szLevels(s.level,p.level),heal:p.heroHealing,
+      hdt:cumOf(s.heroDamagePerMinute),tdt:cumOf(s.towerDamagePerMinute),healt:cumOf(s.healPerMinute,360),
+      ...szEvents(p,roster,sm.durationSeconds,heroKey)};
   });
   return canonicalMatch({id:sm.id, start:sm.startDateTime, dur:sm.durationSeconds, rw:sm.didRadiantWin, parsed:true, src:"stratz", fixedPos:players.every(p => p.declaredPosition),
     ga:sm.radiantNetworthLeads || [], xa:sm.radiantExperienceLeads || [], players}, "stratz", heroKey);
 }
 const steamAcc = s => { try{ return s && s !== "0" ? Number(BigInt(s) - 76561197960265728n) : null; }catch(e){ return null; } };
+// Combat log identifiers are hero names, not player IDs. Never assign
+// events when a hero is missing or represented by more than one player.
+function replayTactics(res,players,heroKey){
+  if(!Array.isArray(res.actions)) return;
+  const byName=new Map(),groups=new Map();
+  for(const p of players){
+    const key=heroKey(p.hero);
+    if(!key) continue;
+    const name="npc_dota_hero_"+key;
+    byName.set(name,byName.has(name)?null:p);
+    groups.set(p,new Map());
+  }
+  for(const [t,actor,name,target,type] of res.actions){
+    const p=byName.get(actor);
+    if(!p || !Number.isFinite(t) || ![5,6].includes(type) || !/^[a-z0-9_]{1,100}$/i.test(name)) continue;
+    const map=groups.get(p);
+    if(!map.has(name)) map.set(name,[type,name,[]]);
+    map.get(name)[2].push([t,byName.get(target)?.slot ?? null]);
+  }
+  for(const [i,p] of players.entries()){
+    const raw=res.players[i],group=groups.get(p);
+    const actions=group?[...group.values()]:[];
+    const tps=group?.get("item_tpscroll")?.[2] || [];
+    const jumps=raw.jumps || [],used=new Set();
+    const teleports=tps.map(([t])=>{
+      const candidates=jumps.filter(j=>!used.has(j) && j[5]<=t && j[0]-t>=2 && j[0]-t<=8);
+      if(candidates.length!==1) return [t];
+      const jump=candidates[0];
+      if(tps.filter(([other])=>jump[0]-other>=2 && jump[0]-other<=8).length!==1) return [t];
+      used.add(jump);
+      return [t,...jump.slice(0,5)];
+    });
+    p.tactics={actions,teleports,clashes:raw.clashes || []};
+  }
+}
+
 function adaptReplay(res, base, row, file, heroKey, itemId){
-  const b = base ? adaptOpenDota(base, heroKey) : null, durMin = Math.max(1, (res.dur || (b && b.dur) || 0) / 60), byPid = new Map();
+  const durMin = Math.max(1, (res.dur || 0) / 60), byPid = new Map();
   const players = res.players.map(p => {
-    const rad = p.team === 2, slot = rad ? p.slot : 128 + p.slot, bp = b && b.players.find(x => x.slot === slot);
+    const rad = p.team === 2, slot = rad ? p.slot : 128 + p.slot;
     let steam = p.steam; if(!steam || steam === "0"){ const f = (res.info || []).find(x => x.name === p.name && x.team === p.team); steam = f && f.steam; }
     const c = p.pos || {}, ln = {top:c.top | 0, mid:c.mid | 0, bot:c.bot | 0}, tot = ln.top + ln.mid + ln.bot + (c.jng | 0);
     const best = Object.keys(ln).sort((x, y) => ln[y] - ln[x])[0];
     const lane = !tot ? 0 : ln[best] / tot >= .4 ? {top:3, mid:2, bot:1}[best] : 4;
-    const o = {siege:p.siege,activity:p.activity,conduct:p.conduct,slot, rad, hero:p.hero || (bp && bp.hero), name:(bp && bp.name) || p.name, acc:(bp && bp.acc) || steamAcc(steam),
+    const o = {siege:p.siege,activity:p.activity,conduct:p.conduct,slot, rad, hero:p.hero, name:p.name, acc:steamAcc(steam),
+      missing:["k","d","a","lh","dn"].filter(key=>!Number.isFinite(p[key])),
       lane, lr:lane === 2 ? 2 : lane === 4 ? 4 : lane === 0 ? 0 : (lane === 1) === rad ? 1 : 3,
-      k:bp ? bp.k : p.k | 0, d:bp ? bp.d : p.d | 0, a:bp ? bp.a : p.a | 0, lh:bp ? bp.lh : p.lh | 0, dn:bp ? bp.dn : p.dn | 0,
-      gpm:bp ? bp.gpm : p.gold != null ? Math.round(p.gold / durMin) : null, xpm:bp ? bp.xpm : p.xp != null ? Math.round(p.xp / durMin) : null,
-      hasAssists:bp?.hasAssists ?? Number.isInteger(p.a), kda:p.kda,hdt:p.hdt,levels:p.levels, level:bp?.level, totalXp:p.xp, nw:bp ? bp.nw : p.nw, hd:bp ? bp.hd : p.hd, td:bp ? bp.td : p.td,
-      items:bp ? bp.items : (p.items || []).map(itemId), nt:bp ? bp.nt : itemId(p.nt), rank:bp ? bp.rank : null, bm:bp ? bp.bm : null,
+      k:p.k | 0, d:p.d | 0, a:p.a | 0, lh:p.lh | 0, dn:p.dn | 0,
+      gpm:p.gold != null ? Math.round(p.gold / durMin) : null, xpm:p.xp != null ? Math.round(p.xp / durMin) : null,
+      nwt:p.nwt,tdt:p.tdt,healt:p.healt,heal:p.heal,
+      hasAssists:Number.isInteger(p.a), kda:p.kda,hdt:p.hdt,levels:p.levels, level:p.level, totalXp:p.xp, nw:p.nw, hd:p.hd, td:p.td,
+      items:(p.items || []).map(itemId), nt:itemId(p.nt), rank:null, bm:null,
       g:(p.g || []).slice(0, ROLE_MAX + 1), x:(p.x || []).slice(0, ROLE_MAX + 1), lht:(p.lht || []).slice(0, ROLE_MAX + 1), dnt:(p.dnt || []).slice(0, ROLE_MAX + 1), kl:[], dl:[]};
     byPid.set(p.pid, o); return o;
   });
@@ -1954,20 +2402,28 @@ function adaptReplay(res, base, row, file, heroKey, itemId){
       player.assistLog.push([time,byPid.get(victim).slot]);
     }
   }
+  replayTactics(res,players,heroKey);
   const fullGa = res.ga || [];
-  return canonicalMatch({events:b?.id===+res.matchId?b.events:null,id:+res.matchId, start:(b && b.start) || (row && row.start) || Math.round(file.lastModified / 1000), dur:res.dur || (b && b.dur) || 0,
-    radiantScore:b?.radiantScore,direScore:b?.direScore,
-    rw:[2,3].includes(res.winner) ? res.winner === 2 : b?.winnerKnown ? b.rw : null, parsed:true, src:"replay", ga:fullGa, xa:res.xa || [], players}, "replay", heroKey);
+  const replay=canonicalMatch({id:+res.matchId, start:row?.start || Math.round(file.lastModified / 1000), dur:res.dur || 0,
+    rw:[2,3].includes(res.winner) ? res.winner === 2 : null, parsed:true, ga:fullGa, players}, "replay", heroKey);
+  if(!base || base.match_id!==replay.id) return replay;
+  return fuseMatches(replay,adaptOpenDota(base,heroKey)) ?? replay;
 }
 // Browser boundary: inject preferences, hero metadata and local match lookup.
 const heroKeyFor = id => hero(id)[2];
 const slim = payload => adaptOpenDota(payload, heroKeyFor);
 const fromStratz = payload => adaptStratz(payload, heroKeyFor);
-const fromReplay = (result,base,row,file) => adaptReplay(result,base,row,file,heroKeyFor,itemId);
+function fromReplay(result,base,row,file){
+  const replay=adaptReplay(result,base,row,file,heroKeyFor,itemId);
+  const prior=readMatch(row?.m || cache[replay.id]);
+  if(!prior) return replay;
+  return fuseMatches(replay,prior) ?? replay;
+}
 
 function readMatch(raw){
   if(!raw) return null;
   if(raw.schemaVersion===MATCH_SCHEMA && raw._v!==0){
+    if(!raw.provenance) raw.provenance=matchProvenance(null,raw.src);
     if(raw.ratingVersion!==RATING_VERSION) applyMatchRatings(raw);
     return raw;
   }
@@ -2095,8 +2551,10 @@ async function run(){
 function attachDetails(r,m){
   if(!m || m.id!==r.id || r.m?.src==="replay") return false;
   if(m.parsed){
-    r.m=m;
-    cache[r.id]=m;
+    const combined=r.m?.src==="stratz"?fuseMatches(m,r.m):m;
+    if(!combined) return false;
+    r.m=combined;
+    cache[r.id]=combined;
     delete r.scoreboard;
     return true;
   }
@@ -2127,45 +2585,89 @@ async function loadScoreboard(row,retry=false){
 // Retry only the match currently being reviewed, never the entire cached list.
 const phaseRequests=new WeakMap();
 function needsReviewData(m){
-  return needsPhaseData(m) || (m?.parsed && m.src==="opendota" && !m.events?.fights);
+  return needsPhaseData(m) || (m?.parsed && m.src==="opendota" &&
+    (!m.events?.fights || !m.events.combat || !m.events.support || m.players.some(p=>!p.phaseData)));
 }
 function supplementMinutes(old,fresh){
-  if(!needsReviewData(old) || !fresh?.parsed || old.id!==fresh.id || old.players.length!==fresh.players.length) return null;
-  let improved=!old.events?.fights && !!fresh.events?.fights;
+  if(!needsReviewData(old) || !fresh?.parsed || fresh.src!=="opendota" || old.id!==fresh.id || old.players.length!==fresh.players.length) return null;
+  const enrich=!old.events?.combat && !!fresh.events?.combat;
+  let improved=enrich || (!old.events?.support && !!fresh.events?.support) || (!old.events?.fights && !!fresh.events?.fights);
   const players=[];
   for(const p of old.players){
     const q=fresh.players.find(x=>x.slot===p.slot && x.hero===p.hero);
     if(!q) return null;
     const merged={...p};
-    for(const field of ["g","x","lht","dnt"]){
+    for(const field of ["g","x","lht","dnt","nwt","hdt","tdt","healt"]){
       const values=[...(p[field]||[])];
-      q[field].forEach((v,i)=>{
+      q[field]?.forEach((v,i)=>{
         if(Number.isFinite(v) && !Number.isFinite(values[i])){
           values[i]=v;
-          if((field==="g" || field==="x") && [10,20,35].includes(i)) improved=true;
+          improved=true;
         }
       });
       merged[field]=values;
     }
+    if(q.phaseData && !p.phaseData){
+      merged.phaseData=true;
+      improved=true;
+    }
+    if(p.heal==null && q.heal!=null){ merged.heal=q.heal; improved=true; }
+    if(q.assistTimes?.length===p.a && !p.assistTimes){
+      merged.hasAssists=q.hasAssists;
+      merged.assistTimes=q.assistTimes;
+      merged.assistLog=q.assistLog;
+      improved=true;
+    }
+    if(q.dl?.length===p.d && !p.dl){
+      merged.dl=q.dl;
+      merged.hasDeaths=true;
+      merged.deathLoss=q.deathLoss;
+      improved=true;
+    }
     if(q.hasKills && q.kl.length===p.k && q.kl.length>p.kl.length){
       merged.kl=q.kl;
       merged.hasKills=true;
+      improved=true;
     }
     players.push(merged);
   }
-  return improved ? {...old,players,events:old.events ? {...old.events,fights:old.events.fights || fresh.events?.fights} : fresh.events} : null;
+  if(!improved) return null;
+  // An older cached response may cover more fights than the refreshed one.
+  const fights=old.events?.fights;
+  const incoming=fresh.events?.fights;
+  const upgrade=enrich && incoming && fights?.every(f=>incoming.some(g=>g.start===f.start && g.end===f.end));
+  const updated={...old,players,events:old.events ?
+    {...old.events,support:old.events.support ?? fresh.events?.support,
+      combat:old.events.combat ?? fresh.events?.combat,
+      objectives:old.events.objectives ?? fresh.events?.objectives,
+      fights:upgrade ? incoming : fights ?? incoming}
+    : fresh.events};
+  applyMatchRatings(updated);
+  return updated;
 }
 
 async function refreshPhaseData(row,retry=false){
   const old=row?.m;
-  if(!needsReviewData(old) || S.offline || !Number.isSafeInteger(row.id)) return;
+  const crossSource=old?.parsed && ["replay","stratz"].includes(old.src) &&
+    (!old.provenance?.sources.includes("opendota") || !old.events?.support);
+  if((!crossSource && !needsReviewData(old)) || S.offline || !Number.isSafeInteger(row.id)) return;
   const state=phaseRequests.get(old);
   if(state==="loading" || (state && !retry)) return;
   phaseRequests.set(old,"loading");
   const run=S.run;
   try{
-    const fresh=slim(await api("/matches/"+row.id));
-    const updated=supplementMinutes(old,fresh);
+    const legacyStratz=old.src==="stratz" && S.szUse && szToken() &&
+      old.players.every(p=>!p.nwt?.length);
+    let fresh;
+    try{ fresh=slim(await api("/matches/"+row.id)); }
+    catch(error){ if(!legacyStratz) throw error; }
+    let updated=crossSource ? (fresh?.parsed ? fuseMatches(old,fresh) : null) : supplementMinutes(old,fresh);
+    // Upgrade only the selected legacy match, after the OpenDota fallback.
+    if(!updated && legacyStratz && row.m===old && S.run===run && !S.offline && S.szUse && szToken()){
+      const [payload]=await stratzMatches([row.id]);
+      const richer=fromStratz(payload);
+      if(richer) updated=fuseMatches(old,richer);
+    }
     if(updated && row.m===old && cache[row.id]===old && S.run===run){
       phaseRequests.set(updated,"partial");
       cache[row.id]=updated;
@@ -2263,8 +2765,56 @@ function cleanPQ(){ const lim = nowS() - 3 * 86400; Object.keys(PQ).forEach(k =>
 /* ---------- STRATZ：第二数据源 ---------- */
 const STRATZ_URL = "https://api.stratz.com/graphql";
 const SZ_PLAYER = "steamAccountId playerSlot isRadiant lane position kills deaths assists networth numLastHits numDenies goldPerMinute experiencePerMinute heroDamage towerDamage item0Id item1Id item2Id item3Id item4Id item5Id neutral0Id hero { id } steamAccount { name }";
-const szFrag = lh => `fragment M on MatchType { id didRadiantWin durationSeconds startDateTime parsedDateTime radiantNetworthLeads radiantExperienceLeads players { ${SZ_PLAYER} stats { networthPerMinute experiencePerMinute${lh ? " lastHitsPerMinute deniesPerMinute" : ""} killEvents { time } deathEvents { time } } } }`;
-let szLH = true;
+// Only allow known fields. Introspection is optional and never required to load matches.
+const SZ_FIELDS={
+  MatchPlayerType:["heroHealing","level"],
+  MatchPlayerStatsType:["lastHitsPerMinute","deniesPerMinute","heroDamagePerMinute",
+    "towerDamagePerMinute","healPerMinute","level","assistEvents"],
+  MatchPlayerStatsKillEventType:["target"],
+  MatchPlayerStatsDeathEventType:["goldLost"],
+  MatchPlayerStatsAssistEventType:["target"]
+};
+const szDisabled=new Set();
+const szField=(type,name)=>!szDisabled.has(type+"."+name);
+function szFrag(){
+  const fields=type=>SZ_FIELDS[type].filter(k=>szField(type,k) && k!=="assistEvents").join(" ");
+  const assists=szField("MatchPlayerStatsType","assistEvents") ?
+    "assistEvents { time "+fields("MatchPlayerStatsAssistEventType")+" }" : "";
+  return `fragment M on MatchType { id didRadiantWin durationSeconds startDateTime parsedDateTime
+    radiantNetworthLeads radiantExperienceLeads players { ${SZ_PLAYER} ${fields("MatchPlayerType")}
+    stats { networthPerMinute experiencePerMinute ${fields("MatchPlayerStatsType")}
+      killEvents { time ${fields("MatchPlayerStatsKillEventType")} }
+      deathEvents { time ${fields("MatchPlayerStatsDeathEventType")} } ${assists} } } }`;
+}
+function szPrune(errors,all=false){
+  const before=szDisabled.size;
+  for(const [type,fields] of Object.entries(SZ_FIELDS)){
+    for(const key of fields){
+      if(all || errors.some(e=>new RegExp("\\b"+key+"\\b","i").test(e.message || "") &&
+        (!Object.keys(SZ_FIELDS).some(t=>e.message.includes(t)) || e.message.includes(type)))){
+        szDisabled.add(type+"."+key);
+      }
+    }
+  }
+  return before!==szDisabled.size;
+}
+async function szDiscover(){
+  const types=Object.keys(SZ_FIELDS);
+  const query=types.map(type=>`${type}: __type(name:"${type}") { fields { name } }`).join(" ");
+  const res=await stratz("query { "+query+" }");
+  if(!res.data?.MatchPlayerStatsType?.fields?.length) return null;
+  szDisabled.clear();
+  const supported=[];
+  for(const type of types){
+    const fields=res.data[type]?.fields;
+    if(!Array.isArray(fields)) continue;
+    for(const key of SZ_FIELDS[type]){
+      if(fields.some(f=>f.name===key)) supported.push(type+"."+key);
+      else szDisabled.add(type+"."+key);
+    }
+  }
+  return supported;
+}
 const szToken = () => $("sztoken").value.trim();
 async function stratz(query, variables){
   const tok = szToken();
@@ -2275,31 +2825,51 @@ async function stratz(query, variables){
   if(r.status === 401) throw new Error("token 无效或已过期，请到 stratz.com/api 重新获取");
   if(r.status === 403) throw new Error("STRATZ 拒绝了请求（403）。可能是浏览器发不出 STRATZ 要求的请求头（Chrome 会这样，可以换 Firefox），或同一个 token 刚在别的 IP 上用过（等一小时）");
   if(r.status === 429) throw new Error("请求太频繁，请稍后再试");
-  if(!r.ok) throw new Error("STRATZ 返回错误 " + r.status);
+  if(!r.ok && r.status!==400) throw new Error("STRATZ 返回错误 " + r.status);
   const j = await r.json();
+  if(r.status===400 && !j.errors?.length) throw new Error("STRATZ 返回错误 400");
   return {data:j.data || null, errors:j.errors || null};
 }
 async function stratzTest(){
-  const out = $("szres"); out.className = ""; out.textContent = "正在测试…";
+  const out = $("szres"); out.title=""; out.className = ""; out.textContent = "正在测试…";
   try{
     const res = await stratz("query { constants { gameVersions { id } } }");
-    if(res.data && res.data.constants){ out.textContent = "连接成功"; out.className = "ok"; }
+    if(res.data && res.data.constants){
+      const fields=await szDiscover().catch(()=>null);
+      out.textContent=fields ? "连接成功 · 扩展字段 "+fields.length : "连接成功 · 查询时检查扩展字段";
+      out.title=fields?.join("\n") || "";
+      out.className="ok";
+    }
     else throw new Error(res.errors ? res.errors.map(e => e.message).join("；") : "返回了意外的数据");
   }catch(e){ out.textContent = e.message; out.className = "err"; }
   saveSz();
 }
 async function stratzMatches(ids){
-  const q = lh => `query(${ids.map((_, i) => `$a${i}: Long!`).join(", ")}) { ${ids.map((_, i) => `m${i}: match(id: $a${i}) { ...M }`).join(" ")} } ${szFrag(lh)}`;
+  const q = () => `query(${ids.map((_, i) => `$a${i}: Long!`).join(", ")}) { ${ids.map((_, i) => `m${i}: match(id: $a${i}) { ...M }`).join(" ")} } ${szFrag()}`;
   const vars = {}; ids.forEach((id, i) => vars["a" + i] = id);
-  let res = await stratz(q(szLH), vars);
-  if(szLH && res.errors && res.errors.some(e => /lastHitsPerMinute|deniesPerMinute/.test(e.message || ""))){ szLH = false; res = await stratz(q(false), vars); }
+  let res=await stratz(q(),vars);
+  // One targeted retry, then the original minimum query. Never retry HTTP auth or quota errors.
+  for(let i=0;i<2 && !res.data && res.errors?.length;i++){
+    if(!res.errors.some(e=>/does not exist|cannot query field|unknown field|not defined|GRAPHQL_VALIDATION_FAILED/i.test(
+      (e.message || "")+" "+(e.extensions?.code || "")))) break;
+    if(!szPrune(res.errors,i===1) && !szPrune([],true)) break;
+    res=await stratz(q(),vars);
+  }
   if(!res.data) throw new Error("查询失败：" + (res.errors || []).map(e => e.message).join("；").slice(0, 160));
   return ids.map((_, i) => res.data["m" + i] || null);
 }
 /* 把外部来源的比赛挂到列表行上：按账号找到「我」，保证我的位置编号和列表一致 */
 function attach(r, m){
   const me = S.acc && m.players.find(p => p.acc && String(p.acc) === String(S.acc));
-  if(me && me.slot !== r.slot){ const o = m.players.find(p => p.slot === r.slot); if(o) o.slot = me.slot; me.slot = r.slot; }
+  const o=m.players.find(p=>p.slot===r.slot);
+  if(m.src==="stratz" && me && o && me.rad===r.rad && me.slot!==r.slot){
+    const old=me.slot;
+    for(const p of m.players) for(const pair of p.assistLog || []){
+      if(pair[1]===old) pair[1]=r.slot;
+      else if(pair[1]===r.slot) pair[1]=old;
+    }
+    o.slot=old; me.slot=r.slot;
+  }
   r.m = m; cache[r.id] = m; if(PQ[r.id]){ delete PQ[r.id]; savePQ(); }
 }
 async function stratzFill(tok){
@@ -2311,7 +2881,13 @@ async function stratzFill(tok){
     setStatus(`正在从 STRATZ 补充数据 ${Math.min(i + 5, todo.length)} / ${todo.length} …`); setBar(i / todo.length);
     let res;
     try{ res = await stratzMatches(batch.map(r => r.id)); }catch(e){ S.szErr = e.message; return; }
-    batch.forEach((r, j) => { const m = fromStratz(res[j]); if(m) attach(r, m); else S.szMiss.add(r.id); });
+    if(tok!==S.run) return;
+    batch.forEach((r,j)=>{
+      const m=fromStratz(res[j]);
+      if(!m || m.id!==r.id){ S.szMiss.add(r.id); return; }
+      const merged=r.m ? fuseMatches(r.m,m) : m;
+      if(merged) attach(r,merged);
+    });
     saveCache(); render();
     if(i + 5 < todo.length) await sleep(800);
   }
@@ -2477,6 +3053,70 @@ self.onmessage = async ev => {
     self.postMessage({ type: "done", id, res: await parseDemo(file, pct => self.postMessage({ type: "progress", id, pct }), ev.data.coach) });
   }catch(e){ self.postMessage({ type: "error", id, code: String(e && e.message || e) }); }
 };
+// One-second traces stay inside the worker. Persist only observed jumps and
+// local fight summaries, not the full coordinate history.
+function sampleTrace(q,sec,o){
+  const h=q.hero;
+  if(!h) return;
+  const pos=readPos(h),hp=h.getField("m_iHealth");
+  if(!pos?.every(Number.isFinite) || !Number.isFinite(hp)) return;
+  const ratio=(n,max)=>Number.isFinite(n) && max>0 ? Math.min(100,Math.round(100*n/max)) : null;
+  o.trace ||= [];
+  o.trace[sec]={x:Math.round(pos[0]*9216),y:Math.round(pos[1]*9216),alive:hp>0,
+    hp:ratio(hp,h.getField("m_iMaxHealth")),mana:ratio(h.getField("m_flMana"),h.getField("m_flMaxMana")),
+    k:q.b.m_iKills,a:q.b.m_iAssists,d:q.b.m_iDeaths,damage:q.d?.m_flHeroDamage,
+    tower:q.d?.m_flTowerDamage,lh:q.d?.m_iLastHitCount};
+}
+function replayMovement(roster,states,kills){
+  const distance=(a,b)=>Math.round(Math.hypot(a.x-b.x,a.y-b.y));
+  const traces=roster.map(p=>states.get(p.pid)?.trace || []);
+  const change=(a,b,key)=>Number.isFinite(a?.[key]) && Number.isFinite(b?.[key]) && b[key]>=a[key] ?
+    Math.round(b[key]-a[key]):null;
+  const local=(pos,t,team)=>traces.filter((trace,j)=>roster[j].team===team &&
+    trace[t]?.alive && distance(trace[t],pos)<=2000).length;
+  for(const [i,p] of roster.entries()){
+    const trace=traces[i];
+    p.jumps=[]; p.clashes=[];
+    let since=0;
+    for(let t=1;t<trace.length;t++){
+      const a=trace[t-1],b=trace[t];
+      if(!a?.alive || !b?.alive || change(a,b,"d")!==0){ since=t; continue; }
+      if(distance(a,b)<2200) continue;
+      const next=trace[t+15];
+      const k=change(b,next,"k"),assists=change(b,next,"a");
+      p.jumps.push([t,distance(a,b),local(b,t,p.team)-1,local(b,t,5-p.team),
+        k==null || assists==null ? null : k+assists,since]);
+    }
+  }
+  // Anchor on the last living sample of a victim. Two nearby deaths and
+  // a 3v3 presence distinguish a fight from an isolated pickoff.
+  const deaths=[];
+  for(const [time,,victim] of kills){
+    const trace=traces[roster.findIndex(p=>p.pid===victim)];
+    if(!trace || !Number.isFinite(time)) continue;
+    const sec=Math.floor(time);
+    const pos=[trace[sec],trace[sec-1],trace[sec-2]].find(v=>v?.alive);
+    if(pos) deaths.push({sec,pos,victim});
+  }
+  deaths.sort((a,b)=>a.sec-b.sec);
+  let last=-1;
+  for(const {sec,pos,victim} of deaths){
+    if(sec<last || sec<6 || !deaths.some(v=>v.sec>=sec && v.sec<=sec+12 &&
+       v.victim!==victim && distance(pos,v.pos)<=2500)) continue;
+    if(![2,3].every(team=>local(pos,sec-1,team)>=3)) continue;
+    const start=sec-5,end=sec+15;
+    if(!traces.every(trace=>trace[start] && trace[end])) continue;
+    last=end+5;
+    for(const [i,trace] of traces.entries()){
+      const a=trace[start],b=trace[end],points=trace.slice(start,end+1).filter(v=>v?.alive);
+      const complete=trace.slice(start,end+1).filter(Boolean).length===end-start+1;
+      const closest=complete && points.length?Math.min(...points.map(v=>distance(v,pos))):null;
+      const k=change(a,b,"k"),assists=change(a,b,"a");
+      roster[i].clashes.push([sec,closest,a.hp,a.mana,change(a,b,"damage"),change(a,b,"tower"),
+        change(a,b,"lh"),k==null || assists==null ? null:k+assists,change(a,b,"d")]);
+    }
+  }
+}
 // Death notifications can name a player even when their kill counter did
 // not advance. Preserve the death, but never guess between nearby victims.
 function reconcileKills(events,players,states){
@@ -2496,7 +3136,7 @@ function reconcileKills(events,players,states){
 }
 async function parseDemo(file, onPct, detailed=false){
   const parser = new D.Parser();
-  const history = [], per = new Map(), kills = [], ga = [], xa = [];
+  const history = [], per = new Map(), kills = [], ga = [], xa = [], actions=[];
   let nextAssist = -Infinity;
   let nextActivity = 30, nextCoach = 0, info = null, nextMin = 0, nextPos = 60, lastPct = -1;
   const P = pid => { if(!per.has(pid)) per.set(pid, { killWindows: [], assistWindows: [], kda: [], hdt: [], levels: [], g: [], x: [], lht: [], dnt: [], pos: { top: 0, mid: 0, bot: 0, jng: 0, base: 0 } }); return per.get(pid); };
@@ -2522,6 +3162,7 @@ async function parseDemo(file, onPct, detailed=false){
       if(s>=0) sampleSiege(list,s,P);
       for(const q of list){
         const state = P(q.pid), count = q.b.m_iAssists;
+        if(s>=0 && !detailed) sampleTrace(q,Math.floor(s),state);
         const killsNow=q.b.m_iKills;
         if(Number.isInteger(killsNow)){
           if(killsNow>state.killCount && s-state.killAt<=1.5)
@@ -2634,8 +3275,11 @@ async function parseDemo(file, onPct, detailed=false){
         const gold = q.d ? (q.d.m_iTotalEarnedGold != null ? q.d.m_iTotalEarnedGold : q.d.m_iNetWorth) : null;
         const xp = q.d && q.d.m_iTotalEarnedXP != null ? q.d.m_iTotalEarnedXP : q.hero ? q.hero.getField("m_iCurrentXP") : null;
         if(nextMin <= TMAX){ const o = P(q.pid); o.hdt[nextMin] = q.d?.m_flHeroDamage ?? null;
+          (o.nwt ||= [])[nextMin]=q.d?.m_iNetWorth ?? null;
+          (o.tdt ||= [])[nextMin]=q.d?.m_flTowerDamage ?? null;
           o.levels[nextMin] = q.hero?.getField("m_iCurrentLevel") ?? q.b.m_iLevel ?? null;
           o.kda[nextMin] = [q.b.m_iKills, q.b.m_iDeaths, q.b.m_iAssists]; o.g[nextMin] = gold; o.x[nextMin] = xp; o.lht[nextMin] = q.d ? q.d.m_iLastHitCount : null; o.dnt[nextMin] = q.d ? q.d.m_iDenyCount : null; }
+        if(nextMin<=360) (P(q.pid).healt ||= [])[nextMin]=q.d?.m_fHealing ?? null;
         const nw = q.d ? q.d.m_iNetWorth || 0 : 0;
         if(q.team === 2){ rg += nw; rx += xp || 0; } else { dg += nw; dx += xp || 0; }
       }
@@ -2643,6 +3287,17 @@ async function parseDemo(file, onPct, detailed=false){
     }
   });
   parser.registerPostInterceptor(D.InterceptorStage.MESSAGE_PACKET, (dp, mp) => {
+    if(!detailed && mp.is(D.MessagePacketType.DOTA_UM_COMBAT_LOG_DATA_HLTV)){
+      const e=mp.data;
+      if(!e || (e.type!==5 && e.type!==6) || !e.isAttackerHero || e.isAttackerIllusion) return;
+      const demo=parser.getDemo(),t=clock(demo);
+      const table=demo.stringTableContainer.getByType(D.StringTableType.COMBAT_LOG_NAMES);
+      const name=id=>Number.isInteger(id)?table?.getEntryById(id)?.key:null;
+      const actor=name(e.attackerName),key=name(e.inflictorName);
+      if(Number.isFinite(t) && actor && key)
+        actions.push([Math.round(t*10)/10,actor,key,e.isTargetHero && !e.isTargetIllusion?name(e.targetName):null,e.type]);
+      return;
+    }
     if(!mp.is(D.MessagePacketType.DOTA_UM_CHAT_EVENT)) return;
     const k = mp.data; if(!k || k.type !== 0) return;
     const s = clock(parser.getDemo());
@@ -2666,9 +3321,10 @@ async function parseDemo(file, onPct, detailed=false){
     out.players.push({ pid: q.pid, team: q.team, slot: q.b.m_iTeamSlot, hero: q.b.m_nSelectedHeroID, name: q.a.m_iszPlayerName || "", steam: steam != null ? String(steam) : null,
       k: q.b.m_iKills, d: q.b.m_iDeaths, a: q.b.m_iAssists, lh: q.d ? q.d.m_iLastHitCount : null, dn: q.d ? q.d.m_iDenyCount : null, nw: q.d ? q.d.m_iNetWorth : null,
       hd: q.d ? q.d.m_flHeroDamage : null, td: q.d ? q.d.m_flTowerDamage : null, gold: q.d ? q.d.m_iTotalEarnedGold : null, xp: q.d ? q.d.m_iTotalEarnedXP : null,
-      items, nt, siege:o.siege, activity:o.activity, conduct:o.conduct, coach:o.coach, assistWindows:o.assistWindows, kda: o.kda, hdt:o.hdt, levels:o.levels, g: o.g, x: o.x, lht: o.lht, dnt: o.dnt, pos: o.pos });
+      items, nt, nwt:o.nwt,tdt:o.tdt,healt:o.healt,heal:q.d?.m_fHealing, siege:o.siege, activity:o.activity, conduct:o.conduct, coach:o.coach, assistWindows:o.assistWindows, kda: o.kda, hdt:o.hdt, levels:o.levels, g: o.g, x: o.x, lht: o.lht, dnt: o.dnt, pos: o.pos });
   }
   reconcileKills(kills,out.players,per);
+  if(!detailed){ replayMovement(out.players,per,kills); out.actions=actions; }
   await parser.dispose();
   return out;
 }`;
@@ -3688,6 +4344,58 @@ function csvExport(F){
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   setStatus(`已导出 ${F.length} 场比赛（${tl(T)}的数据）。`);
 }
+// Descriptive evidence. A fight is counted once even if its event windows overlap.
+// An observed action is evidence of contribution, not proof of physical attendance.
+function fightParticipation(match,p){
+  const intervals=[];
+  for(const f of match.events?.fights || []){
+    const a=f.players.find(x=>x.slot===p.slot);
+    const active=a?.damage>0 || a?.healing>0 || a?.deaths>0 || a?.abilities?.length>0;
+    const known=active || [a?.damage,a?.healing,a?.deaths].every(Number.isFinite);
+    const last=intervals.at(-1);
+    if(last && f.start<=last.end){
+      last.end=Math.max(last.end,f.end);
+      last.active ||= active;
+      last.known &&= known;
+    }else intervals.push({end:f.end,active,known});
+  }
+  const observed=intervals.filter(f=>f.active || f.known);
+  return observed.length ? observed.filter(f=>f.active).length/observed.length : null;
+}
+
+function matchFeatures(match,entry){
+  const p=entry.player,w=entry.window;
+  const team=match.players.filter(q=>q.rad===p.rad);
+  const wealth=team.length===5 && team.every(q=>Number.isFinite(q.nw) && q.nw>=0) ?
+    team.reduce((sum,q)=>sum+q.nw,0):null;
+  const support=match.events?.support?.find(s=>s.slot===p.slot);
+  return {resourceShare:wealth>0?p.nw/wealth:null,deathCost:w.goldLost??null,
+    fightParticipation:fightParticipation(match,p),
+    support:{stacks:support?.stacks??null,dewards:support?.obs?.kills??null,
+      stuns:support?.stuns??null,healing:p.heal??null}};
+}
+
+function roleFeatures(entry,rival,frame,context){
+  const {lane,period,final}=context;
+  const w=entry.window, v=rival.window, pos=entry.player.pos;
+  const expected=n=>Number.isFinite(n)?n*(context.farmFactor??1):null;
+  const farm=weighted([[relativeRole(w.gpm,expected(v.gpm)),6],[relativeRole(w.xpm,expected(v.xpm)),4]]);
+  const teamKills=frame.ranked.filter(e=>e.player.rad===entry.player.rad)
+    .reduce((sum,e)=>sum+e.window.k,0);
+  const participation=Number.isFinite(w.a) && teamKills>0 ? roleClamp(130*(w.k+w.a)/teamKills) : null;
+  const survival=roleClamp(85-22*w.d/period);
+  const roam=w.cross==null || (w.partial && !w.cross) ? null : roleClamp(50*w.cross/period);
+  const damage=final ? conversion(entry,frame.ranked,"hd") : null;
+  const tower=final ? conversion(entry,frame.ranked,"td") : null;
+  const laneResult=weighted([[lane.advantage,1],[lane.denial,1]]);
+  const supportPath=Math.max(laneResult??0,roam??0) || (laneResult??roam);
+  const killParticipation=Number.isFinite(w.a) && teamKills>0?Math.min(1,(w.k+w.a)/teamKills):null;
+  // Count a takedown once. A confirmed rotation upgrades its value.
+  const actions=.7*w.k+.35*(w.a??0)+.3*Math.min(w.k,w.gankKills??0)+.65*Math.min(w.a??0,w.gankAssists??0);
+  const initiative=!Number.isFinite(w.a) ? null : roleClamp(100*actions/(actions+1.5*period));
+  return {initiative,farm,teamKills,killParticipation,participation,survival,roam,damage,tower,laneResult,supportPath,
+    advantage:lane.advantage??null,denial:lane.denial??null,tempo:w.score,pressure:100-v.score};
+}
 // UI-independent role evaluation. Scores are heuristics, not win probabilities.
 const ROLE_PHASES = {
   1:[15,20,30,35], 2:[25,40,20,15], 3:[30,30,25,15],
@@ -3770,35 +4478,30 @@ function carryContext(match,entry,entries){
 }
 
 function rolePerformance(entry,rival,frame,context){
-  const {lane,period,final}=context;
-  const w=entry.window, v=rival.window, pos=entry.player.pos;
-  const expected=n=>Number.isFinite(n)?n*(context.farmFactor??1):null;
-  const farm=weighted([[relativeRole(w.gpm,expected(v.gpm)),6],[relativeRole(w.xpm,expected(v.xpm)),4]]);
-  const teamKills=frame.ranked.filter(e=>e.player.rad===entry.player.rad)
-    .reduce((sum,e)=>sum+e.window.k,0);
-  const participation=Number.isFinite(w.a) && teamKills>0 ? roleClamp(130*(w.k+w.a)/teamKills) : null;
-  const survival=roleClamp(85-22*w.d/period);
-  const roam=w.cross==null || (w.partial && !w.cross) ? null : roleClamp(50*w.cross/period);
-  const damage=final ? conversion(entry,frame.ranked,"hd") : null;
-  const tower=final ? conversion(entry,frame.ranked,"td") : null;
-  const laneResult=weighted([[lane.advantage,1],[lane.denial,1]]);
-  const supportPath=Math.max(laneResult??0,roam??0) || (laneResult??roam);
+  const {lane}=context,pos=entry.player.pos;
+  const features=roleFeatures(entry,rival,frame,context);
+  const {farm,damage,tower,participation,roam,laneResult}=features;
   const carry=context.carry;
   const weights={
     1:carry?.underPressure
-      ? [[farm,30],[damage,30],[tower,carry.limited?5:15],[survival,10],[participation,carry.limited?25:15]]
-      : [[farm,45],[damage,20],[tower,15],[survival,10],[participation,10]],
-    2:[[farm,20],[w.score,25],[roam,20],[100-v.score,20],[survival,10],[participation,5]],
-    3:[[lane.denial,30],[farm,15],[participation,35],[tower,10],[survival,10]],
-    4:[[supportPath,40],[participation,40],[damage,10],[survival,10]],
-    5:[[lane.advantage,35],[laneResult,20],[participation,25],[damage,10],[survival,10]]
+      ? {farm:30,damage:30,tower:carry.limited?5:15,survival:10,participation:carry.limited?25:15}
+      : {farm:45,damage:20,tower:15,survival:10,participation:10},
+    2:{farm:20,initiative:50,pressure:20,survival:10},
+    3:{denial:30,farm:15,participation:35,tower:10,survival:10},
+    4:{supportPath:40,participation:40,damage:10,survival:10},
+    5:{laneResult:40,participation:30,damage:15,survival:15}
   };
-  const base=weighted(weights[pos]);
-  // Do not score later support windows from survival alone.
-  if(pos>=4 && laneResult==null && participation==null && roam==null && damage==null)
-    return {base:null,shared:0,farm,damage,tower,participation,score:null};
-  const shared=Math.round(lane.shared || 0);
-  return {base,shared,farm,damage,tower,participation,score:roleClamp(base+shared)};
+  const breakdown=Object.entries(weights[pos]).map(([key,weight])=>({key,weight,value:features[key]}));
+  const coverage=breakdown.reduce((n,x)=>n+(Number.isFinite(x.value)?x.weight:0),0);
+  const eligible=breakdown.some(x=>x.key!=="survival" && Number.isFinite(x.value));
+  let base=eligible?0:null;
+  for(const x of breakdown){
+    x.share=eligible && Number.isFinite(x.value)?x.weight/coverage:0;
+    x.points=x.share?x.value*x.share:0;
+    if(eligible) base+=x.points;
+  }
+  const shared=entry.player.positionConfidence==="low" || !eligible || (pos===4 && roam>laneResult) ? 0 : Math.min(8,Math.round(lane.shared || 0));
+  return {features,breakdown,coverage,base,shared,farm,damage,tower,participation,score:eligible?roleClamp(base+shared):null};
 }
 
 // Use the last completed minute before each kill, never the post-kill lead.
@@ -4027,7 +4730,8 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
       const carry=full && p.pos===1 ? carryContext(match,entry,frame.ranked) : null;
       const activity=participationContext(p,minute,match.dur);
       const conduct=full?replayConduct(match,p):null;
-      const disruption=conduct?.penalty||0;
+      const disruption=Math.min(conduct?.penalty||0,25-activity.penalty);
+      if(conduct) conduct.penalty=disruption;
       const metrics=rolePerformance(entry,rival,frame,{lane,period,final:full,carry,
         farmFactor:minute===10 ? 1-.35*activity.ratio : 1});
       const weights=ROLE_PHASES[p.pos];
@@ -4039,21 +4743,24 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
           const me=roleEntry(phase,p);
           if(!me || length<=0) continue;
           const rating=me.role?.performance;
-          if(Number.isFinite(rating)) phases.push({i,rating,k:me.window.k,d:me.window.d,weight:weights[i]*Math.min(1,length/10)});
+          if(Number.isFinite(rating)) phases.push({i,rating,base:me.role.base,shared:me.role.shared,coverage:me.role.coverage,breakdown:me.role.breakdown,k:me.window.k,d:me.window.d,weight:weights[i]*Math.min(1,length/10)});
         }
       }
       const phaseScore=weighted(phases.map(x=>[x.rating,x.weight]));
       const mix=phases.reduce((sum,x)=>sum+x.weight,0)*.006;
       if(metrics.score==null && phaseScore==null) continue;
-      const teamKills=frame.ranked.filter(q=>q.player.rad===p.rad).reduce((n,q)=>n+q.window.k,0);
-      const kp=teamKills && Number.isFinite(w.a) ? Math.min(1,(w.k+w.a)/teamKills) : 0;
-      const teamwork=full && p.pos>=4 && w.a>=8 && kp>=.55 && w.a>=4*Math.max(1,w.d)
+      const teamKills=metrics.features.teamKills,kp=metrics.features.killParticipation??0;
+      const teamwork=full && p.positionConfidence!=="low" && p.pos>=4 && w.a>=8 && kp>=.55 && w.a>=4*Math.max(1,w.d)
         ? Math.min(8,Math.round(4+(kp-.55)*20)) : 0;
+      const phaseWeight=metrics.score==null?1:phaseScore==null?0:mix;
       const base=metrics.score==null ? phaseScore : phaseScore==null ? metrics.score :
         metrics.score*(1-mix)+phaseScore*mix;
       const comeback=full ? comebackImpact(match,p,mid) : null;
       const siege=full?siegeValue(p):null;
-      const performance=Math.round(roleClamp(base+teamwork+(siege?.bonus||0)-activity.penalty-disruption));
+      if(siege) siege.bonus=Math.min(siege.bonus,10-teamwork);
+      const adjustments={teamwork,siege:siege?.bonus??0,inactivity:-activity.penalty,conduct:-disruption};
+      const beforePenalty=base+teamwork+adjustments.siege;
+      const performance=Math.round(roleClamp(beforePenalty-activity.penalty-disruption));
       const midCase=midPressure(entry,rival,early,mid,full?frame:null);
       const deficit=full && persistentMidDeficit(match,p,rival.player,teamKills,kp);
       const penalty=midCase?.penalty ?? 0;
@@ -4064,13 +4771,13 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
       const supportFailure=helper && badLane && lane.coreDeaths>=2 && w.d>=2*period &&
         w.a===0 && w.k===0 && !(w.cross>0) && minute!==20;
       const offlane=full ? offlanePressure(match,p,rival.player) : null;
-      const relieved=(helper && (lane.shared>0 || w.cross>=2)) ||
+      const relieved=(helper && (metrics.shared>0 || w.cross>=2)) ||
         (p.pos===3 && lane.denial>=70 && !offlane);
       const wastedFarm=p.pos===1 && full && metrics.damage!=null && metrics.tower!=null &&
         metrics.damage<25 && metrics.tower<25 && entry.gold>=rival.gold && w.d>=2*period &&
         (!carry.limited || (teamKills>=5 && Number.isFinite(w.a) && kp<.35));
       const impact=offlane ? roleClamp(20*(offlane.rivalKills-offlane.kills)) : roleClamp((v.score-w.score)*(midCase?1:1.6));
-      const failure=offlane ? roleClamp(100*(1-offlane.kills/offlane.rivalKills)) : wastedFarm ? 100 : roleClamp((60-performance)*2);
+      const failure=offlane ? roleClamp(100*(1-offlane.kills/offlane.rivalKills)) : wastedFarm ? 100 : roleClamp((60-Math.round(beforePenalty))*2);
       const persistence=previous ? 100 : offlane ? roleClamp(35*offlane.losses) : midCase ? midCase.streak*5 :
         strict || supportFailure || wastedFarm ? 75 : 0;
       const exposure=offlane ? roleClamp(25*offlane.deaths+15*offlane.direct) : midCase ? roleClamp(20*w.d/period) :
@@ -4079,7 +4786,7 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
       const recovery=full && (frame.leader===entry || (comeback?.bonus>=6 && comeback.shutdowns>=1) || (third || fourth) &&
         phases.some(x=>x.i>=2 && x.rating>=75 && x.weight>=10 && x.k>=3 && x.k/(1+x.d)>=2));
       const efficient=p.pos===1 && metrics.damage>=75 && metrics.tower>=50;
-      const mitigation=Math.round(20*activity.ratio)+(efficient?15:0)+(relieved?25:0)+(recovery?30:0)+(w.cross>=2 && !midCase && !offlane?15:0)+(source?.relief ?? 0);
+      const mitigation=Math.round(20*activity.ratio)+(efficient?15:0)+(recovery?30:0)+(relieved?25:w.cross>=2 && !midCase && !offlane?15:0)+(source?.relief ?? 0);
       // Keep the independently observed first two windows when late assists
       // would otherwise erase a sustained deficit in the final averages.
       const earlyGap=previous ? roleClamp(previous.severity*1.5) : 0;
@@ -4087,14 +4794,16 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
       const components=[.35*Math.max(failure,earlyGap,sustainedGap,activity.penalty*4),.25*Math.max(impact,earlyGap,sustainedGap),
         .20*(deficit || activity.idle?100:persistence),.20*Math.max(exposure,earlyGap,deficit?Math.min(100,25*deficit.kills):0),penalty,-mitigation,disruption];
       const responsibility=Math.round(roleClamp(components.reduce((sum,n)=>sum+n,0)));
-      entry.role={blendedBase:base,phaseScore,mix,activity,conduct,siege,deficit,offlane,components,carry,comeback,performance,responsibility,penalty,midCase,source,teamwork,kp,phases,lane,...metrics};
+      const conflicts=match.provenance?.conflicts?.filter(c=>c.slot===p.slot).map(c=>c.field)??[];
+      const limited=metrics.coverage<100 || w.partial || w.cross==null || p.positionConfidence==="low" || conflicts.length>0;
+      entry.role={limited,conflicts,adjustments,phaseWeight,blendedBase:base,phaseScore,mix,activity,conduct,siege,deficit,offlane,components,carry,comeback,performance,responsibility,penalty,midCase,source,teamwork,kp,phases,lane,...metrics};
       const snowball=(penalty>=28 || (midCase?.collapse && penalty>=20)) && !recovery && (!full || (frame.ranked.slice(0,3).includes(rival) &&
         v.score>=w.score+15));
       if(entry===frame.leader || relieved || recovery) continue;
       if(!activity.idle && disruption<10 && (helper ? !supportFailure : !(deficit || strict || previous || snowball || wastedFarm || offlane))) continue;
       const reason=activity.idle?"长时间停留基地，参与受限":disruption>=10?"资源分配或关键团战参与异常":deficit?"中路多次阵亡，后续贡献偏低":offlane?"三号位发育未转化为战斗优势":helper?"同路核心受压":snowball?(midCase.collapse?"中期失控":"中单对位失控"):wastedFarm?"经济未转化为输出":previous?"前中期持续受压":"发育与参战落后";
       candidates.push({...previous,entry,rival,reason,responsibility,
-        provisional:!!(disruption>=10 || previous?.provisional || w.a==null || p.positionConfidence==="low" ||
+        provisional:!!(conflicts.length || disruption>=10 || previous?.provisional || w.a==null || p.positionConfidence==="low" ||
           rival.player.positionConfidence==="low" || (snowball && roleEntry(mid,p).window.a==null))});
     }
   }
@@ -4285,18 +4994,24 @@ function tempoPlayer(match, player, minute){
   const end = minute === ALL;
   let k, d, a;
   if(end){
-    [k,d,a] = [player.k,player.d,player.a];
+    [k,d,a] = ["k","d","a"].map(key=>player.missing?.includes(key)?null:player[key]);
   }else if(match.src === "replay"){
     [k,d,a] = player.kda?.[minute] ?? [];
+    if(k==null && player.kl?.length===player.k) k=killsAt(player,minute);
+    if(d==null && player.dl?.length===player.d) d=deathsAt(match,player,minute);
+    if(a==null && player.assistTimes?.length===player.a)
+      a=player.assistTimes.filter(t=>t<=minute*60).length;
   }else{
+    if(player.assistTimes) a=player.assistTimes.filter(t=>t<=minute*60).length;
     if(player.hasKills !== false && Array.isArray(player.kl)) k = killsAt(player,minute);
     if(player.hasDeaths !== false && (player.dl || match.players.every(p => p.hasKills !== false && Array.isArray(p.kl)))){
       d = deathsAt(match,player,minute);
     }
   }
   const xp = end ? (player.totalXp ?? vX(match,player,minute)) : vX(match,player,minute);
-  const exact = end && Number.isInteger(player.level) && player.level > 0;
-  const level = exact ? player.level : Number.isFinite(xp) && xp >= 0 ? TEMPO_XP.filter(t => t <= xp).length : null;
+  const observed=end?player.level:sampleAt(match,player.levels,minute);
+  const exact=Number.isInteger(observed) && observed>0 && observed<=30;
+  const level = exact ? observed : Number.isFinite(xp) && xp >= 0 ? TEMPO_XP.filter(t => t <= xp).length : null;
   return {player,k,d,a,level,estimated:!exact,gold:vG(match,player,minute),rating:null};
 }
 
@@ -4376,6 +5091,35 @@ function tempoFrame(row,minute,previous){
 }
 
 // Intervals are open on the left except for the first window.
+// Cumulative counters use final totals for the last partial minute. Healing
+// timelines can differ from the final summary, so never subtract across them.
+function phaseTotals(p,start,end,terminal,full){
+  const final=terminal || full;
+  const delta=(values,total,allowNegative=false)=>{
+    const last=final ? total : values?.[end];
+    const first=start || allowNegative ? values?.[start] : 0;
+    const change=difference(last,first);
+    return !allowNegative && change<0 ? null : change;
+  };
+  const healingEnd=Math.floor(end);
+  const healing=full ? p.heal : healingEnd>start ?
+    difference(p.healt?.[healingEnd],start ? p.healt?.[start] : 0) : null;
+  let goldLost=null;
+  const lossTimes=p.lossTimes ?? p.dl;
+  if(lossTimes && lossTimes.length===p.d && p.deathLoss?.length===p.d){
+    goldLost=0;
+    for(const [i,t] of lossTimes.entries()){
+      if((start && t<=start*60) || t>Math.round(end*60)) continue;
+      if(!Number.isFinite(p.deathLoss[i])){ goldLost=null; break; }
+      goldLost+=p.deathLoss[i];
+    }
+  }
+  return {heroDamage:delta(p.hdt,p.hd),towerDamage:delta(p.tdt,p.td),
+    netWorthDelta:delta(p.nwt,p.nw,true),goldLost,
+    healing:Number.isFinite(healing) && healing>=0 ? healing : null,
+    healingThrough:terminal && healingEnd<end ? healingEnd : null};
+}
+
 // Keep cumulative scoreboard numbers separate from window deltas.
 function windowStats(m,side,minute){
   const p = side.player, full = minute===ALL;
@@ -4413,7 +5157,7 @@ function windowStats(m,side,minute){
   }
   if(kills==null) victims.length=0;
   // A confirmed zero over the whole match is also zero in any subwindow.
-  const assists = p.hasAssists===false ? null : (delta("a") ?? (p.a===0 && p.hasAssists===true ? 0 : null));
+  const assists = p.missing?.includes("a") || p.hasAssists===false ? null : (delta("a") ?? (p.a===0 && p.hasAssists===true ? 0 : null));
   let linked=0, assisted=0;
   for(const [time,slot] of (p.assistLog || []).filter(inWindow)){
     const id=time+":"+slot;
@@ -4426,7 +5170,8 @@ function windowStats(m,side,minute){
   const partial = !Number.isFinite(assists) || linked!==assists;
   const gankAssists = assisted || !partial ? assisted : null;
   const cross = kills==null ? null : kills+assisted;
-  return {gpm,xpm,k,d,a:assists,cross,gankKills:kills,gankAssists,partial,victims};
+  return {gpm,xpm,k,d,a:assists,cross,gankKills:kills,gankAssists,partial,victims,
+    ...phaseTotals(p,start,end,terminal,full)};
 }
 
 // Evaluate poor performance independently of the leader ranking.
@@ -4530,7 +5275,7 @@ function sustainedPressure(full,early,mid){
   }
   return candidates;
 }
-const RATING_VERSION=2;
+const RATING_VERSION=3;
 const rating10=value=>Number.isFinite(value)?value/10:null;
 const formatRating=value=>rating10(value)?.toFixed(1) ?? "—";
 
@@ -4555,7 +5300,7 @@ function rateMatch(match){
     const available=values.filter(Number.isFinite).length;
     const observedPhases=role?.phases.length ?? 0;
     const limited=available<values.length || observedPhases<expectedPhases ||
-      entry?.window.partial || player.positionConfidence==="low";
+      role?.limited;
     const pair=full.pairs.find(pair=>pair.pos===player.pos);
     const side=player.rad ? pair?.ally : pair?.enemy;
     return {
@@ -4565,11 +5310,12 @@ function rateMatch(match){
       confidence:{level:!role?"unrated":limited?"limited":"complete",available,total:values.length,observedPhases,expectedPhases},
       benchmark10:score(player),matchup10:side?.player===player ? side.rating : null,
       evidence:role ? {
+        features:{...role.features,...matchFeatures(match,entry)},
+        source:match.src,conflicts:role.conflicts,coverage:role.coverage,breakdown:role.breakdown,
         base:role.base,shared:role.shared,roleScore:role.score,
-        phaseScore:role.phaseScore,phaseWeight:role.score==null?1:role.phaseScore==null?0:role.mix,
+        phaseScore:role.phaseScore,phaseWeight:role.phaseWeight,
         phases:role.phases.map(phase=>({...phase})),blendedBase:role.blendedBase,
-        adjustments:{teamwork:role.teamwork,siege:role.siege?.bonus??0,
-          inactivity:-role.activity.penalty,conduct:-(role.conduct?.penalty??0)},
+        adjustments:role.adjustments,
         responsibilityTerms:[...role.components],
         pressure:full.pressure?.entry===entry ? {reason:full.pressure.reason,provisional:full.pressure.provisional} : null
       } : null
@@ -4593,6 +5339,239 @@ function applyMatchRatings(match){
     team.sort((a,b)=>b.score-a.score);
     if(team[0].score>team[1].score) team[0].mvp=rad===match.rw?"MVP":"败方MVP";
   }
+}
+// OpenDota fight windows can overlap. Assign each fight once by end time;
+// never add adjacent fights together or infer attendance from gold alone.
+function combatTimeline(row,minute){
+  const m=row.m, events=m?.events;
+  if(!events) return [];
+  const {start,end}=tempoRange(m,minute);
+  const inside=t=>(!start || t>start*60) && t<=Math.round(end*60);
+  const result=(events.objectives || []).filter(e=>inside(e.time));
+  for(const f of events.fights || []){
+    if(!inside(f.end)) continue;
+    const side=rad=>f.players.filter(p=>(p.slot<128)===rad);
+    const allies=side(row.rad), enemies=side(!row.rad);
+    const total=(team,key)=>team.length===5 && team.every(p=>Number.isFinite(p[key])) ?
+      team.reduce((n,p)=>n+p[key],0) : null;
+    result.push({time:f.end,kind:"fight",start:f.start,allies,enemies,
+      allyDeaths:total(allies,"deaths"),enemyDeaths:total(enemies,"deaths"),
+      goldSwing:difference(total(allies,"gold"),total(enemies,"gold")),
+      xpSwing:difference(total(allies,"xp"),total(enemies,"xp"))});
+  }
+  return result.sort((a,b)=>a.time-b.time);
+}
+function combatHero(m,slot){
+  const player=m.players.find(p=>p.slot===slot);
+  return player ? esc(hname(player.hero)) : "—";
+}
+function combatBreakdown(m,p,full=false){
+  if(!p) return "";
+  const hero=slot=>combatHero(m,slot);
+  const prefix=m.players.find(q=>q.slot===p.slot)?.heroKey;
+  const label=key=>{
+    if(!key || key==="null") return "未标明来源";
+    const name=prefix && String(key).startsWith(prefix+"_") ? key.slice(prefix.length+1) : String(key);
+    return esc(name.replaceAll("_"," ").replace(/\b[a-z]/g,c=>c.toUpperCase()));
+  };
+  const list=(pairs,format)=>Array.isArray(pairs) ? pairs.filter(pair=>
+    Array.isArray(pair) && Number.isFinite(pair[1])).map(([key,n])=>format(key)+" "+fmt(n)).join(" · ") : "";
+  const groups=[];
+  const add=(title,body)=>{if(body) groups.push(`<div><b>${title}</b> ${body}</div>`);};
+  if(full){
+    add("伤害去向",list(p.dealt,hero));
+    add("承伤来源",list(p.taken,hero));
+  }else add("击杀目标",list(p.kills,hero));
+  add("技能使用",list(p.abilities,label));
+  add("物品使用",list(p.items,label));
+  for(const [title,sets] of [["技能目标",p.casts],["伤害明细",p.sources]]){
+    if(!Array.isArray(sets)) continue;
+    add(title,sets.filter(Array.isArray).map(([key,targets])=>
+      label(key)+" → "+list(targets,hero)).join("<br>"));
+  }
+  if(!groups.length) return "";
+  return `<details class="combat-log"><summary>${full?"全局伤害与技能":"技能与物品"}</summary>
+    ${groups.join("")}${full?"<small>目标明细按单位记录，可能包含幻象，与终局伤害统计有差异。</small>":""}</details>`;
+}
+
+function combatReview(row,minute){
+  const timeline=combatTimeline(row,minute);
+  if(!timeline.length) return "";
+  const fights=timeline.filter(e=>e.kind==="fight").length;
+  const hero=slot=>combatHero(row.m,slot);
+  const side=rad=>typeof rad!=="boolean"?"—":rad===row.rad?"己方":"敌方";
+  const names={firstBlood:"一血",roshan:"击杀肉山",aegis:"拾取不朽盾",steal:"抢夺不朽盾"};
+  function objective(e){
+    let text=names[e.kind];
+    if(e.kind==="building"){
+      const [kind,lane]=String(e.building).split("_");
+      const road=new Map([["top","上路"],["mid","中路"],["bot","下路"]]).get(String(e.building).split("_").at(-1)) || "";
+      const type=kind==="fort"?"遗迹":lane==="rax"?(kind==="melee"?"近战兵营":"远程兵营"):
+        /^tower[1-4]$/.test(kind)?"T"+kind.at(-1):"建筑";
+      text=road+" "+type+" 被摧毁";
+    }else if(e.slot!=null){
+      text+=" · "+hero(e.slot)+(e.victim!=null?" → "+hero(e.victim):"");
+    }
+    return `<div class="combat-event"><time>${dur(e.time)}</time> ${side(e.rad)} · ${text}</div>`;
+  }
+  function teamRows(team,heading){
+    return `<tr><th colspan="7">${heading}</th></tr>`+team.map(p=>`<tr>
+      <td>${hero(p.slot)}${p.slot===row.slot?" · 我":""}${combatBreakdown(row.m,p)}</td>
+      <td>${fmt(p.damage)}</td><td>${fmt(p.healing)}</td><td>${fmt(p.deaths)}</td>
+      <td>${fmt(p.buybacks)}</td><td>${dv(p.gold)}</td><td>${sign(p.xp)}</td></tr>`).join("");
+  }
+  function fight(f){
+    return `<details class="combat-fight"><summary><time>${dur(f.start)}–${dur(f.time)}</time>
+      <span>阵亡 ${fmt(f.allyDeaths)} / ${fmt(f.enemyDeaths)}</span>
+      <span>经济差变化 ${dv(f.goldSwing)}</span> <span>经验差变化 ${sign(f.xpSwing)}</span></summary>
+      <div><table><thead><tr><th>英雄</th><th>伤害</th><th>治疗量</th><th>死亡</th><th>买活</th>
+      <th>经济变化</th><th>经验变化</th></tr></thead><tbody>
+      ${teamRows(f.allies,"己方")}${teamRows(f.enemies,"敌方")}</tbody></table></div></details>`;
+  }
+  return `<details class="combat-review" data-fold="combat-${esc(row.id)}">
+    <summary>团战与关键目标 · <span>团战记录</span> ${fights} · <span>目标事件</span> ${timeline.length-fights}</summary>
+    ${fights?"<small>己方在前，差值以己方为准。团战按结束时间归入阶段，时间可能重叠。</small>":""}
+    ${timeline.map(e=>e.kind==="fight"?fight(e):objective(e)).join("")}</details>`;
+}
+// Count a boundary event in the earlier window only, including pregame setup.
+function supportStats(m,s,minute){
+  const {start,end}=tempoRange(m,minute);
+  const full=minute===ALL;
+  const terminal=full || minute===LATE || minute===AFTER20 || (minute===35 && end<35);
+  const inside=t=>Number.isFinite(t) && (!start || t>start*60) && t<=Math.round(end*60);
+  const select=rows=>Array.isArray(rows) ? rows.filter(e=>Array.isArray(e) && inside(e[0])) : null;
+  const ward=w=>{
+    const placed=Array.isArray(w?.placed) ? w.placed.filter(inside) : null;
+    const removed=select(w?.removed);
+    const count=(summary,log,part)=>{
+      if(full && Number.isFinite(summary)) return summary;
+      if(summary===0 && !log?.length) return 0;
+      if(Number.isFinite(summary) && summary!==log?.length) return null;
+      return part?.length ?? null;
+    };
+    return {placed,removed,count:count(w?.count,w?.placed,placed),kills:count(w?.kills,w?.removed,removed)};
+  };
+  const stacks=difference(terminal?s.stacks:s.stackTimeline?.[end],start?s.stackTimeline?.[start]:0);
+  const runes=select(s.runes);
+  return {obs:ward(s.obs),sen:ward(s.sen),stacks:Number.isFinite(stacks) && stacks>=0 ? stacks : null,
+    stuns:full?s.stuns:null,creeps:full?s.creeps:null,purchases:select(s.purchases),runes,
+    pickups:runes?.filter(([,key])=>key!==8).length ?? null,
+    wisdom:runes?.filter(([,key])=>key===8).length ?? null};
+}
+const REVIEW_RUNES=["双倍伤害","急速","幻象","隐身","恢复","赏金","奥术","圣水","智慧","护盾"];
+const REVIEW_ITEMS=new Set(("boots power_treads phase_boots arcane_boots tranquil_boots travel_boots "+
+  "blink force_staff glimmer_cape pavise solar_crest mekansm guardian_greaves pipe crimson_guard "+
+  "black_king_bar ultimate_scepter aghanims_shard manta butterfly skadi satanic heart radiance "+
+  "bfury maelstrom mjollnir desolator hand_of_midas orchid bloodthorn sheepstick refresher "+
+  "shivas_guard blade_mail lotus_orb sphere hurricane_pike monkey_king_bar greater_crit").split(" "));
+
+function supportReview(row,minute){
+  const m=row.m;
+  if(!m?.events?.support?.length) return "";
+  const catalog=new Map(Object.entries(ITEMS).map(([id,[key,name]])=>[key,{id,name}]));
+  const clock=t=>(t<0?"−":"")+dur(Math.abs(t));
+  function details(p,s){
+    const facts=[];
+    const line=(label,text)=>{if(text) facts.push(`<div><b>${label}</b> ${text}</div>`);};
+    if(Number.isFinite(s.stuns)) line("眩晕时长",fmt1(s.stuns)+" s");
+    if(Number.isFinite(s.creeps)) line("堆叠野怪",fmt(s.creeps));
+    for(const [kind,w] of [["侦查守卫",s.obs],["岗哨守卫",s.sen]]){
+      line(kind,w.placed?.map(clock).join(" · "));
+      line("反眼 · "+kind,w.removed?.map(([t,owner,life])=>
+        clock(t)+" "+combatHero(m,owner)+" ("+dur(life)+")").join(" · "));
+    }
+    line("神符记录",s.runes?.map(([t,key])=>clock(t)+" "+(Number.isInteger(key) && REVIEW_RUNES[key] ? REVIEW_RUNES[key] : "#"+esc(key))).join(" · "));
+    const finalItems=new Set((p.items || []).map(id=>ITEMS[id]?.[0]).filter(key=>
+      key && !/^(ward_|recipe_|tpscroll$|tango$|dust$|smoke_of_deceit$|clarity$|flask$)/.test(key)));
+    const purchases=[];
+    for(const [t,key] of s.purchases || []){
+      if(!REVIEW_ITEMS.has(key) && !finalItems.has(key)) continue;
+      const item=catalog.get(key);
+      purchases.push(`<span>${clock(t)} ${item?iimg(item.id):""}${esc(item?.name ?? key)}</span>`);
+    }
+    if(purchases.length) line("关键装备记录",`<div class="support-items">${purchases.join("")}</div>`);
+    return facts.join("");
+  }
+  function team(rad){
+    const members=m.players.filter(p=>p.rad===rad).sort((a,b)=>a.pos-b.pos);
+    const lines=[];
+    for(const p of members){
+      const source=m.events.support.find(q=>q.slot===p.slot);
+      if(!source) continue;
+      const s=supportStats(m,source,minute);
+      const metrics=[s.obs.count,s.sen.count,s.obs.kills,s.sen.kills,s.stacks,s.pickups,s.wisdom];
+      const body=details(p,s);
+      if(!body && !metrics.some(Number.isFinite)) continue;
+      const pair=(a,b)=>fmt(a)+" / "+fmt(b);
+      const cells=`<span>${combatHero(m,p.slot)}${p.slot===row.slot?" · 我":""}</span>
+        <span>${pair(s.obs.count,s.sen.count)}</span><span>${pair(s.obs.kills,s.sen.kills)}</span>
+        <span>${fmt(s.stacks)}</span><span>${pair(s.pickups,s.wisdom)}</span>`;
+      lines.push(body?`<details><summary class="support-row">${cells}</summary><div class="support-data">${body}</div></details>`:
+        `<div class="support-row">${cells}</div>`);
+    }
+    if(!lines.length) return "";
+    return `<div class="support-row support-head"><b>${rad===row.rad?"己方":"敌方"}</b>
+      <span>插眼</span><span>反眼</span><span>叠野</span><span>神符 / 智慧</span></div>${lines.join("")}`;
+  }
+  const body=team(row.rad)+team(!row.rad);
+  if(!body) return "";
+  return `<details class="combat-review support-review" data-fold="support-${esc(row.id)}">
+    <summary>视野、叠野与装备</summary>
+    <small>眼位按侦查 / 岗哨排列，智慧符单列。展开英雄查看时间，反眼括号内为该眼存活时间。</small>
+    ${body}<small>装备时间来自购买日志，可能包含合成记录。叠野统计营地次数。</small></details>`;
+}
+function tacticsPeriod(m,p,minute){
+  const {start,end}=tempoRange(m,minute);
+  const inside=([t])=>(!start || t>start*60) && t<=end*60;
+  const actions=p.tactics.actions.map(([type,key,uses])=>[type,key,uses.filter(inside)])
+    .filter(([, ,uses])=>uses.length).sort((a,b)=>b[2].length-a[2].length);
+  const count=kind=>actions.reduce((sum,[type,,uses])=>sum+(type===kind?uses.length:0),0);
+  const teleports=p.tactics.teleports.filter(inside);
+  return {actions,skills:count(5),items:count(6),teleports,
+    arrivals:teleports.filter(e=>e.length===6).length,
+    clashes:p.tactics.clashes.filter(inside)};
+}
+
+function tacticsReview(row,minute){
+  const m=row.m;
+  if(!m?.players.some(p=>p.tactics)) return "";
+  const clock=t=>(t<0?"−":"")+dur(Math.floor(Math.abs(t)));
+  const hero=id=>combatHero(m,id);
+  const pct=v=>Number.isFinite(v)?fmt(v)+"%":"—";
+  const clash=([t,distance,hp,mana,damage,tower,lh,ka,d])=>
+    `<div><time>${clock(t)}</time> · 最近距离 ${fmt(distance)} · HP / MP ${pct(hp)} / ${pct(mana)}
+     · 英雄伤害 ${fmt(damage)} · 击杀参与 ${fmt(ka)} · 死亡 ${fmt(d)}
+     ${tower>0?" · 建筑伤害 "+fmt(tower):""}${lh>0?" · 正补 "+fmt(lh):""}</div>`;
+  const tp=([t,arrived,distance,allies,enemies,ka])=>
+    `<div><time>${clock(t)}</time> · ${arrived==null?"未确认位移":
+      "位移 "+fmt(distance)+" · 附近友军 / 敌军 "+fmt(allies)+" / "+fmt(enemies)+" · 随后参与击杀 "+fmt(ka)}</div>`;
+  function player(p){
+    if(!p.tactics) return "";
+    const s=tacticsPeriod(m,p,minute);
+    if(!s.actions.length && !s.clashes.length && !s.teleports.length) return "";
+    const prefix=p.heroKey+"_";
+    const logs=s.actions.map(([type,key,uses])=>{
+      const label=(key.startsWith(prefix)?key.slice(prefix.length):key.replace(/^item_/,""))
+        .replaceAll("_"," ").replace(/\b[a-z]/g,c=>c.toUpperCase());
+      const times=uses.map(([t,id])=>clock(t)+(id==null?"":" → "+hero(id)));
+      return `<details><summary>${type===5?"技能":"物品"} · <span translate="no">${esc(label)}</span> × ${uses.length}</summary>
+        <div>${times.join(" · ")}</div></details>`;
+    });
+    return `<details class="tactic-player"><summary>${hero(p.slot)}${p.slot===row.slot?" · 我":""}
+      · 技能 ${s.skills} · 物品 ${s.items} · TP ${s.arrivals}/${s.teleports.length}</summary>
+      ${s.teleports.length?"<b>TP 位移记录</b>"+s.teleports.map(tp).join(""):""}
+      ${s.clashes.length?"<b>交战片段</b>"+s.clashes.map(clash).join(""):""}
+      ${logs.length?"<b>施法与物品时间</b>"+logs.join(""):""}</details>`;
+  }
+  const team=rad=>m.players.filter(p=>p.rad===rad).sort((a,b)=>Number(b.slot===row.slot)-Number(a.slot===row.slot) || a.pos-b.pos)
+    .map(player).join("");
+  const allies=team(row.rad),enemies=team(!row.rad);
+  if(!allies && !enemies) return "";
+  return `<details class="combat-review tactics-review" data-fold="tactics-${esc(m.id)}">
+    <summary>录像细节 · TP 与交战</summary>
+    <small>TP 显示确认位移次数 / 卷轴使用次数。附近人数取位移后 2000 范围，击杀参与统计随后 15 秒。</small>
+    <small>交战以多人聚集时的阵亡为中心，统计前 5 秒至后 15 秒。血蓝取片段起点，距离为存活时到该地点的最小值。片段内数据可能包含其他地点的行为。</small>
+    ${allies?"<b>己方</b>"+allies:""}${enemies?"<b>敌方</b>"+enemies:""}</details>`;
 }
 // Chart coordinates always use the selected player's perspective.
 function reviewSeries(row,frames){
@@ -4654,6 +5633,30 @@ function reviewSeries(row,frames){
     }
   }
   return {values,events:events.sort((a,b)=>a.minute-b.minute),high,low};
+}
+
+function qualityReview(row){
+  const m=row.m, meta=m?.provenance;
+  if(!meta) return "";
+  const labels={k:"击杀",d:"死亡",a:"助攻",lh:"正补",dn:"反补",hd:"英雄伤害",td:"建筑伤害",
+    gpm:"GPM",xpm:"XPM",level:"等级",nw:"净资产",heal:"治疗量",totalXp:"经验"};
+  const source=key=>({opendota:"OpenDota",replay:"本地录像",stratz:"STRATZ"})[key] || "—";
+  const coverage=key=>m.players.filter(p=>fieldQuality(m,p,key).status!=="missing").length;
+  const gap=c=>Math.abs((m.players.find(p=>p.slot===c.slot)?.[c.field] ?? 0)-c.value);
+  const conflicts=[...meta.conflicts].sort((a,b)=>gap(b)-gap(a)).map(c=>{
+    const p=m.players.find(x=>x.slot===c.slot);
+    if(!p || !Object.hasOwn(labels,c.field)) return "";
+    const chosen=fieldQuality(m,p,c.field);
+    return `<div>${esc(hname(p.hero))} · ${labels[c.field]}　${source(c.source)} ${fmt(c.value)}
+      → 采用 ${source(chosen.source)} ${fmt(chosen.value)}</div>`;
+  }).join("");
+  const metrics=["hd","td","nw","gpm","xpm"].map(k=>labels[k]+" "+coverage(k)+"/"+m.players.length);
+  return `<details class="combat-review quality-review" data-fold="quality-${esc(m.id)}">
+    <summary>数据来源 · ${meta.sources.map(source).join(" + ")}${conflicts?" · 数值差异 "+meta.conflicts.length:""}</summary>
+    <div>全局覆盖 · ${metrics.join(" · ")}</div>
+    ${meta.sources.length>1?`<div>跨来源一致字段 · ${meta.verified.length}</div>`:""}
+    ${conflicts?"<small>仅比较可核对的终局字段。计时和取整也会产生差异。</small>"+conflicts:""}
+  </details>`;
 }
 
 function reviewHeader(row,full){
@@ -4725,7 +5728,12 @@ function mirrorStats(a,b,terminal,rateLabel,full=terminal,best){
   if(!a||!b) return "";
   const rows=[["击杀",a.window.k,b.window.k],["死亡",a.window.d,b.window.d],["助攻",a.window.a,b.window.a],
     [rateLabel,a.window.gpm,b.window.gpm,best?.gpm],["XPM",a.window.xpm,b.window.xpm,best?.xpm],[terminal?"净资产":"累计经济",a.gold,b.gold]];
-  if(full) rows.push(["英雄伤害",a.player.hd,b.player.hd],["建筑伤害",a.player.td,b.player.td]);
+  const through=a.window.healingThrough ?? b.window.healingThrough;
+  const healing=through==null ? "治疗量" : "治疗量 · ≤"+through+"′";
+  for(const [label,key] of [["净资产变化","netWorthDelta"],["英雄伤害","heroDamage"],
+    ["建筑伤害","towerDamage"],[healing,"healing"],["死亡经济损失","goldLost"]]){
+    rows.push([label,a.window[key],b.window[key]]);
+  }
   if(full && (a.role?.siege || b.role?.siege)){
     const stat=(entry,key)=>entry.player.td===0?0:entry.role?.siege?.[key];
     for(const [label,key] of [["敌方五人存活","five"],["敌方四人存活","four"],["敌方至少两人阵亡","depleted"],["存活人数未确认","unknown"],["加权建筑伤害","credit"]])
@@ -5151,6 +6159,23 @@ function posHtml(filteredRows){
     <small class="pace-hint">Gank 成功按参与击杀估算，击杀和助攻等权。≥ 表示部分助攻无法匹配目标，仅列出已识别次数。</small>
     ${current.ranked && !current.crossKnown ? '<small class="pace-hint">本阶段 Gank 数据不完整，未计入节奏分。</small>' : ""}</details>`;
   }
+  function scoreDetails(r){
+    const names={farm:"发育",damage:"伤害转化",tower:"推进",survival:"生存",participation:"参战",
+      initiative:"击杀助攻与游走",pressure:"对手节奏限制",denial:"压制",supportPath:"对线与游走",laneResult:"对线表现",
+      teamwork:"协作",siege:"推进贡献",inactivity:"基地停留",conduct:"行为影响"};
+    const pct=n=>(100*n).toFixed(1)+"%";
+    const parts=r.breakdown.map(x=>x.share
+      ? names[x.key]+" "+formatRating(x.value)+" × "+pct(x.share)+" = "+formatRating(x.points)
+      : names[x.key]+" —").join("<br>");
+    const changes=Object.entries(r.adjustments).filter(([,n])=>n).map(([key,n])=>
+      names[key]+" "+(n>0?"+":"")+formatRating(n));
+    const blend=r.phaseWeight?'<div>全局基础 '+formatRating(r.score)+' × '+pct(1-r.phaseWeight)+
+      ' · 阶段均分 '+formatRating(r.phaseScore)+' × '+pct(r.phaseWeight)+'</div>':"";
+    return '<details><summary>评分明细 · '+formatRating(r.performance)+'</summary>'+
+      '<div>可用权重 '+r.coverage+'%'+(r.limited?' · 部分数据受限':'')+'</div>'+parts+
+      (r.shared?'<div>同路加分 +'+formatRating(r.shared)+'</div>':'')+blend+
+      (changes.length?'<div>'+changes.join(' · ')+'</div>':'')+'</details>';
+  }
   function rolePanel(p){
     const r=p.role;
     if(!r) return "";
@@ -5186,7 +6211,7 @@ function posHtml(filteredRows){
     if(r.damage!=null) facts.push("伤害转化 "+(r.damage/50).toFixed(2)+"×"+(r.damage===100?" 以上":""));
     if(time===ALL && selected.dur>2100 && r.phases.length<4) facts.push("部分阶段未计分");
     if(r.phases.length) facts.push(r.phases.map(x=>["0–10","10–20","20–35","35+"][x.i]+"′ "+formatRating(x.rating)).join(" · "));
-    return `<ul>${facts.map(f=>`<li>${f}</li>`).join("")}</ul>`;
+    return `<ul>${facts.map(f=>`<li>${f}</li>`).join("")}</ul>${scoreDetails(r)}`;
   }
   const value = v=>Number.isFinite(v)?v:"—";
   const kda = p=>[p.k,p.d,p.a].map(value).join("/");
@@ -5200,6 +6225,7 @@ function posHtml(filteredRows){
       ${gankLabel(w)!=="—" ? `<div>Gank · ${gankLabel(w)}</div>`:""}
       ${w.gankKills!=null || w.gankAssists!=null?`<div>Gank 击杀 ${value(w.gankKills)} · 助攻 ${w.partial && w.gankAssists?"≥":""}${value(w.gankAssists)}</div>`:""}
       ${w.victims.length ? `<div>目标 · ${gankTargets(w)}</div>` : ""}
+      ${time===ALL?combatBreakdown(selected.m,selected.m.events?.combat?.find(q=>q.slot===p.player.slot),true):""}
       ${responsibilityBars(p.role,riskScale)}${rolePanel(p)}</div>`;
   }
   function playerCell(p){
@@ -5261,6 +6287,10 @@ function posHtml(filteredRows){
     <div class="tempo-caption phase-heading">阶段节奏<small>#${esc(selected.id)}</small></div>
     <div class="tempo-cards" style="--stages:${available.filter(Boolean).length}" role="group" aria-label="比赛阶段">${cards.join("")}</div>
     ${reviewGraph(selected,frames,time)}
+    ${tacticsReview(selected,time)}
+    ${combatReview(selected,time)}
+    ${supportReview(selected,time)}
+    ${qualityReview(selected)}
     ${spotlight()}
     <div class="awards">${[["幕后功臣",current.helper],["战场主宰",current.dominator]].map(([title,entry])=>{
       if(!entry) return "";
@@ -5277,7 +6307,7 @@ function posHtml(filteredRows){
     同位置双方以 5 分为基准，经济占 30%、等级 20%、击杀 25%、少死 15%、助攻 10%。差距达到双方平均经济的 40%、4 级、5 次击杀、5 次死亡或 8 次助攻时，对应项计满。缺项按剩余权重计算，缺经济不评分。<br>
     节奏分独立计算。时段经济与经验增速分别占 25、20 分，按与十人最高值的比例计分。击杀占 35 分，Gank 参与额外占 20 分，分别以全场最高次数和每 10 分钟 3 杀、2 次成功 Gank中的较大值为满分基准。两项均除以（1 + 每 10 分钟死亡次数）。无法比较 Gank 时，其余项折算为百分制。<br>
     最高分至少 35 且领先第二名至少 2 分才标出带节奏的英雄。<br>
-    Gank 成功按参与击杀其他路的敌方英雄估算。击杀和助攻在 Gank 项等权，同一玩家对同一次击杀只计一次。按开局分路判断，无法区分主动游走、反蹲或团战。新导入录像用助攻数变化匹配唯一的队友击杀，无法定位目标的助攻不加分。<br>0–10 分钟含开局前击杀，10–20 分钟只统计第 10 分钟后新增数据，全局使用整场均值。STRATZ 分时使用净资产增速。<br>
+    Gank 成功按参与击杀其他路的敌方英雄估算。击杀和助攻在 Gank 项等权，同一玩家对同一次击杀只计一次。按开局分路判断，无法区分主动游走、反蹲或团战。OpenDota 和 STRATZ 按时间和目标匹配队友击杀，录像用助攻数变化匹配唯一的队友击杀，无法定位目标的助攻不加分。<br>0–10 分钟含开局前击杀，10–20 分钟只统计第 10 分钟后新增数据，全局使用整场均值。STRATZ 分时使用净资产增速。<br>
     表现和对位分为十分制，节奏和责任为百分制。表现分按位置分别侧重核心发育与伤害转化、中单节奏、三号位压制、四号位对线或游走、五号位保护。同路优势为共享收益估计，只在开局分路一致时计入。没有视野、控制或救人数据时无法衡量对应贡献。<br>
     幕后功臣需辅助表现至少 6.5 分，有同路优势或有效 Gank，并有至少 2 助或 2 次 Gank 参与。全局另有协作路径，至少 8 助、参战率至少 55%、助攻达到死亡次数的 4 倍，可获得 0.4–0.8 分奖励。战场主宰只在全局评选，需核心表现至少 5.5 分、击杀多于死亡、有伤害转化数据且推塔转化达标或至少 5 杀。战场分按英雄伤害 30%、建筑伤害 20%、节奏 25%、伤害转化 10%、表现 15% 计，至少 50 分且唯一领先。<br>
     20 分钟后按击杀前最近整分钟判断，己方落后至少 3000 经济时每杀加 1，击杀中期节奏掌控者另加 2，15 秒内接连击杀另加 1，最多加 12 分。终局阶段增速由全场均值估算。<br>
@@ -5287,7 +6317,7 @@ function posHtml(filteredRows){
     中单反制按 10–20 分钟双方有效行动的比例减免，最多 20 分。击杀计 1、双方均有记录时助攻计 0.65、可比的 Gank 额外计 0.5。对线大幅落后且前十分钟被对位击杀至少两次，对手中期领跑时也计入持续项。全局领跑且 20 分钟后再拿至少两杀时，持续项从 10 提至 20。<br>
     一号位在第 20 分钟起至少五个整分钟落后 3000 经济且占有效采样至少一半时，降低发育权重。全队建筑伤害不超过对方两成时，以伤害、参战为主，建筑伤害仅占 5%。<br>非中单被领跑的敌方中单击杀至少 3 次、占死亡至少 60%、节奏分落后至少 20 分且击杀记录完整时，责任最多减免 12 分，不转嫁给其他玩家。<br>
     背锅位需符合位置条件、责任至少 70 分且领先其他候选至少 8 分。中路对线大幅落后、敌方中单中期至少 3 杀且节奏前三时加重责任。对线未大幅落后时，若中期敌方中单至少 5 杀、至多 1 死、至少 3 次 Gank 参与、领先 40 节奏分且己方中单至少 3 死，也检查中期失控。辅助必须同时有同路核心严重受压及自身多次死亡且零参战的证据，中期不单独评辅助背锅。位置或助攻不确定时标疑似。标签不代表胜负因果。<br>
-    ≈ 为经验推算等级，历史版本可能有差异。— 为缺失值，分时助攻通常仅新导入录像可用。分时经济来自数据源的经济曲线，全局取净资产。按当前筛选显示最近 50 场，未解析场次也占名额。
+    ≈ 为经验推算等级，历史版本可能有差异。— 为缺失值，分时助攻来自完整的 OpenDota、STRATZ 助攻日志或录像。末段治疗按最后一个整分钟采样，终局治疗使用独立统计。分时经济来自数据源的经济曲线，全局取净资产。按当前筛选显示最近 50 场，未解析场次也占名额。
     </details></section>`;
 }
 
@@ -6015,7 +7045,7 @@ $("dclr").addEventListener("click", clearData);
 // Keep localized display text separate from match data, form values and filter keys.
 (function setupLanguage(){
   const picker=document.getElementById("language");
-  const strings={"人均经济":"Gold per player","人均经验":"XP per player","持平":"even","GPM / XPM · Gank · 评分依据见对位详情":"Expand matchups for GPM, XPM, ganks and scoring.","AI 复盘":"AI review","参与与资源":"Participation & farm","资源分配或关键团战参与异常":"Farm or fight participation flagged","仅列线索，未扣分":"For review only. No penalty","录像不能确认主观意图，需结合分工、兵线与技能状态判断":"Intent is unknown. Check roles, wave position and cooldowns","边路长期以少打多":"Frequently outnumbered in lane","长时间停留基地，参与受限":"Extended inactivity in base","参与异常":"Participation anomaly","存活时在己方基地近乎静止，补刀、伤害、击杀和助攻均未增长":"Alive and stationary in base with no additional last hits, damage, kills or assists","净资产曾超过五千，结束前连续至少三十秒低于一百":"Net worth reached 5,000 and ended below 100 for at least 30 seconds","表现分调整":"Performance adjustment","可能存在掉线，无法据此判断主观意图":"A disconnect is possible. Intent cannot be determined","中路多次阵亡，后续贡献偏低":"Repeated mid deaths and low follow-up impact","中期经济领先被反超":"Mid-game farm lead lost","战绩追踪":"Tracker","三路对线、对位差距和前期表现":"Lanes, matchups and early game","好友 ID、个人页链接或玩家名":"Friend ID, profile URL or name","全部（不含加速）":"Non-Turbo","全部（含加速）":"All modes","只看天梯":"Ranked only","只看加速":"Turbo only","模式":"Mode","设置":"Settings","查询":"Search","API Key（可选，留空即可）":"API key (optional)","自动请求解析最近两周内还没解析的比赛，并在后台等待结果":"Automatically request missing parses from the last two weeks and check for results in the background.","STRATZ（可选的第二数据源）":"STRATZ (optional)","在 stratz.com/api 用 Steam 登录后获取":"Sign in at stratz.com/api","测试连接":"Test connection","OpenDota 没解析的比赛，先去 STRATZ 找":"Check STRATZ for unparsed matches","token 只保存在这个浏览器里。":"Your token stays in this browser.","本机数据":"Local data","导出备份":"Export backup","导入备份":"Import backup","清除缓存":"Clear cache","完成":"Done","更换玩家或设置":"Player & settings","更新记录":"Changelog","更新":"Refresh","最近查看":"Recent players","清除":"Clear","回到顶部":"Back to top","松开即可导入录像":"Drop replays here","使用说明与计算口径":"Guide & methodology","源代码":"Source","版本":"Version","传奇":"Legend","万古流芳":"Ancient","超凡入圣":"Divine","冠绝一世":"Immortal","中军":"Archon","卫士":"Guardian","先锋":"Herald","骑士":"Crusader","好友 ID":"Friend ID","生成战绩":"Create","海报":"poster","生涯胜率":"Career win rate","概览":"Overview","比赛":"Matches","英雄":"Heroes","复盘":"Review","对线":"Lanes","选人":"Draft","队友":"Teammates","筛选":"Filters","全局":"Full game","所有英雄":"All heroes","所有位置":"All roles","胜负不限":"All results","只看胜场":"Wins","只看负场":"Losses","对线结果不限":"All lanes","对位结果不限":"All matchups","对线占优率":"Lane win rate","对线占优":"Lane won","对线均势":"Even lane","对线落后":"Lane lost","对位占优":"Matchup won","对位均势":"Even matchup","对位落后":"Matchup lost","判定阈值":"Thresholds","经济和经验领先比例的平均值":"Average gold and XP lead (%)","解析详情":"Parse details","已解析":"Parsed","排队":"Queued","失败":"Failed","可能过期":"Possibly expired","查看比赛":"View matches","未解析":"Unparsed","要点":"Insights","败局归因":"Loss breakdown","已评估":"Reviewed","场败局":"losses","场次":"Games","合计":"Total","队友背锅":"Ally at fault","敌方掌控节奏":"Enemy tempo lead","按全局复盘统计":"Full-game ratings","不含本人":"Excludes you","两项重合":"Overlap","胜负局对比":"Wins vs losses","强项和弱项":"Strengths & weaknesses","我方三路":"Our lanes","劣势路":"Offlane","优势路":"Safe lane","中路":"Mid","占优":"Ahead","被碾压":"Crushed","碾压":"Dominant","优势":"Ahead","均势":"Even","劣势":"Behind","个人对位":"My matchup","对位详情":"Matchup details","对位分":"Rating","对位":"Matchup","经济差":"Gold diff","经验差":"XP diff","我减对位":"you vs opponent","经济":"Gold","经验":"XP","正补":"LH","反补":"DN","击杀":"Kills","死亡":"Deaths","战绩":"Record","胜率":"Win rate","场均击杀、死亡、助攻":"Average K/D/A","参战率":"KP","表现评分":"Performance rating","能力":"Skills","同英雄百分位":"Hero percentiles","发育":"Farm","生存":"Survival","助攻":"Assists","输出":"Damage","推进":"Push","对线和胜负":"Lane vs result","常用英雄":"Most played","位置":"Role","估算":"Estimated","走势":"Trends","连打状态":"Sessions","一次连打的第几把":"Game in session","连输、连赢之后":"After streaks","连输两把之后":"After two losses","连赢两把之后":"After two wins","分路经济差":"Lane gold diff","赢了比赛":"Won","输了比赛":"Lost","导入录像":"Import replay","仅本机解析":"Processed locally","录像在哪？":"Find replays","拖入 .dem 文件，或从 Steam 安装目录选择。录像不会上传。":"Drop .dem files here or choose them from Steam. Replays stay on your device.","紧凑列表":"Compact","导出":"Export","今天":"Today","昨天":"Yesterday","全英雄选择":"All Pick","夜魇":"Dire","天辉":"Radiant","比平时慢":"Below baseline","比平时快":"Above baseline","人组排":"stack","评分":"Rating","参战":"KP","伤害":"Damage","战况":"Summary","天梯":"Ranked","全路":"All lanes","加速模式":"Turbo","败方MVP":"Losing MVP","这场还没有对线数据":"No lane data yet","解析排队中":"Parse queued","自动刷新":"Auto-refresh","解析请求被拒绝":"Parse request declined","再试一次":"Retry","加载更多":"Load more","剩余":"Remaining","最近一场":"Last played","左右滑动":"Swipe","上一场":"Previous","下一场":"Next","更早的比赛":"Earlier match","更新的比赛":"Later match","按对方死亡数估算":"Estimated from enemy deaths","节奏掌控者":"Tempo leader","战场主宰":"Combat MVP","幕后功臣":"Unsung hero","疑似背锅位":"Possible liability","背锅位":"Liability","全局复盘":"Match review","基于比赛数据推断":"Based on match data","展开查看依据":"Expand for evidence","失利关键":"Key factor in defeat","获胜关键":"Key factor in victory","胜方关键贡献":"Winning contribution","对线保障":"Lane support","主要责任":"Responsibility","无明确责任人":"No clear liability","个人作用":"Your impact","发育受限":"Limited farm","阶段节奏":"Tempo by phase","无明显主导":"No clear leader","关键节点":"Key moments","最大领先":"Peak lead","最大劣势":"Largest deficit","阶段领跑":"Phase leader","无人符合条件":"No qualifying player","节奏排行与发育领先者":"Tempo and farm leaders","最高":"leader","敌方":"Enemy","己方":"Allies","我方":"Our","等级":"Lvl","节奏":"Tempo","表现":"Impact","责任分":"Liability score","责任":"Liability","阶段对比":"Phase comparison","累计经济":"Total gold","职责缺口":"Role shortfall","对位差距":"Matchup gap","风险":"Risk","核心发育与输出":"Carry farm & damage","我自己":"You","中路节奏":"Mid tempo","压制敌方核心":"Pressure enemy carry","对线与游走":"Laning & roaming","贡献减免":"Impact credit","保护核心":"Protect the carry","评分规则与数据说明":"Scoring & data sources","数据不足":"Insufficient data","分路":"Lane","对线结果分布":"Lane results","平均经济差":"Avg gold diff","平均经验差":"Avg XP diff","我走这路的胜率":"My win rate","我走这路":"My games","我的对线占优":"My lane wins","我的对位经济差":"My gold diff","对线落后时的经济变化":"Gold swings in lost lanes","遇到的对位英雄":"Lane opponents","对位英雄":"Opponent","遇到":"Faced","比赛胜率":"Win rate","我用的英雄":"My heroes","选人助手":"Draft assistant","你常遇到的":"Frequent opponents","常一起玩的人":"Regular teammates","生涯数据":"All time","玩家":"Player","一起玩":"With","一起的胜率":"Win rate with","当对手时我的胜率":"Win rate against","当对手":"Against","一起时的":"Shared","最近一起":"Last together","查看他的战绩":"View profile","匿名":"Anonymous","胜":"W","负":"L","我":"You","你":"You","最近":"Last","分钟":"min","场":"games","领先":"ahead","落后":"behind","示意图":"Example map","每一路是赢是输，":"Who won each lane?","一张图看清":"See it at a glance.","输入你的 Steam 好友 ID，查看最近比赛里上中下三路的对线结果、你和对位在 10 到 20 分钟的经济经验差距，以及英雄、位置和队友的统计。":"Enter your Steam friend ID to compare gold and XP at 10 and 20 minutes, review lane results and explore your heroes, roles and teammates.","好友 ID 在游戏内个人资料页可以找到，也可以直接粘贴 OpenDota、STRATZ 或 Dotabuff 的个人页链接，或者输入玩家名搜索。查询前请在游戏设置里打开「公开比赛数据」。":"Find your ID in your Dota profile, paste an OpenDota, STRATZ or Dotabuff link, or search by name. Enable Expose Public Match Data in Dota first.","没有符合筛选条件的比赛。":"No matches found.","清除筛选":"Reset filters","正在读取队友数据…":"Loading teammates…","没有找到一起玩过的玩家":"No teammates found","最近前期发育比平时慢":"Slower early farm","最近前期发育比平时快":"Faster early farm","败局经济回落集中在":"Gold swings in losses peak at","场是你走的这一路":"with you in that lane","场你是同位置选手":"with you in the same role","场就是你":"with you leading","场里占优":"games ahead in","分钟经济低于你平时的水平，中位数慢":"min gold below baseline. Median deficit","分钟经济高于你平时的水平，中位数快":"min gold above baseline. Median lead","场平均":"game average","场滚动":"game window","对线结果汇总":"lane results","每一项都与使用同一英雄的玩家比较。虚线代表第 50 百分位，越靠外表示相对表现越好。":"Compared with other players on this hero. The dashed line marks the median. Higher values are farther out.","虚线是":"Dashed line","竖线为平时胜率":"Baseline win rate","平均":"Avg","之前":"Previous","收起更多":"Show less","本场三路对线结果（我方基地在左下）":"Lanes with your base at bottom left","表现和对位分满分 10 分。节奏和责任满分 100 分。责任越高表示失误风险越高，展开对位详情可查看依据。":"Impact and matchups score out of 10. Tempo and liability score out of 100. Higher liability indicates greater risk. Expand a matchup for evidence.","金色 GPM / XPM 为本阶段最高。≥ 表示至少，— 表示缺失。":"Gold marks the highest GPM or XPM this phase. ≥ means at least. — means unavailable.","本阶段 Gank 数据不完整，未计入节奏分。":"Incomplete gank data excluded from tempo scores.","Gank 成功按参与击杀估算，击杀和助攻等权。≥ 表示部分助攻无法匹配目标，仅列出已识别次数。":"Ganks count kills and assists equally. ≥ counts only confirmed targets.","同路":"Lane partner","本阶段基础分":"Base score","合计限制在 0–100 分，四舍五入。":"Rounded and capped at 100.","查看复盘与解析进度":"See review and parse status","对方":"Enemy","正在读取玩家":"Loading matches for","的比赛…":"…","场均":"Avg","场里":"in total","场有详细数据":"parsed","场已解析":"parsed","共":"Total","分钟前":"min ago","小时前":"h ago","天前":"d ago","提交":"submitted","星期一":"Mon","星期二":"Tue","星期三":"Wed","星期四":"Thu","星期五":"Fri","星期六":"Sat","星期日":"Sun","OpenDota 解析完成后自动更新，请保持页面打开。录像通常保留约 14 天。缺少数据时，可在比赛页请求解析或导入录像，也可在设置中配置 STRATZ token。":"Keep this page open for automatic OpenDota updates. Replays usually expire after 14 days. Request a parse or import a replay under Matches, or add a STRATZ token in Settings.","需满足职责失误条件、责任分至少 70，且领先下一候选人至少 8 分。":"Liability requires a role-specific shortfall, a score of at least 70 and an 8-point lead over the next candidate.","同位置双方以 5 分为基准，经济占 30%、等级 20%、击杀 25%、少死 15%、助攻 10%。差距达到双方平均经济的 40%、4 级、5 次击杀、5 次死亡或 8 次助攻时，对应项计满。缺项按剩余权重计算，缺经济不评分。":"Matchup scores start at 5. Gold, levels, kills, survival and assists are weighted against the opposing role. Missing stats are excluded and gold is required.","节奏分独立计算。时段经济与经验增速分别占 25、20 分，按与十人最高值的比例计分。击杀占 35 分，Gank 参与额外占 20 分，分别以全场最高次数和每 10 分钟 3 杀、2 次成功 Gank中的较大值为满分基准。两项均除以（1 + 每 10 分钟死亡次数）。无法比较 Gank 时，其余项折算为百分制。":"Tempo compares gold and XP growth, kills and gank participation. Deaths reduce combat credit. Scores are rescaled when gank data is unavailable.","最高分至少 35 且领先第二名至少 2 分才标出带节奏的英雄。":"The tempo leader must score at least 35 and lead by at least 2 points.","Gank 成功按参与击杀其他路的敌方英雄估算。击杀和助攻在 Gank 项等权，同一玩家对同一次击杀只计一次。按开局分路判断，无法区分主动游走、反蹲或团战。新导入录像用助攻数变化匹配唯一的队友击杀，无法定位目标的助攻不加分。":"Ganks count kills and assists against heroes from another starting lane, once per takedown. Rotations, counterganks and teamfights cannot be distinguished. Unmatched assists earn no credit.","0–10 分钟含开局前击杀，10–20 分钟只统计第 10 分钟后新增数据，全局使用整场均值。STRATZ 分时使用净资产增速。":"The first phase includes pregame kills. Later phases count only new events. Full game uses match averages. STRATZ measures net worth growth.","表现和对位分为十分制，节奏和责任为百分制。表现分按位置分别侧重核心发育与伤害转化、中单节奏、三号位压制、四号位对线或游走、五号位保护。同路优势为共享收益估计，只在开局分路一致时计入。没有视野、控制或救人数据时无法衡量对应贡献。":"Impact and matchups use 10 points. Tempo and liability use 100. Role priorities are carry farm and damage, mid tempo, offlane pressure, roaming and lane protection. Missing vision, disables and saves cannot be credited.","幕后功臣需辅助表现至少 6.5 分，有同路优势或有效 Gank，并有至少 2 助或 2 次 Gank 参与。全局另有协作路径，至少 8 助、参战率至少 55%、助攻达到死亡次数的 4 倍，可获得 0.4–0.8 分奖励。战场主宰只在全局评选，需核心表现至少 5.5 分、击杀多于死亡、有伤害转化数据且推塔转化达标或至少 5 杀。战场分按英雄伤害 30%、建筑伤害 20%、节奏 25%、伤害转化 10%、表现 15% 计，至少 50 分且唯一领先。":"Unsung hero rewards support impact through lane advantage, ganks or sustained participation. Combat MVP rewards core damage, objective pressure, tempo and efficient use of farm. A clear leader is required.","20 分钟后按击杀前最近整分钟判断，己方落后至少 3000 经济时每杀加 1，击杀中期节奏掌控者另加 2，15 秒内接连击杀另加 1，最多加 12 分。终局阶段增速由全场均值估算。":"After 20 min, kills from at least 3,000 gold behind earn 1 point, plus 2 for killing the midgame tempo leader and 1 for follow-ups within 15 seconds. Maximum bonus is 12. Final-phase growth uses match averages.","三号位额外检查 15–30 分钟的发育与战斗贡献。双方任一人长时间断线时，比较截止至断线前。只有队伍持续领先、个人发育充足，且击杀、Gank 和多场团战记录均显示明显差距时，才会纳入全局责任评估。":"Offlaners are also compared on farm and combat from 15 min until a prolonged disconnect or the end of the assessment window. Sustained team advantage, adequate farm and clear gaps across kills, ganks and fights are all required.","全局表现结合整场指标和可用阶段，阶段权重按位置和时长调整。旧缓存缺少对应时间点时跳过该阶段。责任分由职责缺口 35%、对位差距 25%、劣势持续 20% 和团队风险估计 20% 构成，另计中路失控和反制减免。胜负不参与评分。":"Full-game ratings combine match totals with available phases by role and duration. Liability weighs role shortfall, matchup gap, sustained disadvantage and team risk. Match outcome does not affect the score.","中单反制按 10–20 分钟双方有效行动的比例减免，最多 20 分。击杀计 1、双方均有记录时助攻计 0.65、可比的 Gank 额外计 0.5。对线大幅落后且前十分钟被对位击杀至少两次，对手中期领跑时也计入持续项。全局领跑且 20 分钟后再拿至少两杀时，持续项从 10 提至 20。":"Mid players earn credit for counterplay at 10–20 min. Repeated lane deaths to a dominant mid can increase liability when that opponent keeps setting the tempo.","一号位在第 20 分钟起至少五个整分钟落后 3000 经济且占有效采样至少一半时，降低发育权重。全队建筑伤害不超过对方两成时，以伤害、参战为主，建筑伤害仅占 5%。":"Carry farm weighs less when the team trails by 3,000 gold for at least five minutes and half of samples after 20 min. If team building damage is at most 20% of the enemy total, it counts for just 5%.","非中单被领跑的敌方中单击杀至少 3 次、占死亡至少 60%、节奏分落后至少 20 分且击杀记录完整时，责任最多减免 12 分，不转嫁给其他玩家。":"Non-mids may receive up to 12 points of relief if the leading enemy mid caused at least three deaths and 60% of their deaths, with a tempo gap of at least 20 and complete kill logs.","背锅位需符合位置条件、责任至少 70 分且领先其他候选至少 8 分。中路对线大幅落后、敌方中单中期至少 3 杀且节奏前三时加重责任。对线未大幅落后时，若中期敌方中单至少 5 杀、至多 1 死、至少 3 次 Gank 参与、领先 40 节奏分且己方中单至少 3 死，也检查中期失控。辅助必须同时有同路核心严重受压及自身多次死亡且零参战的证据，中期不单独评辅助背锅。位置或助攻不确定时标疑似。标签不代表胜负因果。":"Liability requires a role-specific failure, at least 70 points and an 8-point lead. Mid pressure can carry into later phases. Support liability requires a severely pressured lane partner and repeated deaths without participation. Uncertain roles or assists are flagged. These labels do not establish causation.","≈ 为经验推算等级，历史版本可能有差异。— 为缺失值，分时助攻通常仅新导入录像可用。分时经济来自数据源的经济曲线，全局取净资产。按当前筛选显示最近 50 场，未解析场次也占名额。":"≈ marks estimated levels. — means missing data. Phase assists generally require newly imported replays. Phase gold uses the source timeline. Final gold uses net worth. The latest 50 filtered matches include unparsed games.","准备":"Setup","：在 Dota 2 客户端「设置 → 社交」里打开「公开比赛数据」，否则查不到比赛。":": Enable Expose Public Match Data in Dota 2 under Settings → Social.","为什么很多比赛没有详细数据":"Missing stats","：每分钟经济、对线、位置、评分等数据只有录像被 OpenDota 解析过的比赛才有，而 OpenDota 不会主动解析大多数比赛。本工具默认会自动为最近两周内未解析的比赛提交解析请求，然后在后台定期检查，最多等 90 分钟；页面需要保持打开。录像大约两周后会从 Valve 服务器删除，更早的比赛基本无法再解析。如果 OpenDota 自身的解析服务出问题，请求也可能失败，可以稍后点「再试一次」。":": Detailed stats require a parsed replay. Keep the page open for up to 90 minutes while OpenDota processes recent matches. Replays usually expire after two weeks.","STRATZ":"STRATZ","：在「设置」里填入 STRATZ 的 API Token（在 stratz.com/api 用 Steam 登录后获取）后，OpenDota 没解析的比赛会先去 STRATZ 找。STRATZ 的每分钟数据是身价（当前持有的金钱加物品），OpenDota 和录像用的是累计获得的金钱，所以不同来源的比赛之间数值会有些出入，同一场比赛里的双方对比不受影响。STRATZ 没有同英雄百分位，仍可计算表现评分。STRATZ 要求一个特殊的请求头，Chrome 发不出来，如果「测试连接」失败，可以换 Firefox 打开这个页面再试。":": Sign in at stratz.com/api and enter a token in Settings. STRATZ uses net worth instead of cumulative gold and lacks hero percentiles. Try Firefox if the connection test fails.","：Dota 2 客户端看过或下载过的录像保存在 Steam 目录下的 steamapps\\common\\dota 2 beta\\game\\dota\\replays，文件名就是比赛编号。把 .dem 文件拖到页面上就能在浏览器里解析，不会上传到任何地方。分路由前 10 分钟英雄所在的位置推算。解析器目前支持到 7.42a 版本的录像，更新的版本可能读不出来。":": Drop a .dem file from Steam’s steamapps/common/dota 2 beta/game/dota/replays folder. Parsing runs locally. Lanes use the first ten minutes. Replays newer than 7.42a may not work.","小地图":"Minimap","：一律以我方基地在左下角来画，所以下方那条路始终是我方优势路、上方那条是我方劣势路。颜色表示对线结果，最粗的那条是我所在的路。":": Your base is always bottom left. The safe lane is at the bottom. The thickest line shows your lane and colors show results.","对线结果":"Lane results","：比较同一路双方在所选时间点（10 分钟、20 分钟或全局）的经济和经验。人数相同比总和，人数不同（如 2 打 1）比人均。经济领先比例等于经济差除以较高一方的经济，经验同理，两者取平均作为综合领先比例；默认综合领先 8% 以上为优势、20% 以上为碾压，落后同理为劣势、被碾压，其余为均势。所以经济领先、经验却落后差不多时会判为均势。阈值可以在筛选栏的「判定阈值」里调整。经验差会一并显示，但不参与判定。":": Gold and XP differences are normalized against the higher value and averaged. Unequal lanes use per-player figures. Default thresholds are 8% for a lead and 20% for dominance.","：选人时点对面已经亮出的英雄，按你自己有详细数据的比赛里 10 分钟的对线结果给建议：走哪一路最稳、该避开谁、对面这些英雄通常出现在你的哪一路，以及你在推荐的路上最稳的英雄。和某个英雄对线次数少时结果会往 50% 靠，不会因为一两场就下结论。":": Select revealed opponents to see suggestions based on your 10-minute lanes. Small samples are adjusted toward 50%.","状态":"Sessions","：上一把结束到下一把开始不到 1 小时，算同一次连打。「概览」里列出一次连打的第 1、2、3、4 把起各自的胜率，以及同一次连打里连输两把、连赢两把之后，和凌晨 0–5 点开的比赛的胜率（4 场以上才显示），竖线是你平时的胜率。最近一把结束不到 2 小时、刚连输两把（或这次已经打到第 4 把），而以往这种时候你的胜率比平时低 5 个百分点以上（至少 5 场），概览顶部会提醒一句。":": Matches less than an hour apart form a session. Compare win rates by game number, streak and late-night play against your baseline.","和平时的你比":"Your baseline","：拿你同一个英雄其他各局（不到 3 场时改用同一个位置，至少 4 场）每分钟经济的中位数当参照。比赛卡片上 10 分钟（20 分钟、全局时看 20 分钟）比参照快或慢 8% 以上会标出来；比赛详情的「曲线」里画出这一局和参照的差。":": Gold is compared with your median on the same hero or role. Cards highlight differences of at least 8%.","对线复盘":"Lane review","：仅在 10 分钟对线劣势且经济落后时，显示第 5 到第 10 分钟的实际经济差变化。缺少数据或变化不足 300 时不显示。":": In lost lanes with a gold deficit at 10 min, the review shows gold swings of at least 300 between minutes 5 and 10.","领先条":"Lead bars","：我（我方）在左、对手在右，条从中线往左伸（绿色）表示我领先，往右伸（红色）表示对手领先，越长差距越大。":": Green extends left for your lead. Red extends right for the enemy lead.","：选 10 分钟时看的是对线，按分路比较：比如我方优势路的 1、5 号位对对方劣势路的 3、4 号位，中路 2 号位对 2 号位；同一路优先按 1 对 3、2 对 2、4 对 5 配对，位置不齐时优先核心对核心、辅助对辅助，2 打 1 时两人都和那名对手比较。选 20 分钟或全局时按位置比较：1 号位对 1 号位，2 号位对 2 号位，依此类推。全局用的是比赛结束时的数据。":": At 10 min, lane pairings prioritize 1 vs 3, 2 vs 2 and 4 vs 5. Later views compare matching roles. Full game uses final stats.","位置（估算）":"Estimated roles","：每队按 10 分钟经济取前三为核心、后二为辅助，再结合所在分路：核心在优势路为 1 号位、中路为 2 号位、劣势路为 3 号位；辅助在劣势路为 4 号位、优势路为 5 号位，游走或打野的按剩余位置补齐。":": Farm and lane identify cores and supports. Roles 1–5 represent carry, mid, offlane, soft support and hard support.","表现评分（0–10）":"Performance (0–10)","：按位置职责综合全局与各阶段表现。胜负已知且队内五人都有评分时，唯一最高分获得 MVP 或败方 MVP。能力雷达单独使用 OpenDota 同英雄百分位。":": Ratings combine role and phase performance. A unique leader earns team MVP when the result and all five team ratings are known. Only the radar uses OpenDota hero percentiles.","某分钟的击杀和死亡":"Timed kills and deaths","：死亡只统计被敌方英雄击杀的次数；接口没有助攻的时间记录，所以分钟数据里只有击杀和死亡，助攻只在全场 KDA 里出现。":": Only deaths to enemy heroes count. Some sources provide assists only in the final KDA.","缓存与限流":"Cache and rate limits","：已解析的比赛缓存在本浏览器里，再次查询不会重复请求。免费接口大约每分钟 60 次，首次加载 100 场需要一两分钟；触发限流时会自动等待后继续。网址末尾加 #好友ID 可以直接打开某人的战绩。":": Parsed games are cached locally. Requests pause automatically when rate limited. Append #FriendID to open a profile.","备份与换设备":"Backup and transfer","：「设置 → 本机数据」可以导出备份文件，在另一台设备上导入，比如把电脑上解析的录像数据带到手机上。导入只会补充本机没有的比赛，不会覆盖已有数据。":": Export a backup under Settings → Local data. Imports add missing matches without overwriting existing data.","离线":"Offline","：通过网址打开过一次之后，没有网络时也能打开页面，显示上次查到的比赛列表和已缓存的详细数据。有新版本时页面底部会提示，点「刷新」即可更新。":": After your first visit, cached matches are available offline. Refresh when an update is offered.","备份里有已缓存的比赛详情（包括导入录像得到的数据）和最近一次的比赛列表，可以在另一台设备上导入，比如把电脑上解析的录像带到手机上。备份不包含 STRATZ token。":"Backups include cached matches, imported replay data and the latest match list. STRATZ tokens are excluded.","人均经济差":"Gold diff per player","读取中":"Loading","未请求":"Not requested","本地录像":"Local replay","场经济差向敌方倾斜":"games lost more ground","场追回部分经济":"games recovered gold","对比的时间点":"Comparison time","生成战绩海报":"Create a poster","敌方五人存活时推进":"Pushing against five living enemies","敌方四人存活":"Four alive","存活人数未确认":"Unknown defense","敌方五人存活":"All five alive","敌方至少两人阵亡":"2+ enemies dead","加权建筑伤害":"Weighted building damage","推进贡献":"Push bonus","建筑伤害":"Building damage","敌方五人存活时":"With five alive","敌方至少两人阵亡时":"With 2+ dead","建筑推进":"Building pressure","占全队":"team share","录像中敌方存活 5、4、3、2、1、0 人时，建筑伤害分别按 130%、90%、45%、20%、10%、5% 计。无法确认时按原值计。中单及辅助在敌方五人存活时造成至少 2000 建筑伤害，额外获得 0.2–0.5 分。":"Building damage counts for 130%, 90%, 45%, 20%, 10% or 5% with 5 to 0 enemies alive. Unknown intervals count at face value. Mid and supports earn 0.2–0.5 extra points for 2,000+ damage against five living enemies.","净资产":"Net worth","英雄伤害":"Hero damage","五个位置对位":"Role matchups","全场经济差":"Final gold diff","正/反补":"LH/DN","杀/死/助":"K/D/A","杀/死":"K/D","计分板":"Scoreboard","曲线":"Charts"};
+  const strings={"伤害转化":"Damage efficiency","击杀助攻与游走":"Takedowns and rotations","对手节奏限制":"Opposing tempo suppression","压制":"Pressure","对线表现":"Lane performance","协作":"Teamwork","基地停留":"Time in base","行为影响":"Conduct impact","全局基础":"Match base","阶段均分":"Phase average","评分明细":"Rating breakdown","可用权重":"Available weight","部分数据受限":"Limited evidence","同路加分":"Lane credit","最近距离":"Closest distance","击杀参与":"Takedowns","未确认位移":"Movement unconfirmed","位移":"Distance moved","附近友军":"Nearby allies","随后参与击杀":"Subsequent takedowns","技能":"Abilities","物品":"Items","交战片段":"Fight samples","施法与物品时间":"Ability and item timings","附近友军 / 敌军":"Nearby allies / enemies","TP 位移记录":"TP movement","录像细节 · TP 与交战":"Replay details · TPs and fights","TP 显示确认位移次数 / 卷轴使用次数。附近人数取位移后 2000 范围，击杀参与统计随后 15 秒。":"TP shows observed jumps / scroll uses. Nearby heroes are within 2,000 units after the jump. Takedowns cover the next 15 seconds.","交战以多人聚集时的阵亡为中心，统计前 5 秒至后 15 秒。血蓝取片段起点，距离为存活时到该地点的最小值。片段内数据可能包含其他地点的行为。":"Samples run from 5 seconds before a group fight death to 15 seconds after. HP and mana are starting values. Distance is the closest approach while alive. Stats can include activity elsewhere.","数据来源":"Data sources","数值差异":"Differences","采用":"Using","全局覆盖":"Final stat coverage","跨来源一致字段":"Matching fields across sources","仅比较可核对的终局字段。计时和取整也会产生差异。":"Only comparable final stats are checked. Timing and rounding can also cause differences.","双倍伤害":"Double damage","急速":"Haste","幻象":"Illusion","隐身":"Invisibility","恢复":"Regeneration","赏金":"Bounty","奥术":"Arcane","圣水":"Water","智慧":"Wisdom","护盾":"Shield","眩晕时长":"Stun time","堆叠野怪":"Creeps stacked","侦查守卫":"Observer wards","岗哨守卫":"Sentry wards","反眼":"Dewards","神符记录":"Rune log","关键装备记录":"Key items","插眼":"Wards","叠野":"Stacks","神符":"Runes","视野、叠野与装备":"Vision, stacks and items","神符 / 智慧":"Runes / Wisdom","眼位按侦查 / 岗哨排列，智慧符单列。展开英雄查看时间，反眼括号内为该眼存活时间。":"Wards are listed as observers / sentries. Wisdom runes are separate. Expand a hero for timings. Dewards show ward lifetime in parentheses.","装备时间来自购买日志，可能包含合成记录。叠野统计营地次数。":"Item times come from purchase logs and can include combinations. Stacks count camps.","未标明来源":"Unspecified source","团战记录":"Fights","目标事件":"Objectives","伤害去向":"Damage dealt to","承伤来源":"Damage taken from","击杀目标":"Kills against","技能使用":"Ability uses","物品使用":"Item uses","技能目标":"Ability targets","伤害明细":"Damage breakdown","全局伤害与技能":"Match damage and abilities","技能与物品":"Abilities and items","一血":"First blood","击杀肉山":"Roshan slain","拾取不朽盾":"Aegis picked up","抢夺不朽盾":"Aegis stolen","遗迹":"Ancient","近战兵营":"Melee barracks","远程兵营":"Ranged barracks","建筑":"Building","被摧毁":"destroyed","阵亡":"Deaths","经济差变化":"Gold swing","经验差变化":"XP swing","买活":"Buybacks","经济变化":"Gold change","经验变化":"XP change","团战与关键目标":"Fights and objectives","目标明细按单位记录，可能包含幻象，与终局伤害统计有差异。":"Unit logs can include illusions and differ from final hero damage.","己方在前，差值以己方为准。团战按结束时间归入阶段，时间可能重叠。":"Your team is listed first. Swings use your perspective. Fights are grouped by end time and can overlap.","人均经济":"Gold per player","人均经验":"XP per player","持平":"even","GPM / XPM · Gank · 评分依据见对位详情":"Expand matchups for GPM, XPM, ganks and scoring.","AI 复盘":"AI review","参与与资源":"Participation & farm","资源分配或关键团战参与异常":"Farm or fight participation flagged","仅列线索，未扣分":"For review only. No penalty","录像不能确认主观意图，需结合分工、兵线与技能状态判断":"Intent is unknown. Check roles, wave position and cooldowns","边路长期以少打多":"Frequently outnumbered in lane","长时间停留基地，参与受限":"Extended inactivity in base","参与异常":"Participation anomaly","存活时在己方基地近乎静止，补刀、伤害、击杀和助攻均未增长":"Alive and stationary in base with no additional last hits, damage, kills or assists","净资产曾超过五千，结束前连续至少三十秒低于一百":"Net worth reached 5,000 and ended below 100 for at least 30 seconds","表现分调整":"Performance adjustment","可能存在掉线，无法据此判断主观意图":"A disconnect is possible. Intent cannot be determined","中路多次阵亡，后续贡献偏低":"Repeated mid deaths and low follow-up impact","中期经济领先被反超":"Mid-game farm lead lost","战绩追踪":"Tracker","三路对线、对位差距和前期表现":"Lanes, matchups and early game","好友 ID、个人页链接或玩家名":"Friend ID, profile URL or name","全部（不含加速）":"Non-Turbo","全部（含加速）":"All modes","只看天梯":"Ranked only","只看加速":"Turbo only","模式":"Mode","设置":"Settings","查询":"Search","API Key（可选，留空即可）":"API key (optional)","自动请求解析最近两周内还没解析的比赛，并在后台等待结果":"Automatically request missing parses from the last two weeks and check for results in the background.","STRATZ（可选的第二数据源）":"STRATZ (optional)","在 stratz.com/api 用 Steam 登录后获取":"Sign in at stratz.com/api","测试连接":"Test connection","连接成功":"Connected","扩展字段":"Optional fields","查询时检查扩展字段":"Checking optional fields on query","OpenDota 没解析的比赛，先去 STRATZ 找":"Check STRATZ for unparsed matches","token 只保存在这个浏览器里。":"Your token stays in this browser.","本机数据":"Local data","导出备份":"Export backup","导入备份":"Import backup","清除缓存":"Clear cache","完成":"Done","更换玩家或设置":"Player & settings","更新记录":"Changelog","更新":"Refresh","最近查看":"Recent players","清除":"Clear","回到顶部":"Back to top","松开即可导入录像":"Drop replays here","使用说明与计算口径":"Guide & methodology","源代码":"Source","版本":"Version","传奇":"Legend","万古流芳":"Ancient","超凡入圣":"Divine","冠绝一世":"Immortal","中军":"Archon","卫士":"Guardian","先锋":"Herald","骑士":"Crusader","好友 ID":"Friend ID","生成战绩":"Create","海报":"poster","生涯胜率":"Career win rate","概览":"Overview","比赛":"Matches","英雄":"Heroes","复盘":"Review","对线":"Lanes","选人":"Draft","队友":"Teammates","筛选":"Filters","全局":"Full game","所有英雄":"All heroes","所有位置":"All roles","胜负不限":"All results","只看胜场":"Wins","只看负场":"Losses","对线结果不限":"All lanes","对位结果不限":"All matchups","对线占优率":"Lane win rate","对线占优":"Lane won","对线均势":"Even lane","对线落后":"Lane lost","对位占优":"Matchup won","对位均势":"Even matchup","对位落后":"Matchup lost","判定阈值":"Thresholds","经济和经验领先比例的平均值":"Average gold and XP lead (%)","解析详情":"Parse details","已解析":"Parsed","排队":"Queued","失败":"Failed","可能过期":"Possibly expired","查看比赛":"View matches","未解析":"Unparsed","要点":"Insights","败局归因":"Loss breakdown","已评估":"Reviewed","场败局":"losses","场次":"Games","合计":"Total","队友背锅":"Ally at fault","敌方掌控节奏":"Enemy tempo lead","按全局复盘统计":"Full-game ratings","不含本人":"Excludes you","两项重合":"Overlap","胜负局对比":"Wins vs losses","强项和弱项":"Strengths & weaknesses","我方三路":"Our lanes","劣势路":"Offlane","优势路":"Safe lane","中路":"Mid","占优":"Ahead","被碾压":"Crushed","碾压":"Dominant","优势":"Ahead","均势":"Even","劣势":"Behind","个人对位":"My matchup","对位详情":"Matchup details","对位分":"Rating","对位":"Matchup","经济差":"Gold diff","经验差":"XP diff","我减对位":"you vs opponent","经济":"Gold","经验":"XP","正补":"LH","反补":"DN","击杀":"Kills","死亡":"Deaths","战绩":"Record","胜率":"Win rate","场均击杀、死亡、助攻":"Average K/D/A","参战率":"KP","表现评分":"Performance rating","能力":"Skills","同英雄百分位":"Hero percentiles","发育":"Farm","生存":"Survival","助攻":"Assists","输出":"Damage","推进":"Push","对线和胜负":"Lane vs result","常用英雄":"Most played","位置":"Role","估算":"Estimated","走势":"Trends","连打状态":"Sessions","一次连打的第几把":"Game in session","连输、连赢之后":"After streaks","连输两把之后":"After two losses","连赢两把之后":"After two wins","分路经济差":"Lane gold diff","赢了比赛":"Won","输了比赛":"Lost","导入录像":"Import replay","仅本机解析":"Processed locally","录像在哪？":"Find replays","拖入 .dem 文件，或从 Steam 安装目录选择。录像不会上传。":"Drop .dem files here or choose them from Steam. Replays stay on your device.","紧凑列表":"Compact","导出":"Export","今天":"Today","昨天":"Yesterday","全英雄选择":"All Pick","夜魇":"Dire","天辉":"Radiant","比平时慢":"Below baseline","比平时快":"Above baseline","人组排":"stack","评分":"Rating","参战":"KP","伤害":"Damage","战况":"Summary","天梯":"Ranked","全路":"All lanes","加速模式":"Turbo","败方MVP":"Losing MVP","这场还没有对线数据":"No lane data yet","解析排队中":"Parse queued","自动刷新":"Auto-refresh","解析请求被拒绝":"Parse request declined","再试一次":"Retry","加载更多":"Load more","剩余":"Remaining","最近一场":"Last played","左右滑动":"Swipe","上一场":"Previous","下一场":"Next","更早的比赛":"Earlier match","更新的比赛":"Later match","按对方死亡数估算":"Estimated from enemy deaths","节奏掌控者":"Tempo leader","战场主宰":"Combat MVP","幕后功臣":"Unsung hero","疑似背锅位":"Possible liability","背锅位":"Liability","全局复盘":"Match review","基于比赛数据推断":"Based on match data","展开查看依据":"Expand for evidence","失利关键":"Key factor in defeat","获胜关键":"Key factor in victory","胜方关键贡献":"Winning contribution","对线保障":"Lane support","主要责任":"Responsibility","无明确责任人":"No clear liability","个人作用":"Your impact","发育受限":"Limited farm","阶段节奏":"Tempo by phase","无明显主导":"No clear leader","关键节点":"Key moments","最大领先":"Peak lead","最大劣势":"Largest deficit","阶段领跑":"Phase leader","无人符合条件":"No qualifying player","节奏排行与发育领先者":"Tempo and farm leaders","最高":"leader","敌方":"Enemy","己方":"Allies","我方":"Our","等级":"Lvl","节奏":"Tempo","表现":"Impact","责任分":"Liability score","责任":"Liability","阶段对比":"Phase comparison","累计经济":"Total gold","职责缺口":"Role shortfall","对位差距":"Matchup gap","风险":"Risk","核心发育与输出":"Carry farm & damage","我自己":"You","中路节奏":"Mid tempo","压制敌方核心":"Pressure enemy carry","对线与游走":"Laning & roaming","贡献减免":"Impact credit","保护核心":"Protect the carry","评分规则与数据说明":"Scoring & data sources","数据不足":"Insufficient data","分路":"Lane","对线结果分布":"Lane results","平均经济差":"Avg gold diff","平均经验差":"Avg XP diff","我走这路的胜率":"My win rate","我走这路":"My games","我的对线占优":"My lane wins","我的对位经济差":"My gold diff","对线落后时的经济变化":"Gold swings in lost lanes","遇到的对位英雄":"Lane opponents","对位英雄":"Opponent","遇到":"Faced","比赛胜率":"Win rate","我用的英雄":"My heroes","选人助手":"Draft assistant","你常遇到的":"Frequent opponents","常一起玩的人":"Regular teammates","生涯数据":"All time","玩家":"Player","一起玩":"With","一起的胜率":"Win rate with","当对手时我的胜率":"Win rate against","当对手":"Against","一起时的":"Shared","最近一起":"Last together","查看他的战绩":"View profile","匿名":"Anonymous","胜":"W","负":"L","我":"You","你":"You","最近":"Last","分钟":"min","场":"games","领先":"ahead","落后":"behind","示意图":"Example map","每一路是赢是输，":"Who won each lane?","一张图看清":"See it at a glance.","输入你的 Steam 好友 ID，查看最近比赛里上中下三路的对线结果、你和对位在 10 到 20 分钟的经济经验差距，以及英雄、位置和队友的统计。":"Enter your Steam friend ID to compare gold and XP at 10 and 20 minutes, review lane results and explore your heroes, roles and teammates.","好友 ID 在游戏内个人资料页可以找到，也可以直接粘贴 OpenDota、STRATZ 或 Dotabuff 的个人页链接，或者输入玩家名搜索。查询前请在游戏设置里打开「公开比赛数据」。":"Find your ID in your Dota profile, paste an OpenDota, STRATZ or Dotabuff link, or search by name. Enable Expose Public Match Data in Dota first.","没有符合筛选条件的比赛。":"No matches found.","清除筛选":"Reset filters","正在读取队友数据…":"Loading teammates…","没有找到一起玩过的玩家":"No teammates found","最近前期发育比平时慢":"Slower early farm","最近前期发育比平时快":"Faster early farm","败局经济回落集中在":"Gold swings in losses peak at","场是你走的这一路":"with you in that lane","场你是同位置选手":"with you in the same role","场就是你":"with you leading","场里占优":"games ahead in","分钟经济低于你平时的水平，中位数慢":"min gold below baseline. Median deficit","分钟经济高于你平时的水平，中位数快":"min gold above baseline. Median lead","场平均":"game average","场滚动":"game window","对线结果汇总":"lane results","每一项都与使用同一英雄的玩家比较。虚线代表第 50 百分位，越靠外表示相对表现越好。":"Compared with other players on this hero. The dashed line marks the median. Higher values are farther out.","虚线是":"Dashed line","竖线为平时胜率":"Baseline win rate","平均":"Avg","之前":"Previous","收起更多":"Show less","本场三路对线结果（我方基地在左下）":"Lanes with your base at bottom left","表现和对位分满分 10 分。节奏和责任满分 100 分。责任越高表示失误风险越高，展开对位详情可查看依据。":"Impact and matchups score out of 10. Tempo and liability score out of 100. Higher liability indicates greater risk. Expand a matchup for evidence.","金色 GPM / XPM 为本阶段最高。≥ 表示至少，— 表示缺失。":"Gold marks the highest GPM or XPM this phase. ≥ means at least. — means unavailable.","本阶段 Gank 数据不完整，未计入节奏分。":"Incomplete gank data excluded from tempo scores.","Gank 成功按参与击杀估算，击杀和助攻等权。≥ 表示部分助攻无法匹配目标，仅列出已识别次数。":"Ganks count kills and assists equally. ≥ counts only confirmed targets.","同路":"Lane partner","本阶段基础分":"Base score","合计限制在 0–100 分，四舍五入。":"Rounded and capped at 100.","查看复盘与解析进度":"See review and parse status","对方":"Enemy","正在读取玩家":"Loading matches for","的比赛…":"…","场均":"Avg","场里":"in total","场有详细数据":"parsed","场已解析":"parsed","共":"Total","分钟前":"min ago","小时前":"h ago","天前":"d ago","提交":"submitted","星期一":"Mon","星期二":"Tue","星期三":"Wed","星期四":"Thu","星期五":"Fri","星期六":"Sat","星期日":"Sun","OpenDota 解析完成后自动更新，请保持页面打开。录像通常保留约 14 天。缺少数据时，可在比赛页请求解析或导入录像，也可在设置中配置 STRATZ token。":"Keep this page open for automatic OpenDota updates. Replays usually expire after 14 days. Request a parse or import a replay under Matches, or add a STRATZ token in Settings.","需满足职责失误条件、责任分至少 70，且领先下一候选人至少 8 分。":"Liability requires a role-specific shortfall, a score of at least 70 and an 8-point lead over the next candidate.","同位置双方以 5 分为基准，经济占 30%、等级 20%、击杀 25%、少死 15%、助攻 10%。差距达到双方平均经济的 40%、4 级、5 次击杀、5 次死亡或 8 次助攻时，对应项计满。缺项按剩余权重计算，缺经济不评分。":"Matchup scores start at 5. Gold, levels, kills, survival and assists are weighted against the opposing role. Missing stats are excluded and gold is required.","节奏分独立计算。时段经济与经验增速分别占 25、20 分，按与十人最高值的比例计分。击杀占 35 分，Gank 参与额外占 20 分，分别以全场最高次数和每 10 分钟 3 杀、2 次成功 Gank中的较大值为满分基准。两项均除以（1 + 每 10 分钟死亡次数）。无法比较 Gank 时，其余项折算为百分制。":"Tempo compares gold and XP growth, kills and gank participation. Deaths reduce combat credit. Scores are rescaled when gank data is unavailable.","最高分至少 35 且领先第二名至少 2 分才标出带节奏的英雄。":"The tempo leader must score at least 35 and lead by at least 2 points.","Gank 成功按参与击杀其他路的敌方英雄估算。击杀和助攻在 Gank 项等权，同一玩家对同一次击杀只计一次。按开局分路判断，无法区分主动游走、反蹲或团战。OpenDota 和 STRATZ 按时间和目标匹配队友击杀，录像用助攻数变化匹配唯一的队友击杀，无法定位目标的助攻不加分。":"Ganks count kills and assists against heroes from another starting lane, once per takedown. Rotations, counterganks and teamfights cannot be distinguished. Unmatched assists earn no credit.","0–10 分钟含开局前击杀，10–20 分钟只统计第 10 分钟后新增数据，全局使用整场均值。STRATZ 分时使用净资产增速。":"The first phase includes pregame kills. Later phases count only new events. Full game uses match averages. STRATZ measures net worth growth.","表现和对位分为十分制，节奏和责任为百分制。表现分按位置分别侧重核心发育与伤害转化、中单节奏、三号位压制、四号位对线或游走、五号位保护。同路优势为共享收益估计，只在开局分路一致时计入。没有视野、控制或救人数据时无法衡量对应贡献。":"Impact and matchups use 10 points. Tempo and liability use 100. Role priorities are carry farm and damage, mid tempo, offlane pressure, roaming and lane protection. Missing vision, disables and saves cannot be credited.","幕后功臣需辅助表现至少 6.5 分，有同路优势或有效 Gank，并有至少 2 助或 2 次 Gank 参与。全局另有协作路径，至少 8 助、参战率至少 55%、助攻达到死亡次数的 4 倍，可获得 0.4–0.8 分奖励。战场主宰只在全局评选，需核心表现至少 5.5 分、击杀多于死亡、有伤害转化数据且推塔转化达标或至少 5 杀。战场分按英雄伤害 30%、建筑伤害 20%、节奏 25%、伤害转化 10%、表现 15% 计，至少 50 分且唯一领先。":"Unsung hero rewards support impact through lane advantage, ganks or sustained participation. Combat MVP rewards core damage, objective pressure, tempo and efficient use of farm. A clear leader is required.","20 分钟后按击杀前最近整分钟判断，己方落后至少 3000 经济时每杀加 1，击杀中期节奏掌控者另加 2，15 秒内接连击杀另加 1，最多加 12 分。终局阶段增速由全场均值估算。":"After 20 min, kills from at least 3,000 gold behind earn 1 point, plus 2 for killing the midgame tempo leader and 1 for follow-ups within 15 seconds. Maximum bonus is 12. Final-phase growth uses match averages.","三号位额外检查 15–30 分钟的发育与战斗贡献。双方任一人长时间断线时，比较截止至断线前。只有队伍持续领先、个人发育充足，且击杀、Gank 和多场团战记录均显示明显差距时，才会纳入全局责任评估。":"Offlaners are also compared on farm and combat from 15 min until a prolonged disconnect or the end of the assessment window. Sustained team advantage, adequate farm and clear gaps across kills, ganks and fights are all required.","全局表现结合整场指标和可用阶段，阶段权重按位置和时长调整。旧缓存缺少对应时间点时跳过该阶段。责任分由职责缺口 35%、对位差距 25%、劣势持续 20% 和团队风险估计 20% 构成，另计中路失控和反制减免。胜负不参与评分。":"Full-game ratings combine match totals with available phases by role and duration. Liability weighs role shortfall, matchup gap, sustained disadvantage and team risk. Match outcome does not affect the score.","中单反制按 10–20 分钟双方有效行动的比例减免，最多 20 分。击杀计 1、双方均有记录时助攻计 0.65、可比的 Gank 额外计 0.5。对线大幅落后且前十分钟被对位击杀至少两次，对手中期领跑时也计入持续项。全局领跑且 20 分钟后再拿至少两杀时，持续项从 10 提至 20。":"Mid players earn credit for counterplay at 10–20 min. Repeated lane deaths to a dominant mid can increase liability when that opponent keeps setting the tempo.","一号位在第 20 分钟起至少五个整分钟落后 3000 经济且占有效采样至少一半时，降低发育权重。全队建筑伤害不超过对方两成时，以伤害、参战为主，建筑伤害仅占 5%。":"Carry farm weighs less when the team trails by 3,000 gold for at least five minutes and half of samples after 20 min. If team building damage is at most 20% of the enemy total, it counts for just 5%.","非中单被领跑的敌方中单击杀至少 3 次、占死亡至少 60%、节奏分落后至少 20 分且击杀记录完整时，责任最多减免 12 分，不转嫁给其他玩家。":"Non-mids may receive up to 12 points of relief if the leading enemy mid caused at least three deaths and 60% of their deaths, with a tempo gap of at least 20 and complete kill logs.","背锅位需符合位置条件、责任至少 70 分且领先其他候选至少 8 分。中路对线大幅落后、敌方中单中期至少 3 杀且节奏前三时加重责任。对线未大幅落后时，若中期敌方中单至少 5 杀、至多 1 死、至少 3 次 Gank 参与、领先 40 节奏分且己方中单至少 3 死，也检查中期失控。辅助必须同时有同路核心严重受压及自身多次死亡且零参战的证据，中期不单独评辅助背锅。位置或助攻不确定时标疑似。标签不代表胜负因果。":"Liability requires a role-specific failure, at least 70 points and an 8-point lead. Mid pressure can carry into later phases. Support liability requires a severely pressured lane partner and repeated deaths without participation. Uncertain roles or assists are flagged. These labels do not establish causation.","≈ 为经验推算等级，历史版本可能有差异。— 为缺失值，分时助攻来自完整的 OpenDota、STRATZ 助攻日志或录像。末段治疗按最后一个整分钟采样，终局治疗使用独立统计。分时经济来自数据源的经济曲线，全局取净资产。按当前筛选显示最近 50 场，未解析场次也占名额。":"≈ marks estimated levels. — means missing data. Phase assists use complete OpenDota or STRATZ logs, or replays. Late healing ends at the last whole minute. Final healing uses a separate total. Phase gold uses the source timeline. Final gold uses net worth. The latest 50 filtered matches include unparsed games.","准备":"Setup","：在 Dota 2 客户端「设置 → 社交」里打开「公开比赛数据」，否则查不到比赛。":": Enable Expose Public Match Data in Dota 2 under Settings → Social.","为什么很多比赛没有详细数据":"Missing stats","：每分钟经济、对线、位置、评分等数据只有录像被 OpenDota 解析过的比赛才有，而 OpenDota 不会主动解析大多数比赛。本工具默认会自动为最近两周内未解析的比赛提交解析请求，然后在后台定期检查，最多等 90 分钟；页面需要保持打开。录像大约两周后会从 Valve 服务器删除，更早的比赛基本无法再解析。如果 OpenDota 自身的解析服务出问题，请求也可能失败，可以稍后点「再试一次」。":": Detailed stats require a parsed replay. Keep the page open for up to 90 minutes while OpenDota processes recent matches. Replays usually expire after two weeks.","STRATZ":"STRATZ","：在「设置」里填入 STRATZ 的 API Token（在 stratz.com/api 用 Steam 登录后获取）后，OpenDota 没解析的比赛会先去 STRATZ 找。STRATZ 的每分钟数据是身价（当前持有的金钱加物品），OpenDota 和录像用的是累计获得的金钱，所以不同来源的比赛之间数值会有些出入，同一场比赛里的双方对比不受影响。STRATZ 没有同英雄百分位，仍可计算表现评分。STRATZ 要求一个特殊的请求头，Chrome 发不出来，如果「测试连接」失败，可以换 Firefox 打开这个页面再试。":": Sign in at stratz.com/api and enter a token in Settings. STRATZ uses net worth instead of cumulative gold and lacks hero percentiles. Try Firefox if the connection test fails.","：Dota 2 客户端看过或下载过的录像保存在 Steam 目录下的 steamapps\\common\\dota 2 beta\\game\\dota\\replays，文件名就是比赛编号。把 .dem 文件拖到页面上就能在浏览器里解析，不会上传到任何地方。分路由前 10 分钟英雄所在的位置推算。解析器目前支持到 7.42a 版本的录像，更新的版本可能读不出来。":": Drop a .dem file from Steam’s steamapps/common/dota 2 beta/game/dota/replays folder. Parsing runs locally. Lanes use the first ten minutes. Replays newer than 7.42a may not work.","小地图":"Minimap","：一律以我方基地在左下角来画，所以下方那条路始终是我方优势路、上方那条是我方劣势路。颜色表示对线结果，最粗的那条是我所在的路。":": Your base is always bottom left. The safe lane is at the bottom. The thickest line shows your lane and colors show results.","对线结果":"Lane results","：比较同一路双方在所选时间点（10 分钟、20 分钟或全局）的经济和经验。人数相同比总和，人数不同（如 2 打 1）比人均。经济领先比例等于经济差除以较高一方的经济，经验同理，两者取平均作为综合领先比例；默认综合领先 8% 以上为优势、20% 以上为碾压，落后同理为劣势、被碾压，其余为均势。所以经济领先、经验却落后差不多时会判为均势。阈值可以在筛选栏的「判定阈值」里调整。经验差会一并显示，但不参与判定。":": Gold and XP differences are normalized against the higher value and averaged. Unequal lanes use per-player figures. Default thresholds are 8% for a lead and 20% for dominance.","：选人时点对面已经亮出的英雄，按你自己有详细数据的比赛里 10 分钟的对线结果给建议：走哪一路最稳、该避开谁、对面这些英雄通常出现在你的哪一路，以及你在推荐的路上最稳的英雄。和某个英雄对线次数少时结果会往 50% 靠，不会因为一两场就下结论。":": Select revealed opponents to see suggestions based on your 10-minute lanes. Small samples are adjusted toward 50%.","状态":"Sessions","：上一把结束到下一把开始不到 1 小时，算同一次连打。「概览」里列出一次连打的第 1、2、3、4 把起各自的胜率，以及同一次连打里连输两把、连赢两把之后，和凌晨 0–5 点开的比赛的胜率（4 场以上才显示），竖线是你平时的胜率。最近一把结束不到 2 小时、刚连输两把（或这次已经打到第 4 把），而以往这种时候你的胜率比平时低 5 个百分点以上（至少 5 场），概览顶部会提醒一句。":": Matches less than an hour apart form a session. Compare win rates by game number, streak and late-night play against your baseline.","和平时的你比":"Your baseline","：拿你同一个英雄其他各局（不到 3 场时改用同一个位置，至少 4 场）每分钟经济的中位数当参照。比赛卡片上 10 分钟（20 分钟、全局时看 20 分钟）比参照快或慢 8% 以上会标出来；比赛详情的「曲线」里画出这一局和参照的差。":": Gold is compared with your median on the same hero or role. Cards highlight differences of at least 8%.","对线复盘":"Lane review","：仅在 10 分钟对线劣势且经济落后时，显示第 5 到第 10 分钟的实际经济差变化。缺少数据或变化不足 300 时不显示。":": In lost lanes with a gold deficit at 10 min, the review shows gold swings of at least 300 between minutes 5 and 10.","领先条":"Lead bars","：我（我方）在左、对手在右，条从中线往左伸（绿色）表示我领先，往右伸（红色）表示对手领先，越长差距越大。":": Green extends left for your lead. Red extends right for the enemy lead.","：选 10 分钟时看的是对线，按分路比较：比如我方优势路的 1、5 号位对对方劣势路的 3、4 号位，中路 2 号位对 2 号位；同一路优先按 1 对 3、2 对 2、4 对 5 配对，位置不齐时优先核心对核心、辅助对辅助，2 打 1 时两人都和那名对手比较。选 20 分钟或全局时按位置比较：1 号位对 1 号位，2 号位对 2 号位，依此类推。全局用的是比赛结束时的数据。":": At 10 min, lane pairings prioritize 1 vs 3, 2 vs 2 and 4 vs 5. Later views compare matching roles. Full game uses final stats.","位置（估算）":"Estimated roles","：每队按 10 分钟经济取前三为核心、后二为辅助，再结合所在分路：核心在优势路为 1 号位、中路为 2 号位、劣势路为 3 号位；辅助在劣势路为 4 号位、优势路为 5 号位，游走或打野的按剩余位置补齐。":": Farm and lane identify cores and supports. Roles 1–5 represent carry, mid, offlane, soft support and hard support.","表现评分（0–10）":"Performance (0–10)","：按位置职责综合全局与各阶段表现。胜负已知且队内五人都有评分时，唯一最高分获得 MVP 或败方 MVP。能力雷达单独使用 OpenDota 同英雄百分位。":": Ratings combine role and phase performance. A unique leader earns team MVP when the result and all five team ratings are known. Only the radar uses OpenDota hero percentiles.","某分钟的击杀和死亡":"Timed kills and deaths","：死亡只统计被敌方英雄击杀的次数；接口没有助攻的时间记录，所以分钟数据里只有击杀和死亡，助攻只在全场 KDA 里出现。":": Only deaths to enemy heroes count. Some sources provide assists only in the final KDA.","缓存与限流":"Cache and rate limits","：已解析的比赛缓存在本浏览器里，再次查询不会重复请求。免费接口大约每分钟 60 次，首次加载 100 场需要一两分钟；触发限流时会自动等待后继续。网址末尾加 #好友ID 可以直接打开某人的战绩。":": Parsed games are cached locally. Requests pause automatically when rate limited. Append #FriendID to open a profile.","备份与换设备":"Backup and transfer","：「设置 → 本机数据」可以导出备份文件，在另一台设备上导入，比如把电脑上解析的录像数据带到手机上。导入只会补充本机没有的比赛，不会覆盖已有数据。":": Export a backup under Settings → Local data. Imports add missing matches without overwriting existing data.","离线":"Offline","：通过网址打开过一次之后，没有网络时也能打开页面，显示上次查到的比赛列表和已缓存的详细数据。有新版本时页面底部会提示，点「刷新」即可更新。":": After your first visit, cached matches are available offline. Refresh when an update is offered.","备份里有已缓存的比赛详情（包括导入录像得到的数据）和最近一次的比赛列表，可以在另一台设备上导入，比如把电脑上解析的录像带到手机上。备份不包含 STRATZ token。":"Backups include cached matches, imported replay data and the latest match list. STRATZ tokens are excluded.","人均经济差":"Gold diff per player","读取中":"Loading","未请求":"Not requested","本地录像":"Local replay","场经济差向敌方倾斜":"games lost more ground","场追回部分经济":"games recovered gold","对比的时间点":"Comparison time","生成战绩海报":"Create a poster","敌方五人存活时推进":"Pushing against five living enemies","敌方四人存活":"Four alive","存活人数未确认":"Unknown defense","敌方五人存活":"All five alive","敌方至少两人阵亡":"2+ enemies dead","加权建筑伤害":"Weighted building damage","推进贡献":"Push bonus","建筑伤害":"Building damage","敌方五人存活时":"With five alive","敌方至少两人阵亡时":"With 2+ dead","建筑推进":"Building pressure","占全队":"team share","录像中敌方存活 5、4、3、2、1、0 人时，建筑伤害分别按 130%、90%、45%、20%、10%、5% 计。无法确认时按原值计。中单及辅助在敌方五人存活时造成至少 2000 建筑伤害，额外获得 0.2–0.5 分。":"Building damage counts for 130%, 90%, 45%, 20%, 10% or 5% with 5 to 0 enemies alive. Unknown intervals count at face value. Mid and supports earn 0.2–0.5 extra points for 2,000+ damage against five living enemies.","净资产":"Net worth","净资产变化":"Net worth change","治疗量":"Healing","死亡经济损失":"Gold lost on death","英雄伤害":"Hero damage","五个位置对位":"Role matchups","全场经济差":"Final gold diff","正/反补":"LH/DN","杀/死/助":"K/D/A","杀/死":"K/D","计分板":"Scoreboard","曲线":"Charts"};
   const source=new WeakMap();
   const names=Object.fromEntries(Object.values({...HEROES,...EXTRA}).map(([cn,en])=>[cn,en]));
   const words={...names,...strings};

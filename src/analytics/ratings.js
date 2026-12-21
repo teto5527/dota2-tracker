@@ -1,4 +1,4 @@
-const RATING_VERSION=2;
+const RATING_VERSION=3;
 const rating10=value=>Number.isFinite(value)?value/10:null;
 const formatRating=value=>rating10(value)?.toFixed(1) ?? "—";
 
@@ -23,7 +23,7 @@ function rateMatch(match){
     const available=values.filter(Number.isFinite).length;
     const observedPhases=role?.phases.length ?? 0;
     const limited=available<values.length || observedPhases<expectedPhases ||
-      entry?.window.partial || player.positionConfidence==="low";
+      role?.limited;
     const pair=full.pairs.find(pair=>pair.pos===player.pos);
     const side=player.rad ? pair?.ally : pair?.enemy;
     return {
@@ -33,11 +33,12 @@ function rateMatch(match){
       confidence:{level:!role?"unrated":limited?"limited":"complete",available,total:values.length,observedPhases,expectedPhases},
       benchmark10:score(player),matchup10:side?.player===player ? side.rating : null,
       evidence:role ? {
+        features:{...role.features,...matchFeatures(match,entry)},
+        source:match.src,conflicts:role.conflicts,coverage:role.coverage,breakdown:role.breakdown,
         base:role.base,shared:role.shared,roleScore:role.score,
-        phaseScore:role.phaseScore,phaseWeight:role.score==null?1:role.phaseScore==null?0:role.mix,
+        phaseScore:role.phaseScore,phaseWeight:role.phaseWeight,
         phases:role.phases.map(phase=>({...phase})),blendedBase:role.blendedBase,
-        adjustments:{teamwork:role.teamwork,siege:role.siege?.bonus??0,
-          inactivity:-role.activity.penalty,conduct:-(role.conduct?.penalty??0)},
+        adjustments:role.adjustments,
         responsibilityTerms:[...role.components],
         pressure:full.pressure?.entry===entry ? {reason:full.pressure.reason,provisional:full.pressure.provisional} : null
       } : null

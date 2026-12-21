@@ -156,6 +156,70 @@ self.onmessage = async ev => {
     self.postMessage({ type: "done", id, res: await parseDemo(file, pct => self.postMessage({ type: "progress", id, pct }), ev.data.coach) });
   }catch(e){ self.postMessage({ type: "error", id, code: String(e && e.message || e) }); }
 };
+// One-second traces stay inside the worker. Persist only observed jumps and
+// local fight summaries, not the full coordinate history.
+function sampleTrace(q,sec,o){
+  const h=q.hero;
+  if(!h) return;
+  const pos=readPos(h),hp=h.getField("m_iHealth");
+  if(!pos?.every(Number.isFinite) || !Number.isFinite(hp)) return;
+  const ratio=(n,max)=>Number.isFinite(n) && max>0 ? Math.min(100,Math.round(100*n/max)) : null;
+  o.trace ||= [];
+  o.trace[sec]={x:Math.round(pos[0]*9216),y:Math.round(pos[1]*9216),alive:hp>0,
+    hp:ratio(hp,h.getField("m_iMaxHealth")),mana:ratio(h.getField("m_flMana"),h.getField("m_flMaxMana")),
+    k:q.b.m_iKills,a:q.b.m_iAssists,d:q.b.m_iDeaths,damage:q.d?.m_flHeroDamage,
+    tower:q.d?.m_flTowerDamage,lh:q.d?.m_iLastHitCount};
+}
+function replayMovement(roster,states,kills){
+  const distance=(a,b)=>Math.round(Math.hypot(a.x-b.x,a.y-b.y));
+  const traces=roster.map(p=>states.get(p.pid)?.trace || []);
+  const change=(a,b,key)=>Number.isFinite(a?.[key]) && Number.isFinite(b?.[key]) && b[key]>=a[key] ?
+    Math.round(b[key]-a[key]):null;
+  const local=(pos,t,team)=>traces.filter((trace,j)=>roster[j].team===team &&
+    trace[t]?.alive && distance(trace[t],pos)<=2000).length;
+  for(const [i,p] of roster.entries()){
+    const trace=traces[i];
+    p.jumps=[]; p.clashes=[];
+    let since=0;
+    for(let t=1;t<trace.length;t++){
+      const a=trace[t-1],b=trace[t];
+      if(!a?.alive || !b?.alive || change(a,b,"d")!==0){ since=t; continue; }
+      if(distance(a,b)<2200) continue;
+      const next=trace[t+15];
+      const k=change(b,next,"k"),assists=change(b,next,"a");
+      p.jumps.push([t,distance(a,b),local(b,t,p.team)-1,local(b,t,5-p.team),
+        k==null || assists==null ? null : k+assists,since]);
+    }
+  }
+  // Anchor on the last living sample of a victim. Two nearby deaths and
+  // a 3v3 presence distinguish a fight from an isolated pickoff.
+  const deaths=[];
+  for(const [time,,victim] of kills){
+    const trace=traces[roster.findIndex(p=>p.pid===victim)];
+    if(!trace || !Number.isFinite(time)) continue;
+    const sec=Math.floor(time);
+    const pos=[trace[sec],trace[sec-1],trace[sec-2]].find(v=>v?.alive);
+    if(pos) deaths.push({sec,pos,victim});
+  }
+  deaths.sort((a,b)=>a.sec-b.sec);
+  let last=-1;
+  for(const {sec,pos,victim} of deaths){
+    if(sec<last || sec<6 || !deaths.some(v=>v.sec>=sec && v.sec<=sec+12 &&
+       v.victim!==victim && distance(pos,v.pos)<=2500)) continue;
+    if(![2,3].every(team=>local(pos,sec-1,team)>=3)) continue;
+    const start=sec-5,end=sec+15;
+    if(!traces.every(trace=>trace[start] && trace[end])) continue;
+    last=end+5;
+    for(const [i,trace] of traces.entries()){
+      const a=trace[start],b=trace[end],points=trace.slice(start,end+1).filter(v=>v?.alive);
+      const complete=trace.slice(start,end+1).filter(Boolean).length===end-start+1;
+      const closest=complete && points.length?Math.min(...points.map(v=>distance(v,pos))):null;
+      const k=change(a,b,"k"),assists=change(a,b,"a");
+      roster[i].clashes.push([sec,closest,a.hp,a.mana,change(a,b,"damage"),change(a,b,"tower"),
+        change(a,b,"lh"),k==null || assists==null ? null:k+assists,change(a,b,"d")]);
+    }
+  }
+}
 // Death notifications can name a player even when their kill counter did
 // not advance. Preserve the death, but never guess between nearby victims.
 function reconcileKills(events,players,states){
@@ -175,7 +239,7 @@ function reconcileKills(events,players,states){
 }
 async function parseDemo(file, onPct, detailed=false){
   const parser = new D.Parser();
-  const history = [], per = new Map(), kills = [], ga = [], xa = [];
+  const history = [], per = new Map(), kills = [], ga = [], xa = [], actions=[];
   let nextAssist = -Infinity;
   let nextActivity = 30, nextCoach = 0, info = null, nextMin = 0, nextPos = 60, lastPct = -1;
   const P = pid => { if(!per.has(pid)) per.set(pid, { killWindows: [], assistWindows: [], kda: [], hdt: [], levels: [], g: [], x: [], lht: [], dnt: [], pos: { top: 0, mid: 0, bot: 0, jng: 0, base: 0 } }); return per.get(pid); };
@@ -201,6 +265,7 @@ async function parseDemo(file, onPct, detailed=false){
       if(s>=0) sampleSiege(list,s,P);
       for(const q of list){
         const state = P(q.pid), count = q.b.m_iAssists;
+        if(s>=0 && !detailed) sampleTrace(q,Math.floor(s),state);
         const killsNow=q.b.m_iKills;
         if(Number.isInteger(killsNow)){
           if(killsNow>state.killCount && s-state.killAt<=1.5)
@@ -313,8 +378,11 @@ async function parseDemo(file, onPct, detailed=false){
         const gold = q.d ? (q.d.m_iTotalEarnedGold != null ? q.d.m_iTotalEarnedGold : q.d.m_iNetWorth) : null;
         const xp = q.d && q.d.m_iTotalEarnedXP != null ? q.d.m_iTotalEarnedXP : q.hero ? q.hero.getField("m_iCurrentXP") : null;
         if(nextMin <= TMAX){ const o = P(q.pid); o.hdt[nextMin] = q.d?.m_flHeroDamage ?? null;
+          (o.nwt ||= [])[nextMin]=q.d?.m_iNetWorth ?? null;
+          (o.tdt ||= [])[nextMin]=q.d?.m_flTowerDamage ?? null;
           o.levels[nextMin] = q.hero?.getField("m_iCurrentLevel") ?? q.b.m_iLevel ?? null;
           o.kda[nextMin] = [q.b.m_iKills, q.b.m_iDeaths, q.b.m_iAssists]; o.g[nextMin] = gold; o.x[nextMin] = xp; o.lht[nextMin] = q.d ? q.d.m_iLastHitCount : null; o.dnt[nextMin] = q.d ? q.d.m_iDenyCount : null; }
+        if(nextMin<=360) (P(q.pid).healt ||= [])[nextMin]=q.d?.m_fHealing ?? null;
         const nw = q.d ? q.d.m_iNetWorth || 0 : 0;
         if(q.team === 2){ rg += nw; rx += xp || 0; } else { dg += nw; dx += xp || 0; }
       }
@@ -322,6 +390,17 @@ async function parseDemo(file, onPct, detailed=false){
     }
   });
   parser.registerPostInterceptor(D.InterceptorStage.MESSAGE_PACKET, (dp, mp) => {
+    if(!detailed && mp.is(D.MessagePacketType.DOTA_UM_COMBAT_LOG_DATA_HLTV)){
+      const e=mp.data;
+      if(!e || (e.type!==5 && e.type!==6) || !e.isAttackerHero || e.isAttackerIllusion) return;
+      const demo=parser.getDemo(),t=clock(demo);
+      const table=demo.stringTableContainer.getByType(D.StringTableType.COMBAT_LOG_NAMES);
+      const name=id=>Number.isInteger(id)?table?.getEntryById(id)?.key:null;
+      const actor=name(e.attackerName),key=name(e.inflictorName);
+      if(Number.isFinite(t) && actor && key)
+        actions.push([Math.round(t*10)/10,actor,key,e.isTargetHero && !e.isTargetIllusion?name(e.targetName):null,e.type]);
+      return;
+    }
     if(!mp.is(D.MessagePacketType.DOTA_UM_CHAT_EVENT)) return;
     const k = mp.data; if(!k || k.type !== 0) return;
     const s = clock(parser.getDemo());
@@ -345,9 +424,10 @@ async function parseDemo(file, onPct, detailed=false){
     out.players.push({ pid: q.pid, team: q.team, slot: q.b.m_iTeamSlot, hero: q.b.m_nSelectedHeroID, name: q.a.m_iszPlayerName || "", steam: steam != null ? String(steam) : null,
       k: q.b.m_iKills, d: q.b.m_iDeaths, a: q.b.m_iAssists, lh: q.d ? q.d.m_iLastHitCount : null, dn: q.d ? q.d.m_iDenyCount : null, nw: q.d ? q.d.m_iNetWorth : null,
       hd: q.d ? q.d.m_flHeroDamage : null, td: q.d ? q.d.m_flTowerDamage : null, gold: q.d ? q.d.m_iTotalEarnedGold : null, xp: q.d ? q.d.m_iTotalEarnedXP : null,
-      items, nt, siege:o.siege, activity:o.activity, conduct:o.conduct, coach:o.coach, assistWindows:o.assistWindows, kda: o.kda, hdt:o.hdt, levels:o.levels, g: o.g, x: o.x, lht: o.lht, dnt: o.dnt, pos: o.pos });
+      items, nt, nwt:o.nwt,tdt:o.tdt,healt:o.healt,heal:q.d?.m_fHealing, siege:o.siege, activity:o.activity, conduct:o.conduct, coach:o.coach, assistWindows:o.assistWindows, kda: o.kda, hdt:o.hdt, levels:o.levels, g: o.g, x: o.x, lht: o.lht, dnt: o.dnt, pos: o.pos });
   }
   reconcileKills(kills,out.players,per);
+  if(!detailed){ replayMovement(out.players,per,kills); out.actions=actions; }
   await parser.dispose();
   return out;
 }`;

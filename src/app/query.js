@@ -75,8 +75,10 @@ async function run(){
 function attachDetails(r,m){
   if(!m || m.id!==r.id || r.m?.src==="replay") return false;
   if(m.parsed){
-    r.m=m;
-    cache[r.id]=m;
+    const combined=r.m?.src==="stratz"?fuseMatches(m,r.m):m;
+    if(!combined) return false;
+    r.m=combined;
+    cache[r.id]=combined;
     delete r.scoreboard;
     return true;
   }
@@ -107,45 +109,89 @@ async function loadScoreboard(row,retry=false){
 // Retry only the match currently being reviewed, never the entire cached list.
 const phaseRequests=new WeakMap();
 function needsReviewData(m){
-  return needsPhaseData(m) || (m?.parsed && m.src==="opendota" && !m.events?.fights);
+  return needsPhaseData(m) || (m?.parsed && m.src==="opendota" &&
+    (!m.events?.fights || !m.events.combat || !m.events.support || m.players.some(p=>!p.phaseData)));
 }
 function supplementMinutes(old,fresh){
-  if(!needsReviewData(old) || !fresh?.parsed || old.id!==fresh.id || old.players.length!==fresh.players.length) return null;
-  let improved=!old.events?.fights && !!fresh.events?.fights;
+  if(!needsReviewData(old) || !fresh?.parsed || fresh.src!=="opendota" || old.id!==fresh.id || old.players.length!==fresh.players.length) return null;
+  const enrich=!old.events?.combat && !!fresh.events?.combat;
+  let improved=enrich || (!old.events?.support && !!fresh.events?.support) || (!old.events?.fights && !!fresh.events?.fights);
   const players=[];
   for(const p of old.players){
     const q=fresh.players.find(x=>x.slot===p.slot && x.hero===p.hero);
     if(!q) return null;
     const merged={...p};
-    for(const field of ["g","x","lht","dnt"]){
+    for(const field of ["g","x","lht","dnt","nwt","hdt","tdt","healt"]){
       const values=[...(p[field]||[])];
-      q[field].forEach((v,i)=>{
+      q[field]?.forEach((v,i)=>{
         if(Number.isFinite(v) && !Number.isFinite(values[i])){
           values[i]=v;
-          if((field==="g" || field==="x") && [10,20,35].includes(i)) improved=true;
+          improved=true;
         }
       });
       merged[field]=values;
     }
+    if(q.phaseData && !p.phaseData){
+      merged.phaseData=true;
+      improved=true;
+    }
+    if(p.heal==null && q.heal!=null){ merged.heal=q.heal; improved=true; }
+    if(q.assistTimes?.length===p.a && !p.assistTimes){
+      merged.hasAssists=q.hasAssists;
+      merged.assistTimes=q.assistTimes;
+      merged.assistLog=q.assistLog;
+      improved=true;
+    }
+    if(q.dl?.length===p.d && !p.dl){
+      merged.dl=q.dl;
+      merged.hasDeaths=true;
+      merged.deathLoss=q.deathLoss;
+      improved=true;
+    }
     if(q.hasKills && q.kl.length===p.k && q.kl.length>p.kl.length){
       merged.kl=q.kl;
       merged.hasKills=true;
+      improved=true;
     }
     players.push(merged);
   }
-  return improved ? {...old,players,events:old.events ? {...old.events,fights:old.events.fights || fresh.events?.fights} : fresh.events} : null;
+  if(!improved) return null;
+  // An older cached response may cover more fights than the refreshed one.
+  const fights=old.events?.fights;
+  const incoming=fresh.events?.fights;
+  const upgrade=enrich && incoming && fights?.every(f=>incoming.some(g=>g.start===f.start && g.end===f.end));
+  const updated={...old,players,events:old.events ?
+    {...old.events,support:old.events.support ?? fresh.events?.support,
+      combat:old.events.combat ?? fresh.events?.combat,
+      objectives:old.events.objectives ?? fresh.events?.objectives,
+      fights:upgrade ? incoming : fights ?? incoming}
+    : fresh.events};
+  applyMatchRatings(updated);
+  return updated;
 }
 
 async function refreshPhaseData(row,retry=false){
   const old=row?.m;
-  if(!needsReviewData(old) || S.offline || !Number.isSafeInteger(row.id)) return;
+  const crossSource=old?.parsed && ["replay","stratz"].includes(old.src) &&
+    (!old.provenance?.sources.includes("opendota") || !old.events?.support);
+  if((!crossSource && !needsReviewData(old)) || S.offline || !Number.isSafeInteger(row.id)) return;
   const state=phaseRequests.get(old);
   if(state==="loading" || (state && !retry)) return;
   phaseRequests.set(old,"loading");
   const run=S.run;
   try{
-    const fresh=slim(await api("/matches/"+row.id));
-    const updated=supplementMinutes(old,fresh);
+    const legacyStratz=old.src==="stratz" && S.szUse && szToken() &&
+      old.players.every(p=>!p.nwt?.length);
+    let fresh;
+    try{ fresh=slim(await api("/matches/"+row.id)); }
+    catch(error){ if(!legacyStratz) throw error; }
+    let updated=crossSource ? (fresh?.parsed ? fuseMatches(old,fresh) : null) : supplementMinutes(old,fresh);
+    // Upgrade only the selected legacy match, after the OpenDota fallback.
+    if(!updated && legacyStratz && row.m===old && S.run===run && !S.offline && S.szUse && szToken()){
+      const [payload]=await stratzMatches([row.id]);
+      const richer=fromStratz(payload);
+      if(richer) updated=fuseMatches(old,richer);
+    }
     if(updated && row.m===old && cache[row.id]===old && S.run===run){
       phaseRequests.set(updated,"partial");
       cache[row.id]=updated;
