@@ -104,7 +104,7 @@ function attributionHtml(row,frames){
       "断线期间的发育与参战数据受影响，无法据此判断个人操作或离线原因"],absence.entry);
   function offlaneFacts(o,rival){
     return [`15–${o.minute} 分钟补刀增加 ${o.ownFarm} 对 ${o.rivalFarm}，同期队伍最低经济差 ${sign(o.lead)}`,
-      `${dur(o.start)}–${dur(o.end)} 击杀 ${o.kills} 对 ${o.rivalKills}，${rival}取得 ${o.ganks} 次 Gank 击杀，直接击杀同位置对手 ${o.direct} 次`,
+      `${dur(o.start)}–${dur(o.end)} 击杀 ${o.kills} 对 ${o.rivalKills}，${rival}取得 ${o.otherLaneKills} 次对其他分路英雄的击杀，直接击杀同位置对手 ${o.direct} 次`,
       `完整团战记录中，${o.losses} 次本人阵亡、${rival}存活且伤害更高，团战伤害合计 ${fmt(o.damage)} 对 ${fmt(o.rivalDamage)}`];
   }
   const blame=risk?card("risk",risk.provisional?"主要责任 · 待核实":"主要责任",

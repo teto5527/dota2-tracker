@@ -186,17 +186,17 @@ test('zero deaths and killing heroes from other lanes win otherwise equal window
     p.kl=[];
   });
   for(const i of [0,1,2]){
-    players[i].kda[20]=[3,i===2?1:0,0];
-    players[i].kl=[600,601,800,1200].map(t=>[t,'npc_dota_hero_h'+(i===0?5:6)]);
+    players[i].kda[10]=[3,i===2?1:0,0];
+    players[i].kl=[60,180,500].map(t=>[t,'npc_dota_hero_h'+(i===0?5:6)]);
   }
-  const f=run('tempoFrame(row,20)');
+  const f=run('tempoFrame(row,10)');
   assert.equal(f.crossKnown,true);
   assert.equal(f.leader.player.hero,2);
   assert.equal(f.leader.window.cross,3);
   assert.equal(f.pairs[0].enemy.window.cross,0);
   assert.ok(f.leader.window.score>f.pairs[2].enemy.window.score);
   players[1].kl[1][1]=null;
-  assert.equal(run('tempoFrame(row,20).crossKnown'),false);
+  assert.equal(run('tempoFrame(row,10).crossKnown'),false);
 });
 test('full game compares reported rates and incomplete legacy logs disable cross-lane scoring',()=>{
   const {run,players}=tempoFixture();
@@ -226,18 +226,18 @@ test('Gank credit for a support with no last hit, excluding own lane and duplica
     p.kda[20]=[0,0,0];
   });
   const support=players[4];
-  support.kda[20]=[0,0,2];
-  support.assistLog=[[600,129],[601,129],[601,129],[800,128],[1201,129]];
-  const f=run('tempoFrame(row,20)');
+  support.kda[10]=[0,0,2];
+  support.assistLog=[[301,129],[301,129],[400,128],[601,129]];
+  const f=run('tempoFrame(row,10)');
   const w=f.pairs[4].enemy.window;
   assert.equal(w.gankKills,0);
   assert.equal(w.gankAssists,1);
   assert.equal(w.cross,1);
   assert.equal(w.partial,false);
   assert.ok(w.score>f.pairs[0].enemy.window.score);
-  support.kl=[[601,'npc_dota_hero_h6']];
-  support.kda[20]=[1,0,1];
-  assert.equal(run('tempoFrame(row,20).pairs[4].enemy.window.cross'),1);
+  support.kl=[[301,'npc_dota_hero_h6']];
+  support.kda[10]=[1,0,1];
+  assert.equal(run('tempoFrame(row,10).pairs[4].enemy.window.cross'),1);
 });
 test('ordinary assists without victims never count as Ganks',()=>{
   const {players,run}=tempoFixture();
@@ -466,12 +466,13 @@ function realFixture(){
   run('const real=adaptOpenDota(payload,id=>names[id][2]);const game={m:real,rad:false,slot:128,win:false}');
   return run;
 }
-test('9151153252: two rotations only partly offset a nine-kill enemy mid',()=>{
+test('9151153252: two kills only partly offset a nine-kill enemy mid',()=>{
   const run=realFixture();
   const mid=run('tempoFrame(game,20)'), full=run('tempoFrame(game,ALL)');
   const tiny=mid.pairs[1].ally;
   assert.equal(tiny.player.hero,19);
-  assert.equal(tiny.window.cross,2);
+  assert.equal(tiny.window.cross,0);
+  assert.equal(tiny.window.unknown,2);
   assert.equal(mid.pairs[1].enemy.window.k,9);
   assert.equal(mid.leader.player.hero,7);
   assert.equal(tiny.role.midCase.counter,5);
@@ -479,7 +480,8 @@ test('9151153252: two rotations only partly offset a nine-kill enemy mid',()=>{
   assert.equal(full.pairs[1].ally.role.midCase.streak,20);
   assert.equal(full.pressure.entry.player.hero,19);
   assert.equal(full.pressure.provisional,true);
-  assert.equal(full.helper.player.hero,74);
+  assert.equal(full.helper,undefined);
+  assert.ok(full.ranked.filter(e=>e.player.pos>=4).every(e=>e.role.performance<65));
   assert.equal(full.dominator.player.hero,7);
   assert.equal(run('game.win=true;game.rad=true;tempoFrame(game,ALL).pressure.entry.player.hero'),19);
 });
@@ -498,9 +500,9 @@ test('9151153252: late kills, not cumulative leadership alone, sustain the extra
   assert.equal(run('tempoFrame(game,ALL).pairs[1].ally.role.midCase.continued'),false);
   assert.equal(run('tempoFrame(game,ALL).pairs[1].ally.role.midCase.streak'),10);
 });
-test('support bonus needs both participation and survival',()=>{
+test('position four receives no additional participation bonus',()=>{
   const run=realFixture();
-  assert.equal(run('tempoFrame(game,ALL).pairs[3].enemy.role.teamwork'),5);
+  assert.equal(run('tempoFrame(game,ALL).pairs[3].enemy.role.teamwork'),0);
   assert.equal(run('real.players.find(p=>p.hero===74).d=12;tempoFrame(game,ALL).pairs[3].enemy.role.teamwork'),0);
 });
 
@@ -955,7 +957,7 @@ test('9153367662: offlane liability uses pre-disconnect teamfights and respects 
   assert.equal(pick.responsibility,85);
   const o=pick.entry.role.offlane;
   assert.deepEqual([o.start,o.end,o.ownFarm,o.rivalFarm],[900,1569,84,28]);
-  assert.deepEqual([o.kills,o.rivalKills,o.ganks,o.direct],[1,7,3,2]);
+  assert.deepEqual([o.kills,o.rivalKills,o.otherLaneKills,o.direct],[1,7,3,2]);
   assert.deepEqual([o.losses,o.damage,o.rivalDamage],[2,2517,3946]);
   assert.match(run('attributionHtml(row,frames)'),/三号位发育未转化为战斗优势/);
   assert.equal(run('reviewFrames({...row,rad:true,slot:2})[4].pressure.entry.player.slot'),129);
@@ -1456,7 +1458,7 @@ test('OpenDota phase boundaries preserve unmatched assists and count only verifi
   assert.equal(early.gankAssists,1);
   assert.equal(mid.gankAssists,null);
   assert.equal(mid.partial,true);
-  assert.equal(full.gankAssists,2);
+  assert.equal(full.gankAssists,1);
   assert.equal(full.a,3);
   assert.equal(full.goldLost,180);
   run('source.players[1].kills_log.push(kill)');
@@ -2008,7 +2010,15 @@ test('frozen sample retains tempo leaders and responsibility decisions',()=>{
     assert.equal(current[id].pressure,m.pressure,id);
     for(const p of m.players){
       const after=current[id].players.find(q=>q.slot===p.slot);
-      assert.equal(after.tempo,p.tempo);
+      const tempoV13={
+        9147168490:[35.6,23.3,33.4,70,43.8,25.8,32.2,29.2,39.3,33.3],
+        9147270603:[37.2,20.4,35.1,38.7,16.2,26.9,62.5,27.4,32.3,30.9],
+        9151153252:[28.1,69.4,22,38.2,33.5,30.1,19.1,25.9,31.9,17.4],
+        9152020331:[37.8,28.4,37,34.7,39.2,33.5,32.7,62.7,31.9,41.4],
+        9153367662:[28.1,49.9,42.6,38,32,27.4,28.3,31,44.8,52.9],
+        9154403947:[28.9,30.1,21.6,30.4,25.9,28.2,72.6,54.2,42.4,55.2]
+      };
+      assert.equal(after.tempo,tempoV13[id][m.players.indexOf(p)],id+" slot "+p.slot);
       assert.equal(after.overall==null,p.overall==null);
     }
   }
@@ -2037,9 +2047,9 @@ test('observed utility replaces damage only when stronger, within the existing s
       const delta=p.overall-old.overall;
       if(p.position<4) assert.equal(delta,0);
       else {
-        const expected={'9152020331.0':1,'9152020331.1':1,'9153367662.128':2};
+        const expected={'9152020331.0':3,'9152020331.1':1,'9152020331.129':1,'9153367662.128':3};
         assert.equal(delta,expected[id+'.'+p.slot]??0);
-        assert.ok(delta>=0 && delta<=(p.position===4?10:15));
+        assert.ok(delta>=0 && delta<=(p.position===4?20:15));
         if(delta>0) gains++;
       }
     }
@@ -2077,4 +2087,469 @@ test('R5 only reallocates carry damage weight, leaving other roles unchanged',()
     }
   }
   assert.ok(counted>0);
+});
+
+test('R6 favorable trades require personal output, reliable deaths and a decisive exchange',()=>{
+  const run=closingFixture(9152020331,130);
+  run(`const roster=Array.from({length:10},(_,slot)=>({slot,rad:slot<5,d:1}));
+    const event={start:700,end:730,players:roster.map(({slot})=>({slot,damage:500,deaths:+[0,5,6,7].includes(slot)}))};
+    const sample={dur:1800,players:roster,events:{fights:[event]}};
+    const trades=()=>favorableTrades(sample,roster[0]);`);
+  assert.equal(run('trades().discount'),.25);
+  assert.equal(run('roster[0].d=4;trades().discount'),.5);
+  assert.equal(run('event.players[0].damage=0;trades()'),null);
+  assert.equal(run('event.players[0].healing=500;trades().discount'),.5);
+  assert.equal(run('event.players[5].deaths=0;trades()'),null);
+  assert.equal(run('event.players[5].deaths=null;trades()'),null);
+  assert.equal(run('event.players[5].deaths=1;sample.events.fights.push({...event,start:720});trades()'),null);
+  assert.equal(run('sample.events.fights.pop();sample.events.absences=[{start:720,end:800}];trades()'),null);
+  assert.equal(run('sample.events.absences=[];roster[0].missing=["d"];trades()'),null);
+});
+
+test('R6 only adjusts full-game survival and preserves actual deaths and tempo',()=>{
+  const run=closingFixture(9152020331,130);
+  const changes=run(`rateMatch(match).players.filter(p=>p.evidence.features.trades).map(p=>{
+    const e=p.evidence, player=match.players.find(q=>q.slot===p.slot);
+    return [p.slot,player.d,e.features.trades.discount,e.features.survival,
+      roleEntry(frames[4],player).window.d,p.tempo,roleEntry(frames[4],player).window.score];
+  })`);
+  assert.ok(changes.length>0);
+  const duration=run('match.dur');
+  for(const [,d,discount,survival,actual,tempo,oldTempo] of changes){
+    assert.equal(actual,d);
+    assert.equal(tempo,oldTempo);
+    assert.equal(survival,Math.max(0,85-22*(d-discount)/(duration/60/10)));
+  }
+});
+
+test('R7 confirmed gank assists compete with kills without stacking or bypassing survival',()=>{
+  const {run}=environment();
+  run(`function rotation(k,cross,d=0,known=true){
+    const entries=Array.from({length:10},()=>({window:{gpm:500,xpm:500,k:0,d:0,cross:0}}));
+    Object.assign(entries[0].window,{k,cross,d});
+    if(!known) entries[1].window.cross=null;
+    scoreTempoEntries(entries,1);
+    return entries[0].window;
+  }`);
+  assert.equal(run('rotation(0,2).rotationCredit'),17.5);
+  assert.equal(run('rotation(0,2,1).rotationCredit'),8.8);
+  assert.equal(run('rotation(2,2).rotationCredit'),0);
+  assert.equal(run('rotation(0,2,0,false).rotationCredit'),0);
+  assert.equal(run('rotation(0,10).score'),100);
+  assert.equal(run('rotation(0,0).score'),45);
+});
+
+test('R7 inconsistent assist counts cannot inflate gank totals',()=>{
+  const {players,run}=tempoFixture();
+  players.forEach((p,i)=>{
+    p.slot=i<5?i:128+i-5;
+    p.lane=i>=5?2:1;
+    p.heroKey='h'+i;
+    p.kl=[];
+    p.kda[10]=[0,0,0];
+  });
+  players[4].kda[10]=[0,0,1];
+  players[4].assistLog=[[100,128],[200,129]];
+  const w=run('tempoFrame(row,10).pairs[4].enemy.window');
+  assert.equal(w.cross,0);
+  assert.equal(w.rotationCredit,0);
+  assert.equal(w.partial,true);
+  assert.equal(w.victims.length,0);
+});
+
+test('R8 support lane credit follows proximity to the correct core on either team',()=>{
+  for(const side of [0,5]){
+    const {players,run}=tempoFixture();
+    players.forEach((p,i)=>{p.lane=1;p.slot=i%5+(i>=5?128:0);});
+    const core=players[side];
+    core.g[10]=6000;
+    core.x[10]=6000;
+    core.kda[10]=[0,0,0];
+    const role=()=>run('tempoFrame(row,10).pairs[4].'+(side?'ally':'enemy')+'.role');
+    const original=role();
+    assert.equal(original.shared,2);
+    core.activity={lane:400,solo:150,withAlly:[0,200,0,0,0]};
+    assert.equal(role().shared,0);
+    assert.equal(role().features.laneResult,50);
+    core.activity.withAlly[4]=100;
+    assert.equal(role().shared,1);
+    assert.equal(role().features.laneResult,(original.features.laneResult+50)/2);
+    core.activity.withAlly[4]=200;
+    assert.equal(role().score,original.score);
+    core.activity.withAlly[4]=300;
+    assert.equal(role().lane.presence,null);
+    players[side+4].lane=2;
+    assert.equal(role().shared,0);
+  }
+});
+
+test('R9 lane trading uses the actual opponent, bounds soaking and protects non-damage support',()=>{
+  const {players,run}=tempoFixture();
+  players.forEach((p,i)=>{
+    p.slot=i<5?i:128+i-5;
+    p.lane=[0,4,7,8].includes(i)?1:3;
+    p.laneHits=[];
+    p.positionConfidence='high';
+  });
+  const [carry,,,,support,,,off,enemy]=players;
+  carry.activity={lane:500,solo:0,withAlly:[0,0,0,0,400]};
+  carry.g[10]=2200;
+  off.laneHits=[[1,130,0,1200,1]];
+  enemy.laneHits=[[1,131,0,800,0],[1,131,0,900,1]];
+  const readRoles=()=>run('tempoFrame(row,10).pairs.map(pair=>pair.enemy.role)');
+  let roles=readRoles();
+  const passive=roles[4], pressure=roles[0].lane.trading;
+  assert.equal(pressure.enemy.onCore,1700);
+  assert.equal(pressure.windows.length,2);
+  assert.ok(pressure.eased>0 && pressure.eased<=.2);
+  assert.equal(passive.lane.trading.quiet,true);
+  assert.ok(passive.lane.trading.adjustment<0);
+  assert.equal(passive.shared,0);
+  support.healt=Array(11).fill(500);
+  assert.equal(readRoles()[4].lane.trading.adjustment,0);
+  delete support.healt;
+  support.laneHits=[[1,4,130,1800,0],[1,4,131,1000,1]];
+  const active=readRoles();
+  assert.ok(active[0].farm<roles[0].farm);
+  assert.ok(active[4].score>passive.score);
+  off.laneHits.push([1,130,4,1500,0]);
+  const covering=readRoles()[4];
+  assert.ok(covering.lane.trading.adjustment>active[4].lane.trading.adjustment);
+  support.kda[10]=[0,4,0];
+  assert.ok(readRoles()[4].lane.trading.adjustment<=0);
+  support.laneHits=[];
+  assert.ok(readRoles()[4].lane.trading.adjustment<=0);
+  delete enemy.laneHits;
+  assert.equal(readRoles()[0].lane.trading,null);
+});
+
+test('R9 replay damage requires matched teams, names and same-second side lane samples',()=>{
+  const {run}=environment();
+  run(`const team=Array.from({length:10},(_,i)=>({hero:i+1,slot:i<5?i:128+i-5,rad:i<5}));
+    const replay={players:team.map((_,pid)=>({pid})),actions:[],
+      laneSamples:Array.from({length:600},()=>team.map((_,pid)=>[pid,pid===6?3:1])),
+      laneHits:[[10,'npc_dota_hero_h1','npc_dota_hero_h6',125],
+        [20,'npc_dota_hero_h1','npc_dota_hero_h6',75],
+        [120,'npc_dota_hero_h1','npc_dota_hero_h6',50],
+        [50,'npc_dota_hero_h1','npc_dota_hero_h7',200],
+        [10,'npc_dota_hero_h1','npc_dota_hero_h2',300]]};
+    function parseHits(){
+      const out=team.map(p=>({...p}));
+      replayTactics(replay,out,n=>'h'+n);
+      return out[0].laneHits;
+    }`);
+  assert.equal(run('JSON.stringify(parseHits())'),'[[1,0,128,200,0],[1,0,128,50,1]]');
+  assert.equal(run('team[2].hero=1;parseHits()'),undefined);
+  assert.equal(run('team[2].hero=3;replay.laneSamples.length=479;parseHits()'),undefined);
+});
+
+test('R10 resolves first stun, distinct ally follow-up and confirmed kill only once',()=>{
+  const {run}=environment();
+  run(`const setup=(events,kills=[[107,1,5]])=>{
+    const ps=Array.from({length:10},(_,i)=>({pid:i,slot:i<5?i:128+i-5,rad:i<5,hero:i+1,d:0,dl:[]}));
+    replaySupportEvents({players:ps,exchanges:events,kills,dur:1800},ps,new Map(ps.map(q=>[q.pid,q])));
+    return supportPlays({players:ps},ps[0],1800);
+  };
+  const start=[100,2,0,5,1],hit=[102,0,1,5,100],ok=[start,hit];`);
+  assert.equal(run('setup(ok).length'),1);
+  assert.equal(run('setup([[100,0,0,5,100],start,start,hit]).length'),1);
+  assert.equal(run('setup([[99,0,2,5,100],...ok]).length'),0);
+  assert.equal(run('setup([start,[102,0,0,5,100]]).length'),0);
+  assert.equal(run('setup([start,[105,0,1,5,100]]).length'),0);
+  assert.equal(run('setup(ok,[[109,1,5]]).length'),0);
+  assert.equal(run('setup(ok,[[107,1,6]]).length'),0);
+  assert.equal(run('setup(ok,[]).length'),0);
+});
+
+test('R10 low HP heal requires recent enemy damage and complete survival evidence',()=>{
+  const {run}=environment();
+  run(`function heal(deaths=[],hp=400,d=deaths.length,end=1800){
+    const ps=Array.from({length:10},(_,i)=>({pid:i,slot:i,rad:i<5,hero:i+1,d,dl:deaths}));
+    replaySupportEvents({players:ps,dur:1800,kills:[],exchanges:[[95,0,5,1,800],[97,1,0,1,200,hp],
+      [97,1,0,1,200,hp]]},ps,new Map(ps.map(q=>[q.pid,q])));
+    return supportPlays({players:ps},ps[0],end).length;
+  }`);
+  assert.equal(run('heal()'),1);
+  assert.equal(run('heal([104])'),0);
+  assert.equal(run('heal([],400,1)'),0);
+  assert.equal(run('heal([],800)'),0);
+  assert.equal(run('heal([],400,0,105)'),0);
+});
+
+test('R10 setup credit is capped, excludes cores and never stacks with participation',()=>{
+  const run=closingFixture(9153367662,130);
+  run(`const credit=pos=>{
+    const p=match.players.find(q=>q.rad && q.pos===pos);
+    const foe=match.players.find(q=>!q.rad),ally=match.players.find(q=>q.rad && q!==p);
+    p.positionConfidence="high";
+    p.supportEvents=Array.from({length:6},(_,i)=>[100+i*15,2,foe.slot,105+i*15,ally.slot]);
+    return roleEntry(reviewFrames(row)[4],p).role;
+  }`);
+  assert.equal(run('credit(1).playCredit'),0);
+  assert.equal(run('credit(4).playCredit'),0);
+  assert.equal(run('credit(5).playCredit'),3);
+  assert.equal(run('credit(4).teamwork'),0);
+});
+
+test('R10 9158433684 preserves opening and follow-up controls on both teams',()=>{
+  const {run,context}=environment();
+  context.raw=JSON.parse(read('tests/fixtures/9158433684.json'));
+  const players=run(`const game=canonicalMatch(raw,"replay",id=>raw.players.find(p=>p.hero===id).heroKey);
+    rateMatch(game).players`);
+  for(const [slot,open,follow] of [[2,4,12],[4,4,7],[129,0,6],[131,0,7]]){
+    const p=players.find(x=>x.slot===slot);
+    const plays=p.evidence.features.plays;
+    assert.equal(plays.filter(x=>x.type===2).length,open);
+    assert.equal(plays.filter(x=>x.type===3).length,follow);
+    assert.equal(p.evidence.adjustments.teamwork,p.position===4?0:3);
+    if(p.position===4) assert.ok(p.evidence.features.controlPath>0);
+    assert.ok(p.evidence.shared+p.evidence.adjustments.teamwork+p.evidence.adjustments.siege<=5);
+  }
+});
+
+test('R10 follow-up control requires a prompt kill and cannot duplicate opening credit',()=>{
+  const {run}=environment();
+  run(`function scenario(t){
+    const ps=Array.from({length:10},(_,i)=>({pid:i,slot:i,rad:i<5,hero:i+1,d:0,dl:[]}));
+    replaySupportEvents({players:ps,dur:1800,kills:[[t,1,5]],
+      exchanges:[[98,0,1,5,200],[100,2,0,5,1],[101,2,0,5,1],[102,0,1,5,100]]},
+      ps,new Map(ps.map(q=>[q.pid,q])));
+    return supportPlays({players:ps},ps[0],1800);
+  }`);
+  assert.equal(run('scenario(104).length'),1);
+  assert.equal(run('scenario(104)[0].type'),3);
+  assert.equal(run('scenario(106).length'),0);
+});
+
+test('9158433684 lane access separates wave kills from neutrals and reports both Luna deaths',()=>{
+  const {run,context}=environment();
+  context.raw=JSON.parse(read('tests/fixtures/9158433684.json'));
+  const a=run(`const game=canonicalMatch(raw,"replay",id=>raw.players.find(p=>p.hero===id).heroKey);
+    const access=()=>rateMatch(game).players[1].evidence.features.access;
+    access()`);
+  assert.deepEqual([...a.core],[7,8,9,4,3]);
+  assert.equal(a.neutral,11);
+  assert.deepEqual([...a.support],[0,0,1,4,2]);
+  assert.deepEqual([...a.enemy],[8,8,7,9,15]);
+  assert.ok(a.enemyPartial);
+  assert.equal(a.responses.length,2);
+  assert.ok(a.responses.every(e=>e.nearby));
+  assert.ok(a.responses[0].delay>5 && !a.responses[0].control);
+  assert.ok(a.responses[1].delay<1 && a.responses[1].control);
+  assert.equal(run('game.players[1].farmLog.pop();access()'),null);
+});
+
+test('R10 pressure episodes include survivals, failures and unobserved responses',()=>{
+  const {run,context}=environment();
+  context.raw=JSON.parse(read('tests/fixtures/9158433684.json'));
+  const results=run(`const game=canonicalMatch(raw,"replay",id=>raw.players.find(p=>p.hero===id).heroKey);
+    const result=rateMatch(game);result.players`);
+  const a=results[1].evidence.features.protection;
+  assert.equal(a.episodes.length,5);
+  assert.equal(a.defended,2);
+  assert.equal(a.held,1);
+  assert.equal(a.episodes.filter(e=>e.outcome===1).length,2);
+  assert.equal(a.episodes.filter(e=>!e.responded).length,1);
+  assert.equal(a.episodes[3].wave,2);
+  assert.equal(a.episodes[4].control,true);
+  assert.equal(a.episodes[4].outcome,1);
+  assert.equal(results[4].overall,62);
+  assert.equal(run('game.players[1].dl=[];rateMatch(game).players[4].evidence.features.protection.held'),0);
+  assert.equal(run('delete game.players[1].pressureLog;rateMatch(game).players[4].evidence.features.protection'),null);
+});
+
+test('R10 repeated hits count once, unrelated stuns and late interventions do not qualify',()=>{
+  const {run}=environment();
+  const log=run(`(()=>{
+    const ps=Array.from({length:10},(_,i)=>({slot:i,pid:i,rad:i<5,d:0,dl:[]}));
+    const samples=Array.from({length:600},()=>ps.map(p=>[p.pid,1]));
+    const exchanges=[[60,0,5,0,150],[64,0,5,0,100],[65,0,5,0,300],
+      [66,2,1,6,2],[70,2,1,5,2],[90,0,5,0,280],[91,1,1,0,110,450],[590,0,5,0,500]];
+    replaySupportEvents({players:ps,laneSamples:samples,exchanges,kills:[],dur:800},ps,new Map(ps.map(p=>[p.pid,p])));
+    return ps[0].pressureLog;
+  })()`);
+  assert.equal(log.length,2);
+  assert.equal(log[0][5].length,0);
+  assert.equal(log[1][5][0][3],110);
+});
+
+test('R10 protection relief is bounded by actual trading deduction and never creates a bonus',()=>{
+  const {players,run}=tempoFixture();
+  players.forEach((p,i)=>{
+    p.slot=i<5?i:128+i-5;
+    p.lane=[0,4,7,8].includes(i)?1:3;
+    p.laneHits=[];
+    p.positionConfidence='high';
+  });
+  players[0].activity={lane:400,solo:30,withAlly:[0,0,0,0,300]};
+  players[8].laneHits=[[1,131,0,900,0],[1,131,0,900,1]];
+  players[4].laneHits=[[1,4,130,400,0]];
+  const trade=held=>run('laneTrading(tempoFrame(row,10),row.m.players[4],{credit:true,held:'+held+'})');
+  assert.equal(trade(1).relief,3);
+  assert.equal(trade(2).relief,5);
+  assert.ok(trade(2).adjustment<=0);
+  players[4].laneHits=[[1,4,130,4000,0]];
+  assert.equal(trade(2).relief,0);
+});
+
+test('R10 verified rotations require living samples, local contact and linked participation',()=>{
+  const {run}=environment();
+  run(`const ps=Array.from({length:10},(_,i)=>({pid:i,slot:i,rad:i<5,hero:i+1}));
+    const positions=Array.from({length:600},(_,t)=>ps.map(p=>[p.pid,t>=100?2:1,t!==130]));
+    const replay={players:ps,laneSamples:positions,kills:[[110,1,5],[110,1,5],[125,1,6]],
+      exchanges:[[109,2,0,5,1],[124,0,0,6,50]]};
+    ps[0].assistLog=[[110,5]];
+    const visits=()=>replayLaneVisits(replay,ps,new Map(ps.map(p=>[p.pid,p])));
+    visits();`);
+  assert.equal(run('ps[0].laneRuns.length'),3);
+  assert.equal(run('JSON.stringify(ps[0].laneRuns[1])'),'[100,130,2,[[110,5,0]]]');
+  assert.equal(run('positions[109][5][1]=3;visits();ps[0].laneRuns[1][3].length'),0);
+});
+
+test('R10 visitor killed on home lane is not a rotation, same-lane opponent killed away is',()=>{
+  const {run,players}=tempoFixture();
+  players.forEach((p,i)=>{
+    p.lane=i===6?2:1;
+    p.heroKey='h'+i;
+    p.slot=i<5?i:128+i-5;
+    p.kl=[];
+    p.kda[10]=[0,0,0];
+  });
+  const p=players[4];
+  p.kda[10]=[1,0,1];
+  p.kl=[[80,'npc_dota_hero_h6']];
+  p.assistLog=[[115,128]];
+  p.laneRuns=[[30,100,1,[[80,129,1]]],[100,140,2,[[115,128,0]]]];
+  const w=run('tempoFrame(row,10).pairs[4].enemy.window');
+  assert.equal(w.gankKills,0);
+  assert.equal(w.gankAssists,1);
+  assert.equal(w.located,1);
+  delete p.laneRuns;
+  const legacy=run('tempoFrame(row,10).pairs[4].enemy.window');
+  assert.equal(legacy.gankKills,1);
+  assert.equal(legacy.gankAssists,0);
+  assert.equal(legacy.located,0);
+});
+
+test('9158433684 preserves observed support visits and separates unconfirmed outcomes',()=>{
+  const {run,context}=environment();
+  context.raw=JSON.parse(read('tests/fixtures/9158433684.json'));
+  const results=run(`const m=canonicalMatch(raw,"replay",id=>raw.players.find(p=>p.hero===id).heroKey);
+    rateMatch(m).players`);
+  const visits=slot=>results.find(p=>p.slot===slot).evidence.features.visits;
+  assert.equal(visits(4),null);
+  assert.equal(visits(129)[0].lane,2);
+  assert.equal(visits(129)[0].targets.length,2);
+  assert.equal(visits(2)[0].targets.length,0);
+  assert.equal(visits(2)[0].solo,25);
+});
+
+test('v13 stacks earn small diminishing credit without unlocking utility',()=>{
+  const run=closingFixture(9153367662,130);
+  const scores=run(`[0,1,2,4,5,9,20,null,-1,1.5].map(stacks=>{
+    const p=match.players.find(p=>p.pos===4);
+    p.positionConfidence="high";
+    match.events.support=[{slot:p.slot,stuns:100,stacks}];
+    p.heal=0;
+    const r=rateMatch(match).players.find(x=>x.slot===p.slot);
+    return [r.overall,r.evidence.features.utility,r.evidence.adjustments.stacks];
+  })`);
+  for(const [i,[overall,utility,stacks]] of scores.entries()){
+    assert.equal(utility,null);
+    assert.ok(overall>=scores[0][0] && overall<=scores[0][0]+2);
+    assert.equal(stacks,[0,.25,.5,1,1.1,1.5,1.5,0,0,0][i]);
+  }
+});
+
+test('v13 stack credit requires a reliable support assignment and respects the shared cap',()=>{
+  const run=closingFixture(9153367662,130);
+  const rows=run(`match.events.support=match.players.map(p=>({slot:p.slot,stacks:12}));
+    match.players.forEach(p=>p.positionConfidence=p.pos===4?'low':'high');
+    rateMatch(match).players.map(p=>[p.position,p.evidence.adjustments])`);
+  for(const [pos,a] of rows){
+    if(pos!==5) assert.equal(a.stacks,0);
+    else assert.equal(a.stacks,Math.min(1.5,3-a.teamwork-a.siege));
+  }
+});
+
+test('v13 position 4 KP stays below full credit even with perfect participation and missing damage',()=>{
+  const {run,players}=tempoFixture();
+  players.forEach((p,i)=>{p.kda[10]=[i===0?8:0,0,i===3?8:0];p.kl=[];p.lane=1;});
+  const r=run('tempoFrame(row,10).pairs[3].enemy.role');
+  assert.equal(r.participation,800/9);
+  assert.equal(r.breakdown.find(x=>x.key==='participation').share,.25);
+  assert.equal(r.teamwork,0);
+  assert.ok(r.shared<=2);
+});
+
+test('v13 separates a coordinated pickoff, a connected 3v3 opener and follow-up takedowns',()=>{
+  const {run}=environment();
+  const groups=run(`(()=>{
+    const ps=Array.from({length:10},(_,i)=>({pid:i,slot:i,rad:i<5,hero:i+1}));
+    const exchanges=[[696,0,0,5,100],[698,0,1,5,200],[698,0,2,6,100],
+      [794,2,1,5,1],[795,0,2,5,100],[796,0,6,2,100],[797,0,0,6,100],[798,0,7,0,100],
+      [801,2,1,6,1],[802,0,2,6,100],[899,0,1,5,100]];
+    replayEngagements({players:ps,dur:1200,kills:[[700,1,5],[800,2,5],[804,2,6],[900,1,5]],exchanges},
+      ps,new Map(ps.map(p=>[p.pid,p])));
+    return [ps[5].engagements,ps[6].engagements];
+  })()`);
+  assert.equal(JSON.stringify(groups),'[[[700,1,null],[800,2,1],[900,0,null]],[[804,2,null]]]');
+});
+
+test('v13 same-lane pickoffs count after ten minutes while teamfight kills do not',()=>{
+  const {players,run}=tempoFixture();
+  players.forEach((p,i)=>{
+    p.slot=i<5?i:128+i-5;p.heroKey='h'+i;p.lane=1;p.kl=[];
+    p.kda[10]=[0,0,0];p.kda[20]=[0,0,0];
+  });
+  players[0].kda[20]=[2,0,0];
+  players[0].kl=[[700,'npc_dota_hero_h5'],[800,'npc_dota_hero_h6']];
+  players[5].engagements=[[700,1,null]];
+  players[6].lane=2;
+  players[6].engagements=[[800,2,1]];
+  const f=run('tempoFrame(row,20)');
+  const w=f.pairs[0].enemy.window;
+  assert.deepEqual([w.rotations,w.picks,w.fights,w.cross,w.openings],[0,1,1,1,0]);
+  assert.equal(f.pairs[1].enemy.window.openings,1);
+});
+
+test('v14 OpenDota distinguishes frequent assists from sustained control',()=>{
+  const roles=id=>{
+    const run=closingFixture(id+'-od',0);
+    return run('Object.fromEntries(frames[4].ranked.map(e=>[e.player.heroKey,e.role]))');
+  };
+  const {dazzle}=roles(9157081621);
+  const {ogre_magi:ogre,antimage,batrider}=roles(9156961399);
+  const {rubick,shadow_shaman:shaman}=roles(9158433684);
+  for(const r of [dazzle,ogre]){
+    assert.equal(r.features.controlWeight,0);
+    assert.equal(r.teamwork,0);
+    assert.ok(r.performance<75);
+  }
+  assert.ok(ogre.performance<Math.min(batrider.performance,antimage.performance));
+  for(const r of [shaman,rubick]){
+    assert.ok(r.performance>70 && r.performance>dazzle.performance);
+    assert.ok(r.features.aggregate.fights>=6);
+    assert.equal(r.features.outcomes,null);
+  }
+});
+
+test('v14 control outcomes deduplicate, exclude unlinked kills and respect incomplete logs',()=>{
+  const {run}=environment();
+  const result=run(`(()=>{
+    const players=Array.from({length:10},(_,hero)=>({hero,rad:hero<5,dl:[],d:0}));
+    for(const [i,t] of [[1,105],[5,103],[6,107],[7,108]]) Object.assign(players[i],{dl:[t],d:1});
+    const p=players[0],plays=[{t:100,type:2,hero:5,value:103},{t:104,type:3,hero:6,value:107}];
+    const check=()=>controlOutcomes({players},p,plays,120);
+    const solo=check();
+    p.assistLog=[[107,6]];
+    const linked=check();
+    players[7].dl=[];
+    return [solo,linked,check()];
+  })()`);
+  assert.equal(result[0].count,1);
+  assert.equal(result[0].even,1);
+  assert.equal(result[1].wins,1);
+  assert.equal(result[1].multi,1);
+  assert.equal(result[2],null);
 });

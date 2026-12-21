@@ -103,20 +103,23 @@ function posHtml(filteredRows){
   }
   function scoreDetails(r){
     const names={fightOutput:"团战伤害转化",farm:"发育",damage:"伤害转化",tower:"推进",survival:"生存",participation:"参战",
-      initiative:"击杀助攻与游走",pressure:"对手节奏限制",denial:"压制",supportPath:"对线与游走",laneResult:"对线表现",
-      teamwork:"协作",siege:"推进贡献",inactivity:"基地停留",conduct:"行为影响"};
+      initiative:"击杀助攻与游走",pressure:"对手节奏限制",denial:"压制",supportPath:"对线、游走或控制",laneResult:"对线表现",
+      stacks:"囤野加分",teamwork:"协作",siege:"推进贡献",inactivity:"基地停留",conduct:"行为影响"};
     const pct=n=>(100*n).toFixed(1)+"%";
     const u=r.features.utility;
+    if(r.features.impact!=null && r.features.impact===r.features.supportPath){
+      names.supportPath=r.features.outcomes?"控制后交战收益":"持续控制贡献";
+    }
     names.supportOutput=names.damage;
     if(u && (r.damage==null || u.score>r.damage)){
-      const labels={stuns:"控制秒数",healing:"治疗量",dewards:"反眼",stacks:"拉野次数"};
+      const labels={stuns:"控制秒数",healing:"治疗量",dewards:"反眼",stacks:"囤野次数"};
       names.supportOutput=u.terms.map(t=>labels[t.key]+" "+fmt(t.value)).join(" + ")+" · ";
     }
     const parts=r.breakdown.map(x=>x.share
       ? names[x.key]+" "+formatRating(x.value)+" × "+pct(x.share)+" = "+formatRating(x.points)
       : names[x.key]+" —").join("<br>");
     const changes=Object.entries(r.adjustments).filter(([,n])=>n).map(([key,n])=>
-      names[key]+" "+(n>0?"+":"")+formatRating(n));
+      names[key]+" "+(n>0?"+":"")+(key==="stacks"?Number((n/10).toFixed(3)):formatRating(n)));
     const blend=r.phaseWeight?'<div>全局基础 '+formatRating(r.score)+' × '+pct(1-r.phaseWeight)+
       ' · 阶段均分 '+formatRating(r.phaseScore)+' × '+pct(r.phaseWeight)+'</div>':"";
     return '<details><summary>评分明细 · '+formatRating(r.performance)+'</summary>'+
@@ -129,11 +132,72 @@ function posHtml(filteredRows){
     if(!r) return "";
     const title=["","核心发育与输出","中路节奏","压制敌方核心","对线与游走","保护核心"][p.player.pos];
     const facts=[title];
+    if(p.window.rotationCredit>0) facts.push("Gank 助攻提升战斗分 +"+p.window.rotationCredit+" / 35");
+    const trades=r.features?.trades;
+    if(trades) facts.push("有利交换 · "+trades.exchanges.map(t=>dur(t.start)+" ("+t.kills+"–"+t.losses+")").join(" / ")+
+      " · 生存项减计阵亡 "+trades.discount);
     const fights=r.features?.fights;
     if(fights) facts.push("20 分钟后 · "+fights.samples.length+" 场有效团战 · 团战伤害转化 "+formatRating(fights.score)+"/10");
     if(r.siege?.bonus) facts.push("推进贡献 +"+formatRating(r.siege.bonus));
     if(r.activity?.ratio) facts.push("1v2+ · "+dur(p.player.activity.solo)+" / "+dur(p.player.activity.lane)+" · "+Math.round(100*r.activity.ratio)+"%");
     if(r.activity?.idle) facts.push("AFK? · "+dur(r.activity.idle)+" · −"+formatRating(r.activity.penalty));
+    const visits=r.lane.visits;
+    if(visits?.length){
+      const rows=visits.map(v=>{
+        const events=v.targets.map(x=>(x.kill?"击杀 ":"助攻 ")+esc(hname(x.hero)));
+        const parts=[dur(v.start)+"–"+dur(v.end)+" "+["","下路","中路","上路"][v.lane],
+          events.length?events.join(" / "):"未确认击杀参与"];
+        if(v.seconds) parts.push("核心在原路 "+dur(v.seconds));
+        if(v.solo) parts.push("1v2+ "+dur(v.solo));
+        if(v.wave!=null) parts.push("原路兵线正补 "+v.wave);
+        return parts.join(" · ");
+      });
+      facts.push("<details><summary>辅助跨路记录 × "+visits.length+"</summary>"+rows.join("<br>")+"</details>");
+    }
+    const protection=r.lane.protection;
+    if(protection){
+      const rows=protection.episodes.map(e=>{
+        const action=[e.control?"控制攻击者":"",e.heal?"治疗 +"+fmt(e.heal):""].filter(Boolean).join(" · ");
+        const outcome=e.outcome===null?"存活情况未知":e.outcome?"15 秒内阵亡":"存活 15 秒";
+        return dur(Math.floor(e.start))+" · "+fmt(e.damage)+" · "+
+          (action || (e.responded?"伤害反击":"未记录反击或治疗"))+" · "+outcome+
+          (e.wave==null?"":" · 兵线正补 "+e.wave);
+      });
+      facts.push("<details><summary>核心集中受击 × "+rows.length+" · 控制或治疗≥100 × "+protection.defended+
+        "</summary>前十分钟，5 秒内累计受到至少 250 点英雄伤害。记录配对辅助的应对及受击达标后 15 秒内的结果。<br>"+rows.join("<br>")+"</details>");
+    }
+    const access=r.lane.access;
+    if(access){
+      const total=values=>values.reduce((a,b)=>a+b,0);
+      const rows=["己方核心 "+access.core.join(" / ")+" · 野怪正补 "+access.neutral];
+      if(access.enemy) rows.push("敌方对线核心 "+access.enemy.join(" / ")+(access.enemyPartial?" · 部分记录":""));
+      if(access.support) rows.push("己方配对辅助 "+access.support.join(" / "));
+      for(const e of access.responses){
+        const response=e.delay==null?"未记录对攻击者的反击":"首次反击 +"+e.delay.toFixed(1)+"s";
+        rows.push(dur(Math.floor(e.death))+" · "+(e.nearby?"辅助在附近":"采样时辅助不在附近")+" · "+response+
+          (e.control?" · 有控制":"")+(e.heal?" · 有治疗":""));
+      }
+      facts.push("<details><summary>前十分钟兵线正补 · "+total(access.core)+
+        (access.enemy?" vs "+(access.enemyPartial?"≥":"")+total(access.enemy):"")+
+        "</summary>每两分钟一组<br>"+rows.join("<br>")+"</details>");
+    }
+    const trade=r.lane.trading;
+    if(trade){
+      const pair=t=>fmt(t.dealt)+" / "+fmt(t.taken);
+      facts.push("前十分钟同路英雄伤害 · 输出 / 承伤");
+      facts.push("己方辅助合计 "+pair(trade.own)+" · 敌方辅助合计 "+pair(trade.enemy));
+      facts.push("核心承伤 "+fmt(trade.own.coreTaken)+" · 来自敌方辅助 "+fmt(trade.enemy.onCore));
+      if(p.player.pos>=4){
+        facts.push("本人输出 / 承伤 "+pair(trade));
+        if(trade.quiet) facts.push("核心持续受压，辅助换血较少");
+        if(trade.relief) facts.push("换血扣分减免 "+formatRating(trade.relief));
+        if(trade.adjustment) facts.push("对线子项调整 "+(trade.adjustment>0?"+":"")+formatRating(trade.adjustment));
+      }else if(trade.windows.length) facts.push("受压时段 "+trade.windows.map(x=>x.start/60+"–"+(x.start/60+2)+"′").join(" / "));
+    }
+    if(r.lane.presence){
+      const a=r.lane.presence;
+      facts.push("核心附近 "+dur(a.seconds)+" / "+dur(a.lane)+" · 对线优势系数 "+Math.round(a.credit*100)+"%");
+    }
     if(r.shared>0) facts.push("同路 "+esc(hname(r.lane.core))+" 优势 · 本阶段基础分 +"+formatRating(r.shared));
     if(r.lane.denial>=70) facts.push("限制敌方一号位");
     if(r.offlane){
@@ -152,8 +216,22 @@ function posHtml(filteredRows){
     }
     if(r.source?.count>=2) facts.push("被"+esc(hname(r.source.hero))+"击杀 "+r.source.count+"/"+r.source.deaths+
       (r.source.relief?" · 责任减免 "+r.source.relief:""));
-    if(r.teamwork) facts.push("参战率 "+Math.round(100*r.kp)+"% · 协作 +"+formatRating(r.teamwork));
-    if(r.comeback?.kills) facts.push('<span class="comeback-note">逆风击杀 '+r.comeback.kills+" · 其中击杀中期领跑者 "+r.comeback.shutdowns+" · 战场分加成 +"+r.comeback.bonus+"</span>");
+    const plays=r.features.plays??[],details=[];
+    for(const e of plays){
+      const who=esc(hname(e.hero));
+      details.push(dur(Math.floor(e.t))+" · "+(e.type!==1
+        ? (e.type===2?"先手控制 ":"跟进控制 ")+who+" · "+esc(hname(e.ally))+" 跟进 · "+(e.value-e.t).toFixed(1)+"s 后击杀"
+        : "低血量治疗 "+who+" +"+fmt(e.value)+" · 存活至少 10 秒"));
+    }
+    if(details.length){
+      const summary=["","低血量治疗","先手控制","跟进控制"].map((label,i)=>{
+        const count=plays.filter(e=>e.type===i).length;
+        return count?label+" × "+count:"";
+      }).filter(Boolean).join(" · ");
+      facts.push("<details><summary>"+summary+"</summary>"+details.join("<br>")+"</details>");
+    }
+    if(r.teamwork) facts.push((r.playCredit>r.participationCredit?"控制与救援":"参战率 "+Math.round(100*r.kp)+"%")+" · 协作 +"+formatRating(r.teamwork));
+    if(p.player.pos<=3 && r.comeback?.kills) facts.push('<span class="comeback-note">逆风击杀 '+r.comeback.kills+" · 其中击杀中期领跑者 "+r.comeback.shutdowns+" · 战场分加成 +"+r.comeback.bonus+"</span>");
     if(r.carry?.underPressure){
       facts.push("20 分钟后有 "+r.carry.behind+" 个整分钟落后至少 3000 经济，侧重伤害与参战");
       if(r.carry.limited) facts.push("全队建筑伤害不超过对手的两成，推塔权重降至 5%");
@@ -174,6 +252,10 @@ function posHtml(filteredRows){
     return `<div class="role-panel"><b>${name(p)}</b>${p.player.name?" · "+esc(p.player.name):""}
       ${gankLabel(w)!=="—" ? `<div>Gank · ${gankLabel(w)}</div>`:""}
       ${w.gankKills!=null || w.gankAssists!=null?`<div>Gank 击杀 ${value(w.gankKills)} · 助攻 ${w.partial && w.gankAssists?"≥":""}${value(w.gankAssists)}</div>`:""}
+      ${w.rotations?`<div>对线游走 ${w.rotations} · 录像定位 ${w.located} · 分路推算 ${w.rotations-w.located}</div>`:""}
+      ${w.picks?`<div>抓人 ${w.picks} · 其中推算 ${w.estimated}</div>`:""}
+      ${w.fights || w.openings?`<div>团战击杀参与 ${w.fights} · 开团 ${w.openings}</div>`:""}
+      ${w.unknown?`<div>交战类型未确认 ${w.unknown}</div>`:""}
       ${w.victims.length ? `<div>目标 · ${gankTargets(w)}</div>` : ""}
       ${time===ALL?combatBreakdown(selected.m,selected.m.events?.combat?.find(q=>q.slot===p.player.slot),true):""}
       ${responsibilityBars(p.role,riskScale)}${rolePanel(p)}</div>`;
@@ -246,7 +328,7 @@ function posHtml(filteredRows){
       if(!entry) return "";
       const r=entry.role;
       const why=entry===current.helper
-        ? (r.teamwork ? "参战率 "+(100*r.kp).toFixed(1)+"% · "+entry.window.a+" 助攻" : r.shared>=8 ? "同路 "+esc(hname(r.lane.core))+" 取得优势" : "参与 Gank "+entry.window.cross+" 次")
+        ? (r.playCredit>r.participationCredit || (entry.player.pos===4 && r.features.playUnits>=2) ? "控制与救援 × "+r.features.plays.length : r.teamwork || (entry.window.a>=8 && r.kp>=.55) ? "参战率 "+(100*r.kp).toFixed(1)+"% · "+entry.window.a+" 助攻" : r.shared>=2 ? "同路 "+esc(hname(r.lane.core))+" 取得优势" : "参与 Gank "+entry.window.cross+" 次")
         : "战场分 "+r.battle+" · 英雄伤害 "+fmt(entry.player.hd)+" · 建筑伤害 "+(entry.player.td==null?"—":fmt(entry.player.td));
       return `<details class="role-award"><summary><b>${title}</b>　${team(entry)} · ${name(entry)}</summary>${why} · 表现 ${formatRating(r.performance)}</details>`;
     }).join("")}</div>
@@ -255,18 +337,19 @@ function posHtml(filteredRows){
     ${duels.join("") || `<div class="empty">${current.note}，请切换时间点或比赛。</div>`}
     <details data-fold="tempo-rules"><summary>评分规则与数据说明</summary>
     同位置双方以 5 分为基准，经济占 30%、等级 20%、击杀 25%、少死 15%、助攻 10%。差距达到双方平均经济的 40%、4 级、5 次击杀、5 次死亡或 8 次助攻时，对应项计满。缺项按剩余权重计算，缺经济不评分。<br>
-    节奏分独立计算。时段经济与经验增速分别占 25、20 分，按与十人最高值的比例计分。击杀占 35 分，Gank 参与额外占 20 分，分别以全场最高次数和每 10 分钟 3 杀、2 次成功 Gank中的较大值为满分基准。两项均除以（1 + 每 10 分钟死亡次数）。无法比较 Gank 时，其余项折算为百分制。<br>
+    节奏分独立计算。时段经济与经验增速分别占 25、20 分，按与十人最高值的比例计分。战斗占 35 分，取击杀数与已确认 Gank 参与次数 × 0.75 中的较高值，上限按十人最高击杀数与每 10 分钟 3 杀中的较大值计算。Gank 和开团共用 20 分，击杀和助攻均计入，按十人最高次数与每 10 分钟 2 次中的较大值封顶。两项均除以（1 + 每 10 分钟死亡次数）。无法比较 Gank 时，其余项折算为百分制。<br>
     最高分至少 35 且领先第二名至少 2 分才标出带节奏的英雄。<br>
-    Gank 成功按参与击杀其他路的敌方英雄估算。击杀和助攻在 Gank 项等权，同一玩家对同一次击杀只计一次。按开局分路判断，无法区分主动游走、反蹲或团战。OpenDota 和 STRATZ 按时间和目标匹配队友击杀，录像用助攻数变化匹配唯一的队友击杀，无法定位目标的助攻不加分。<br>0–10 分钟含开局前击杀，10–20 分钟只统计第 10 分钟后新增数据，全局使用整场均值。STRATZ 分时使用净资产增速。<br>
+    前 10 分钟按实际跨路击杀或助攻判断游走，缺少定位时参考分路。之后仅统计有多人配合的抓人，团战不算 Gank。录像按交战链判断开团，缺少交战记录时仅推算孤立击杀。<br>0–10 分钟含开局前击杀，10–20 分钟只统计第 10 分钟后新增数据，全局使用整场均值。STRATZ 分时使用净资产增速。<br>
     表现和对位分为十分制，节奏和责任为百分制。表现分按位置分别侧重核心发育与伤害转化、中单节奏、三号位压制、四号位对线或游走、五号位保护。同路优势为共享收益估计，只在开局分路一致时计入。没有视野、控制或救人数据时无法衡量对应贡献。<br>
-    幕后功臣需辅助表现至少 6.5 分，有同路优势或有效 Gank，并有至少 2 助或 2 次 Gank 参与。全局另有协作路径，至少 8 助、参战率至少 55%、助攻达到死亡次数的 4 倍，可获得 0.4–0.8 分奖励。战场主宰只在全局评选，需核心表现至少 5.5 分、击杀多于死亡、有伤害转化数据且推塔转化达标或至少 5 杀。战场分按英雄伤害 30%、建筑伤害 20%、节奏 25%、伤害转化 10%、表现 15% 计，至少 50 分且唯一领先。<br>
-    20 分钟后按击杀前最近整分钟判断，己方落后至少 3000 经济时每杀加 1，击杀中期节奏掌控者另加 2，15 秒内接连击杀另加 1，最多加 12 分。终局阶段增速由全场均值估算。<br>
-    三号位额外检查 15–30 分钟的发育与战斗贡献。双方任一人长时间断线时，比较截止至断线前。只有队伍持续领先、个人发育充足，且击杀、Gank 和多场团战记录均显示明显差距时，才会纳入全局责任评估。<br>
-    录像中敌方存活 5、4、3、2、1、0 人时，建筑伤害分别按 130%、90%、45%、20%、10%、5% 计。无法确认时按原值计。中单及辅助在敌方五人存活时造成至少 2000 建筑伤害，额外获得 0.2–0.5 分。<br>
+    辅助同路奖励最多 0.2 分，协作、推进和囤野共用 0.3 分上限。四号位按对线、游走、控制救援择优计入职责分。五号位先手与救援各计 1 点，补控计半点，每满 1 点奖励 0.1 分。辅助全局前 4 波囤野每波加 0.025 分，之后每波加 0.01 分，最多 0.15 分。<br>
+    四号位参战权重 25%，按参与击杀数除以（团队击杀数 + 1）计分，无额外参战奖励。五号位满足高参战和生存条件时可获 0.1–0.2 分，与先手救援取较高值。幕后功臣要求辅助表现至少 6.5 分。战场主宰要求核心表现至少 5.5 分且战场分唯一领先。<br>
+    20 分钟后按击杀前最近整分钟判断，己方落后至少 3000 经济时每杀加 1，击杀中期节奏掌控者另加 2，15 秒内接连击杀另加 1，仅计入核心战场分，最多加 12 分。终局阶段增速由全场均值估算。<br>
+    三号位额外检查 15–30 分钟的发育与战斗贡献。双方任一人长时间断线时，比较截止至断线前。只有队伍持续领先、个人发育充足，且击杀、对边路英雄的压制和多场团战记录均显示明显差距时，才会纳入全局责任评估。<br>
+    录像中敌方存活 5、4、3、2、1、0 人时，建筑伤害分别按 130%、90%、45%、20%、10%、5% 计。无法确认时按原值计。中单及辅助在敌方五人存活时造成至少 2000 建筑伤害，中单奖励 0.2–0.5 分，辅助受共享上限限制。<br>
     全局表现结合整场指标和可用阶段，阶段权重按位置和时长调整。旧缓存缺少对应时间点时跳过该阶段。责任分由职责缺口 35%、对位差距 25%、劣势持续 20% 和团队风险估计 20% 构成，另计中路失控和反制减免。胜负不参与评分。<br>
-    中单反制按 10–20 分钟双方有效行动的比例减免，最多 20 分。击杀计 1、双方均有记录时助攻计 0.65、可比的 Gank 额外计 0.5。对线大幅落后且前十分钟被对位击杀至少两次，对手中期领跑时也计入持续项。全局领跑且 20 分钟后再拿至少两杀时，持续项从 10 提至 20。<br>
+    中单反制按 10–20 分钟双方有效行动的比例减免，最多 20 分。击杀计 1、双方均有记录时助攻计 0.65、抓人、开团或击杀边路英雄取最大次数，每次额外计 0.5。对线大幅落后且前十分钟被对位击杀至少两次，对手中期领跑时也计入持续项。全局领跑且 20 分钟后再拿至少两杀时，持续项从 10 提至 20。<br>
     一号位在第 20 分钟起至少五个整分钟落后 3000 经济且占有效采样至少一半时，降低发育权重。全队建筑伤害不超过对方两成时，以伤害、参战为主，建筑伤害仅占 5%。<br>非中单被领跑的敌方中单击杀至少 3 次、占死亡至少 60%、节奏分落后至少 20 分且击杀记录完整时，责任最多减免 12 分，不转嫁给其他玩家。<br>
-    背锅位需符合位置条件、责任至少 70 分且领先其他候选至少 8 分。中路对线大幅落后、敌方中单中期至少 3 杀且节奏前三时加重责任。对线未大幅落后时，若中期敌方中单至少 5 杀、至多 1 死、至少 3 次 Gank 参与、领先 40 节奏分且己方中单至少 3 死，也检查中期失控。辅助必须同时有同路核心严重受压及自身多次死亡且零参战的证据，中期不单独评辅助背锅。位置或助攻不确定时标疑似。标签不代表胜负因果。<br>
+    背锅位需符合位置条件、责任至少 70 分且领先其他候选至少 8 分。中路对线大幅落后、敌方中单中期至少 3 杀且节奏前三时加重责任。对线未大幅落后时，若中期敌方中单至少 5 杀、至多 1 死、至少 3 次抓人、开团或击杀边路英雄、领先 40 节奏分且己方中单至少 3 死，也检查中期失控。辅助必须同时有同路核心严重受压及自身多次死亡且零参战的证据，中期不单独评辅助背锅。位置或助攻不确定时标疑似。标签不代表胜负因果。<br>
     ≈ 为经验推算等级，历史版本可能有差异。— 为缺失值，分时助攻来自完整的 OpenDota、STRATZ 助攻日志或录像。末段治疗按最后一个整分钟采样，终局治疗使用独立统计。分时经济来自数据源的经济曲线，全局取净资产。按当前筛选显示最近 50 场，未解析场次也占名额。
     </details></section>`;
 }

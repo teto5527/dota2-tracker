@@ -136,6 +136,25 @@ function phaseTotals(p,start,end,terminal,full){
     healingThrough:terminal && healingEnd<end ? healingEnd : null};
 }
 
+// After laning, victim lane is irrelevant. Without replay contacts, require
+// a linked teammate and an isolated kill, excluding recorded teamfights.
+function postLaneAction(m,time,target){
+  const replay=target.engagements?.find(x=>x[0]===time);
+  if(replay) return replay[1]===1?"pick":replay[1]===2?"fight":"other";
+  const fight=m.events?.fights?.find(f=>f.start<=time && time<=f.end &&
+    f.players.some(q=>q.slot===target.slot && q.deaths>0));
+  if(fight){
+    const active=fight.players.filter(q=>q.damage>0 || q.deaths>0 || q.healing>0);
+    if([true,false].every(rad=>active.filter(q=>(q.slot<128)===rad).length>=3)) return "fight";
+    return "other";
+  }
+  const linked=m.players.some(q=>q.rad!==target.rad &&
+    q.assistLog?.some(([t,slot])=>t===time && slot===target.slot));
+  if(!linked || !m.players.every(q=>q.hasKills!==false && Array.isArray(q.kl) && q.kl.length===q.k)) return "unknown";
+  return m.players.some(q=>q.kl.some(([t,key])=>Math.abs(t-time)<=10 &&
+    (t!==time || key!=="npc_dota_hero_"+target.heroKey)))?"other":"estimated";
+}
+
 // Keep cumulative scoreboard numbers separate from window deltas.
 function windowStats(m,side,minute){
   const p = side.player, full = minute===ALL;
@@ -157,36 +176,66 @@ function windowStats(m,side,minute){
   const inWindow = ([time])=>full || (time<=Math.round(end*60) && (!start || time>start*60));
   const events = (p.kl || []).filter(inWindow);
   const knownLane = q => [1,2,3].includes(q?.lane);
-  const seen = new Set(), victims = [];
-  let kills = events.length===k && (k===0 || knownLane(p)) ? 0 : null;
+  // Same-lane counterkills and away rotations are distinct. Only override
+  // inferred victim lanes when a first-ten-minute replay contact is linked.
+  const location=(time,target)=>time>=600?null:p.laneRuns?.find(([start,end,lane,events])=>
+    time>=start && time<end && events.some(([t,slot])=>t===time && slot===target.slot))?.[2];
+  const home=knownLane(p)?p.lane:[4,5].includes(p.pos)?m.players.find(q=>
+    q.rad===p.rad && q.pos===(p.pos===5?1:3) && [1,3].includes(q.lane) &&
+    p.laneRuns?.some(([a,b,l])=>l===q.lane && b-a>=30))?.lane:null;
+  const seen=new Set(),victims=[],counts={rotations:0,located:0,picks:0,estimated:0,fights:0,unknown:0};
+  const record=(time,target)=>{
+    if(time<=600){
+      const actual=location(time,target);
+      const lane=actual??(knownLane(p)&&knownLane(target)?target.lane:null);
+      if(home==null || lane==null){counts.unknown++;return false;}
+      if(lane===home) return false;
+      counts.rotations++;
+      if(actual!=null) counts.located++;
+    }else{
+      const kind=postLaneAction(m,time,target);
+      if(kind==="fight") counts.fights++;
+      if(kind==="unknown") counts.unknown++;
+      if(kind!=="pick" && kind!=="estimated") return false;
+      counts.picks++;
+      if(kind==="estimated") counts.estimated++;
+    }
+    victims.push(target.hero);
+    return true;
+  };
+  let kills=events.length===k ? 0 : null;
+  const killTargets=[];
   for(const [time,key] of events){
     if(kills==null) break;
-    const targets = m.players.filter(q=>q.rad!==p.rad && q.heroKey && key==="npc_dota_hero_"+q.heroKey);
-    if(targets.length!==1 || !knownLane(targets[0])){
-      kills=null;
-      break;
-    }
-    const target=targets[0], id=time+":"+target.slot;
+    const targets=m.players.filter(q=>q.rad!==p.rad && q.heroKey && key==="npc_dota_hero_"+q.heroKey);
+    if(targets.length!==1){kills=null;break;}
+    const id=time+":"+targets[0].slot;
     if(seen.has(id)) continue;
     seen.add(id);
-    if(target.lane!==p.lane){ kills++; victims.push(target.hero); }
+    killTargets.push([time,targets[0]]);
   }
-  if(kills==null) victims.length=0;
+  if(kills!=null) for(const [time,target] of killTargets) if(record(time,target)) kills++;
   // A confirmed zero over the whole match is also zero in any subwindow.
   const assists = p.missing?.includes("a") || p.hasAssists===false ? null : (delta("a") ?? (p.a===0 && p.hasAssists===true ? 0 : null));
-  let linked=0, assisted=0;
+  const assistTargets=[];
   for(const [time,slot] of (p.assistLog || []).filter(inWindow)){
     const id=time+":"+slot;
     const target=m.players.find(q=>q.slot===slot && q.rad!==p.rad);
-    if(seen.has(id) || !knownLane(target) || !knownLane(p)) continue;
+    if(seen.has(id) || !target) continue;
     seen.add(id);
-    linked++;
-    if(target.lane!==p.lane){ assisted++; victims.push(target.hero); }
+    assistTargets.push([time,target]);
   }
-  const partial = !Number.isFinite(assists) || linked!==assists;
+  const linked=assistTargets.length;
+  let assisted=0;
+  if(!Number.isFinite(assists) || linked<=assists)
+    for(const [time,target] of assistTargets) if(record(time,target)) assisted++;
+  const partial = !Number.isFinite(assists) || linked!==assists || counts.unknown>0;
   const gankAssists = assisted || !partial ? assisted : null;
-  const cross = kills==null ? null : kills+assisted;
-  return {gpm,xpm,k,d,a:assists,cross,gankKills:kills,gankAssists,partial,victims,
+  const cross=kills==null || (counts.unknown && !kills && !assisted && end<=10) ? null : kills+assisted;
+  const located=cross==null?null:counts.located;
+  const openings=m.players.reduce((n,q)=>n+(q.engagements?.filter(row=>row[1]===2 &&
+    row[2]===p.slot && q.rad!==p.rad && inWindow(row)).length??0),0);
+  return {gpm,xpm,k,d,a:assists,cross,...counts,located,openings,gankKills:kills,gankAssists,partial,victims,
     ...phaseTotals(p,start,end,terminal,full)};
 }
 
@@ -227,19 +276,25 @@ function scoreTempoEntries(entries,period){
   for(const key of ["gpm","xpm"]){
     if(complete(key)) best[key] = Math.max(...entries.map(e=>e.window[key]));
   }
-  const crossKnown = complete("cross");
+  const crossKnown = complete("cross") && (entries.some(e=>e.window.cross>0 || e.window.openings>0) ||
+    !entries.some(e=>e.window.unknown>0));
   if(!complete("k") || !complete("d") || entries.some(e=>e.window.k<0 || e.window.d<0)
      || !complete("gpm") || !complete("xpm")){
     return {best,crossKnown,note:"数据不足"};
   }
   const ratio = (value,maximum) => maximum>0 ? Math.max(0,value)/maximum : 0;
   const killScale = Math.max(3*period,...entries.map(e=>e.window.k));
-  const crossScale = Math.max(2*period,...entries.map(e=>e.window.cross ?? 0));
+  const initiative=w=>(w.cross??0)+(w.openings??0);
+  const crossScale = Math.max(2*period,...entries.map(e=>initiative(e.window)));
   for(const e of entries){
     const w = e.window;
     const survival = 1/(1+w.d/period);
-    const kills = w.k/killScale*survival;
-    const cross = crossKnown ? w.cross/crossScale*survival : 0;
+    // A rotation can be led without landing the last hit. Use the stronger
+    // signal within the same 35 points. Never add kills to their own Ganks.
+    const actions=crossKnown?Math.max(w.k,.75*w.cross):w.k;
+    const kills = Math.min(1,actions/killScale)*survival;
+    w.rotationCredit=Math.round((kills-w.k/killScale*survival)*350)/10;
+    const cross = crossKnown ? initiative(w)/crossScale*survival : 0;
     const total = 25*ratio(w.gpm,best.gpm)+20*ratio(w.xpm,best.xpm)+35*kills+20*cross;
     w.score = Math.round(total*1000/(crossKnown?100:80))/10;
   }
