@@ -102,10 +102,16 @@ function posHtml(filteredRows){
     ${current.ranked && !current.crossKnown ? '<small class="pace-hint">本阶段 Gank 数据不完整，未计入节奏分。</small>' : ""}</details>`;
   }
   function scoreDetails(r){
-    const names={farm:"发育",damage:"伤害转化",tower:"推进",survival:"生存",participation:"参战",
+    const names={fightOutput:"团战伤害转化",farm:"发育",damage:"伤害转化",tower:"推进",survival:"生存",participation:"参战",
       initiative:"击杀助攻与游走",pressure:"对手节奏限制",denial:"压制",supportPath:"对线与游走",laneResult:"对线表现",
       teamwork:"协作",siege:"推进贡献",inactivity:"基地停留",conduct:"行为影响"};
     const pct=n=>(100*n).toFixed(1)+"%";
+    const u=r.features.utility;
+    names.supportOutput=names.damage;
+    if(u && (r.damage==null || u.score>r.damage)){
+      const labels={stuns:"控制秒数",healing:"治疗量",dewards:"反眼",stacks:"拉野次数"};
+      names.supportOutput=u.terms.map(t=>labels[t.key]+" "+fmt(t.value)).join(" + ")+" · ";
+    }
     const parts=r.breakdown.map(x=>x.share
       ? names[x.key]+" "+formatRating(x.value)+" × "+pct(x.share)+" = "+formatRating(x.points)
       : names[x.key]+" —").join("<br>");
@@ -123,6 +129,8 @@ function posHtml(filteredRows){
     if(!r) return "";
     const title=["","核心发育与输出","中路节奏","压制敌方核心","对线与游走","保护核心"][p.player.pos];
     const facts=[title];
+    const fights=r.features?.fights;
+    if(fights) facts.push("20 分钟后 · "+fights.samples.length+" 场有效团战 · 团战伤害转化 "+formatRating(fights.score)+"/10");
     if(r.siege?.bonus) facts.push("推进贡献 +"+formatRating(r.siege.bonus));
     if(r.activity?.ratio) facts.push("1v2+ · "+dur(p.player.activity.solo)+" / "+dur(p.player.activity.lane)+" · "+Math.round(100*r.activity.ratio)+"%");
     if(r.activity?.idle) facts.push("AFK? · "+dur(r.activity.idle)+" · −"+formatRating(r.activity.penalty));

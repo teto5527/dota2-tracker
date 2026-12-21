@@ -201,3 +201,11 @@ Run `node tests/rating-baseline.js` to compare six fixtures with the frozen v1.4
 - Position 5 uses one lane term (40%). Shared lane credit is capped at 8 points. Teamwork plus siege adds at most 10, inactivity plus conduct deducts at most 25.
 - Missing terms are excluded and remaining weights normalized. Survival alone cannot produce a base. Missing assists exclude initiative. Missing K/D or GPM/XPM still prevents a ten-player tempo comparison.
 - `rateMatch` exposes per-term weights, phase scores, adjustments and conflicts. Coverage measures available weight, not accuracy. The UI rounds each displayed value separately.
+
+### Rating v4 (1.50.0)
+
+At full time, positions 4 and 5 use the stronger of damage efficiency and observed support utility within their existing 10% and 15% output weights. Low-confidence assignments keep damage efficiency. Utility averages the two strongest distinct positive signals, excluding conflicting values. Initial 100-point targets per 30 minutes are 60 stun seconds, 5,000 healing, six observer dewards or six camp stacks. Targets scale with duration with a 20-minute floor. These are heuristic thresholds. The support fixture supplements two frozen matches without changing the original baseline.
+
+### Rating v5 (1.51.0)
+
+Core fight efficiency compares team damage share with economic share at the minute a fight begins. Equal shares score 5/10, capped at 10 per fight before averaging. Require at least three observed fights after 20 minutes, three active players per side and 2,000 team damage. Skip overlapping repeats, recorded absences and incomplete team inputs. For position 1 only, move five percentage points from full-match damage to this metric when both are available. Positions 2 and 3 see it for context. No attendance penalty applies.

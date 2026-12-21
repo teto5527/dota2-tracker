@@ -90,9 +90,13 @@ function rolePerformance(entry,rival,frame,context){
       : {farm:45,damage:20,tower:15,survival:10,participation:10},
     2:{farm:20,initiative:50,pressure:20,survival:10},
     3:{denial:30,farm:15,participation:35,tower:10,survival:10},
-    4:{supportPath:40,participation:40,damage:10,survival:10},
-    5:{laneResult:40,participation:30,damage:15,survival:15}
+    4:{supportPath:40,participation:40,supportOutput:10,survival:10},
+    5:{laneResult:40,participation:30,supportOutput:15,survival:15}
   };
+  if(pos===1 && features.fights && damage!=null){
+    weights[1].damage-=5;
+    weights[1].fightOutput=5;
+  }
   const breakdown=Object.entries(weights[pos]).map(([key,weight])=>({key,weight,value:features[key]}));
   const coverage=breakdown.reduce((n,x)=>n+(Number.isFinite(x.value)?x.weight:0),0);
   const eligible=breakdown.some(x=>x.key!=="survival" && Number.isFinite(x.value));
@@ -334,7 +338,7 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
       const conduct=full?replayConduct(match,p):null;
       const disruption=Math.min(conduct?.penalty||0,25-activity.penalty);
       if(conduct) conduct.penalty=disruption;
-      const metrics=rolePerformance(entry,rival,frame,{lane,period,final:full,carry,
+      const metrics=rolePerformance(entry,rival,frame,{match,lane,period,final:full,carry,
         farmFactor:minute===10 ? 1-.35*activity.ratio : 1});
       const weights=ROLE_PHASES[p.pos];
       const phases=[];

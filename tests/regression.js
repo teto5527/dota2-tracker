@@ -2013,3 +2013,68 @@ test('frozen sample retains tempo leaders and responsibility decisions',()=>{
     }
   }
 });
+
+test('support impact requires distinct observed contributions and respects role confidence',()=>{
+  const run=closingFixture(9153367662,130);
+  run(`const supportPlayer={slot:1,pos:5,heal:0};
+    const utilityTest={dur:1800,events:{support:[{slot:1,stuns:120}]}};
+    const impact=()=>supportImpact(utilityTest,supportPlayer);`);
+  assert.equal(run('impact()'),null);
+  assert.equal(run('supportPlayer.heal=2500;impact().score'),75);
+  assert.equal(run('supportPlayer.positionConfidence="low";impact()'),null);
+  assert.equal(run('supportPlayer.positionConfidence="high";supportPlayer.pos=3;impact()'),null);
+});
+
+test('observed utility replaces damage only when stronger, within the existing support weight',()=>{
+  let gains=0;
+  for(const [id,rows] of Object.entries(require('./fixtures/support-impact.json'))){
+    const run=closingFixture(id,130);
+    const before=run('rateMatch(match).players');
+    const after=run(`payload.players.forEach(p=>Object.assign(p,${JSON.stringify(rows)}.find(q=>q.player_slot===p.player_slot)));
+      rateMatch(adaptOpenDota(payload,id=>names[id][2])).players`);
+    for(const p of after){
+      const old=before.find(q=>q.slot===p.slot);
+      const delta=p.overall-old.overall;
+      if(p.position<4) assert.equal(delta,0);
+      else {
+        const expected={'9152020331.0':1,'9152020331.1':1,'9153367662.128':2};
+        assert.equal(delta,expected[id+'.'+p.slot]??0);
+        assert.ok(delta>=0 && delta<=(p.position===4?10:15));
+        if(delta>0) gains++;
+      }
+    }
+  }
+  assert.ok(gains>0);
+});
+
+test('R5 fight efficiency uses pre-fight resources and counts separate observed fights only',()=>{
+  const run=closingFixture(9152020331,130);
+  run(`const group=Array.from({length:10},(_,slot)=>({slot,pos:1,rad:slot<5,g:Array(40).fill(5000)}));
+    const fightAt=start=>({start,end:start+20,players:group.map(p=>({slot:p.slot,damage:500}))});
+    const sample={players:group,dur:2400,events:{fights:[fightAt(1200),fightAt(1210),fightAt(1320),fightAt(1440)]}};
+    const output=()=>coreFightOutput(sample,group[0]);`);
+  assert.equal(run('output().samples.length'),3);
+  assert.equal(run('output().score'),50);
+  assert.equal(run('group[0].nw=50000;output().score'),50);
+  assert.equal(run('group[0].g.fill(10000);output().score'),30);
+  assert.equal(run('sample.events.absences=[{start:1320,end:1350}];output()'),null);
+  assert.equal(run('sample.events.absences=[];sample.events.fights[2].players[0].damage=0;output()'),null);
+  assert.equal(run('sample.events.fights[2].players[0].deaths=1;output().score'),20);
+  assert.equal(run('group[1].g[22]=null;output()'),null);
+});
+
+test('R5 only reallocates carry damage weight, leaving other roles unchanged',()=>{
+  const run=closingFixture(9152020331,130);
+  const ratings=run('rateMatch(match).players');
+  let counted=0;
+  for(const p of ratings){
+    const e=p.evidence, term=e.breakdown.find(t=>t.key==='fightOutput');
+    if(p.position!==1 || !e.features.fights) assert.equal(term,undefined);
+    else {
+      assert.equal(term.weight,5);
+      assert.ok(e.features.fights.samples.length>=3);
+      counted++;
+    }
+  }
+  assert.ok(counted>0);
+});
