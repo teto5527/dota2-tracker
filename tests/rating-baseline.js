@@ -18,7 +18,7 @@ function snapshot(){
       const full=reviewFrames({m,rad:true})[4];
       return {pressure:full.pressure?.entry.player.hero??null,leader:full.leader?.player.hero??null,
         players:rateMatch(m).players.map(r=>({slot:r.slot,hero:m.players.find(p=>p.slot===r.slot).hero,
-          position:r.position,overall:r.overall,responsibility:r.responsibility,tempo:r.tempo}))};
+          position:r.position,overall:r.overall,responsibility:r.responsibility,tempo:r.tempo,eventTempo:full.ranked.find(e=>e.player.slot===r.slot).window.eventTempo}))};
     })()`);
   }
   return matches;

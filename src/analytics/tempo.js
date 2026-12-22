@@ -96,7 +96,8 @@ function tempoFrame(row,minute,previous){
     tempoPair(ally,enemy);
     return {pos,ally,enemy};
   });
-  const frame = {minute,pairs,...rankTempo(m,pairs.flatMap(pair=>[pair.ally,pair.enemy]),minute)};
+  const events=minute===ALL?ratingEvents(m):null;
+  const frame = {minute,pairs,events,...rankTempo(m,pairs.flatMap(pair=>[pair.ally,pair.enemy]),minute,events)};
   if(frame.ranked){
     const early=minute===10 ? frame : previous?.[0] || tempoFrame(row,10);
     const mid=minute===20 ? frame : minute===ALL && m.dur>=1200
@@ -274,13 +275,13 @@ function severeDeficits(entries,period){
   return candidates;
 }
 
-function rankTempo(match,players,minute){
+function rankTempo(match,players,minute,events){
   const entries = players.filter(Boolean);
   for(const entry of entries) entry.window = windowStats(match,entry,minute);
-  return scoreTempoEntries(entries,tempoRange(match,minute).period);
+  return scoreTempoEntries(entries,tempoRange(match,minute).period,events);
 }
 
-function scoreTempoEntries(entries,period){
+function scoreTempoEntries(entries,period,events){
   const complete = key => entries.length===10 && entries.every(e=>Number.isFinite(e.window[key]));
   const best = {};
   for(const key of ["gpm","xpm"]){
@@ -307,6 +308,11 @@ function scoreTempoEntries(entries,period){
     const cross = crossKnown ? initiative(w)/crossScale*survival : 0;
     const total = 25*ratio(w.gpm,best.gpm)+20*ratio(w.xpm,best.xpm)+35*kills+20*cross;
     w.score = Math.round(total*1000/(crossKnown?100:80))/10;
+    if(events){
+      w.baseTempo=w.score;
+      w.score=roleClamp(w.score+eventTempo(events,e.player));
+      w.eventTempo=Math.round((w.score-w.baseTempo)*10)/10;
+    }
   }
   const ranked = [...entries].sort((a,b)=>b.window.score-a.window.score);
   const [first,second] = ranked;

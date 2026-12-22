@@ -134,3 +134,16 @@ the newly met expectations as well as the original passing comparisons.
 The CLI retains its original v1.70.0 comparison so earlier gaps remain
 visible as improvements. These cases guided development and do not provide
 an independent estimate of accuracy.
+
+### Pressure coverage
+
+Run `node tools/calibration/pressure-coverage.js` on the frozen 500.
+After freezing, run `python tools/calibration/holdout.py` to reserve 100
+unseen public matches in the same rank proportions. Retry incomplete downloads
+with the same command. Run `node tools/calibration/pressure-coverage.js --holdout`
+only after freezing the model. Keep the manifest out of model tuning.
+For a patch check, put a JSON array of unique cached match IDs in
+`data/calibration/current-ids.json` and run
+`node tools/calibration/pressure-coverage.js --patch 61` with the desired
+OpenDota patch ID. Report sample origin and excluded matches alongside coverage.
+The 20% target is a diagnostic only. Never force a candidate in an individual game.

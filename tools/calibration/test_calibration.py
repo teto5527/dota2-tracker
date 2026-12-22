@@ -8,6 +8,17 @@ from pathlib import Path
 
 
 class Calibration(unittest.TestCase):
+    def test_holdout(self):
+        from holdout import TARGETS, select_ids
+        from collections import Counter
+        pool = {str(k*100+i): ['public', k*10] for k,n in TARGETS.items() for i in range(n+1)}
+        pool['999'] = ['personal', 81]
+        plan = select_ids(pool, {'820'})
+        self.assertEqual(Counter(plan.values()), TARGETS)
+        self.assertFalse({'820','999'}.intersection(plan))
+        with self.assertRaises(ValueError):
+            select_ids(pool, {'820','819'})
+
     def test_repeat_limit_keeps_complete_matches(self):
         rows={1:{1,2},2:{1,3},3:{2,4},4:set()}
         self.assertEqual(cap_appearances(rows,1),{2,3,4})

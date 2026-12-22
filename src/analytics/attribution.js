@@ -35,14 +35,8 @@ function closingEvidence(m){
   const finish=exposed!=null && towers[0].time>=fort.time-120 && burst.length &&
     burst.at(-1).time<=exposed && deficit<=-5000;
   if(!openBase && !finish) return null;
-  const finisher=m.players.find(p=>p.slot===fort.slot && p.rad===m.rw);
-  const buyback=finisher && log.buybacks.find(b=>b.slot===finisher.slot &&
-    b.time>=fort.time-120 && b.time<fort.time);
-  const towerHero=finish && towers[0].slot===towers[1].slot &&
-    m.players.find(p=>p.slot===towers[0].slot && p.rad===m.rw);
-  const actor=buyback?finisher:towerHero || finisher;
   return {openBase,mega,exposed,end,last,deficit,reversed,minute:gold.lastIndexOf(deficit,until),
-    fort:fort.time,actor,buyback,burst,towers,finisher,towerHero};
+    fort:fort.time,burst};
 }
 
 // Match-wide interpretation only. Never feed the selected account into scoring.
@@ -57,8 +51,7 @@ function matchAttribution(row,frames){
     (!known || e.player.rad===m.rw)).sort((a,b)=>b.role.performance-a.role.performance);
   const best=pool[0], tied=!!best && best.role.performance===pool[1]?.role.performance;
   const closing=closingEvidence(m);
-  const closer=closing?.actor && (closing.buyback || closing.towerHero) && roleEntry(full,closing.actor);
-  const impact=closer || (tied?null:best);
+  const impact=tied?null:best;
   const absences=(m.events?.absences || []).map(x=>({...x,entry:full.ranked.find(e=>e.player.slot===x.slot)}))
     .filter(x=>x.entry).sort((a,b)=>(b.end-b.start)-(a.end-a.start));
   const share=(entry,key)=>{
@@ -81,14 +74,11 @@ function matchAttribution(row,frames){
     const kp=teamKills>0 && Number.isFinite(w.a)?Math.round(r.kp*100):null;
     const damage=share(e,"hd"), buildings=share(e,"td");
     const other=full.ranked.find(x=>x.player.pos===p.pos && x.player.rad!==p.rad);
-    const lead20=p.pos===1 && other && Number.isFinite(p.g?.[20]) && Number.isFinite(other.player.g?.[20])
-      ? p.g[20]-other.player.g[20] : null;
     const farmGap=difference(w.gpm,other?.window.gpm);
     const laneRival=early.find(x=>x.player.rad!==p.rad && x.player.pos===1 && x.player.lane===p.lane);
     const laneGap=difference(roleEntry(frames[0],p)?.gold,laneRival?.gold);
     let focus="performance";
-    if(e===closer) focus="closing";
-    else if(pressure?.entry===e) focus="pressure";
+if(pressure?.entry===e) focus="pressure";
     else if(r.comeback?.shutdowns>0) focus="recovery";
     else if(p.pos>=4 && r.shared>0 && gap>=500 && p.positionConfidence!=="low") focus="lane";
     else if(p.pos===2 && mid?.k>=5 && Number.isFinite(mid.d) && mid.d<=1) focus="mid";
@@ -101,9 +91,8 @@ function matchAttribution(row,frames){
     else if(kp>=65 && teamKills>=10) focus="fight";
     else if(e===full.leader) focus="tempo";
     else if(r.activity?.ratio>=.25 && farmGap<0) focus="outnumbered";
-    else if(lead20>=1000 && farmGap<=-50 && m.dur>=1800) focus="lostLead";
     else if(p.pos<=3 && Math.abs(farmGap)>=50) focus="farm";
-    return {e,focus,kp,damage,buildings,mid,core,gap,other,lead20,farmGap,laneGap,laneRival};
+    return {e,focus,kp,damage,buildings,mid,core,gap,other,farmGap,laneGap,laneRival};
   }
   // Look for a five-minute change that actually established a winner's lead.
   const gold=(m.ga || []).slice(0,Math.floor(m.dur/60)+1)
@@ -119,7 +108,9 @@ function matchAttribution(row,frames){
     pressure.rival.player===frames[1]?.leader?.player ? pressure : null;
   const midGap=midLoss ? difference(roleEntry(frames[0],midLoss.rival.player)?.gold,
     roleEntry(frames[0],midLoss.entry.player)?.gold) : null;
-  return {known,won,closing,absences,me:profile(me),impact:profile(impact),tied,pressure,midLoss,midGap,swing};
+  const {opening,recoveries,losses:leadLosses,fight:critical}=full.events??ratingEvents(m);
+  const victory=victoryContributions(m,opening,recoveries,critical);
+  return {opening,recoveries,leadLosses,critical,victory,known,won,closing,absences,me:profile(me),impact:profile(impact),tied,pressure,midLoss,midGap,swing};
 }
 
 // A refreshed match is a new object. Cache only the outcome, never the selected player's perspective.
@@ -154,4 +145,25 @@ function lossBreakdown(rows,review=lossReview){
     if(teammate && !provisional && opposing) counts.overlap++;
   }
   return counts;
+}
+
+function victoryContributions(m,opening,recoveries,critical){
+  if(m.winnerKnown===false||typeof m.rw!=="boolean"||!impactClean(m,null,"rw")||!completeRoster(m)) return [];
+  const team=m.players.filter(p=>p.rad===m.rw),recovery=recoveries.find(r=>r.rad===m.rw);
+  const total=team.every(p=>Number.isFinite(p.td)&&p.td>=0&&impactClean(m,p,"td"))?
+    team.reduce((sum,p)=>sum+p.td,0):0;
+  return team.map(p=>{
+    const mine=r=>r.slot===p.slot;
+    const early=opening?.rad===m.rw&&["drivers","partners","growth"].find(k=>opening[k].some(mine));
+    const response=recovery?.actors.find(mine);
+    let linked=0;
+    if(critical?.rad===!m.rw) for(const d of critical.fallen){
+      if(response&&d.time>=recovery.first-1&&d.time<=recovery.last+1) continue;
+      const victim=m.players.find(v=>v.slot===d.slot);
+      const action=linkedAction(m,p,d.time,victim);
+      if(action.kill||action.assist) linked++;
+    }
+    return {slot:p.slot,early:early||null,openingRecord:early?opening[early].find(mine):null,
+      response,linked,buildingShare:total?Math.round(p.td*100/total):null};
+  });
 }
