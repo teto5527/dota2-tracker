@@ -62,6 +62,13 @@ function observePlay(demo,sec,samples,history,P){
   })).sort((a,b)=>a.id-b.id);
   if(history.at(-1)?.sec!==sec-5 || now.some((u,i)=>history.at(-1)?.list[i]?.id!==u.id)) history.length=0;
   const evidence=u=>P(u.id).conduct ||= {farm:[],blocks:[],missed:[]};
+  // Proximity is not proof of vision. Keep samples only until the kill log is available.
+  for(const w of units("CDOTA_NPC_Observer_Ward")){
+    const owner=now.find(u=>u.id===w.e.getField("m_nPlayerOwnerID") && u.team===w.e.getField("m_iTeamNum"));
+    if(!owner) continue;
+    for(const foe of now) if(foe.team!==owner.team && foe.hp>0 && dist(w,foe)<=1000)
+      (P(owner.id).wardNear??=[]).push([sec,foe.slot]);
+  }
   const before=history.at(-1)?.list;
   const camps=demo.getEntitiesByClassName("CDOTA_NeutralSpawner").filter(e=>e.active)
     .map(e=>({id:e.index,...point(e)})).filter(c=>Number.isFinite(c.x));
@@ -460,7 +467,7 @@ async function parseDemo(file, onPct, detailed=false){
     out.players.push({ pid: q.pid, team: q.team, slot: q.b.m_iTeamSlot, hero: q.b.m_nSelectedHeroID, name: q.a.m_iszPlayerName || "", steam: steam != null ? String(steam) : null,
       k: q.b.m_iKills, d: q.b.m_iDeaths, a: q.b.m_iAssists, lh: q.d ? q.d.m_iLastHitCount : null, dn: q.d ? q.d.m_iDenyCount : null, nw: q.d ? q.d.m_iNetWorth : null,
       hd: q.d ? q.d.m_flHeroDamage : null, td: q.d ? q.d.m_flTowerDamage : null, gold: q.d ? q.d.m_iTotalEarnedGold : null, xp: q.d ? q.d.m_iTotalEarnedXP : null,
-      items, nt, nwt:o.nwt,tdt:o.tdt,healt:o.healt,heal:q.d?.m_fHealing, siege:o.siege, activity:o.activity, laneTrace:o.laneTrace, conduct:o.conduct, coach:o.coach, assistWindows:o.assistWindows, kda: o.kda, hdt:o.hdt, levels:o.levels, g: o.g, x: o.x, lht: o.lht, dnt: o.dnt, pos: o.pos });
+      items, nt, nwt:o.nwt,tdt:o.tdt,healt:o.healt,heal:q.d?.m_fHealing, siege:o.siege, activity:o.activity, laneTrace:o.laneTrace, conduct:o.conduct, wardNear:o.wardNear, coach:o.coach, assistWindows:o.assistWindows, kda: o.kda, hdt:o.hdt, levels:o.levels, g: o.g, x: o.x, lht: o.lht, dnt: o.dnt, pos: o.pos });
   }
   reconcileKills(kills,out.players,per);
   if(!detailed){ replayMovement(out.players,per,kills); out.actions=actions; out.laneSamples=laneSamples; out.laneHits=laneHits; out.exchanges=exchanges; out.farmLog=farmLog; }

@@ -136,8 +136,39 @@ function posHtml(filteredRows){
     const trades=r.features?.trades;
     if(trades) facts.push("有利交换 · "+trades.exchanges.map(t=>dur(t.start)+" ("+t.kills+"–"+t.losses+")").join(" / ")+
       " · 生存项减计阵亡 "+trades.discount);
+    const leverage=r.features?.leverage;
+    if(leverage){
+      if(leverage.closing!=null) facts.push("<span>持续领先至少 15,000</span> · "+
+        dur(leverage.closing)+" <span>后团队击杀权重减半</span> · <span>本人击杀助攻</span> × "+leverage.reduced);
+      if(leverage.recovery) facts.push("<span>逆风经济回升期间参与击杀</span> × "+leverage.recovery+" · <span>权重提高 20%</span>");
+    }
+    const frontline=r.features?.frontline;
+    if(frontline){
+      const rows=frontline.events.map(e=>dur(Math.floor(e.start))+" · "+
+        (e.opened?"<span>确认开团</span> · ":"")+
+        (e.taken?"<span>交战承伤</span> "+fmt(e.taken)+" ("+e.share+"%) · ":"")+
+        esc(hname(e.hero))+" · <span>击杀与阵亡</span> "+e.kills+" / "+e.losses);
+      facts.push("<details><summary><span>前排交战净击杀为正</span> "+frontline.wins+" / "+
+        frontline.events.length+"</summary>"+rows.join("<br>")+
+        "<br><small>仅统计有击杀记录的交战，承伤比例为该次交战中本人占己方承伤的比例。</small></details>");
+    }
+    const conversion=r.features?.midConversion;
+    if(conversion){
+      const labels={smoke:"开雾击杀",rotation:"对线游走",pick:"抓人",estimated:"推测抓人",opening:"确认开团"};
+      const rows=conversion.events.map(e=>dur(Math.floor(e.time))+" · <span>"+labels[e.kind]+"</span> · "+
+        esc(hname(e.hero))+" → "+(e.objective?dur(e.at)+" <span>"+(e.objective==="roshan"?"击杀肉山":"摧毁敌塔")+"</span>"
+          : "<span>当分钟团队经济差改善</span> +"+fmt(e.swing)));
+      facts.push("<details><summary><span>中单行动与团队收益</span> × "+rows.length+"</summary>"+
+        rows.join("<br>")+"<br><small>团队收益仅表示时间关联，无法确定个人因果贡献。</small></details>");
+    }
     const fights=r.features?.fights;
-    if(fights) facts.push("20 分钟后 · "+fights.samples.length+" 场有效团战 · 团战伤害转化 "+formatRating(fights.score)+"/10");
+    if(fights){
+      const rows=fights.samples.map(s=>dur(s.start)+" · <span>"+(s.basis==="nwt"?"战前净资产占比":"战前累计收入占比")+
+        "</span> "+(100*s.economy).toFixed(1)+"% · <span>团战伤害占比</span> "+(100*s.damage).toFixed(1)+"%"+
+        (s.key?" · <span>双方阵亡核心人数差至少 2 人</span> ×1.5":""));
+      facts.push("<details><summary>20 分钟后 · "+fights.samples.length+" 场有效团战 · 团战伤害转化 "+
+        formatRating(fights.score)+"/10</summary>"+rows.join("<br>")+"</details>");
+    }
     if(r.siege?.bonus) facts.push("推进贡献 +"+formatRating(r.siege.bonus));
     if(r.activity?.ratio) facts.push("1v2+ · "+dur(p.player.activity.solo)+" / "+dur(p.player.activity.lane)+" · "+Math.round(100*r.activity.ratio)+"%");
     if(r.activity?.idle) facts.push("AFK? · "+dur(r.activity.idle)+" · −"+formatRating(r.activity.penalty));
@@ -216,12 +247,38 @@ function posHtml(filteredRows){
     }
     if(r.source?.count>=2) facts.push("被"+esc(hname(r.source.hero))+"击杀 "+r.source.count+"/"+r.source.deaths+
       (r.source.relief?" · 责任减免 "+r.source.relief:""));
+    const counters=r.features.counterProtection;
+    if(counters){
+      const rows=counters.events.map(e=>dur(Math.floor(e.t))+" · "+esc(hname(e.attacker))+" → "+esc(hname(e.core))+
+        " · <span>"+(e.killed?"攻击者阵亡":"攻击中断至少 5 秒")+"</span>");
+      facts.push("<details><summary><span>反手控制后核心存活 10 秒</span> × "+rows.length+
+        "</summary>"+rows.join("<br>")+"</details>");
+    }
+    if(time===ALL && p.player.wardKills?.length){
+      const rows=p.player.wardKills.map(([t,slot])=>{
+        const target=selected.m.players.find(q=>q.slot===slot && q.rad!==p.player.rad);
+        return target?dur(Math.floor(t))+" · "+esc(hname(target.hero)):"";
+      }).filter(Boolean);
+      if(rows.length) facts.push("<details><summary><span>假眼附近敌人后续阵亡</span> × "+rows.length+
+        "</summary>"+rows.join("<br>")+"<br><small>阵亡前 3–15 秒曾靠近假眼，无法确认实际视野，不计分。</small></details>");
+    }
     const plays=r.features.plays??[],details=[];
+    const outcomes=r.features.outcomes;
+    if(outcomes){
+      details.push("<span>控制后 12 秒净击杀为正</span> "+outcomes.wins+" / "+outcomes.count+
+        " · <span>确认开团</span> "+outcomes.openings+
+        (outcomes.separate?" · <span>排除独立交战阵亡</span> "+outcomes.separate:""));
+    }
+    for(const fight of outcomes?.keyFights??[]){
+      details.push(dur(Math.floor(fight.t))+" · <span>"+(fight.behind?"逆风团战控制":"连续击杀团战控制")+
+        "</span> · "+esc(hname(fight.hero)));
+    }
     for(const e of plays){
       const who=esc(hname(e.hero));
       details.push(dur(Math.floor(e.t))+" · "+(e.type!==1
         ? (e.type===2?"先手控制 ":"跟进控制 ")+who+" · "+esc(hname(e.ally))+" 跟进 · "+(e.value-e.t).toFixed(1)+"s 后击杀"
         : "低血量治疗 "+who+" +"+fmt(e.value)+" · 存活至少 10 秒"));
+      if(e.recovery) details.push(esc(hname(e.hero))+" · <span>治疗后 10 秒内参与击杀</span> "+esc(hname(e.recovery)));
     }
     if(details.length){
       const summary=["","低血量治疗","先手控制","跟进控制"].map((label,i)=>{
@@ -328,7 +385,7 @@ function posHtml(filteredRows){
       if(!entry) return "";
       const r=entry.role;
       const why=entry===current.helper
-        ? (r.playCredit>r.participationCredit || (entry.player.pos===4 && r.features.playUnits>=2) ? "控制与救援 × "+r.features.plays.length : r.teamwork || (entry.window.a>=8 && r.kp>=.55) ? "参战率 "+(100*r.kp).toFixed(1)+"% · "+entry.window.a+" 助攻" : r.shared>=2 ? "同路 "+esc(hname(r.lane.core))+" 取得优势" : "参与 Gank "+entry.window.cross+" 次")
+        ? (r.playCredit>r.participationCredit || (entry.player.pos===4 && r.features.playUnits>=2) ? r.features.counterProtection?"控制与救援":"控制与救援 × "+r.features.plays.length : r.teamwork || (entry.window.a>=8 && r.kp>=.55) ? "参战率 "+(100*r.kp).toFixed(1)+"% · "+entry.window.a+" 助攻" : r.shared>=2 ? "同路 "+esc(hname(r.lane.core))+" 取得优势" : "参与 Gank "+entry.window.cross+" 次")
         : "战场分 "+r.battle+" · 英雄伤害 "+fmt(entry.player.hd)+" · 建筑伤害 "+(entry.player.td==null?"—":fmt(entry.player.td));
       return `<details class="role-award"><summary><b>${title}</b>　${team(entry)} · ${name(entry)}</summary>${why} · 表现 ${formatRating(r.performance)}</details>`;
     }).join("")}</div>
@@ -341,7 +398,7 @@ function posHtml(filteredRows){
     最高分至少 35 且领先第二名至少 2 分才标出带节奏的英雄。<br>
     前 10 分钟按实际跨路击杀或助攻判断游走，缺少定位时参考分路。之后仅统计有多人配合的抓人，团战不算 Gank。录像按交战链判断开团，缺少交战记录时仅推算孤立击杀。<br>0–10 分钟含开局前击杀，10–20 分钟只统计第 10 分钟后新增数据，全局使用整场均值。STRATZ 分时使用净资产增速。<br>
     表现和对位分为十分制，节奏和责任为百分制。表现分按位置分别侧重核心发育与伤害转化、中单节奏、三号位压制、四号位对线或游走、五号位保护。同路优势为共享收益估计，只在开局分路一致时计入。没有视野、控制或救人数据时无法衡量对应贡献。<br>
-    辅助同路奖励最多 0.2 分，协作、推进和囤野共用 0.3 分上限。四号位按对线、游走、控制救援择优计入职责分。五号位先手与救援各计 1 点，补控计半点，每满 1 点奖励 0.1 分。辅助全局前 4 波囤野每波加 0.025 分，之后每波加 0.01 分，最多 0.15 分。<br>
+    辅助同路奖励最多 0.2 分，协作、推进和囤野共用 0.3 分上限。四号位按对线、游走、控制救援择优计入职责分。五号位先手与救援各计 1 点，核心获救后 10 秒内参与击杀计 1.5 点，补控计半点，每满 1 点奖励 0.1 分。辅助全局前 4 波囤野每波加 0.025 分，之后每波加 0.01 分，最多 0.15 分。<br>
     四号位参战权重 25%，按参与击杀数除以（团队击杀数 + 1）计分，无额外参战奖励。五号位满足高参战和生存条件时可获 0.1–0.2 分，与先手救援取较高值。幕后功臣要求辅助表现至少 6.5 分。战场主宰要求核心表现至少 5.5 分且战场分唯一领先。<br>
     20 分钟后按击杀前最近整分钟判断，己方落后至少 3000 经济时每杀加 1，击杀中期节奏掌控者另加 2，15 秒内接连击杀另加 1，仅计入核心战场分，最多加 12 分。终局阶段增速由全场均值估算。<br>
     三号位额外检查 15–30 分钟的发育与战斗贡献。双方任一人长时间断线时，比较截止至断线前。只有队伍持续领先、个人发育充足，且击杀、对边路英雄的压制和多场团战记录均显示明显差距时，才会纳入全局责任评估。<br>

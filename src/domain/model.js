@@ -41,8 +41,21 @@ function canonicalPlayer(raw, fixed, heroKey){
     ...(Array.isArray(raw.supportEvents)?{supportEvents:raw.supportEvents.filter(x=>Array.isArray(x) &&
       Number.isFinite(x[0]) && x[0]>=0 && [1,2,3].includes(x[1]) && Number.isInteger(x[2]) &&
       Number.isFinite(x[3]) && (x[1]===1 || Number.isInteger(x[4])))}:{}),
+    ...(Array.isArray(raw.counters)?{counters:raw.counters.filter(x=>Array.isArray(x) && x.length===4 &&
+      Number.isFinite(x[0]) && x[0]>=0 && Number.isInteger(x[1]) && Number.isInteger(x[2]) && typeof x[3]==="boolean")}:{}),
+    ...(Array.isArray(raw.wardKills)?{wardKills:raw.wardKills.filter(x=>Array.isArray(x) && x.length===2 &&
+      Number.isFinite(x[0]) && x[0]>0 && Number.isInteger(x[1]))}:{}),
+    ...(Array.isArray(raw.frontline)?{frontline:raw.frontline.filter(x=>Array.isArray(x) &&
+      x.length===6 && Number.isFinite(x[0]) && x[0]>600 && Number.isInteger(x[1]) &&
+      typeof x[2]==="boolean" && Number.isInteger(x[3]) && x[3]>=0 &&
+      Number.isInteger(x[4]) && x[4]>=0 && x[4]<=100 && Number.isFinite(x[5]) &&
+      x[5]<=x[0] && x[5]>=x[0]-12 && (x[2] || (x[3]>=400 && x[4]>=35)))}:{}),
+    smokeKills:Array.isArray(raw.smokeKills)?raw.smokeKills.filter(e=>Array.isArray(e) &&
+      Number.isFinite(e[0]) && typeof e[1]==="string").map(e=>e.slice(0,2)):[],
     ...(Array.isArray(raw.engagements)?{engagements:raw.engagements.filter(x=>Array.isArray(x) &&
-      Number.isFinite(x[0]) && x[0]>600 && [0,1,2].includes(x[1]) && (x[2]===null || Number.isInteger(x[2])))}:{}),
+      Number.isFinite(x[0]) && x[0]>600 && [0,1,2].includes(x[1]) && (x[2]===null || Number.isInteger(x[2])))
+      .map(x=>Array.isArray(x[3]) && x[3].includes(raw.slot) && x[3].length>=2 && x[3].length<=10 &&
+        x[3].every(Number.isInteger) && new Set(x[3]).size===x[3].length ? x.slice(0,4):x.slice(0,3))}:{}),
     ...(Array.isArray(raw.laneRuns) && raw.laneRuns.every((r,i)=>Array.isArray(r) &&
       Number.isInteger(r[0]) && r[0]>=30 && Number.isInteger(r[1]) && r[1]>r[0] && r[1]<=600 &&
       (!i || r[0]>=raw.laneRuns[i-1][1]) && [1,2,3].includes(r[2]) && Array.isArray(r[3]) &&

@@ -184,7 +184,7 @@ OpenDota 记录可用时，以下终局证据优先于前中期的经济变化�
 - 兵线：前 15 分钟，辅助与同一核心近距离同线且身旁无敌人，至少 8 个收兵采样段，跨度至少 4 分钟，获得至少 350 兵线经济且不低于该核心对应记录的 80%。调整 10 分。
 - 野区：7–30 分钟，较低资源优先级的玩家进入核心已在获得野怪经济的野点，双方仍在附近。至少 3 次、间隔至少 45 秒、累计至少 150 野怪经济。调整 7 分。位置可信度低时两类资源记录均不扣分。
 - 眼位：己方半区空野点中心附近有可归属的己方眼，跨刷新时点且未观察到刷新。至少 2 次才展示，至少 2 个眼和 3 次未刷新才调整 6 分。野点范围为估计，无法排除其他阻挡单位。
-- 团战：第 20 分钟起检查过去 30 秒。至少双方各 3 人交战、己方至少 2 人阵亡，玩家全程存活且远离战场、有打钱收入、无击杀助攻和英雄或建筑伤害。事件间隔至少 90 秒，排除已知断线时段。2 次展示，1 号位 4 次、其他位置 3 次才调整 10 分。
+- 团战：第 20 分钟起检查过去 30 秒。至少双方各 3 人交战、己方至少 2 人阵亡，玩家全程存活且远离战场、有打钱收入、无击杀助攻和英雄或建筑伤害。事件间隔至少 90 秒，排除已知断线时段。2 次展示，其他位置 3 次调整 10 分。一号位按下文 R18 的独立窗口判断。
 - 同类只计一次，合计最多 20 分，从全局表现扣除并加入责任分。仍需达到原有门槛才能入选背锅位，因上述异常入选时标记为疑似。
 
 ### 推进贡献（1.40）
@@ -258,6 +258,44 @@ Through minute 10, Ganks measure rotations. Afterwards, replay combat contacts w
 
 ### v1.61.0 — Position 4 control evidence
 
-Control competes with lane and rotation in the role path. Replay samples group converted disables into 12-second windows and require complete death logs. Additional kills require a linked takedown. Allied deaths are team-wide, so simultaneous separate fights can understate the exchange. When no such windows are available, aggregate stun time, healing, damage share and logged spell use can indicate sustained contribution but cannot identify an initiator.
+Control competes with lane and rotation in the role path. Replay samples group converted disables into 12-second windows and require complete death logs. Additional kills require a linked takedown. As of v1.62, fresh replay parses retain the participants of connected post-lane encounters. Allied deaths with disjoint participant sets are excluded. Missing links retain the conservative team-wide fallback. Additional takedowns are matched by victim and timestamp. Confirmed teamfight openers receive 1.25 control units versus 1 for an ordinary setup and 0.75 for follow-up control. When no such windows are available, aggregate stun time, healing, damage share and logged spell use can indicate sustained contribution but cannot identify an initiator.
 Above 75/100 control impact, up to 15 percentage points shift from output to the role path and the phase blend drops from at most 60% to 20%. Participation keeps its 25% weight. These are heuristic weights.
 The three -od fixtures are reduced OpenDota match responses without player identities.
+
+### v1.63.0 — Key fights and post-heal participation
+
+For position 4, a confirmed replay teamfight from minute 20 qualifies when the controlled victim is a core, the exchange is positive, and the team was at least 3,000 gold behind before contact or the player participated in multiple kills in the window. The extra control unit replaces the usual 0.75 multi-kill premium. It is not a direct rating point.
+
+A recorded low-HP heal counts as 1.5 play units instead of 1 when a core survives ten seconds and a kill or assist within that interval matches an enemy death. Position 4 uses these units in the control path. Position 5 still awards only whole units under the existing cap. The evidence shows subsequent participation, not that the heal was necessary for survival.
+
+### v1.64.0 — Core fight efficiency
+
+With at least three eligible fights after minute 20, transfer 10, 6 and 3 percentage points respectively from carry damage, mid initiative and offlane participation to fight efficiency when the original metric is available. Use the latest pre-fight minute sample for all five teammates, preferring net worth and falling back to cumulative income for the entire team. Missing both series excludes that fight. A damage share matching the player's resource share scores 50/100. Where core assignments and death counts are complete, a gap of two or more distinct dead cores weights that fight 1.5 times on both teams. The winner receives no automatic bonus.
+
+### v1.65.0 — R18 一号位团战期间打钱
+
+只使用录像已验证的远离团战打钱记录。战前同位置净资产领先至少 1,500 且达到对手净资产的 10%，同时己方经济落后不足 3,000 才继续判断。以 30 秒交战区间向外取整到整分钟，并向后延长两分钟。只有窗口内英雄伤害不足 1,000 且建筑伤害不足 500 才纳入。重叠区间不重复计算，排除已知断线、数据缺失和低可信位置。第二次起每个独立窗口扣表现 0.3 分，封顶 0.8 分，替代原缺团次数扣分。该指标无法证明主观意图或判断当时是否具备传送条件。
+
+### v1.66.0 — R19 中单行动与团队收益
+
+全局评分检查前 30 分钟的对线游走、抓人、开雾击杀和录像确认的开团。行动后 60 秒内拿塔或肉山记一次团队收益，优先于经济变化。没有目标记录时，若距下一整分钟至少 15 秒且该分钟己方经济差改善至少 1,000，按半权重计算。该分钟可以包含行动前的收益，不能据此认定个人因果贡献。
+
+同一 60 秒窗口只记一次。非明确核心目标和推测抓人分别乘 0.75。每单位填补主动参战子项剩余分值的 10%，最多填补 35%。不会增加 Gank 次数或追溯修改阶段评分。低可信位置或缺少助攻数据时不启用。
+
+### v1.67.0 — R20 三号位先手与承伤
+
+新导入的录像在 10 分钟后，从至少 3 对 3、有击杀的交战中识别两类事件。其一是对被击杀者先手控制并由队友跟进。其二是受到至少两名敌人的集火，承担不少于 400 点且占关联交战己方承伤至少 35% 的伤害，首次受击后 6 秒内有队友伤害被击杀者。
+
+按先手或首次受击起算 12 秒，仅比较关联英雄的击杀与阵亡，重叠窗口只计一次。至少两次净击杀为正，才按正收益次数和占比填补全局参战子项的剩余分值，上限为剩余部分的 35%。没有完整阵亡记录、缺乏可靠位置或只有 API 数据时不调整。未发生击杀的牵制不在统计范围内，不能据此推断开团成功率。
+
+### v1.68.0 — R21 辅助反手与眼位线索
+
+新导入录像中，敌人对核心在 3 秒内造成至少 250 伤害或施加至少 1 秒控制，辅助随后控制该敌人至少 1 秒，核心存活 10 秒，才检查后续结果。攻击者 5 秒内没有再次伤害或控制该核心计 0.25 协作点，攻击者 10 秒内阵亡则改计 0.75 点。10 秒内只记一次，并扣除关联治疗和控制已得的协作点。全局最多增加 2 协作点，沿用原辅助评分上限。这是观察到的时间关联，无法确认控制是否直接救下核心。
+
+每 5 秒采样一次存活的假眼。敌方英雄阵亡前 3–15 秒曾出现在己方假眼 1,000 范围内，复盘会列出阵亡时间和英雄。距离不能确认实际视野、隐身或地形遮挡，因此该线索不影响评分。
+
+### v1.69.0 — R22 顺逆风与终局事件权重
+
+仅在全局或覆盖比赛终点的阶段使用完整时间线。第 20 分钟后，胜方连续三个整分钟领先至少 15,000 且此后每个整分钟均保持该优势，第三个采样点之后的胜方击杀、助攻和 Gank 在表现评分中按 50% 计，团队参战分母同步折算。中途优势回落或采样缺失会中断连续记录。未进入该终局时段时，若行动前连续两个整分钟落后至少 5,000，行动距下一分钟至少 15 秒，当分钟经济差改善至少 1,000，且再过一分钟仍保留至少 500 的改善，个人该次击杀或助攻权重提高 20%。团队经济变化只是背景证据。
+
+原始 KDA、参战率、Gank 次数及节奏榜统计口径不变。该调整仅针对表现评分内的参战、游走及主动行动，未调整经济、建筑、控制或伤害原值。缺少完整事件时间时保留原始权重。

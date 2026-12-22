@@ -40,6 +40,16 @@ function replayTactics(res,players,heroKey){
         (p.farmLog??=[]).push([t,kind]);
     }
   }
+  for(const [i,owner] of players.entries()){
+    const near=res.players[i].wardNear;
+    if(!near?.length) continue;
+    for(const foe of players.filter(q=>q.rad!==owner.rad)){
+      for(const death of foe.dl){
+        if(near.some(([time,slot])=>slot===foe.slot && death-time>=3 && death-time<=15))
+          (owner.wardKills??=[]).push([death,foe.slot]);
+      }
+    }
+  }
   replayEngagements(res,players,byName);
   replayLaneVisits(res,players,byName);
   replaySupportEvents(res,players,byName);
@@ -129,6 +139,35 @@ function replaySupportEvents(res,players,byName){
     targets.get(b).push({t,type,a,value,hp});
   }
   replayLanePressure(res,targets);
+  // A disable must hit the actual aggressor within three seconds of a threat.
+  const recent=new Map();
+  const attacks=new Map();
+  for(const [ally,rows] of targets){
+    for(const h of rows){
+      if(h.type===1) continue;
+      if(!attacks.has(h.a)) attacks.set(h.a,new Map());
+      const victims=attacks.get(h.a);
+      if(!victims.has(ally)) victims.set(ally,[]);
+      victims.get(ally).push(h);
+    }
+  }
+  for(const [attacker,events] of targets){
+    for(const e of events.filter(x=>x.type===2 && x.value>=1).sort((a,b)=>a.t-b.t)){
+      if(e.t+10>res.dur) continue;
+      for(const [ally,rows] of attacks.get(attacker)??[]){
+        if(ally.rad!==e.a.rad || ally===e.a || ally.dl.length!==ally.d ||
+          ally.dl.some(t=>t>=e.t && t<=e.t+10)) continue;
+        const hits=rows.filter(h=>h.t>=e.t-3 && h.t<e.t);
+        const damage=hits.reduce((n,h)=>n+(h.type===0?h.value:0),0);
+        if(damage<250 && !hits.some(h=>h.type===2 && h.value>=1)) continue;
+        const key=e.a.slot+"/"+attacker.slot+"/"+ally.slot;
+        if(e.t-(recent.get(key)??-Infinity)<10) continue;
+        recent.set(key,e.t);
+        const stopped=!rows.some(h=>h.t>e.t && h.t<=e.t+5);
+        (e.a.counters??=[]).push([e.t,attacker.slot,ally.slot,stopped]);
+      }
+    }
+  }
   const candidates=[];
   // Preserve only short, target-specific response windows around lane deaths.
   for(const [victim,events] of targets){
@@ -282,11 +321,11 @@ function replayEngagements(res,players,byName){
   for(const [t,type,from,to,value] of res.exchanges){
     const a=byName.get(from),b=byName.get(to);
     if(!a || !b || a.rad===b.rad || !Number.isFinite(t) || !(value>0) || ![0,2].includes(type)) continue;
-    contacts.push({t,a,b,disable:type===2 && value>=.5});
+    contacts.push({t,a,b,damage:type===0?value:0,disable:type===2 && value>=.5});
   }
   if(!contacts.length) return;
   contacts.sort((a,b)=>a.t-b.t);
-  let left=0,lastOpen=-Infinity;
+  let left=0,lastOpen=new Map();
   for(const [time,k,v] of [...(res.kills||[])].sort((a,b)=>a[0]-b[0])){
     const killer=pid.get(k),victim=pid.get(v);
     if(!(time>600 && time<=res.dur) || !killer || !victim || killer.rad===victim.rad) continue;
@@ -305,10 +344,28 @@ function replayEngagements(res,players,byName){
     const fight=allies>=3 && foes>=3;
     const pick=foes===1 && new Set(linked.filter(e=>e.b===victim).map(e=>e.a)).size>=2;
     const first=linked[0];
-    const opener=fight && first.t>600 && first.t>time-10 && first.t-lastOpen>=12 &&
+    const opener=fight && first.t>600 && first.t>time-10 && first.t-(lastOpen.get(killer.rad)??-Infinity)>=12 &&
       linked.find(e=>e.disable && e.t<=first.t+2 && e.a.rad===killer.rad && e.a.rad===first.a.rad &&
         linked.some(x=>x.a!==e.a && x.a.rad===e.a.rad && x.b===e.b && x.t>e.t && x.t<=e.t+4));
-    if(opener) lastOpen=opener.t;
-    (victim.engagements??=[]).push([time,pick?1:fight?2:0,opener?opener.a.slot:null]);
+    if(opener) lastOpen.set(killer.rad,opener.t);
+    // Keep only the linked context of a converted fight. Roles are inferred later.
+    if(fight){
+      const incoming=linked.filter(e=>e.damage>0 && e.a.rad!==killer.rad);
+      const total=incoming.reduce((s,e)=>s+e.damage,0);
+      for(const actor of group){
+        if(actor.rad!==killer.rad) continue;
+        const hits=incoming.filter(e=>e.b===actor);
+        const taken=hits.reduce((s,e)=>s+e.damage,0);
+        const focus=taken>=400 && taken>=.35*total && new Set(hits.map(e=>e.a)).size>=2 &&
+          linked.some(e=>e.a!==actor && e.a.rad===actor.rad && e.b===victim &&
+            e.damage>0 && e.t>hits[0].t && e.t<=hits[0].t+6);
+        const opened=opener?.a===actor && opener.b===victim;
+        if(!focus && !opened) continue;
+        (actor.frontline??=[]).push([time,victim.slot,opened,focus?Math.round(taken):0,
+          focus?Math.round(100*taken/total):0,opened?opener.t:hits[0].t]);
+      }
+    }
+    (victim.engagements??=[]).push([time,pick?1:fight?2:0,opener?opener.a.slot:null,
+      [...group].map(p=>p.slot).sort((a,b)=>a-b)]);
   }
 }

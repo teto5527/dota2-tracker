@@ -12,6 +12,9 @@
     if(!/[一-龥]/.test(key)) return text;
     if(Object.hasOwn(words,key)) return text.replace(key,words[key]);
     const s=text
+      .replace(/战前领先对位 /g,"Pre-fight net worth lead over counterpart ")
+      .replace(/′ 英雄伤害 /g,"′ hero damage ")
+      .replace(/ · 建筑伤害 /g," · building damage ")
       .replace(/与(.+)同线近距离收兵，(\d+) 个采样段获得 (\d+) 兵线经济/g,"Near $1: $3 lane gold across $2 intervals")
       .replace(/进入(.+)正在打的野点后获得 (\d+) 野怪经济，共 (\d+) 次/g,"$2 neutral gold across $3 visits to camps already being farmed by $1")
       .replace(/(\d+) 个己方眼位靠近空野点，(\d+) 次整分钟未见刷新/g,"$1 allied wards near empty camps, $2 missed spawns")
