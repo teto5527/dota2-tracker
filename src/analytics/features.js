@@ -33,22 +33,47 @@ function matchFeatures(match,entry){
 function controlOutcomes(match,p,plays,end){
   if(!plays?.length || !Number.isFinite(end) || match.players.length!==10 ||
     !match.players.every(q=>Array.isArray(q.dl) && q.dl.length===q.d && q.dl.every(Number.isFinite))) return null;
+  const members=(q,t)=>q.engagements?.find(row=>row[0]===t)?.[3];
+  let separate=0,openings=0;
   const stages=new Set();
   let wins=0,even=0,count=0,multi=0,units=0,until=-Infinity;
+  const keyFights=[];
   for(const e of [...plays].sort((a,b)=>a.t-b.t)){
     if(e.type===1 || e.t<=until || e.t+12>end) continue;
     const victim=match.players.find(q=>q.hero===e.hero && q.rad!==p.rad);
     if(!victim?.dl.includes(e.value)) continue;
     until=e.t+12;
-    const linked=new Set([e.value]);
-    for(const [t] of [...(p.assistLog??[]),...(p.kl??[])]){
-      if(t>e.value && t<=until && match.players.some(q=>q.rad!==p.rad && q.dl.includes(t))) linked.add(t);
+    const group=members(victim,e.value);
+    const opened=victim.engagements?.some(row=>row[0]===e.value && row[1]===2 && row[2]===p.slot);
+    if(opened) openings++;
+    // Multiple victims may die on the same tick. Match both time and identity.
+    const linked=new Set([victim]);
+    let losses=0;
+    for(const q of match.players){
+      for(const t of q.dl){
+        if(t<e.t || t>until) continue;
+        if(q.rad!==p.rad){
+          if(t>=e.value && (p.assistLog?.some(([at,slot])=>at===t && slot===q.slot) ||
+            p.kl?.some(([at,key])=>at===t && key==="npc_dota_hero_"+q.heroKey))) linked.add(q);
+          continue;
+        }
+        const other=members(q,t);
+        if(group?.includes(p.slot) && other && !group.some(slot=>other.includes(slot))) separate++;
+        else losses++;
+      }
     }
-    const losses=match.players.filter(q=>q.rad===p.rad)
-      .reduce((n,q)=>n+q.dl.filter(t=>t>=e.t && t<=until).length,0);
     const net=linked.size-losses;
     if(linked.size>1) multi++;
-    units+=(e.type===2?1:.75)+(linked.size>1?.75:0);
+    // Only credit a converted fight against a reliably identified core.
+    // Use the last completed minute, never the lead after the takedown.
+    const lead=match.ga?.[Math.ceil(e.t/60)-1];
+    const behind=Number.isFinite(lead) && (p.rad?lead:-lead)<=-3000;
+    const fight=victim.engagements?.find(row=>row[0]===e.value && row[1]===2 && row[3]?.includes(p.slot));
+    const key=fight && e.t>=1200 && net>0 && victim.pos<=3 && victim.positionConfidence!=="low" &&
+      (behind || linked.size>=2);
+    if(key) keyFights.push({t:e.t,hero:e.hero,behind,opened:!!opened,openerKnown:Number.isInteger(fight[2])});
+    // Replace the ordinary chain premium rather than stacking both.
+    units+=(opened?1.25:e.type===2?1:.75)+(key?1:linked.size>1?.75:0);
     count++;
     if(net>0){
       wins++;
@@ -56,7 +81,7 @@ function controlOutcomes(match,p,plays,end){
     }
     if(net===0) even++;
   }
-  return count ? {wins,even,count,multi,units,stages:stages.size,score:100*(wins+.5*even)/(count+1)} : null;
+  return count ? {wins,even,count,multi,units,separate,openings,keyFights,stages:stages.size,score:100*(wins+.5*even)/(count+1)} : null;
 }
 
 // Aggregate control indicates sustained pressure, not who initiated a fight.
@@ -80,17 +105,174 @@ function sustainedControl(match,p,damageShare){
   return {score,fights,control};
 }
 
+// Follow each independent mid move for up to 60s. A downstream objective
+// is a team result. Minute gold swings are weaker evidence of attribution.
+function midConversions(match,p,moves){
+  if(!moves?.length || p.pos!==2 || p.positionConfidence==="low") return null;
+  const events=[];
+  for(const move of [...moves].sort((a,b)=>a.time-b.time)){
+    const {time,slot,kind}=move;
+    if(!(time>0 && time<=Math.min(1800,match.dur)) || time-events.at(-1)?.time<=60) continue;
+    const victim=match.players.find(q=>q.slot===slot && q.rad!==p.rad);
+    if(!victim || victim.hasDeaths && !victim.dl?.includes(time)) continue;
+    const end=Math.min(time+60,match.dur);
+    if(match.events?.absences?.some(a=>a.start<=end && a.end>=time)) continue;
+    const objective=match.events?.objectives?.find(e=>e.time>time && e.time<=end &&
+      ((e.kind==="roshan" && e.rad===p.rad) || (e.kind==="building" && e.rad===!p.rad &&
+       /^tower[1-4]/.test(e.building) && (e.slot==null || (e.slot<128)===p.rad))));
+    const minute=Math.ceil(time/60);
+    const before=match.ga?.[minute-1],after=match.ga?.[minute];
+    const swing=minute*60<=match.dur && Number.isFinite(before) && Number.isFinite(after)
+      ? (after-before)*(p.rad?1:-1) : null;
+    if(!objective && !(swing>=1000 && minute*60-time>=15)) continue;
+    const core=[1,2,3].includes(victim.pos) && victim.positionConfidence!=="low";
+    const units=(objective?1:.5)*(core?1:.75)*(kind==="estimated"?.75:1);
+    events.push({time,hero:victim.hero,kind,core,swing,objective:objective?.kind??null,at:objective?.time??null,units});
+  }
+  if(!events.length) return null;
+  return {events,credit:Math.min(.35,events.reduce((n,e)=>n+e.units,0)*.1)};
+}
+
+// A kill can follow several frontline actions. Count a single exchange and
+// require a positive trade before it can improve participation credit.
+function frontlineImpact(match,p){
+  if(p.pos!==3 || p.positionConfidence==="low" || !p.frontline?.length ||
+    match.players.length!==10 || !match.players.every(q=>Array.isArray(q.dl) &&
+      q.dl.length===q.d && q.dl.every(Number.isFinite))) return null;
+  const events=[];
+  let until=-Infinity;
+  for(const [time,slot,opened,taken,share,start] of [...p.frontline].sort((a,b)=>a[0]-b[0])){
+    if(start<=until || start<=600 || start+12>match.dur) continue;
+    const victim=match.players.find(q=>q.slot===slot && q.rad!==p.rad);
+    const fight=victim?.engagements?.find(row=>row[0]===time && row[1]===2 && row[3]?.includes(p.slot));
+    if(!fight || !victim.dl.includes(time) || (opened && fight[2]!==p.slot)) continue;
+    const end=start+12;
+    if(match.events?.absences?.some(a=>a.start<=end && a.end>=start)) continue;
+    let kills=0,losses=0;
+    for(const q of match.players){
+      if(!fight[3].includes(q.slot)) continue;
+      for(const t of q.dl){
+        if(t<start || t>end) continue;
+        if(q.rad===p.rad) losses++;
+        else kills++;
+      }
+    }
+    events.push({time,start,hero:victim.hero,opened,taken,share,kills,losses});
+    until=end;
+  }
+  if(!events.length) return null;
+  const wins=events.filter(e=>e.kills>e.losses).length;
+  return {events,wins,credit:wins>=2 ? Math.min(.35,.1*wins)*wins/events.length : 0};
+}
+
+function supportProtection(match,p,plays,start,end){
+  if(![4,5].includes(p.pos) || p.positionConfidence==="low" || !p.counters?.length) return null;
+  const events=[];
+  for(const [t,enemy,slot,stopped] of [...p.counters].sort((a,b)=>a[0]-b[0])){
+    if(t+10>end || t+10<=start || t-(events.at(-1)?.t??-Infinity)<10) continue;
+    const core=match.players.find(q=>q.slot===slot && q.rad===p.rad && q!==p);
+    const attacker=match.players.find(q=>q.slot===enemy && q.rad!==p.rad);
+    if(!attacker || !core || ![1,2,3].includes(core.pos) || core.positionConfidence==="low" ||
+      !Array.isArray(core.dl) || core.dl.length!==core.d || core.dl.some(d=>d>=t && d<=t+10)) continue;
+    const killed=attacker.dl?.length===attacker.d && attacker.dl?.some(d=>d>t && d<=t+10)===true;
+    if(!stopped && !killed) continue;
+    const existing=plays.filter(e=>Math.abs(e.t-t)<10 &&
+      (e.type===1 ? e.hero===core.hero : e.hero===attacker.hero));
+    const units=Math.max(0,(killed?.75:.25)-existing.reduce((n,e)=>n+supportPlayUnits(e),0));
+    events.push({t,core:core.hero,attacker:attacker.hero,killed,units});
+  }
+  return events.length?{events,units:Math.min(2,events.reduce((n,e)=>n+e.units,0))}:null;
+}
+
+// Only a finished window can establish that a lead persisted. A missing
+// minute breaks the streak. All samples used for the lead precede the kill.
+function matchLeverage(match,p,w,start,end){
+  if(!match?.ga?.length || !Number.isFinite(end) || end<match.dur-.001 || end<1200 ||
+    !Number.isFinite(w.a) || !Number.isFinite(w.k) ||
+    match.provenance?.conflicts?.some(c=>c.field==="ga")) return null;
+  const sign=p.rad?1:-1;
+  const lead=i=>Number.isFinite(match.ga[i])?sign*match.ga[i]:null;
+  const last=Math.floor(match.dur/60);
+  let first=last+1;
+  const winnerSign=p.rad===match.rw?1:-1;
+  if(match.winnerKnown){
+    while(first>21 && winnerSign*lead(first-1)>=15000) first--;
+  }
+  const terminal=last-first>=2 ? (first+2)*60 : null;
+  const closing=winnerSign===1?terminal:null;
+  const factor=t=>{
+    if(t<=1200 || t>end || !Number.isFinite(t)) return 1;
+    if(terminal!=null && t>terminal) return closing!=null ? .5 : 1;
+    const i=Math.ceil(t/60)-1,before=lead(i),after=lead(i+1);
+    return before!=null && before<=-5000 && lead(i-1)!=null && lead(i-1)<=-5000 &&
+      i+2<=last && lead(i+2)!=null && lead(i+2)-before>=500 &&
+      after!=null && after-before>=1000 && (i+1)*60-t>=15 ? 1.2 : 1;
+  };
+  const within=t=>Number.isFinite(t) && (!start || t>start) && t<=end;
+  const team=match.players.filter(q=>q.rad===p.rad);
+  if(team.length!==5 || team.some(q=>q.hasKills===false || !Array.isArray(q.kl) || q.kl.length!==q.k)) return null;
+  const times=q=>q.kl.map(x=>x[0]).filter(within);
+  const kills=times(p),assists=(p.assistTimes??p.assistLog?.map(x=>x[0])??[]).filter(within);
+  if(kills.length!==w.k || assists.length!==w.a) return null;
+  const all=team.flatMap(times);
+  // An ally securing a comeback kill cannot lower another player's credit.
+  const sum=list=>list.reduce((n,t)=>n+factor(t),0);
+  const own=[...kills,...assists];
+  const reduced=own.filter(t=>factor(t)<1).length,recovery=own.filter(t=>factor(t)>1).length;
+  if(!reduced && !recovery && !all.some(t=>factor(t)<1)) return null;
+  const gankKills=sum(w.gankTimes?.kills??[]),gankAssists=sum(w.gankTimes?.assists??[]);
+  return {closing,reduced,recovery,k:sum(kills),a:sum(assists),gankKills,gankAssists,
+    team:all.reduce((n,t)=>n+Math.min(1,factor(t)),0)};
+}
+
+// Small team kill totals make a single assist look like sustained involvement.
+// Only the participation term changes. Verified saves and setups retain their paths.
+function participationValue(pos,actions,total,period){
+  if(!(total>0) || !Number.isFinite(actions)) return null;
+  if(pos===4) return roleClamp(100*actions/(total+1));
+  const value=roleClamp(130*actions/total);
+  if(pos!==5 || value<=50) return value;
+  // A high percentage alone is weak evidence in a quiet window.
+  const volume=Math.min(1,actions/Math.max(1,6*period));
+  return 50+(value-50)*volume;
+}
+
+// Estimate the shared resource deficit without either counterpart.
+// Keep individual shortfalls and never lift farm above parity.
+function sharedFarmRelief(entry,rival,ranked,farm,fights){
+  if(!Number.isFinite(farm) || farm>=50 || !(fights?.score>50) ||
+    fights.samples.filter(s=>s.score>=50).length<2 ||
+    [entry,rival].some(e=>e.player.positionConfidence==="low")) return 0;
+  const others=side=>ranked.filter(e=>e.player.rad===side.player.rad && e!==side);
+  const own=others(entry), enemy=others(rival);
+  if(own.length!==4 || enemy.length!==4) return 0;
+  const gap=key=>{
+    const sum=team=>team.reduce((n,e)=>n+e.window[key],0);
+    if(![...own,...enemy].every(e=>Number.isFinite(e.window[key]) && e.window[key]>0)) return 0;
+    return Math.max(0,1-sum(own)/sum(enemy));
+  };
+  const shared=Math.min(gap("gpm"),gap("xpm"));
+  const conversion=Math.min(1,(fights.score-50)/20);
+  return Math.min(15,(50-farm)/2,50*shared)*conversion;
+}
+
 function roleFeatures(entry,rival,frame,context){
   const {lane,period,final}=context;
   const w=entry.window, v=rival.window, pos=entry.player.pos;
   const expected=n=>Number.isFinite(n)?n*(context.farmFactor??1):null;
-  const farm=weighted([[relativeRole(w.gpm,expected(v.gpm)),6],[relativeRole(w.xpm,expected(v.xpm)),4]]);
+  const rawFarm=weighted([[relativeRole(w.gpm,expected(v.gpm)),6],[relativeRole(w.xpm,expected(v.xpm)),4]]);
   const teamKills=frame.ranked.filter(e=>e.player.rad===entry.player.rad)
     .reduce((sum,e)=>sum+e.window.k,0);
-  const participation=Number.isFinite(w.a) && teamKills>0 ? roleClamp(pos===4 ? 100*(w.k+w.a)/(teamKills+1) : 130*(w.k+w.a)/teamKills) : null;
+  const leverage=matchLeverage(context.match,entry.player,w,context.start,context.end);
+  const k=leverage?.k??w.k,a=leverage?.a??w.a,totalKills=leverage?.team??teamKills;
+  const rawParticipation=Number.isFinite(a) ? participationValue(pos,k+a,totalKills,period) : null;
+  const frontline=final && pos===3 ? frontlineImpact(context.match,entry.player) : null;
+  const participation=frontline && rawParticipation!=null
+    ? rawParticipation+(100-rawParticipation)*frontline.credit : rawParticipation;
   const trades=final?favorableTrades(context.match,entry.player):null;
   const survival=roleClamp(85-22*(w.d-(trades?.discount??0))/period);
-  const proactive=w.cross==null?null:w.cross+(w.openings??0);
+  const gankKills=leverage?.gankKills??w.gankKills??0,gankAssists=leverage?.gankAssists??w.gankAssists??0;
+  const proactive=w.cross==null?null:(leverage?gankKills+gankAssists:w.cross)+(w.openings??0);
   const roam=proactive==null || (w.partial && !proactive) ? null :
     pos===4 ? 100*proactive/(proactive+.75*period) : roleClamp(50*proactive/period);
   const damage=final ? conversion(entry,frame.ranked,"hd") : null;
@@ -102,7 +284,8 @@ function roleFeatures(entry,rival,frame,context){
   const rawLane=weighted([[lane.advantage,1],[lane.denial,1]]);
   const credited=lane.presence && rawLane>50 ? 50+(rawLane-50)*lane.presence.credit : rawLane;
   const laneResult=credited==null?null:roleClamp(credited+(lane.trading?.adjustment??0));
-  const playUnits=(context.plays??[]).reduce((n,e)=>n+(e.type===3 ? .5:1),0);
+  const protection=final?supportProtection(context.match,entry.player,context.plays??[],0,context.end):null;
+  const playUnits=(context.plays??[]).reduce((n,e)=>n+supportPlayUnits(e),0)+(protection?.units??0);
   const controlPath=pos===4 && playUnits>0 && entry.player.positionConfidence!=="low"
     ? 100*playUnits/(playUnits+.5*period) : null;
   // Only the role path changes. Do not award the same control as damage.
@@ -116,14 +299,23 @@ function roleFeatures(entry,rival,frame,context){
   const impact=outcomes ? 100*Math.min(1,outcomes.count/6)*
     (1-Math.exp(-(2+pressure)*outcomes.units/Math.max(1,period)))*Math.min(1,outcomes.score/65)*Math.min(1,outcomes.stages/3) : aggregate?.score??null;
   const paths=[laneResult,roam,controlPath,impact].filter(Number.isFinite);
-  const supportPath=paths.length?Math.max(...paths):null;
+  const strongest=paths.length?Math.max(...paths):null;
+  // For an isolated lane/rotation peak, keep half the margin above 60.
+  // Confirmed setups, sustained control or a second strong path restore it.
+  const corroboration=Math.max(60,controlPath??0,impact??0,Math.min(laneResult??0,roam??0));
+  const supportPath=pos===4 && strongest>corroboration
+    ? (strongest+corroboration)/2 : strongest;
   const killParticipation=Number.isFinite(w.a) && teamKills>0?Math.min(1,(w.k+w.a)/teamKills):null;
   // Count a takedown once. A confirmed rotation upgrades its value.
-  const actions=.7*w.k+.35*(w.a??0)+.3*Math.min(w.k,w.gankKills??0)+.65*Math.min(w.a??0,w.gankAssists??0);
-  const initiative=!Number.isFinite(w.a) ? null : roleClamp(100*actions/(actions+1.5*period));
+  const actions=.7*k+.35*(a??0)+.3*Math.min(k,gankKills)+.65*Math.min(a??0,gankAssists);
+  const baseInitiative=!Number.isFinite(w.a) ? null : roleClamp(100*actions/(actions+1.5*period));
+  const midConversion=final && pos===2 && baseInitiative!=null ? midConversions(context.match,entry.player,w.moves) : null;
+  const initiative=midConversion ? baseInitiative+(100-baseInitiative)*midConversion.credit : baseInitiative;
   const fights=final?coreFightOutput(context.match,entry.player):null;
   const controlWeight=impact==null ? 0 : roleClamp((impact-75)*4)/100;
-  return {outcomes,aggregate,impact,damageShare:total>0?damageShare:null,controlWeight,controlPath,playUnits,trades,fights,fightOutput:fights?.score??null,utility,supportOutput,initiative,farm,teamKills,killParticipation,participation,survival,roam,damage,tower,laneResult,supportPath,
+  const farmRelief=fights ? sharedFarmRelief(entry,rival,frame.ranked,rawFarm,fights) : 0;
+  const farm=rawFarm==null ? null : rawFarm+farmRelief;
+  return {rawFarm,farmRelief,leverage,counterProtection:protection,frontline,rawParticipation,midConversion,baseInitiative,outcomes,aggregate,impact,damageShare:total>0?damageShare:null,controlWeight,controlPath,playUnits,trades,fights,fightOutput:fights?.score??null,utility,supportOutput,initiative,farm,teamKills,killParticipation,participation,survival,roam,damage,tower,laneResult,supportPath,
     advantage:lane.advantage??null,denial:lane.denial??null,tempo:w.score,pressure:100-v.score};
 }
 
@@ -147,7 +339,13 @@ function supportImpact(match,p){
 function coreFightOutput(match,p){
   if(!match?.events?.fights?.length || ![1,2,3].includes(p.pos) || p.positionConfidence==="low") return null;
   const team=match.players.filter(q=>q.rad===p.rad);
-  if(team.length!==5 || match.provenance?.conflicts?.some(c=>c.field==="g" && team.some(q=>q.slot===c.slot))) return null;
+  if(team.length!==5) return null;
+  const clean=field=>!match.provenance?.conflicts?.some(c=>c.field===field && team.some(q=>q.slot===c.slot));
+  const resources=(field,minute)=>{
+    if(!clean(field)) return null;
+    const values=team.map(q=>q[field]?.[minute]);
+    return values.every(n=>Number.isFinite(n) && n>0)?values:null;
+  };
   const samples=[];
   let last=-1;
   for(const f of [...match.events.fights].sort((a,b)=>a.start-b.start)){
@@ -156,9 +354,11 @@ function coreFightOutput(match,p){
     if(overlap || f.start<1200 || f.end>match.dur || f.end<=f.start) continue;
     if(match.events.absences?.some(a=>a.start<=f.end && a.end>=f.start)) continue;
     const minute=Math.floor(f.start/60);
-    const gold=team.map(q=>q.g?.[minute]);
+    // Use one basis for all five players. Never mix net worth and income.
+    const wealth=resources("nwt",minute);
+    const gold=wealth??resources("g",minute);
     const rows=team.map(q=>f.players.find(x=>x.slot===q.slot));
-    if(!gold.every(n=>Number.isFinite(n) && n>0) ||
+    if(!gold ||
        !rows.every(x=>Number.isFinite(x?.damage) && x.damage>=0)) continue;
     const active=x=>x.damage>0 || x.healing>0 || x.abilities?.length>0 || x.deaths>0;
     const i=team.findIndex(q=>q.slot===p.slot);
@@ -167,10 +367,22 @@ function coreFightOutput(match,p){
     const total=rows.reduce((n,x)=>n+x.damage,0);
     if(total<2000) continue;
     const economy=gold[i]/gold.reduce((a,b)=>a+b,0), damage=rows[i].damage/total;
-    samples.push({start:f.start,economy,damage,score:roleClamp(50*damage/economy)});
+    // Count distinct core deaths symmetrically. Losing a fight cannot
+    // hide a poor conversion, and winning alone never awards points.
+    const losses=rad=>{
+      const cores=match.players.filter(q=>q.rad===rad && [1,2,3].includes(q.pos));
+      const deaths=cores.map(q=>f.players.find(x=>x.slot===q.slot)?.deaths);
+      if(new Set(cores.map(q=>q.pos)).size!==3 || cores.length!==3 ||
+        cores.some(q=>q.positionConfidence==="low") || !deaths.every(n=>Number.isInteger(n) && n>=0)) return null;
+      return deaths.filter(n=>n>0).length;
+    };
+    const own=losses(p.rad),enemy=losses(!p.rad);
+    const key=own!=null && enemy!=null && Math.abs(own-enemy)>=2;
+    samples.push({start:f.start,economy,damage,basis:wealth?"nwt":"g",key,
+      weight:key?1.5:1,score:roleClamp(50*damage/economy)});
   }
   if(samples.length<3) return null;
-  return {samples,score:samples.reduce((n,x)=>n+x.score,0)/samples.length};
+  return {samples,score:weighted(samples.map(x=>[x.score,x.weight]))};
 }
 
 // A favorable exchange is contextual evidence, not proof that a death was necessary.
@@ -261,6 +473,28 @@ function laneTrading(early,p,protection){
 
 // Keep event evidence separate from participation. All counters use the
 // effect time so a later kill or survival check cannot leak into minute ten.
+function supportPlayUnits(e){
+  return e.type===3 ? .5 : e.recovery ? 1.5 : 1;
+}
+
+// A post-heal takedown is evidence of continued participation, not proof
+// that the heal prevented a death. Require both sides of the same event.
+function recoveryTarget(match,target,t){
+  if(!(target.pos>=1 && target.pos<=3) || target.positionConfidence==="low" ||
+    !Array.isArray(target.dl) || target.dl.length!==target.d ||
+    target.dl.some(time=>time>=t && time<=t+10)) return null;
+  for(const victim of match.players){
+    if(victim.rad===target.rad) continue;
+    for(const time of victim.dl??[]){
+      if(!(time>t && time<=t+10)) continue;
+      if(target.assistLog?.some(([at,slot])=>at===time && slot===victim.slot) ||
+         target.kl?.some(([at,key])=>at===time && key==="npc_dota_hero_"+victim.heroKey))
+        return victim.hero;
+    }
+  }
+  return null;
+}
+
 function supportPlays(match,p,end){
   if(!Array.isArray(p.supportEvents)) return [];
   const seen=new Set(),plays=[];
@@ -272,7 +506,8 @@ function supportPlays(match,p,end){
       if(target.rad===p.rad || follow?.rad!==p.rad || follow===p || value<=t || value>t+(type===2?8:4) || value>end) continue;
     }else if(type!==1 || target.rad!==p.rad || value<100 || t+10>end) continue;
     seen.add(key);
-    plays.push({t,type,hero:target.hero,value,ally:type!==1?follow.hero:null});
+    const recovery=type===1 ? recoveryTarget(match,target,t) : null;
+    plays.push({t,type,hero:target.hero,value,ally:type!==1?follow.hero:null,...(recovery?{recovery}:{})});
   }
   return plays;
 }

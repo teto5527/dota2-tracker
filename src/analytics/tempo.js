@@ -183,14 +183,19 @@ function windowStats(m,side,minute){
   const home=knownLane(p)?p.lane:[4,5].includes(p.pos)?m.players.find(q=>
     q.rad===p.rad && q.pos===(p.pos===5?1:3) && [1,3].includes(q.lane) &&
     p.laneRuns?.some(([a,b,l])=>l===q.lane && b-a>=30))?.lane:null;
-  const seen=new Set(),victims=[],counts={rotations:0,located:0,picks:0,estimated:0,fights:0,unknown:0};
+  const seen=new Set(),victims=[],moves=[],counts={rotations:0,located:0,picks:0,estimated:0,fights:0,unknown:0};
+  const gankTimes={kills:[],assists:[]};
   const record=(time,target)=>{
+    const mark=kind=>moves.push({time,slot:target.slot,kind});
+    const smoke=p.smokeKills?.some(([t,key])=>t===time && key==="npc_dota_hero_"+target.heroKey);
+    if(smoke) mark("smoke");
     if(time<=600){
       const actual=location(time,target);
       const lane=actual??(knownLane(p)&&knownLane(target)?target.lane:null);
       if(home==null || lane==null){counts.unknown++;return false;}
       if(lane===home) return false;
       counts.rotations++;
+      if(!smoke) mark("rotation");
       if(actual!=null) counts.located++;
     }else{
       const kind=postLaneAction(m,time,target);
@@ -198,6 +203,7 @@ function windowStats(m,side,minute){
       if(kind==="unknown") counts.unknown++;
       if(kind!=="pick" && kind!=="estimated") return false;
       counts.picks++;
+      if(!smoke) mark(kind);
       if(kind==="estimated") counts.estimated++;
     }
     victims.push(target.hero);
@@ -214,7 +220,7 @@ function windowStats(m,side,minute){
     seen.add(id);
     killTargets.push([time,targets[0]]);
   }
-  if(kills!=null) for(const [time,target] of killTargets) if(record(time,target)) kills++;
+  if(kills!=null) for(const [time,target] of killTargets) if(record(time,target)){kills++;gankTimes.kills.push(time);}
   // A confirmed zero over the whole match is also zero in any subwindow.
   const assists = p.missing?.includes("a") || p.hasAssists===false ? null : (delta("a") ?? (p.a===0 && p.hasAssists===true ? 0 : null));
   const assistTargets=[];
@@ -228,14 +234,18 @@ function windowStats(m,side,minute){
   const linked=assistTargets.length;
   let assisted=0;
   if(!Number.isFinite(assists) || linked<=assists)
-    for(const [time,target] of assistTargets) if(record(time,target)) assisted++;
+    for(const [time,target] of assistTargets) if(record(time,target)){assisted++;gankTimes.assists.push(time);}
   const partial = !Number.isFinite(assists) || linked!==assists || counts.unknown>0;
   const gankAssists = assisted || !partial ? assisted : null;
   const cross=kills==null || (counts.unknown && !kills && !assisted && end<=10) ? null : kills+assisted;
   const located=cross==null?null:counts.located;
   const openings=m.players.reduce((n,q)=>n+(q.engagements?.filter(row=>row[1]===2 &&
     row[2]===p.slot && q.rad!==p.rad && inWindow(row)).length??0),0);
-  return {gpm,xpm,k,d,a:assists,cross,...counts,located,openings,gankKills:kills,gankAssists,partial,victims,
+  if(openings) for(const q of m.players) for(const row of q.engagements??[]){
+    if(q.rad!==p.rad && row[1]===2 && row[2]===p.slot && inWindow(row))
+      moves.push({time:row[0],slot:q.slot,kind:"opening"});
+  }
+  return {gpm,xpm,k,d,a:assists,cross,moves,gankTimes,...counts,located,openings,gankKills:kills,gankAssists,partial,victims,
     ...phaseTotals(p,start,end,terminal,full)};
 }
 

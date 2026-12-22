@@ -1289,9 +1289,9 @@ details[open]>summary.support-row span:first-child:before{content:"▾ "}
     <p><b>缓存与限流</b>：已解析的比赛缓存在本浏览器里，再次查询不会重复请求。免费接口大约每分钟 60 次，首次加载 100 场需要一两分钟；触发限流时会自动等待后继续。网址末尾加 #好友ID 可以直接打开某人的战绩。</p>
     <p><b>备份与换设备</b>：「设置 → 本机数据」可以导出备份文件，在另一台设备上导入，比如把电脑上解析的录像数据带到手机上。导入只会补充本机没有的比赛，不会覆盖已有数据。</p>
     <p><b>离线</b>：通过网址打开过一次之后，没有网络时也能打开页面，显示上次查到的比赛列表和已缓存的详细数据。有新版本时页面底部会提示，点「刷新」即可更新。</p>
-    <p class="ver">版本 1.61.0。<a href="https://github.com/teto5527/dota2-tracker/blob/main/CHANGELOG.md" target="_blank" rel="noopener">更新记录</a>，<a href="https://github.com/teto5527/dota2-tracker" target="_blank" rel="noopener">源代码</a></p>
+    <p class="ver">版本 1.70.0。<a href="https://github.com/teto5527/dota2-tracker/blob/main/CHANGELOG.md" target="_blank" rel="noopener">更新记录</a>，<a href="https://github.com/teto5527/dota2-tracker" target="_blank" rel="noopener">源代码</a></p>
   </details>
-  <p class="verline">Dota 2 战绩追踪 v1.61.0</p>
+  <p class="verline">Dota 2 战绩追踪 v1.70.0</p>
 </main>
 
 <script type="text/plain" id="deadem-src">/* @deademx/dota2, MIT License, https://github.com/Igor-Losev/deadem */
@@ -1303,7 +1303,7 @@ details[open]>summary.support-row span:first-child:before{content:"▾ "}
 const ROLE_MAX = 35, TMAX = 20, PAIR_T = 10, ALL = 99;
 const W_CORE = {gold_per_min:.2, last_hits_per_min:.15, xp_per_min:.1, kills_per_min:.1, deaths_per_min:.15, hero_damage_per_min:.15, tower_damage:.1, assists_per_min:.05};
 const W_SUP = {xp_per_min:.15, gold_per_min:.1, kills_per_min:.1, deaths_per_min:.2, assists_per_min:.3, hero_damage_per_min:.15};
-const VERSION = "1.61.0";
+const VERSION = "1.70.0";
 const API = "https://api.opendota.com/api";
 const CDN = "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/";
 const HEROES = {"1":["敌法师","Anti-Mage","antimage"],"2":["斧王","Axe","axe"],"3":["祸乱之源","Bane","bane"],"4":["血魔","Bloodseeker","bloodseeker"],"5":["水晶室女","Crystal Maiden","crystal_maiden"],"6":["卓尔游侠","Drow Ranger","drow_ranger"],"7":["撼地者","Earthshaker","earthshaker"],"8":["主宰","Juggernaut","juggernaut"],"9":["米拉娜","Mirana","mirana"],"10":["变体精灵","Morphling","morphling"],"11":["影魔","Shadow Fiend","nevermore"],"12":["幻影长矛手","Phantom Lancer","phantom_lancer"],"13":["帕克","Puck","puck"],"14":["帕吉","Pudge","pudge"],"15":["雷泽","Razor","razor"],"16":["沙王","Sand King","sand_king"],"17":["风暴之灵","Storm Spirit","storm_spirit"],"18":["斯温","Sven","sven"],"19":["小小","Tiny","tiny"],"20":["复仇之魂","Vengeful Spirit","vengefulspirit"],"21":["风行者","Windranger","windrunner"],"22":["宙斯","Zeus","zuus"],"23":["昆卡","Kunkka","kunkka"],"25":["莉娜","Lina","lina"],"26":["莱恩","Lion","lion"],"27":["暗影萨满","Shadow Shaman","shadow_shaman"],"28":["斯拉达","Slardar","slardar"],"29":["潮汐猎人","Tidehunter","tidehunter"],"30":["巫医","Witch Doctor","witch_doctor"],"31":["巫妖","Lich","lich"],"32":["力丸","Riki","riki"],"33":["谜团","Enigma","enigma"],"34":["修补匠","Tinker","tinker"],"35":["狙击手","Sniper","sniper"],"36":["瘟疫法师","Necrophos","necrolyte"],"37":["术士","Warlock","warlock"],"38":["兽王","Beastmaster","beastmaster"],"39":["痛苦女王","Queen of Pain","queenofpain"],"40":["剧毒术士","Venomancer","venomancer"],"41":["虚空假面","Faceless Void","faceless_void"],"42":["冥魂大帝","Wraith King","skeleton_king"],"43":["死亡先知","Death Prophet","death_prophet"],"44":["幻影刺客","Phantom Assassin","phantom_assassin"],"45":["帕格纳","Pugna","pugna"],"46":["圣堂刺客","Templar Assassin","templar_assassin"],"47":["冥界亚龙","Viper","viper"],"48":["露娜","Luna","luna"],"49":["龙骑士","Dragon Knight","dragon_knight"],"50":["戴泽","Dazzle","dazzle"],"51":["发条技师","Clockwerk","rattletrap"],"52":["拉席克","Leshrac","leshrac"],"53":["自然先知","Nature's Prophet","furion"],"54":["噬魂鬼","Lifestealer","life_stealer"],"55":["黑暗贤者","Dark Seer","dark_seer"],"56":["克林克兹","Clinkz","clinkz"],"57":["全能骑士","Omniknight","omniknight"],"58":["魅惑魔女","Enchantress","enchantress"],"59":["哈斯卡","Huskar","huskar"],"60":["暗夜魔王","Night Stalker","night_stalker"],"61":["育母蜘蛛","Broodmother","broodmother"],"62":["赏金猎人","Bounty Hunter","bounty_hunter"],"63":["编织者","Weaver","weaver"],"64":["杰奇洛","Jakiro","jakiro"],"65":["蝙蝠骑士","Batrider","batrider"],"66":["陈","Chen","chen"],"67":["幽鬼","Spectre","spectre"],"68":["远古冰魄","Ancient Apparition","ancient_apparition"],"69":["末日使者","Doom","doom_bringer"],"70":["熊战士","Ursa","ursa"],"71":["裂魂人","Spirit Breaker","spirit_breaker"],"72":["矮人直升机","Gyrocopter","gyrocopter"],"73":["炼金术士","Alchemist","alchemist"],"74":["祈求者","Invoker","invoker"],"75":["沉默术士","Silencer","silencer"],"76":["殁境神蚀者","Outworld Devourer","obsidian_destroyer"],"77":["狼人","Lycan","lycan"],"78":["酒仙","Brewmaster","brewmaster"],"79":["暗影恶魔","Shadow Demon","shadow_demon"],"80":["独行德鲁伊","Lone Druid","lone_druid"],"81":["混沌骑士","Chaos Knight","chaos_knight"],"82":["米波","Meepo","meepo"],"83":["树精卫士","Treant Protector","treant"],"84":["食人魔魔法师","Ogre Magi","ogre_magi"],"85":["不朽尸王","Undying","undying"],"86":["拉比克","Rubick","rubick"],"87":["干扰者","Disruptor","disruptor"],"88":["司夜刺客","Nyx Assassin","nyx_assassin"],"89":["娜迦海妖","Naga Siren","naga_siren"],"90":["光之守卫","Keeper of the Light","keeper_of_the_light"],"91":["艾欧","Io","wisp"],"92":["维萨吉","Visage","visage"],"93":["斯拉克","Slark","slark"],"94":["美杜莎","Medusa","medusa"],"95":["巨魔战将","Troll Warlord","troll_warlord"],"96":["半人马战行者","Centaur Warrunner","centaur"],"97":["马格纳斯","Magnus","magnataur"],"98":["伐木机","Timbersaw","shredder"],"99":["钢背兽","Bristleback","bristleback"],"100":["巨牙海民","Tusk","tusk"],"101":["天怒法师","Skywrath Mage","skywrath_mage"],"102":["亚巴顿","Abaddon","abaddon"],"103":["上古巨神","Elder Titan","elder_titan"],"104":["军团指挥官","Legion Commander","legion_commander"],"105":["工程师","Techies","techies"],"106":["灰烬之灵","Ember Spirit","ember_spirit"],"107":["大地之灵","Earth Spirit","earth_spirit"],"108":["孽主","Underlord","abyssal_underlord"],"109":["恐怖利刃","Terrorblade","terrorblade"],"110":["凤凰","Phoenix","phoenix"],"111":["神谕者","Oracle","oracle"],"112":["寒冬飞龙","Winter Wyvern","winter_wyvern"],"113":["天穹守望者","Arc Warden","arc_warden"],"114":["齐天大圣","Monkey King","monkey_king"],"119":["邪影芳灵","Dark Willow","dark_willow"],"120":["石鳞剑士","Pangolier","pangolier"],"121":["天涯墨客","Grimstroke","grimstroke"],"123":["森海飞霞","Hoodwink","hoodwink"],"126":["虚无之灵","Void Spirit","void_spirit"],"128":["电炎绝手","Snapfire","snapfire"],"129":["玛尔斯","Mars","mars"],"131":["百戏大王","Ring Master","ringmaster"],"135":["破晓辰星","Dawnbreaker","dawnbreaker"],"136":["玛西","Marci","marci"],"137":["兽","Primal Beast","primal_beast"],"138":["琼英碧灵","Muerta","muerta"],"145":["凯","Kez","kez"],"150":["贝格至友","Bex","bex"],"155":["朗戈","Largo","largo"]};
@@ -1867,8 +1867,21 @@ function canonicalPlayer(raw, fixed, heroKey){
     ...(Array.isArray(raw.supportEvents)?{supportEvents:raw.supportEvents.filter(x=>Array.isArray(x) &&
       Number.isFinite(x[0]) && x[0]>=0 && [1,2,3].includes(x[1]) && Number.isInteger(x[2]) &&
       Number.isFinite(x[3]) && (x[1]===1 || Number.isInteger(x[4])))}:{}),
+    ...(Array.isArray(raw.counters)?{counters:raw.counters.filter(x=>Array.isArray(x) && x.length===4 &&
+      Number.isFinite(x[0]) && x[0]>=0 && Number.isInteger(x[1]) && Number.isInteger(x[2]) && typeof x[3]==="boolean")}:{}),
+    ...(Array.isArray(raw.wardKills)?{wardKills:raw.wardKills.filter(x=>Array.isArray(x) && x.length===2 &&
+      Number.isFinite(x[0]) && x[0]>0 && Number.isInteger(x[1]))}:{}),
+    ...(Array.isArray(raw.frontline)?{frontline:raw.frontline.filter(x=>Array.isArray(x) &&
+      x.length===6 && Number.isFinite(x[0]) && x[0]>600 && Number.isInteger(x[1]) &&
+      typeof x[2]==="boolean" && Number.isInteger(x[3]) && x[3]>=0 &&
+      Number.isInteger(x[4]) && x[4]>=0 && x[4]<=100 && Number.isFinite(x[5]) &&
+      x[5]<=x[0] && x[5]>=x[0]-12 && (x[2] || (x[3]>=400 && x[4]>=35)))}:{}),
+    smokeKills:Array.isArray(raw.smokeKills)?raw.smokeKills.filter(e=>Array.isArray(e) &&
+      Number.isFinite(e[0]) && typeof e[1]==="string").map(e=>e.slice(0,2)):[],
     ...(Array.isArray(raw.engagements)?{engagements:raw.engagements.filter(x=>Array.isArray(x) &&
-      Number.isFinite(x[0]) && x[0]>600 && [0,1,2].includes(x[1]) && (x[2]===null || Number.isInteger(x[2])))}:{}),
+      Number.isFinite(x[0]) && x[0]>600 && [0,1,2].includes(x[1]) && (x[2]===null || Number.isInteger(x[2])))
+      .map(x=>Array.isArray(x[3]) && x[3].includes(raw.slot) && x[3].length>=2 && x[3].length<=10 &&
+        x[3].every(Number.isInteger) && new Set(x[3]).size===x[3].length ? x.slice(0,4):x.slice(0,3))}:{}),
     ...(Array.isArray(raw.laneRuns) && raw.laneRuns.every((r,i)=>Array.isArray(r) &&
       Number.isInteger(r[0]) && r[0]>=30 && Number.isInteger(r[1]) && r[1]>r[0] && r[1]<=600 &&
       (!i || r[0]>=raw.laneRuns[i-1][1]) && [1,2,3].includes(r[2]) && Array.isArray(r[3]) &&
@@ -2252,6 +2265,7 @@ function odPhaseData(p,players,duration,heroKey,killIndex){
   return {
     hasKills:complete(p.kills_log,p.kills),
     hasDeaths:Array.isArray(p.deaths_log) ? deaths!==null : undefined,
+    smokeKills:(Array.isArray(p.kills_log)?p.kills_log:[]).filter(e=>e?.smoke===true).map(e=>[e.time,e.key]),
     phaseData:true,nwt:samples(p.networth_t),hdt:samples(p.hero_damage_t),
     tdt:samples(p.tower_damage_t),healt:samples(p.hero_healing_t),heal:p.hero_healing,
     dl:deaths?.map(e=>e.time),deathLoss:deaths?.map(e=>e.gold_lost>=0 ? e.gold_lost : null),
@@ -2396,6 +2410,16 @@ function replayTactics(res,players,heroKey){
         (p.farmLog??=[]).push([t,kind]);
     }
   }
+  for(const [i,owner] of players.entries()){
+    const near=res.players[i].wardNear;
+    if(!near?.length) continue;
+    for(const foe of players.filter(q=>q.rad!==owner.rad)){
+      for(const death of foe.dl){
+        if(near.some(([time,slot])=>slot===foe.slot && death-time>=3 && death-time<=15))
+          (owner.wardKills??=[]).push([death,foe.slot]);
+      }
+    }
+  }
   replayEngagements(res,players,byName);
   replayLaneVisits(res,players,byName);
   replaySupportEvents(res,players,byName);
@@ -2485,6 +2509,35 @@ function replaySupportEvents(res,players,byName){
     targets.get(b).push({t,type,a,value,hp});
   }
   replayLanePressure(res,targets);
+  // A disable must hit the actual aggressor within three seconds of a threat.
+  const recent=new Map();
+  const attacks=new Map();
+  for(const [ally,rows] of targets){
+    for(const h of rows){
+      if(h.type===1) continue;
+      if(!attacks.has(h.a)) attacks.set(h.a,new Map());
+      const victims=attacks.get(h.a);
+      if(!victims.has(ally)) victims.set(ally,[]);
+      victims.get(ally).push(h);
+    }
+  }
+  for(const [attacker,events] of targets){
+    for(const e of events.filter(x=>x.type===2 && x.value>=1).sort((a,b)=>a.t-b.t)){
+      if(e.t+10>res.dur) continue;
+      for(const [ally,rows] of attacks.get(attacker)??[]){
+        if(ally.rad!==e.a.rad || ally===e.a || ally.dl.length!==ally.d ||
+          ally.dl.some(t=>t>=e.t && t<=e.t+10)) continue;
+        const hits=rows.filter(h=>h.t>=e.t-3 && h.t<e.t);
+        const damage=hits.reduce((n,h)=>n+(h.type===0?h.value:0),0);
+        if(damage<250 && !hits.some(h=>h.type===2 && h.value>=1)) continue;
+        const key=e.a.slot+"/"+attacker.slot+"/"+ally.slot;
+        if(e.t-(recent.get(key)??-Infinity)<10) continue;
+        recent.set(key,e.t);
+        const stopped=!rows.some(h=>h.t>e.t && h.t<=e.t+5);
+        (e.a.counters??=[]).push([e.t,attacker.slot,ally.slot,stopped]);
+      }
+    }
+  }
   const candidates=[];
   // Preserve only short, target-specific response windows around lane deaths.
   for(const [victim,events] of targets){
@@ -2638,11 +2691,11 @@ function replayEngagements(res,players,byName){
   for(const [t,type,from,to,value] of res.exchanges){
     const a=byName.get(from),b=byName.get(to);
     if(!a || !b || a.rad===b.rad || !Number.isFinite(t) || !(value>0) || ![0,2].includes(type)) continue;
-    contacts.push({t,a,b,disable:type===2 && value>=.5});
+    contacts.push({t,a,b,damage:type===0?value:0,disable:type===2 && value>=.5});
   }
   if(!contacts.length) return;
   contacts.sort((a,b)=>a.t-b.t);
-  let left=0,lastOpen=-Infinity;
+  let left=0,lastOpen=new Map();
   for(const [time,k,v] of [...(res.kills||[])].sort((a,b)=>a[0]-b[0])){
     const killer=pid.get(k),victim=pid.get(v);
     if(!(time>600 && time<=res.dur) || !killer || !victim || killer.rad===victim.rad) continue;
@@ -2661,11 +2714,29 @@ function replayEngagements(res,players,byName){
     const fight=allies>=3 && foes>=3;
     const pick=foes===1 && new Set(linked.filter(e=>e.b===victim).map(e=>e.a)).size>=2;
     const first=linked[0];
-    const opener=fight && first.t>600 && first.t>time-10 && first.t-lastOpen>=12 &&
+    const opener=fight && first.t>600 && first.t>time-10 && first.t-(lastOpen.get(killer.rad)??-Infinity)>=12 &&
       linked.find(e=>e.disable && e.t<=first.t+2 && e.a.rad===killer.rad && e.a.rad===first.a.rad &&
         linked.some(x=>x.a!==e.a && x.a.rad===e.a.rad && x.b===e.b && x.t>e.t && x.t<=e.t+4));
-    if(opener) lastOpen=opener.t;
-    (victim.engagements??=[]).push([time,pick?1:fight?2:0,opener?opener.a.slot:null]);
+    if(opener) lastOpen.set(killer.rad,opener.t);
+    // Keep only the linked context of a converted fight. Roles are inferred later.
+    if(fight){
+      const incoming=linked.filter(e=>e.damage>0 && e.a.rad!==killer.rad);
+      const total=incoming.reduce((s,e)=>s+e.damage,0);
+      for(const actor of group){
+        if(actor.rad!==killer.rad) continue;
+        const hits=incoming.filter(e=>e.b===actor);
+        const taken=hits.reduce((s,e)=>s+e.damage,0);
+        const focus=taken>=400 && taken>=.35*total && new Set(hits.map(e=>e.a)).size>=2 &&
+          linked.some(e=>e.a!==actor && e.a.rad===actor.rad && e.b===victim &&
+            e.damage>0 && e.t>hits[0].t && e.t<=hits[0].t+6);
+        const opened=opener?.a===actor && opener.b===victim;
+        if(!focus && !opened) continue;
+        (actor.frontline??=[]).push([time,victim.slot,opened,focus?Math.round(taken):0,
+          focus?Math.round(100*taken/total):0,opened?opener.t:hits[0].t]);
+      }
+    }
+    (victim.engagements??=[]).push([time,pick?1:fight?2:0,opener?opener.a.slot:null,
+      [...group].map(p=>p.slot).sort((a,b)=>a-b)]);
   }
 }
 // Browser boundary: inject preferences, hero metadata and local match lookup.
@@ -3218,6 +3289,13 @@ function observePlay(demo,sec,samples,history,P){
   })).sort((a,b)=>a.id-b.id);
   if(history.at(-1)?.sec!==sec-5 || now.some((u,i)=>history.at(-1)?.list[i]?.id!==u.id)) history.length=0;
   const evidence=u=>P(u.id).conduct ||= {farm:[],blocks:[],missed:[]};
+  // Proximity is not proof of vision. Keep samples only until the kill log is available.
+  for(const w of units("CDOTA_NPC_Observer_Ward")){
+    const owner=now.find(u=>u.id===w.e.getField("m_nPlayerOwnerID") && u.team===w.e.getField("m_iTeamNum"));
+    if(!owner) continue;
+    for(const foe of now) if(foe.team!==owner.team && foe.hp>0 && dist(w,foe)<=1000)
+      (P(owner.id).wardNear??=[]).push([sec,foe.slot]);
+  }
   const before=history.at(-1)?.list;
   const camps=demo.getEntitiesByClassName("CDOTA_NeutralSpawner").filter(e=>e.active)
     .map(e=>({id:e.index,...point(e)})).filter(c=>Number.isFinite(c.x));
@@ -3616,7 +3694,7 @@ async function parseDemo(file, onPct, detailed=false){
     out.players.push({ pid: q.pid, team: q.team, slot: q.b.m_iTeamSlot, hero: q.b.m_nSelectedHeroID, name: q.a.m_iszPlayerName || "", steam: steam != null ? String(steam) : null,
       k: q.b.m_iKills, d: q.b.m_iDeaths, a: q.b.m_iAssists, lh: q.d ? q.d.m_iLastHitCount : null, dn: q.d ? q.d.m_iDenyCount : null, nw: q.d ? q.d.m_iNetWorth : null,
       hd: q.d ? q.d.m_flHeroDamage : null, td: q.d ? q.d.m_flTowerDamage : null, gold: q.d ? q.d.m_iTotalEarnedGold : null, xp: q.d ? q.d.m_iTotalEarnedXP : null,
-      items, nt, nwt:o.nwt,tdt:o.tdt,healt:o.healt,heal:q.d?.m_fHealing, siege:o.siege, activity:o.activity, laneTrace:o.laneTrace, conduct:o.conduct, coach:o.coach, assistWindows:o.assistWindows, kda: o.kda, hdt:o.hdt, levels:o.levels, g: o.g, x: o.x, lht: o.lht, dnt: o.dnt, pos: o.pos });
+      items, nt, nwt:o.nwt,tdt:o.tdt,healt:o.healt,heal:q.d?.m_fHealing, siege:o.siege, activity:o.activity, laneTrace:o.laneTrace, conduct:o.conduct, wardNear:o.wardNear, coach:o.coach, assistWindows:o.assistWindows, kda: o.kda, hdt:o.hdt, levels:o.levels, g: o.g, x: o.x, lht: o.lht, dnt: o.dnt, pos: o.pos });
   }
   reconcileKills(kills,out.players,per);
   if(!detailed){ replayMovement(out.players,per,kills); out.actions=actions; out.laneSamples=laneSamples; out.laneHits=laneHits; out.exchanges=exchanges; out.farmLog=farmLog; }
@@ -4674,22 +4752,47 @@ function matchFeatures(match,entry){
 function controlOutcomes(match,p,plays,end){
   if(!plays?.length || !Number.isFinite(end) || match.players.length!==10 ||
     !match.players.every(q=>Array.isArray(q.dl) && q.dl.length===q.d && q.dl.every(Number.isFinite))) return null;
+  const members=(q,t)=>q.engagements?.find(row=>row[0]===t)?.[3];
+  let separate=0,openings=0;
   const stages=new Set();
   let wins=0,even=0,count=0,multi=0,units=0,until=-Infinity;
+  const keyFights=[];
   for(const e of [...plays].sort((a,b)=>a.t-b.t)){
     if(e.type===1 || e.t<=until || e.t+12>end) continue;
     const victim=match.players.find(q=>q.hero===e.hero && q.rad!==p.rad);
     if(!victim?.dl.includes(e.value)) continue;
     until=e.t+12;
-    const linked=new Set([e.value]);
-    for(const [t] of [...(p.assistLog??[]),...(p.kl??[])]){
-      if(t>e.value && t<=until && match.players.some(q=>q.rad!==p.rad && q.dl.includes(t))) linked.add(t);
+    const group=members(victim,e.value);
+    const opened=victim.engagements?.some(row=>row[0]===e.value && row[1]===2 && row[2]===p.slot);
+    if(opened) openings++;
+    // Multiple victims may die on the same tick. Match both time and identity.
+    const linked=new Set([victim]);
+    let losses=0;
+    for(const q of match.players){
+      for(const t of q.dl){
+        if(t<e.t || t>until) continue;
+        if(q.rad!==p.rad){
+          if(t>=e.value && (p.assistLog?.some(([at,slot])=>at===t && slot===q.slot) ||
+            p.kl?.some(([at,key])=>at===t && key==="npc_dota_hero_"+q.heroKey))) linked.add(q);
+          continue;
+        }
+        const other=members(q,t);
+        if(group?.includes(p.slot) && other && !group.some(slot=>other.includes(slot))) separate++;
+        else losses++;
+      }
     }
-    const losses=match.players.filter(q=>q.rad===p.rad)
-      .reduce((n,q)=>n+q.dl.filter(t=>t>=e.t && t<=until).length,0);
     const net=linked.size-losses;
     if(linked.size>1) multi++;
-    units+=(e.type===2?1:.75)+(linked.size>1?.75:0);
+    // Only credit a converted fight against a reliably identified core.
+    // Use the last completed minute, never the lead after the takedown.
+    const lead=match.ga?.[Math.ceil(e.t/60)-1];
+    const behind=Number.isFinite(lead) && (p.rad?lead:-lead)<=-3000;
+    const fight=victim.engagements?.find(row=>row[0]===e.value && row[1]===2 && row[3]?.includes(p.slot));
+    const key=fight && e.t>=1200 && net>0 && victim.pos<=3 && victim.positionConfidence!=="low" &&
+      (behind || linked.size>=2);
+    if(key) keyFights.push({t:e.t,hero:e.hero,behind,opened:!!opened,openerKnown:Number.isInteger(fight[2])});
+    // Replace the ordinary chain premium rather than stacking both.
+    units+=(opened?1.25:e.type===2?1:.75)+(key?1:linked.size>1?.75:0);
     count++;
     if(net>0){
       wins++;
@@ -4697,7 +4800,7 @@ function controlOutcomes(match,p,plays,end){
     }
     if(net===0) even++;
   }
-  return count ? {wins,even,count,multi,units,stages:stages.size,score:100*(wins+.5*even)/(count+1)} : null;
+  return count ? {wins,even,count,multi,units,separate,openings,keyFights,stages:stages.size,score:100*(wins+.5*even)/(count+1)} : null;
 }
 
 // Aggregate control indicates sustained pressure, not who initiated a fight.
@@ -4721,17 +4824,174 @@ function sustainedControl(match,p,damageShare){
   return {score,fights,control};
 }
 
+// Follow each independent mid move for up to 60s. A downstream objective
+// is a team result. Minute gold swings are weaker evidence of attribution.
+function midConversions(match,p,moves){
+  if(!moves?.length || p.pos!==2 || p.positionConfidence==="low") return null;
+  const events=[];
+  for(const move of [...moves].sort((a,b)=>a.time-b.time)){
+    const {time,slot,kind}=move;
+    if(!(time>0 && time<=Math.min(1800,match.dur)) || time-events.at(-1)?.time<=60) continue;
+    const victim=match.players.find(q=>q.slot===slot && q.rad!==p.rad);
+    if(!victim || victim.hasDeaths && !victim.dl?.includes(time)) continue;
+    const end=Math.min(time+60,match.dur);
+    if(match.events?.absences?.some(a=>a.start<=end && a.end>=time)) continue;
+    const objective=match.events?.objectives?.find(e=>e.time>time && e.time<=end &&
+      ((e.kind==="roshan" && e.rad===p.rad) || (e.kind==="building" && e.rad===!p.rad &&
+       /^tower[1-4]/.test(e.building) && (e.slot==null || (e.slot<128)===p.rad))));
+    const minute=Math.ceil(time/60);
+    const before=match.ga?.[minute-1],after=match.ga?.[minute];
+    const swing=minute*60<=match.dur && Number.isFinite(before) && Number.isFinite(after)
+      ? (after-before)*(p.rad?1:-1) : null;
+    if(!objective && !(swing>=1000 && minute*60-time>=15)) continue;
+    const core=[1,2,3].includes(victim.pos) && victim.positionConfidence!=="low";
+    const units=(objective?1:.5)*(core?1:.75)*(kind==="estimated"?.75:1);
+    events.push({time,hero:victim.hero,kind,core,swing,objective:objective?.kind??null,at:objective?.time??null,units});
+  }
+  if(!events.length) return null;
+  return {events,credit:Math.min(.35,events.reduce((n,e)=>n+e.units,0)*.1)};
+}
+
+// A kill can follow several frontline actions. Count a single exchange and
+// require a positive trade before it can improve participation credit.
+function frontlineImpact(match,p){
+  if(p.pos!==3 || p.positionConfidence==="low" || !p.frontline?.length ||
+    match.players.length!==10 || !match.players.every(q=>Array.isArray(q.dl) &&
+      q.dl.length===q.d && q.dl.every(Number.isFinite))) return null;
+  const events=[];
+  let until=-Infinity;
+  for(const [time,slot,opened,taken,share,start] of [...p.frontline].sort((a,b)=>a[0]-b[0])){
+    if(start<=until || start<=600 || start+12>match.dur) continue;
+    const victim=match.players.find(q=>q.slot===slot && q.rad!==p.rad);
+    const fight=victim?.engagements?.find(row=>row[0]===time && row[1]===2 && row[3]?.includes(p.slot));
+    if(!fight || !victim.dl.includes(time) || (opened && fight[2]!==p.slot)) continue;
+    const end=start+12;
+    if(match.events?.absences?.some(a=>a.start<=end && a.end>=start)) continue;
+    let kills=0,losses=0;
+    for(const q of match.players){
+      if(!fight[3].includes(q.slot)) continue;
+      for(const t of q.dl){
+        if(t<start || t>end) continue;
+        if(q.rad===p.rad) losses++;
+        else kills++;
+      }
+    }
+    events.push({time,start,hero:victim.hero,opened,taken,share,kills,losses});
+    until=end;
+  }
+  if(!events.length) return null;
+  const wins=events.filter(e=>e.kills>e.losses).length;
+  return {events,wins,credit:wins>=2 ? Math.min(.35,.1*wins)*wins/events.length : 0};
+}
+
+function supportProtection(match,p,plays,start,end){
+  if(![4,5].includes(p.pos) || p.positionConfidence==="low" || !p.counters?.length) return null;
+  const events=[];
+  for(const [t,enemy,slot,stopped] of [...p.counters].sort((a,b)=>a[0]-b[0])){
+    if(t+10>end || t+10<=start || t-(events.at(-1)?.t??-Infinity)<10) continue;
+    const core=match.players.find(q=>q.slot===slot && q.rad===p.rad && q!==p);
+    const attacker=match.players.find(q=>q.slot===enemy && q.rad!==p.rad);
+    if(!attacker || !core || ![1,2,3].includes(core.pos) || core.positionConfidence==="low" ||
+      !Array.isArray(core.dl) || core.dl.length!==core.d || core.dl.some(d=>d>=t && d<=t+10)) continue;
+    const killed=attacker.dl?.length===attacker.d && attacker.dl?.some(d=>d>t && d<=t+10)===true;
+    if(!stopped && !killed) continue;
+    const existing=plays.filter(e=>Math.abs(e.t-t)<10 &&
+      (e.type===1 ? e.hero===core.hero : e.hero===attacker.hero));
+    const units=Math.max(0,(killed?.75:.25)-existing.reduce((n,e)=>n+supportPlayUnits(e),0));
+    events.push({t,core:core.hero,attacker:attacker.hero,killed,units});
+  }
+  return events.length?{events,units:Math.min(2,events.reduce((n,e)=>n+e.units,0))}:null;
+}
+
+// Only a finished window can establish that a lead persisted. A missing
+// minute breaks the streak. All samples used for the lead precede the kill.
+function matchLeverage(match,p,w,start,end){
+  if(!match?.ga?.length || !Number.isFinite(end) || end<match.dur-.001 || end<1200 ||
+    !Number.isFinite(w.a) || !Number.isFinite(w.k) ||
+    match.provenance?.conflicts?.some(c=>c.field==="ga")) return null;
+  const sign=p.rad?1:-1;
+  const lead=i=>Number.isFinite(match.ga[i])?sign*match.ga[i]:null;
+  const last=Math.floor(match.dur/60);
+  let first=last+1;
+  const winnerSign=p.rad===match.rw?1:-1;
+  if(match.winnerKnown){
+    while(first>21 && winnerSign*lead(first-1)>=15000) first--;
+  }
+  const terminal=last-first>=2 ? (first+2)*60 : null;
+  const closing=winnerSign===1?terminal:null;
+  const factor=t=>{
+    if(t<=1200 || t>end || !Number.isFinite(t)) return 1;
+    if(terminal!=null && t>terminal) return closing!=null ? .5 : 1;
+    const i=Math.ceil(t/60)-1,before=lead(i),after=lead(i+1);
+    return before!=null && before<=-5000 && lead(i-1)!=null && lead(i-1)<=-5000 &&
+      i+2<=last && lead(i+2)!=null && lead(i+2)-before>=500 &&
+      after!=null && after-before>=1000 && (i+1)*60-t>=15 ? 1.2 : 1;
+  };
+  const within=t=>Number.isFinite(t) && (!start || t>start) && t<=end;
+  const team=match.players.filter(q=>q.rad===p.rad);
+  if(team.length!==5 || team.some(q=>q.hasKills===false || !Array.isArray(q.kl) || q.kl.length!==q.k)) return null;
+  const times=q=>q.kl.map(x=>x[0]).filter(within);
+  const kills=times(p),assists=(p.assistTimes??p.assistLog?.map(x=>x[0])??[]).filter(within);
+  if(kills.length!==w.k || assists.length!==w.a) return null;
+  const all=team.flatMap(times);
+  // An ally securing a comeback kill cannot lower another player's credit.
+  const sum=list=>list.reduce((n,t)=>n+factor(t),0);
+  const own=[...kills,...assists];
+  const reduced=own.filter(t=>factor(t)<1).length,recovery=own.filter(t=>factor(t)>1).length;
+  if(!reduced && !recovery && !all.some(t=>factor(t)<1)) return null;
+  const gankKills=sum(w.gankTimes?.kills??[]),gankAssists=sum(w.gankTimes?.assists??[]);
+  return {closing,reduced,recovery,k:sum(kills),a:sum(assists),gankKills,gankAssists,
+    team:all.reduce((n,t)=>n+Math.min(1,factor(t)),0)};
+}
+
+// Small team kill totals make a single assist look like sustained involvement.
+// Only the participation term changes. Verified saves and setups retain their paths.
+function participationValue(pos,actions,total,period){
+  if(!(total>0) || !Number.isFinite(actions)) return null;
+  if(pos===4) return roleClamp(100*actions/(total+1));
+  const value=roleClamp(130*actions/total);
+  if(pos!==5 || value<=50) return value;
+  // A high percentage alone is weak evidence in a quiet window.
+  const volume=Math.min(1,actions/Math.max(1,6*period));
+  return 50+(value-50)*volume;
+}
+
+// Estimate the shared resource deficit without either counterpart.
+// Keep individual shortfalls and never lift farm above parity.
+function sharedFarmRelief(entry,rival,ranked,farm,fights){
+  if(!Number.isFinite(farm) || farm>=50 || !(fights?.score>50) ||
+    fights.samples.filter(s=>s.score>=50).length<2 ||
+    [entry,rival].some(e=>e.player.positionConfidence==="low")) return 0;
+  const others=side=>ranked.filter(e=>e.player.rad===side.player.rad && e!==side);
+  const own=others(entry), enemy=others(rival);
+  if(own.length!==4 || enemy.length!==4) return 0;
+  const gap=key=>{
+    const sum=team=>team.reduce((n,e)=>n+e.window[key],0);
+    if(![...own,...enemy].every(e=>Number.isFinite(e.window[key]) && e.window[key]>0)) return 0;
+    return Math.max(0,1-sum(own)/sum(enemy));
+  };
+  const shared=Math.min(gap("gpm"),gap("xpm"));
+  const conversion=Math.min(1,(fights.score-50)/20);
+  return Math.min(15,(50-farm)/2,50*shared)*conversion;
+}
+
 function roleFeatures(entry,rival,frame,context){
   const {lane,period,final}=context;
   const w=entry.window, v=rival.window, pos=entry.player.pos;
   const expected=n=>Number.isFinite(n)?n*(context.farmFactor??1):null;
-  const farm=weighted([[relativeRole(w.gpm,expected(v.gpm)),6],[relativeRole(w.xpm,expected(v.xpm)),4]]);
+  const rawFarm=weighted([[relativeRole(w.gpm,expected(v.gpm)),6],[relativeRole(w.xpm,expected(v.xpm)),4]]);
   const teamKills=frame.ranked.filter(e=>e.player.rad===entry.player.rad)
     .reduce((sum,e)=>sum+e.window.k,0);
-  const participation=Number.isFinite(w.a) && teamKills>0 ? roleClamp(pos===4 ? 100*(w.k+w.a)/(teamKills+1) : 130*(w.k+w.a)/teamKills) : null;
+  const leverage=matchLeverage(context.match,entry.player,w,context.start,context.end);
+  const k=leverage?.k??w.k,a=leverage?.a??w.a,totalKills=leverage?.team??teamKills;
+  const rawParticipation=Number.isFinite(a) ? participationValue(pos,k+a,totalKills,period) : null;
+  const frontline=final && pos===3 ? frontlineImpact(context.match,entry.player) : null;
+  const participation=frontline && rawParticipation!=null
+    ? rawParticipation+(100-rawParticipation)*frontline.credit : rawParticipation;
   const trades=final?favorableTrades(context.match,entry.player):null;
   const survival=roleClamp(85-22*(w.d-(trades?.discount??0))/period);
-  const proactive=w.cross==null?null:w.cross+(w.openings??0);
+  const gankKills=leverage?.gankKills??w.gankKills??0,gankAssists=leverage?.gankAssists??w.gankAssists??0;
+  const proactive=w.cross==null?null:(leverage?gankKills+gankAssists:w.cross)+(w.openings??0);
   const roam=proactive==null || (w.partial && !proactive) ? null :
     pos===4 ? 100*proactive/(proactive+.75*period) : roleClamp(50*proactive/period);
   const damage=final ? conversion(entry,frame.ranked,"hd") : null;
@@ -4743,7 +5003,8 @@ function roleFeatures(entry,rival,frame,context){
   const rawLane=weighted([[lane.advantage,1],[lane.denial,1]]);
   const credited=lane.presence && rawLane>50 ? 50+(rawLane-50)*lane.presence.credit : rawLane;
   const laneResult=credited==null?null:roleClamp(credited+(lane.trading?.adjustment??0));
-  const playUnits=(context.plays??[]).reduce((n,e)=>n+(e.type===3 ? .5:1),0);
+  const protection=final?supportProtection(context.match,entry.player,context.plays??[],0,context.end):null;
+  const playUnits=(context.plays??[]).reduce((n,e)=>n+supportPlayUnits(e),0)+(protection?.units??0);
   const controlPath=pos===4 && playUnits>0 && entry.player.positionConfidence!=="low"
     ? 100*playUnits/(playUnits+.5*period) : null;
   // Only the role path changes. Do not award the same control as damage.
@@ -4757,14 +5018,23 @@ function roleFeatures(entry,rival,frame,context){
   const impact=outcomes ? 100*Math.min(1,outcomes.count/6)*
     (1-Math.exp(-(2+pressure)*outcomes.units/Math.max(1,period)))*Math.min(1,outcomes.score/65)*Math.min(1,outcomes.stages/3) : aggregate?.score??null;
   const paths=[laneResult,roam,controlPath,impact].filter(Number.isFinite);
-  const supportPath=paths.length?Math.max(...paths):null;
+  const strongest=paths.length?Math.max(...paths):null;
+  // For an isolated lane/rotation peak, keep half the margin above 60.
+  // Confirmed setups, sustained control or a second strong path restore it.
+  const corroboration=Math.max(60,controlPath??0,impact??0,Math.min(laneResult??0,roam??0));
+  const supportPath=pos===4 && strongest>corroboration
+    ? (strongest+corroboration)/2 : strongest;
   const killParticipation=Number.isFinite(w.a) && teamKills>0?Math.min(1,(w.k+w.a)/teamKills):null;
   // Count a takedown once. A confirmed rotation upgrades its value.
-  const actions=.7*w.k+.35*(w.a??0)+.3*Math.min(w.k,w.gankKills??0)+.65*Math.min(w.a??0,w.gankAssists??0);
-  const initiative=!Number.isFinite(w.a) ? null : roleClamp(100*actions/(actions+1.5*period));
+  const actions=.7*k+.35*(a??0)+.3*Math.min(k,gankKills)+.65*Math.min(a??0,gankAssists);
+  const baseInitiative=!Number.isFinite(w.a) ? null : roleClamp(100*actions/(actions+1.5*period));
+  const midConversion=final && pos===2 && baseInitiative!=null ? midConversions(context.match,entry.player,w.moves) : null;
+  const initiative=midConversion ? baseInitiative+(100-baseInitiative)*midConversion.credit : baseInitiative;
   const fights=final?coreFightOutput(context.match,entry.player):null;
   const controlWeight=impact==null ? 0 : roleClamp((impact-75)*4)/100;
-  return {outcomes,aggregate,impact,damageShare:total>0?damageShare:null,controlWeight,controlPath,playUnits,trades,fights,fightOutput:fights?.score??null,utility,supportOutput,initiative,farm,teamKills,killParticipation,participation,survival,roam,damage,tower,laneResult,supportPath,
+  const farmRelief=fights ? sharedFarmRelief(entry,rival,frame.ranked,rawFarm,fights) : 0;
+  const farm=rawFarm==null ? null : rawFarm+farmRelief;
+  return {rawFarm,farmRelief,leverage,counterProtection:protection,frontline,rawParticipation,midConversion,baseInitiative,outcomes,aggregate,impact,damageShare:total>0?damageShare:null,controlWeight,controlPath,playUnits,trades,fights,fightOutput:fights?.score??null,utility,supportOutput,initiative,farm,teamKills,killParticipation,participation,survival,roam,damage,tower,laneResult,supportPath,
     advantage:lane.advantage??null,denial:lane.denial??null,tempo:w.score,pressure:100-v.score};
 }
 
@@ -4788,7 +5058,13 @@ function supportImpact(match,p){
 function coreFightOutput(match,p){
   if(!match?.events?.fights?.length || ![1,2,3].includes(p.pos) || p.positionConfidence==="low") return null;
   const team=match.players.filter(q=>q.rad===p.rad);
-  if(team.length!==5 || match.provenance?.conflicts?.some(c=>c.field==="g" && team.some(q=>q.slot===c.slot))) return null;
+  if(team.length!==5) return null;
+  const clean=field=>!match.provenance?.conflicts?.some(c=>c.field===field && team.some(q=>q.slot===c.slot));
+  const resources=(field,minute)=>{
+    if(!clean(field)) return null;
+    const values=team.map(q=>q[field]?.[minute]);
+    return values.every(n=>Number.isFinite(n) && n>0)?values:null;
+  };
   const samples=[];
   let last=-1;
   for(const f of [...match.events.fights].sort((a,b)=>a.start-b.start)){
@@ -4797,9 +5073,11 @@ function coreFightOutput(match,p){
     if(overlap || f.start<1200 || f.end>match.dur || f.end<=f.start) continue;
     if(match.events.absences?.some(a=>a.start<=f.end && a.end>=f.start)) continue;
     const minute=Math.floor(f.start/60);
-    const gold=team.map(q=>q.g?.[minute]);
+    // Use one basis for all five players. Never mix net worth and income.
+    const wealth=resources("nwt",minute);
+    const gold=wealth??resources("g",minute);
     const rows=team.map(q=>f.players.find(x=>x.slot===q.slot));
-    if(!gold.every(n=>Number.isFinite(n) && n>0) ||
+    if(!gold ||
        !rows.every(x=>Number.isFinite(x?.damage) && x.damage>=0)) continue;
     const active=x=>x.damage>0 || x.healing>0 || x.abilities?.length>0 || x.deaths>0;
     const i=team.findIndex(q=>q.slot===p.slot);
@@ -4808,10 +5086,22 @@ function coreFightOutput(match,p){
     const total=rows.reduce((n,x)=>n+x.damage,0);
     if(total<2000) continue;
     const economy=gold[i]/gold.reduce((a,b)=>a+b,0), damage=rows[i].damage/total;
-    samples.push({start:f.start,economy,damage,score:roleClamp(50*damage/economy)});
+    // Count distinct core deaths symmetrically. Losing a fight cannot
+    // hide a poor conversion, and winning alone never awards points.
+    const losses=rad=>{
+      const cores=match.players.filter(q=>q.rad===rad && [1,2,3].includes(q.pos));
+      const deaths=cores.map(q=>f.players.find(x=>x.slot===q.slot)?.deaths);
+      if(new Set(cores.map(q=>q.pos)).size!==3 || cores.length!==3 ||
+        cores.some(q=>q.positionConfidence==="low") || !deaths.every(n=>Number.isInteger(n) && n>=0)) return null;
+      return deaths.filter(n=>n>0).length;
+    };
+    const own=losses(p.rad),enemy=losses(!p.rad);
+    const key=own!=null && enemy!=null && Math.abs(own-enemy)>=2;
+    samples.push({start:f.start,economy,damage,basis:wealth?"nwt":"g",key,
+      weight:key?1.5:1,score:roleClamp(50*damage/economy)});
   }
   if(samples.length<3) return null;
-  return {samples,score:samples.reduce((n,x)=>n+x.score,0)/samples.length};
+  return {samples,score:weighted(samples.map(x=>[x.score,x.weight]))};
 }
 
 // A favorable exchange is contextual evidence, not proof that a death was necessary.
@@ -4902,6 +5192,28 @@ function laneTrading(early,p,protection){
 
 // Keep event evidence separate from participation. All counters use the
 // effect time so a later kill or survival check cannot leak into minute ten.
+function supportPlayUnits(e){
+  return e.type===3 ? .5 : e.recovery ? 1.5 : 1;
+}
+
+// A post-heal takedown is evidence of continued participation, not proof
+// that the heal prevented a death. Require both sides of the same event.
+function recoveryTarget(match,target,t){
+  if(!(target.pos>=1 && target.pos<=3) || target.positionConfidence==="low" ||
+    !Array.isArray(target.dl) || target.dl.length!==target.d ||
+    target.dl.some(time=>time>=t && time<=t+10)) return null;
+  for(const victim of match.players){
+    if(victim.rad===target.rad) continue;
+    for(const time of victim.dl??[]){
+      if(!(time>t && time<=t+10)) continue;
+      if(target.assistLog?.some(([at,slot])=>at===time && slot===victim.slot) ||
+         target.kl?.some(([at,key])=>at===time && key==="npc_dota_hero_"+victim.heroKey))
+        return victim.hero;
+    }
+  }
+  return null;
+}
+
 function supportPlays(match,p,end){
   if(!Array.isArray(p.supportEvents)) return [];
   const seen=new Set(),plays=[];
@@ -4913,7 +5225,8 @@ function supportPlays(match,p,end){
       if(target.rad===p.rad || follow?.rad!==p.rad || follow===p || value<=t || value>t+(type===2?8:4) || value>end) continue;
     }else if(type!==1 || target.rad!==p.rad || value<100 || t+10>end) continue;
     seen.add(key);
-    plays.push({t,type,hero:target.hero,value,ally:type!==1?follow.hero:null});
+    const recovery=type===1 ? recoveryTarget(match,target,t) : null;
+    plays.push({t,type,hero:target.hero,value,ally:type!==1?follow.hero:null,...(recovery?{recovery}:{})});
   }
   return plays;
 }
@@ -5109,9 +5422,11 @@ function rolePerformance(entry,rival,frame,context){
     weights[4].supportPath+=shift;
     weights[4].supportOutput-=shift;
   }
-  if(pos===1 && features.fights && damage!=null){
-    weights[1].damage-=5;
-    weights[1].fightOutput=5;
+  const source=[null,"damage","initiative","participation"][pos];
+  if(features.fights && Number.isFinite(features[source])){
+    const shift=[0,10,6,3][pos];
+    weights[pos][source]-=shift;
+    weights[pos].fightOutput=shift;
   }
   const breakdown=Object.entries(weights[pos]).map(([key,weight])=>({key,weight,value:features[key]}));
   const coverage=breakdown.reduce((n,x)=>n+(Number.isFinite(x.value)?x.weight:0),0);
@@ -5290,7 +5605,35 @@ function selectResponsibility(candidates){
   return {pressure:first};
 }
 
-// Observed impact only. Do not infer intent, connectivity or assigned support.
+// Replay position and farm evidence establishes absence. Minute series only
+// qualify that observation, never infer an absence from a blank API row.
+function carryFarmWindows(match,p,times){
+  const opponents=match.players.filter(q=>q.rad!==p.rad && q.pos===1);
+  if(opponents.length!==1 || p.positionConfidence==="low" || opponents[0].positionConfidence==="low") return [];
+  const rival=opponents[0];
+  if(match.provenance?.conflicts?.some(c=>(c.slot===p.slot && ["nwt","tdt","hdt"].includes(c.field)) ||
+    (c.slot===rival.slot && c.field==="nwt"))) return [];
+  const windows=[];
+  for(const t of times){
+    const start=Math.floor((t-15)/60),end=Math.ceil((t+15)/60)+2;
+    if(start<20 || end*60>match.dur || start<windows.at(-1)?.end ||
+       match.events?.absences?.some(a=>a.start<=end*60 && a.end>=start*60)) continue;
+    const own=p.nwt?.[start],enemy=rival.nwt?.[start],lead=match.ga?.[start];
+    if(![own,enemy,lead].every(Number.isFinite) || enemy<=0 || own-enemy<Math.max(1500,.1*enemy) ||
+       lead*(p.rad?1:-1)<=-3000) continue;
+    const delta=series=>{
+      const rows=series?.slice(start,end+1);
+      if(rows?.length!==end-start+1 || !rows.every((n,i)=>Number.isFinite(n) && n>=0 && (!i || n>=rows[i-1]))) return null;
+      return rows.at(-1)-rows[0];
+    };
+    const tower=delta(p.tdt),damage=delta(p.hdt);
+    if(tower==null || damage==null || tower>=500 || damage>=1000) continue;
+    windows.push({t,start,end,lead:own-enemy,tower,damage});
+  }
+  return windows;
+}
+
+
 // Evidence is replay-only. Do not infer refusal or intent from missing events.
 function replayConduct(match,p){
   if(match.src!=="replay" || !p.conduct) return null;
@@ -5326,7 +5669,11 @@ function replayConduct(match,p){
   const absent=match.events?.absences||[];
   const fights=separated((missed||[]).filter(t=>t>=1185 && t+15<=match.dur &&
     !absent.some(a=>a.slot===p.slot && a.start<=t+15 && a.end>=t-15)),90);
-  if(fights.length>=2) add("fight",fights,fights.length>=(p.pos===1?4:3)?10:0);
+  if(fights.length>=2){
+    const windows=p.pos===1 ? carryFarmWindows(match,p,fights) : [];
+    const cost=p.pos===1 ? Math.min(8,Math.max(0,windows.length-1)*3) : fights.length>=3?10:0;
+    add("fight",fights,cost,{windows});
+  }
   if(!signals.length) return null;
   // A single wave can be near two allies, never charge twice for the same category.
   const penalty=Math.min(20,["lane","jungle","block","fight"].reduce((s,k)=>
@@ -5342,6 +5689,30 @@ function participationContext(p,minute,duration){
   const collapse=!!idle && a.peak>=5000 && a.low>=30 && a.low<=duration;
   const penalty=idle ? Math.min(25,Math.floor(idle/30)*3+(collapse?5:0)) : 0;
   return {ratio,idle,collapse,penalty};
+}
+
+// Require two distinct windows of deaths and lost tempo. A single bad
+// fight or low support income cannot qualify a player on its own.
+function recurringDeficit(p,lane,features,phases,frames,rival){
+  const kp=features.killParticipation;
+  if(p.pos===2 || p.positionConfidence==="low" || rival.positionConfidence==="low" ||
+    !(features.teamKills>=10) || !Number.isFinite(kp) || kp>=(p.pos===1 ? .35 : .4)) return null;
+  const support=p.pos>=4;
+  if(support && (!(lane.advantage<35) || lane.advantage==null || !(lane.coreDeaths>=2) ||
+    features.playUnits>0 || lane.trading?.adjustment>0 || lane.protection?.credit>0)) return null;
+  const gaps=[];
+  for(const {i,d,rating,weight} of phases){
+    const other=roleEntry(frames[i],rival);
+    const own=roleEntry(frames[i],p)?.window, opp=other?.window;
+    if(!own || !opp || !(weight>=10 && d>=2 && rating<=45) || own.cross>0) continue;
+    const gap=support ? other.role?.performance-rating : opp.score-own.score;
+    const active=support ? (opp.cross>=2 || (Number.isFinite(opp.a) && opp.k+opp.a>=3)) : opp.k>=2;
+    if(active && gap>=20) gaps.push({i,gap,deaths:d});
+  }
+  if(gaps.length<2 || (support && !gaps.some(x=>x.i===0))) return null;
+  const gap=gaps.reduce((n,x)=>n+x.gap,0)/gaps.length;
+  const deaths=gaps.reduce((n,x)=>n+x.deaths,0);
+  return {gaps,kp,impact:roleClamp(2*gap),exposure:roleClamp(15*deaths)};
 }
 
 function evaluateRoles(match,frame,minute,early,mid,previousFrames){
@@ -5371,7 +5742,7 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
       const range=tempoRange(match,minute);
       const plays=supportPlays(match,p,range.end*60).filter(e=>!range.start ||
         (e.type===1?e.t+10:e.value)>range.start*60);
-      const metrics=rolePerformance(entry,rival,frame,{match,lane,period,final:full,carry,plays,end:range.end*60,
+      const metrics=rolePerformance(entry,rival,frame,{match,lane,period,final:full,carry,plays,start:range.start*60,end:range.end*60,
         farmFactor:minute===10 ? 1-Math.max(.35*activity.ratio,p.pos<=3?lane.trading?.eased??0:0) : 1});
       const weights=ROLE_PHASES[p.pos];
       const phases=[];
@@ -5390,7 +5761,7 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
       if(metrics.score==null && phaseScore==null) continue;
       const teamKills=metrics.features.teamKills,kp=metrics.features.killParticipation??0;
       metrics.features.plays=plays;
-      const playCredit=full && p.pos===5 && p.positionConfidence!=="low" ? Math.min(3,Math.floor(plays.reduce((sum,e)=>sum+(e.type===3?1:2),0)/2)) : 0;
+      const playCredit=full && p.pos===5 && p.positionConfidence!=="low" ? Math.min(3,Math.floor(metrics.features.playUnits)) : 0;
       const participationCredit=full && p.positionConfidence!=="low" && p.pos===5 && w.a>=8 && kp>=.55 && w.a>=4*Math.max(1,w.d)
         ? Math.min(2,Math.round(1+(kp-.55)*5)) : 0;
       const teamwork=Math.max(participationCredit,playCredit);
@@ -5423,9 +5794,11 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
       const wastedFarm=p.pos===1 && full && metrics.damage!=null && metrics.tower!=null &&
         metrics.damage<25 && metrics.tower<25 && entry.gold>=rival.gold && w.d>=2*period &&
         (!carry.limited || (teamKills>=5 && Number.isFinite(w.a) && kp<.35));
+      const recurring=full && !offlane && !previous && !strict && !wastedFarm && !supportFailure &&
+        recurringDeficit(p,lane,metrics.features,phases,[early,mid,third,fourth],rival.player);
       const impact=offlane ? roleClamp(20*(offlane.rivalKills-offlane.kills)) : roleClamp((v.score-w.score)*(midCase?1:1.6));
       const failure=offlane ? roleClamp(100*(1-offlane.kills/offlane.rivalKills)) : wastedFarm ? 100 : roleClamp((60-Math.round(beforePenalty))*2);
-      const persistence=previous ? 100 : offlane ? roleClamp(35*offlane.losses) : midCase ? midCase.streak*5 :
+      const persistence=previous || recurring ? 100 : offlane ? roleClamp(35*offlane.losses) : midCase ? midCase.streak*5 :
         strict || supportFailure || wastedFarm ? 75 : 0;
       const exposure=offlane ? roleClamp(25*offlane.deaths+15*offlane.direct) : midCase ? roleClamp(20*w.d/period) :
         helper ? roleClamp((50-(lane.advantage??50))*2) :
@@ -5438,19 +5811,19 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
       // would otherwise erase a sustained deficit in the final averages.
       const earlyGap=previous ? roleClamp(previous.severity*1.5) : 0;
       const sustainedGap=deficit ? 100-deficit.damageRatio : 0;
-      const components=[.35*Math.max(failure,earlyGap,sustainedGap,activity.penalty*4),.25*Math.max(impact,earlyGap,sustainedGap),
-        .20*(deficit || activity.idle?100:persistence),.20*Math.max(exposure,earlyGap,deficit?Math.min(100,25*deficit.kills):0),penalty,-mitigation,disruption];
+      const components=[.35*Math.max(failure,recurring ? 100*(1-kp) : 0,earlyGap,sustainedGap,activity.penalty*4),.25*Math.max(impact,recurring?.impact??0,earlyGap,sustainedGap),
+        .20*(deficit || activity.idle?100:persistence),.20*Math.max(exposure,recurring?.exposure??0,earlyGap,deficit?Math.min(100,25*deficit.kills):0),penalty,-mitigation,disruption];
       const responsibility=Math.round(roleClamp(components.reduce((sum,n)=>sum+n,0)));
       const conflicts=match.provenance?.conflicts?.filter(c=>c.slot===p.slot).map(c=>c.field)??[];
       const limited=metrics.coverage<100 || w.partial || w.cross==null || p.positionConfidence==="low" || conflicts.length>0;
-      entry.role={playCredit,participationCredit,limited,conflicts,adjustments,phaseWeight,blendedBase:base,phaseScore,mix,activity,conduct,siege,deficit,offlane,components,carry,comeback,performance,responsibility,penalty,midCase,source,teamwork,kp,phases,lane,...metrics};
+      entry.role={recurring,playCredit,participationCredit,limited,conflicts,adjustments,phaseWeight,blendedBase:base,phaseScore,mix,activity,conduct,siege,deficit,offlane,components,carry,comeback,performance,responsibility,penalty,midCase,source,teamwork,kp,phases,lane,...metrics};
       const snowball=(penalty>=28 || (midCase?.collapse && penalty>=20)) && !recovery && (!full || (frame.ranked.slice(0,3).includes(rival) &&
         v.score>=w.score+15));
       if(entry===frame.leader || relieved || recovery) continue;
-      if(!activity.idle && disruption<10 && (helper ? !supportFailure : !(deficit || strict || previous || snowball || wastedFarm || offlane))) continue;
-      const reason=activity.idle?"长时间停留基地，参与受限":disruption>=10?"资源分配或关键团战参与异常":deficit?"中路多次阵亡，后续贡献偏低":offlane?"三号位发育未转化为战斗优势":helper?"同路核心受压":snowball?(midCase.collapse?"中期失控":"中单对位失控"):wastedFarm?"经济未转化为输出":previous?"前中期持续受压":"发育与参战落后";
+      if(!recurring && !activity.idle && disruption<10 && (helper ? !supportFailure : !(deficit || strict || previous || snowball || wastedFarm || offlane))) continue;
+      const reason=recurring?"\u591a\u9636\u6bb5\u53cd\u590d\u9635\u4ea1\uff0c\u53c2\u6218\u7387\u504f\u4f4e":activity.idle?"长时间停留基地，参与受限":disruption>=10?"资源分配或关键团战参与异常":deficit?"中路多次阵亡，后续贡献偏低":offlane?"三号位发育未转化为战斗优势":helper?"同路核心受压":snowball?(midCase.collapse?"中期失控":"中单对位失控"):wastedFarm?"经济未转化为输出":previous?"前中期持续受压":"发育与参战落后";
       candidates.push({...previous,entry,rival,reason,responsibility,
-        provisional:!!(conflicts.length || disruption>=10 || previous?.provisional || w.a==null || p.positionConfidence==="low" ||
+        provisional:!!(recurring || conflicts.length || disruption>=10 || previous?.provisional || w.a==null || p.positionConfidence==="low" ||
           rival.player.positionConfidence==="low" || (snowball && roleEntry(mid,p).window.a==null))});
     }
   }
@@ -5814,14 +6187,19 @@ function windowStats(m,side,minute){
   const home=knownLane(p)?p.lane:[4,5].includes(p.pos)?m.players.find(q=>
     q.rad===p.rad && q.pos===(p.pos===5?1:3) && [1,3].includes(q.lane) &&
     p.laneRuns?.some(([a,b,l])=>l===q.lane && b-a>=30))?.lane:null;
-  const seen=new Set(),victims=[],counts={rotations:0,located:0,picks:0,estimated:0,fights:0,unknown:0};
+  const seen=new Set(),victims=[],moves=[],counts={rotations:0,located:0,picks:0,estimated:0,fights:0,unknown:0};
+  const gankTimes={kills:[],assists:[]};
   const record=(time,target)=>{
+    const mark=kind=>moves.push({time,slot:target.slot,kind});
+    const smoke=p.smokeKills?.some(([t,key])=>t===time && key==="npc_dota_hero_"+target.heroKey);
+    if(smoke) mark("smoke");
     if(time<=600){
       const actual=location(time,target);
       const lane=actual??(knownLane(p)&&knownLane(target)?target.lane:null);
       if(home==null || lane==null){counts.unknown++;return false;}
       if(lane===home) return false;
       counts.rotations++;
+      if(!smoke) mark("rotation");
       if(actual!=null) counts.located++;
     }else{
       const kind=postLaneAction(m,time,target);
@@ -5829,6 +6207,7 @@ function windowStats(m,side,minute){
       if(kind==="unknown") counts.unknown++;
       if(kind!=="pick" && kind!=="estimated") return false;
       counts.picks++;
+      if(!smoke) mark(kind);
       if(kind==="estimated") counts.estimated++;
     }
     victims.push(target.hero);
@@ -5845,7 +6224,7 @@ function windowStats(m,side,minute){
     seen.add(id);
     killTargets.push([time,targets[0]]);
   }
-  if(kills!=null) for(const [time,target] of killTargets) if(record(time,target)) kills++;
+  if(kills!=null) for(const [time,target] of killTargets) if(record(time,target)){kills++;gankTimes.kills.push(time);}
   // A confirmed zero over the whole match is also zero in any subwindow.
   const assists = p.missing?.includes("a") || p.hasAssists===false ? null : (delta("a") ?? (p.a===0 && p.hasAssists===true ? 0 : null));
   const assistTargets=[];
@@ -5859,14 +6238,18 @@ function windowStats(m,side,minute){
   const linked=assistTargets.length;
   let assisted=0;
   if(!Number.isFinite(assists) || linked<=assists)
-    for(const [time,target] of assistTargets) if(record(time,target)) assisted++;
+    for(const [time,target] of assistTargets) if(record(time,target)){assisted++;gankTimes.assists.push(time);}
   const partial = !Number.isFinite(assists) || linked!==assists || counts.unknown>0;
   const gankAssists = assisted || !partial ? assisted : null;
   const cross=kills==null || (counts.unknown && !kills && !assisted && end<=10) ? null : kills+assisted;
   const located=cross==null?null:counts.located;
   const openings=m.players.reduce((n,q)=>n+(q.engagements?.filter(row=>row[1]===2 &&
     row[2]===p.slot && q.rad!==p.rad && inWindow(row)).length??0),0);
-  return {gpm,xpm,k,d,a:assists,cross,...counts,located,openings,gankKills:kills,gankAssists,partial,victims,
+  if(openings) for(const q of m.players) for(const row of q.engagements??[]){
+    if(q.rad!==p.rad && row[1]===2 && row[2]===p.slot && inWindow(row))
+      moves.push({time:row[0],slot:q.slot,kind:"opening"});
+  }
+  return {gpm,xpm,k,d,a:assists,cross,moves,gankTimes,...counts,located,openings,gankKills:kills,gankAssists,partial,victims,
     ...phaseTotals(p,start,end,terminal,full)};
 }
 
@@ -5977,7 +6360,7 @@ function sustainedPressure(full,early,mid){
   }
   return candidates;
 }
-const RATING_VERSION=14;
+const RATING_VERSION=25;
 const rating10=value=>Number.isFinite(value)?value/10:null;
 const formatRating=value=>rating10(value)?.toFixed(1) ?? "—";
 
@@ -6743,6 +7126,10 @@ function attributionHtml(row,frames){
       }[kind];
       return label+" · "+times.map(dur).join(" / ");
     });
+    for(const window of signals.find(s=>s.kind==="fight")?.windows??[]){
+      facts.push(dur(window.t)+" · 战前领先对位 "+fmt(window.lead)+" · "+window.start+"–"+window.end+
+        "′ 英雄伤害 "+fmt(window.damage)+" · 建筑伤害 "+fmt(window.tower));
+    }
     facts.push(penalty?"全局表现 -"+formatRating(penalty)+"，责任 +"+penalty+"（同类不叠加）":"仅列线索，未扣分");
     facts.push("录像不能确认主观意图，需结合分工、兵线与技能状态判断");
     return card("conduct-"+e.player.slot,"参与与资源",side(e)+name(e),facts,e);
@@ -6896,8 +7283,39 @@ function posHtml(filteredRows){
     const trades=r.features?.trades;
     if(trades) facts.push("有利交换 · "+trades.exchanges.map(t=>dur(t.start)+" ("+t.kills+"–"+t.losses+")").join(" / ")+
       " · 生存项减计阵亡 "+trades.discount);
+    const leverage=r.features?.leverage;
+    if(leverage){
+      if(leverage.closing!=null) facts.push("<span>持续领先至少 15,000</span> · "+
+        dur(leverage.closing)+" <span>后团队击杀权重减半</span> · <span>本人击杀助攻</span> × "+leverage.reduced);
+      if(leverage.recovery) facts.push("<span>逆风经济回升期间参与击杀</span> × "+leverage.recovery+" · <span>权重提高 20%</span>");
+    }
+    const frontline=r.features?.frontline;
+    if(frontline){
+      const rows=frontline.events.map(e=>dur(Math.floor(e.start))+" · "+
+        (e.opened?"<span>确认开团</span> · ":"")+
+        (e.taken?"<span>交战承伤</span> "+fmt(e.taken)+" ("+e.share+"%) · ":"")+
+        esc(hname(e.hero))+" · <span>击杀与阵亡</span> "+e.kills+" / "+e.losses);
+      facts.push("<details><summary><span>前排交战净击杀为正</span> "+frontline.wins+" / "+
+        frontline.events.length+"</summary>"+rows.join("<br>")+
+        "<br><small>仅统计有击杀记录的交战，承伤比例为该次交战中本人占己方承伤的比例。</small></details>");
+    }
+    const conversion=r.features?.midConversion;
+    if(conversion){
+      const labels={smoke:"开雾击杀",rotation:"对线游走",pick:"抓人",estimated:"推测抓人",opening:"确认开团"};
+      const rows=conversion.events.map(e=>dur(Math.floor(e.time))+" · <span>"+labels[e.kind]+"</span> · "+
+        esc(hname(e.hero))+" → "+(e.objective?dur(e.at)+" <span>"+(e.objective==="roshan"?"击杀肉山":"摧毁敌塔")+"</span>"
+          : "<span>当分钟团队经济差改善</span> +"+fmt(e.swing)));
+      facts.push("<details><summary><span>中单行动与团队收益</span> × "+rows.length+"</summary>"+
+        rows.join("<br>")+"<br><small>团队收益仅表示时间关联，无法确定个人因果贡献。</small></details>");
+    }
     const fights=r.features?.fights;
-    if(fights) facts.push("20 分钟后 · "+fights.samples.length+" 场有效团战 · 团战伤害转化 "+formatRating(fights.score)+"/10");
+    if(fights){
+      const rows=fights.samples.map(s=>dur(s.start)+" · <span>"+(s.basis==="nwt"?"战前净资产占比":"战前累计收入占比")+
+        "</span> "+(100*s.economy).toFixed(1)+"% · <span>团战伤害占比</span> "+(100*s.damage).toFixed(1)+"%"+
+        (s.key?" · <span>双方阵亡核心人数差至少 2 人</span> ×1.5":""));
+      facts.push("<details><summary>20 分钟后 · "+fights.samples.length+" 场有效团战 · 团战伤害转化 "+
+        formatRating(fights.score)+"/10</summary>"+rows.join("<br>")+"</details>");
+    }
     if(r.siege?.bonus) facts.push("推进贡献 +"+formatRating(r.siege.bonus));
     if(r.activity?.ratio) facts.push("1v2+ · "+dur(p.player.activity.solo)+" / "+dur(p.player.activity.lane)+" · "+Math.round(100*r.activity.ratio)+"%");
     if(r.activity?.idle) facts.push("AFK? · "+dur(r.activity.idle)+" · −"+formatRating(r.activity.penalty));
@@ -6976,12 +7394,38 @@ function posHtml(filteredRows){
     }
     if(r.source?.count>=2) facts.push("被"+esc(hname(r.source.hero))+"击杀 "+r.source.count+"/"+r.source.deaths+
       (r.source.relief?" · 责任减免 "+r.source.relief:""));
+    const counters=r.features.counterProtection;
+    if(counters){
+      const rows=counters.events.map(e=>dur(Math.floor(e.t))+" · "+esc(hname(e.attacker))+" → "+esc(hname(e.core))+
+        " · <span>"+(e.killed?"攻击者阵亡":"攻击中断至少 5 秒")+"</span>");
+      facts.push("<details><summary><span>反手控制后核心存活 10 秒</span> × "+rows.length+
+        "</summary>"+rows.join("<br>")+"</details>");
+    }
+    if(time===ALL && p.player.wardKills?.length){
+      const rows=p.player.wardKills.map(([t,slot])=>{
+        const target=selected.m.players.find(q=>q.slot===slot && q.rad!==p.player.rad);
+        return target?dur(Math.floor(t))+" · "+esc(hname(target.hero)):"";
+      }).filter(Boolean);
+      if(rows.length) facts.push("<details><summary><span>假眼附近敌人后续阵亡</span> × "+rows.length+
+        "</summary>"+rows.join("<br>")+"<br><small>阵亡前 3–15 秒曾靠近假眼，无法确认实际视野，不计分。</small></details>");
+    }
     const plays=r.features.plays??[],details=[];
+    const outcomes=r.features.outcomes;
+    if(outcomes){
+      details.push("<span>控制后 12 秒净击杀为正</span> "+outcomes.wins+" / "+outcomes.count+
+        " · <span>确认开团</span> "+outcomes.openings+
+        (outcomes.separate?" · <span>排除独立交战阵亡</span> "+outcomes.separate:""));
+    }
+    for(const fight of outcomes?.keyFights??[]){
+      details.push(dur(Math.floor(fight.t))+" · <span>"+(fight.behind?"逆风团战控制":"连续击杀团战控制")+
+        "</span> · "+esc(hname(fight.hero)));
+    }
     for(const e of plays){
       const who=esc(hname(e.hero));
       details.push(dur(Math.floor(e.t))+" · "+(e.type!==1
         ? (e.type===2?"先手控制 ":"跟进控制 ")+who+" · "+esc(hname(e.ally))+" 跟进 · "+(e.value-e.t).toFixed(1)+"s 后击杀"
         : "低血量治疗 "+who+" +"+fmt(e.value)+" · 存活至少 10 秒"));
+      if(e.recovery) details.push(esc(hname(e.hero))+" · <span>治疗后 10 秒内参与击杀</span> "+esc(hname(e.recovery)));
     }
     if(details.length){
       const summary=["","低血量治疗","先手控制","跟进控制"].map((label,i)=>{
@@ -7088,7 +7532,7 @@ function posHtml(filteredRows){
       if(!entry) return "";
       const r=entry.role;
       const why=entry===current.helper
-        ? (r.playCredit>r.participationCredit || (entry.player.pos===4 && r.features.playUnits>=2) ? "控制与救援 × "+r.features.plays.length : r.teamwork || (entry.window.a>=8 && r.kp>=.55) ? "参战率 "+(100*r.kp).toFixed(1)+"% · "+entry.window.a+" 助攻" : r.shared>=2 ? "同路 "+esc(hname(r.lane.core))+" 取得优势" : "参与 Gank "+entry.window.cross+" 次")
+        ? (r.playCredit>r.participationCredit || (entry.player.pos===4 && r.features.playUnits>=2) ? r.features.counterProtection?"控制与救援":"控制与救援 × "+r.features.plays.length : r.teamwork || (entry.window.a>=8 && r.kp>=.55) ? "参战率 "+(100*r.kp).toFixed(1)+"% · "+entry.window.a+" 助攻" : r.shared>=2 ? "同路 "+esc(hname(r.lane.core))+" 取得优势" : "参与 Gank "+entry.window.cross+" 次")
         : "战场分 "+r.battle+" · 英雄伤害 "+fmt(entry.player.hd)+" · 建筑伤害 "+(entry.player.td==null?"—":fmt(entry.player.td));
       return `<details class="role-award"><summary><b>${title}</b>　${team(entry)} · ${name(entry)}</summary>${why} · 表现 ${formatRating(r.performance)}</details>`;
     }).join("")}</div>
@@ -7101,7 +7545,7 @@ function posHtml(filteredRows){
     最高分至少 35 且领先第二名至少 2 分才标出带节奏的英雄。<br>
     前 10 分钟按实际跨路击杀或助攻判断游走，缺少定位时参考分路。之后仅统计有多人配合的抓人，团战不算 Gank。录像按交战链判断开团，缺少交战记录时仅推算孤立击杀。<br>0–10 分钟含开局前击杀，10–20 分钟只统计第 10 分钟后新增数据，全局使用整场均值。STRATZ 分时使用净资产增速。<br>
     表现和对位分为十分制，节奏和责任为百分制。表现分按位置分别侧重核心发育与伤害转化、中单节奏、三号位压制、四号位对线或游走、五号位保护。同路优势为共享收益估计，只在开局分路一致时计入。没有视野、控制或救人数据时无法衡量对应贡献。<br>
-    辅助同路奖励最多 0.2 分，协作、推进和囤野共用 0.3 分上限。四号位按对线、游走、控制救援择优计入职责分。五号位先手与救援各计 1 点，补控计半点，每满 1 点奖励 0.1 分。辅助全局前 4 波囤野每波加 0.025 分，之后每波加 0.01 分，最多 0.15 分。<br>
+    辅助同路奖励最多 0.2 分，协作、推进和囤野共用 0.3 分上限。四号位按对线、游走、控制救援择优计入职责分。五号位先手与救援各计 1 点，核心获救后 10 秒内参与击杀计 1.5 点，补控计半点，每满 1 点奖励 0.1 分。辅助全局前 4 波囤野每波加 0.025 分，之后每波加 0.01 分，最多 0.15 分。<br>
     四号位参战权重 25%，按参与击杀数除以（团队击杀数 + 1）计分，无额外参战奖励。五号位满足高参战和生存条件时可获 0.1–0.2 分，与先手救援取较高值。幕后功臣要求辅助表现至少 6.5 分。战场主宰要求核心表现至少 5.5 分且战场分唯一领先。<br>
     20 分钟后按击杀前最近整分钟判断，己方落后至少 3000 经济时每杀加 1，击杀中期节奏掌控者另加 2，15 秒内接连击杀另加 1，仅计入核心战场分，最多加 12 分。终局阶段增速由全场均值估算。<br>
     三号位额外检查 15–30 分钟的发育与战斗贡献。双方任一人长时间断线时，比较截止至断线前。只有队伍持续领先、个人发育充足，且击杀、对边路英雄的压制和多场团战记录均显示明显差距时，才会纳入全局责任评估。<br>
@@ -7838,7 +8282,7 @@ $("dclr").addEventListener("click", clearData);
 // Keep localized display text separate from match data, form values and filter keys.
 (function setupLanguage(){
   const picker=document.getElementById("language");
-  const strings={"对线、游走或控制":"Lane, rotation or control","对线游走":"Lane rotations","抓人":"Pickoffs","其中推算":"Estimated","团战击杀参与":"Fight takedowns","开团":"Initiations","交战类型未确认":"Unclassified engagements","录像定位":"Replay location","分路推算":"Inferred from lanes","辅助跨路记录":"Support lane visits","核心在原路":"Core on home lane","未确认击杀参与":"No verified takedown","原路兵线正补":"Home lane last hits","控制攻击者":"Disabled attacker","存活情况未知":"Survival unknown","15 秒内阵亡":"Died within 15s","存活 15 秒":"Survived 15s","伤害反击":"Retaliated","未记录反击或治疗":"No counter or heal logged","兵线正补":"Lane last hits","核心集中受击":"Core damage bursts","换血扣分减免":"Trading deduction reduced by","控制或治疗≥100":"Disable or heal ≥100","前十分钟，5 秒内累计受到至少 250 点英雄伤害。记录配对辅助的应对及受击达标后 15 秒内的结果。":"First 10 minutes, at least 250 hero damage in 5s. Shows paired support responses and outcomes in the 15s after the threshold.","己方核心":"Allied core","野怪正补":"Neutral kills","敌方对线核心":"Opposing lane core","部分记录":"Partial log","己方配对辅助":"Paired support","未记录对攻击者的反击":"No retaliation recorded","首次反击":"First retaliation","辅助在附近":"Support nearby","采样时辅助不在附近":"Support outside sampled range","有控制":"Disable","有治疗":"Heal","前十分钟兵线正补":"Core lane creep kills at 10 min","每两分钟一组":"Two-minute intervals","跟进控制":"Follow-up disable on","先手控制":"Opening disable on","跟进":"followed up","后击杀":"later, target killed","低血量治疗":"Low-HP heal on","存活至少 10 秒":"Survived at least 10s","控制与救援":"Setups and saves","辅助同路奖励最多 0.2 分，协作、推进和囤野共用 0.3 分上限。四号位按对线、游走、控制救援择优计入职责分。五号位先手与救援各计 1 点，补控计半点，每满 1 点奖励 0.1 分。辅助全局前 4 波囤野每波加 0.025 分，之后每波加 0.01 分，最多 0.15 分。":"Shared lane credit is capped at 0.2. Support teamwork, siege and stacks share a 0.3 cap. Position 4 takes the best of lane, rotation and control impact. For position 5, setups and saves earn one unit, follow-ups half a unit. Each whole unit awards 0.1. Supports earn 0.025 per camp for the first four stacks and 0.01 thereafter, up to 0.15 overall.","前十分钟同路英雄伤害":"Lane hero damage, first 10 min","输出 / 承伤":"Dealt / taken","己方辅助合计":"Allied supports","敌方辅助合计":"Enemy supports","核心承伤":"Damage to core","来自敌方辅助":"From enemy supports","本人输出 / 承伤":"Personal damage dealt / taken","核心持续受压，辅助换血较少":"Core under pressure with limited support trading","对线子项调整":"Lane component adjustment","受压时段":"Pressure windows","20 分钟后 ·":"After 20 min ·","Gank 助攻提升战斗分":"Combat gain from gank assists","核心附近":"Near core","对线优势系数":"Lane advantage factor","有利交换":"Favorable trades","生存项减计阵亡":"Deaths discounted in survival","团战伤害转化":"Fight damage efficiency","场有效团战":"eligible fights","控制秒数":"Stun seconds","囤野次数":"Stacks","控制后交战收益":"Post-control exchanges","持续控制贡献":"Sustained control","囤野加分":"Stack credit","伤害转化":"Damage efficiency","击杀助攻与游走":"Takedowns and rotations","对手节奏限制":"Opposing tempo suppression","压制":"Pressure","对线表现":"Lane performance","协作":"Teamwork","基地停留":"Time in base","行为影响":"Conduct impact","全局基础":"Match base","阶段均分":"Phase average","评分明细":"Rating breakdown","可用权重":"Available weight","部分数据受限":"Limited evidence","同路加分":"Lane credit","最近距离":"Closest distance","击杀参与":"Takedowns","未确认位移":"Movement unconfirmed","位移":"Distance moved","附近友军":"Nearby allies","随后参与击杀":"Subsequent takedowns","技能":"Abilities","物品":"Items","交战片段":"Fight samples","施法与物品时间":"Ability and item timings","附近友军 / 敌军":"Nearby allies / enemies","TP 位移记录":"TP movement","录像细节 · TP 与交战":"Replay details · TPs and fights","TP 显示确认位移次数 / 卷轴使用次数。附近人数取位移后 2000 范围，击杀参与统计随后 15 秒。":"TP shows observed jumps / scroll uses. Nearby heroes are within 2,000 units after the jump. Takedowns cover the next 15 seconds.","交战以多人聚集时的阵亡为中心，统计前 5 秒至后 15 秒。血蓝取片段起点，距离为存活时到该地点的最小值。片段内数据可能包含其他地点的行为。":"Samples run from 5 seconds before a group fight death to 15 seconds after. HP and mana are starting values. Distance is the closest approach while alive. Stats can include activity elsewhere.","数据来源":"Data sources","数值差异":"Differences","采用":"Using","全局覆盖":"Final stat coverage","跨来源一致字段":"Matching fields across sources","仅比较可核对的终局字段。计时和取整也会产生差异。":"Only comparable final stats are checked. Timing and rounding can also cause differences.","双倍伤害":"Double damage","急速":"Haste","幻象":"Illusion","隐身":"Invisibility","恢复":"Regeneration","赏金":"Bounty","奥术":"Arcane","圣水":"Water","智慧":"Wisdom","护盾":"Shield","眩晕时长":"Stun time","堆叠野怪":"Creeps stacked","侦查守卫":"Observer wards","岗哨守卫":"Sentry wards","反眼":"Dewards","神符记录":"Rune log","关键装备记录":"Key items","插眼":"Wards","叠野":"Stacks","神符":"Runes","视野、叠野与装备":"Vision, stacks and items","神符 / 智慧":"Runes / Wisdom","眼位按侦查 / 岗哨排列，智慧符单列。展开英雄查看时间，反眼括号内为该眼存活时间。":"Wards are listed as observers / sentries. Wisdom runes are separate. Expand a hero for timings. Dewards show ward lifetime in parentheses.","装备时间来自购买日志，可能包含合成记录。叠野统计营地次数。":"Item times come from purchase logs and can include combinations. Stacks count camps.","未标明来源":"Unspecified source","团战记录":"Fights","目标事件":"Objectives","伤害去向":"Damage dealt to","承伤来源":"Damage taken from","击杀目标":"Kills against","技能使用":"Ability uses","物品使用":"Item uses","技能目标":"Ability targets","伤害明细":"Damage breakdown","全局伤害与技能":"Match damage and abilities","技能与物品":"Abilities and items","一血":"First blood","击杀肉山":"Roshan slain","拾取不朽盾":"Aegis picked up","抢夺不朽盾":"Aegis stolen","遗迹":"Ancient","近战兵营":"Melee barracks","远程兵营":"Ranged barracks","建筑":"Building","被摧毁":"destroyed","阵亡":"Deaths","经济差变化":"Gold swing","经验差变化":"XP swing","买活":"Buybacks","经济变化":"Gold change","经验变化":"XP change","团战与关键目标":"Fights and objectives","目标明细按单位记录，可能包含幻象，与终局伤害统计有差异。":"Unit logs can include illusions and differ from final hero damage.","己方在前，差值以己方为准。团战按结束时间归入阶段，时间可能重叠。":"Your team is listed first. Swings use your perspective. Fights are grouped by end time and can overlap.","人均经济":"Gold per player","人均经验":"XP per player","持平":"even","GPM / XPM · Gank · 评分依据见对位详情":"Expand matchups for GPM, XPM, ganks and scoring.","AI 复盘":"AI review","参与与资源":"Participation & farm","资源分配或关键团战参与异常":"Farm or fight participation flagged","仅列线索，未扣分":"For review only. No penalty","录像不能确认主观意图，需结合分工、兵线与技能状态判断":"Intent is unknown. Check roles, wave position and cooldowns","边路长期以少打多":"Frequently outnumbered in lane","长时间停留基地，参与受限":"Extended inactivity in base","参与异常":"Participation anomaly","存活时在己方基地近乎静止，补刀、伤害、击杀和助攻均未增长":"Alive and stationary in base with no additional last hits, damage, kills or assists","净资产曾超过五千，结束前连续至少三十秒低于一百":"Net worth reached 5,000 and ended below 100 for at least 30 seconds","表现分调整":"Performance adjustment","可能存在掉线，无法据此判断主观意图":"A disconnect is possible. Intent cannot be determined","中路多次阵亡，后续贡献偏低":"Repeated mid deaths and low follow-up impact","中期经济领先被反超":"Mid-game farm lead lost","战绩追踪":"Tracker","三路对线、对位差距和前期表现":"Lanes, matchups and early game","好友 ID、个人页链接或玩家名":"Friend ID, profile URL or name","全部（不含加速）":"Non-Turbo","全部（含加速）":"All modes","只看天梯":"Ranked only","只看加速":"Turbo only","模式":"Mode","设置":"Settings","查询":"Search","API Key（可选，留空即可）":"API key (optional)","自动请求解析最近两周内还没解析的比赛，并在后台等待结果":"Automatically request missing parses from the last two weeks and check for results in the background.","STRATZ（可选的第二数据源）":"STRATZ (optional)","在 stratz.com/api 用 Steam 登录后获取":"Sign in at stratz.com/api","测试连接":"Test connection","连接成功":"Connected","扩展字段":"Optional fields","查询时检查扩展字段":"Checking optional fields on query","OpenDota 没解析的比赛，先去 STRATZ 找":"Check STRATZ for unparsed matches","token 只保存在这个浏览器里。":"Your token stays in this browser.","本机数据":"Local data","导出备份":"Export backup","导入备份":"Import backup","清除缓存":"Clear cache","完成":"Done","更换玩家或设置":"Player & settings","更新记录":"Changelog","更新":"Refresh","最近查看":"Recent players","清除":"Clear","回到顶部":"Back to top","松开即可导入录像":"Drop replays here","使用说明与计算口径":"Guide & methodology","源代码":"Source","版本":"Version","传奇":"Legend","万古流芳":"Ancient","超凡入圣":"Divine","冠绝一世":"Immortal","中军":"Archon","卫士":"Guardian","先锋":"Herald","骑士":"Crusader","好友 ID":"Friend ID","生成战绩":"Create","海报":"poster","生涯胜率":"Career win rate","概览":"Overview","比赛":"Matches","英雄":"Heroes","复盘":"Review","对线":"Lanes","选人":"Draft","队友":"Teammates","筛选":"Filters","全局":"Full game","所有英雄":"All heroes","所有位置":"All roles","胜负不限":"All results","只看胜场":"Wins","只看负场":"Losses","对线结果不限":"All lanes","对位结果不限":"All matchups","对线占优率":"Lane win rate","对线占优":"Lane won","对线均势":"Even lane","对线落后":"Lane lost","对位占优":"Matchup won","对位均势":"Even matchup","对位落后":"Matchup lost","判定阈值":"Thresholds","经济和经验领先比例的平均值":"Average gold and XP lead (%)","解析详情":"Parse details","已解析":"Parsed","排队":"Queued","失败":"Failed","可能过期":"Possibly expired","查看比赛":"View matches","未解析":"Unparsed","要点":"Insights","败局归因":"Loss breakdown","已评估":"Reviewed","场败局":"losses","场次":"Games","合计":"Total","队友背锅":"Ally at fault","敌方掌控节奏":"Enemy tempo lead","按全局复盘统计":"Full-game ratings","不含本人":"Excludes you","两项重合":"Overlap","胜负局对比":"Wins vs losses","强项和弱项":"Strengths & weaknesses","我方三路":"Our lanes","劣势路":"Offlane","优势路":"Safe lane","中路":"Mid","占优":"Ahead","被碾压":"Crushed","碾压":"Dominant","优势":"Ahead","均势":"Even","劣势":"Behind","个人对位":"My matchup","对位详情":"Matchup details","对位分":"Rating","对位":"Matchup","经济差":"Gold diff","经验差":"XP diff","我减对位":"you vs opponent","经济":"Gold","经验":"XP","正补":"LH","反补":"DN","击杀":"Kills","死亡":"Deaths","战绩":"Record","胜率":"Win rate","场均击杀、死亡、助攻":"Average K/D/A","参战率":"KP","表现评分":"Performance rating","能力":"Skills","同英雄百分位":"Hero percentiles","发育":"Farm","生存":"Survival","助攻":"Assists","输出":"Damage","推进":"Push","对线和胜负":"Lane vs result","常用英雄":"Most played","位置":"Role","估算":"Estimated","走势":"Trends","连打状态":"Sessions","一次连打的第几把":"Game in session","连输、连赢之后":"After streaks","连输两把之后":"After two losses","连赢两把之后":"After two wins","分路经济差":"Lane gold diff","赢了比赛":"Won","输了比赛":"Lost","导入录像":"Import replay","仅本机解析":"Processed locally","录像在哪？":"Find replays","拖入 .dem 文件，或从 Steam 安装目录选择。录像不会上传。":"Drop .dem files here or choose them from Steam. Replays stay on your device.","紧凑列表":"Compact","导出":"Export","今天":"Today","昨天":"Yesterday","全英雄选择":"All Pick","夜魇":"Dire","天辉":"Radiant","比平时慢":"Below baseline","比平时快":"Above baseline","人组排":"stack","评分":"Rating","参战":"KP","伤害":"Damage","战况":"Summary","天梯":"Ranked","全路":"All lanes","加速模式":"Turbo","败方MVP":"Losing MVP","这场还没有对线数据":"No lane data yet","解析排队中":"Parse queued","自动刷新":"Auto-refresh","解析请求被拒绝":"Parse request declined","再试一次":"Retry","加载更多":"Load more","剩余":"Remaining","最近一场":"Last played","左右滑动":"Swipe","上一场":"Previous","下一场":"Next","更早的比赛":"Earlier match","更新的比赛":"Later match","按对方死亡数估算":"Estimated from enemy deaths","节奏掌控者":"Tempo leader","战场主宰":"Combat MVP","幕后功臣":"Unsung hero","疑似背锅位":"Possible liability","背锅位":"Liability","全局复盘":"Match review","基于比赛数据推断":"Based on match data","展开查看依据":"Expand for evidence","失利关键":"Key factor in defeat","获胜关键":"Key factor in victory","胜方关键贡献":"Winning contribution","对线保障":"Lane support","主要责任":"Responsibility","无明确责任人":"No clear liability","个人作用":"Your impact","发育受限":"Limited farm","阶段节奏":"Tempo by phase","无明显主导":"No clear leader","关键节点":"Key moments","最大领先":"Peak lead","最大劣势":"Largest deficit","阶段领跑":"Phase leader","无人符合条件":"No qualifying player","节奏排行与发育领先者":"Tempo and farm leaders","最高":"leader","敌方":"Enemy","己方":"Allies","我方":"Our","等级":"Lvl","节奏":"Tempo","表现":"Impact","责任分":"Liability score","责任":"Liability","阶段对比":"Phase comparison","累计经济":"Total gold","职责缺口":"Role shortfall","对位差距":"Matchup gap","风险":"Risk","核心发育与输出":"Carry farm & damage","我自己":"You","中路节奏":"Mid tempo","压制敌方核心":"Pressure enemy carry","对线与游走":"Laning & roaming","贡献减免":"Impact credit","保护核心":"Protect the carry","评分规则与数据说明":"Scoring & data sources","数据不足":"Insufficient data","分路":"Lane","对线结果分布":"Lane results","平均经济差":"Avg gold diff","平均经验差":"Avg XP diff","我走这路的胜率":"My win rate","我走这路":"My games","我的对线占优":"My lane wins","我的对位经济差":"My gold diff","对线落后时的经济变化":"Gold swings in lost lanes","遇到的对位英雄":"Lane opponents","对位英雄":"Opponent","遇到":"Faced","比赛胜率":"Win rate","我用的英雄":"My heroes","选人助手":"Draft assistant","你常遇到的":"Frequent opponents","常一起玩的人":"Regular teammates","生涯数据":"All time","玩家":"Player","一起玩":"With","一起的胜率":"Win rate with","当对手时我的胜率":"Win rate against","当对手":"Against","一起时的":"Shared","最近一起":"Last together","查看他的战绩":"View profile","匿名":"Anonymous","胜":"W","负":"L","我":"You","你":"You","最近":"Last","分钟":"min","场":"games","领先":"ahead","落后":"behind","示意图":"Example map","每一路是赢是输，":"Who won each lane?","一张图看清":"See it at a glance.","输入你的 Steam 好友 ID，查看最近比赛里上中下三路的对线结果、你和对位在 10 到 20 分钟的经济经验差距，以及英雄、位置和队友的统计。":"Enter your Steam friend ID to compare gold and XP at 10 and 20 minutes, review lane results and explore your heroes, roles and teammates.","好友 ID 在游戏内个人资料页可以找到，也可以直接粘贴 OpenDota、STRATZ 或 Dotabuff 的个人页链接，或者输入玩家名搜索。查询前请在游戏设置里打开「公开比赛数据」。":"Find your ID in your Dota profile, paste an OpenDota, STRATZ or Dotabuff link, or search by name. Enable Expose Public Match Data in Dota first.","没有符合筛选条件的比赛。":"No matches found.","清除筛选":"Reset filters","正在读取队友数据…":"Loading teammates…","没有找到一起玩过的玩家":"No teammates found","最近前期发育比平时慢":"Slower early farm","最近前期发育比平时快":"Faster early farm","败局经济回落集中在":"Gold swings in losses peak at","场是你走的这一路":"with you in that lane","场你是同位置选手":"with you in the same role","场就是你":"with you leading","场里占优":"games ahead in","分钟经济低于你平时的水平，中位数慢":"min gold below baseline. Median deficit","分钟经济高于你平时的水平，中位数快":"min gold above baseline. Median lead","场平均":"game average","场滚动":"game window","对线结果汇总":"lane results","每一项都与使用同一英雄的玩家比较。虚线代表第 50 百分位，越靠外表示相对表现越好。":"Compared with other players on this hero. The dashed line marks the median. Higher values are farther out.","虚线是":"Dashed line","竖线为平时胜率":"Baseline win rate","平均":"Avg","之前":"Previous","收起更多":"Show less","本场三路对线结果（我方基地在左下）":"Lanes with your base at bottom left","表现和对位分满分 10 分。节奏和责任满分 100 分。责任越高表示失误风险越高，展开对位详情可查看依据。":"Impact and matchups score out of 10. Tempo and liability score out of 100. Higher liability indicates greater risk. Expand a matchup for evidence.","金色 GPM / XPM 为本阶段最高。≥ 表示至少，— 表示缺失。":"Gold marks the highest GPM or XPM this phase. ≥ means at least. — means unavailable.","本阶段 Gank 数据不完整，未计入节奏分。":"Incomplete gank data excluded from tempo scores.","Gank 成功按参与击杀估算，击杀和助攻等权。≥ 表示部分助攻无法匹配目标，仅列出已识别次数。":"Ganks count kills and assists equally. ≥ counts only confirmed targets.","同路":"Lane partner","本阶段基础分":"Base score","合计限制在 0–100 分，四舍五入。":"Rounded and capped at 100.","查看复盘与解析进度":"See review and parse status","对方":"Enemy","正在读取玩家":"Loading matches for","的比赛…":"…","场均":"Avg","场里":"in total","场有详细数据":"parsed","场已解析":"parsed","共":"Total","分钟前":"min ago","小时前":"h ago","天前":"d ago","提交":"submitted","星期一":"Mon","星期二":"Tue","星期三":"Wed","星期四":"Thu","星期五":"Fri","星期六":"Sat","星期日":"Sun","OpenDota 解析完成后自动更新，请保持页面打开。录像通常保留约 14 天。缺少数据时，可在比赛页请求解析或导入录像，也可在设置中配置 STRATZ token。":"Keep this page open for automatic OpenDota updates. Replays usually expire after 14 days. Request a parse or import a replay under Matches, or add a STRATZ token in Settings.","需满足职责失误条件、责任分至少 70，且领先下一候选人至少 8 分。":"Liability requires a role-specific shortfall, a score of at least 70 and an 8-point lead over the next candidate.","同位置双方以 5 分为基准，经济占 30%、等级 20%、击杀 25%、少死 15%、助攻 10%。差距达到双方平均经济的 40%、4 级、5 次击杀、5 次死亡或 8 次助攻时，对应项计满。缺项按剩余权重计算，缺经济不评分。":"Matchup scores start at 5. Gold, levels, kills, survival and assists are weighted against the opposing role. Missing stats are excluded and gold is required.","节奏分独立计算。时段经济与经验增速分别占 25、20 分，按与十人最高值的比例计分。战斗占 35 分，取击杀数与已确认 Gank 参与次数 × 0.75 中的较高值，上限按十人最高击杀数与每 10 分钟 3 杀中的较大值计算。Gank 和开团共用 20 分，击杀和助攻均计入，按十人最高次数与每 10 分钟 2 次中的较大值封顶。两项均除以（1 + 每 10 分钟死亡次数）。无法比较 Gank 时，其余项折算为百分制。":"Gold and XP growth contribute 25 and 20 points. Combat (35) uses the higher of kills and 0.75 times confirmed gank takedowns, capped at the highest kill count or 3 per 10 minutes, whichever is greater. Ganks (20) count kills and assists, capped at the highest count or 2 per 10 minutes, whichever is greater. Deaths reduce combat credit. Scores are rescaled when gank data is unavailable.","最高分至少 35 且领先第二名至少 2 分才标出带节奏的英雄。":"The tempo leader must score at least 35 and lead by at least 2 points.","前 10 分钟按实际跨路击杀或助攻判断游走，缺少定位时参考分路。之后仅统计有多人配合的抓人，团战不算 Gank。录像按交战链判断开团，缺少交战记录时仅推算孤立击杀。":"Through minute 10, rotations use replay positions or inferred lanes. Later ganks require a coordinated pickoff. Teamfight takedowns are excluded. Replay interactions identify initiations. Without contacts only isolated kills can be estimated.","0–10 分钟含开局前击杀，10–20 分钟只统计第 10 分钟后新增数据，全局使用整场均值。STRATZ 分时使用净资产增速。":"The first phase includes pregame kills. Later phases count only new events. Full game uses match averages. STRATZ measures net worth growth.","表现和对位分为十分制，节奏和责任为百分制。表现分按位置分别侧重核心发育与伤害转化、中单节奏、三号位压制、四号位对线或游走、五号位保护。同路优势为共享收益估计，只在开局分路一致时计入。没有视野、控制或救人数据时无法衡量对应贡献。":"Impact and matchups use 10 points. Tempo and liability use 100. Role priorities are carry farm and damage, mid tempo, offlane pressure, roaming and lane protection. Missing vision, disables and saves cannot be credited.","四号位参战权重 25%，按参与击杀数除以（团队击杀数 + 1）计分，无额外参战奖励。五号位满足高参战和生存条件时可获 0.1–0.2 分，与先手救援取较高值。幕后功臣要求辅助表现至少 6.5 分。战场主宰要求核心表现至少 5.5 分且战场分唯一领先。":"Position 4 participation weighs 25%, calculated as takedowns divided by (team kills + 1), with no extra participation bonus. Position 5 can earn 0.1–0.2 for high participation and survival, taking the higher of this and play credit. Unsung hero requires 6.5. Combat MVP requires 5.5 and a unique battle lead.","20 分钟后按击杀前最近整分钟判断，己方落后至少 3000 经济时每杀加 1，击杀中期节奏掌控者另加 2，15 秒内接连击杀另加 1，仅计入核心战场分，最多加 12 分。终局阶段增速由全场均值估算。":"After 20 min, kills from at least 3,000 gold behind earn 1 point, plus 2 for killing the midgame tempo leader and 1 for follow-ups within 15 seconds. Only core battle scores receive this bonus, capped at 12. Final-phase growth uses match averages.","三号位额外检查 15–30 分钟的发育与战斗贡献。双方任一人长时间断线时，比较截止至断线前。只有队伍持续领先、个人发育充足，且击杀、对边路英雄的压制和多场团战记录均显示明显差距时，才会纳入全局责任评估。":"Offlaners are also compared on farm and combat from 15 min until a prolonged disconnect or the end of the assessment window. Sustained team advantage, adequate farm and clear gaps across kills, ganks and fights are all required.","全局表现结合整场指标和可用阶段，阶段权重按位置和时长调整。旧缓存缺少对应时间点时跳过该阶段。责任分由职责缺口 35%、对位差距 25%、劣势持续 20% 和团队风险估计 20% 构成，另计中路失控和反制减免。胜负不参与评分。":"Full-game ratings combine match totals with available phases by role and duration. Liability weighs role shortfall, matchup gap, sustained disadvantage and team risk. Match outcome does not affect the score.","中单反制按 10–20 分钟双方有效行动的比例减免，最多 20 分。击杀计 1、双方均有记录时助攻计 0.65、抓人、开团或击杀边路英雄取最大次数，每次额外计 0.5。对线大幅落后且前十分钟被对位击杀至少两次，对手中期领跑时也计入持续项。全局领跑且 20 分钟后再拿至少两杀时，持续项从 10 提至 20。":"Mid players earn credit for counterplay at 10–20 min. Repeated lane deaths to a dominant mid can increase liability when that opponent keeps setting the tempo.","一号位在第 20 分钟起至少五个整分钟落后 3000 经济且占有效采样至少一半时，降低发育权重。全队建筑伤害不超过对方两成时，以伤害、参战为主，建筑伤害仅占 5%。":"Carry farm weighs less when the team trails by 3,000 gold for at least five minutes and half of samples after 20 min. If team building damage is at most 20% of the enemy total, it counts for just 5%.","非中单被领跑的敌方中单击杀至少 3 次、占死亡至少 60%、节奏分落后至少 20 分且击杀记录完整时，责任最多减免 12 分，不转嫁给其他玩家。":"Non-mids may receive up to 12 points of relief if the leading enemy mid caused at least three deaths and 60% of their deaths, with a tempo gap of at least 20 and complete kill logs.","背锅位需符合位置条件、责任至少 70 分且领先其他候选至少 8 分。中路对线大幅落后、敌方中单中期至少 3 杀且节奏前三时加重责任。对线未大幅落后时，若中期敌方中单至少 5 杀、至多 1 死、至少 3 次抓人、开团或击杀边路英雄、领先 40 节奏分且己方中单至少 3 死，也检查中期失控。辅助必须同时有同路核心严重受压及自身多次死亡且零参战的证据，中期不单独评辅助背锅。位置或助攻不确定时标疑似。标签不代表胜负因果。":"Liability requires a role-specific failure, at least 70 points and an 8-point lead. Mid pressure can carry into later phases. Support liability requires a severely pressured lane partner and repeated deaths without participation. Uncertain roles or assists are flagged. These labels do not establish causation.","≈ 为经验推算等级，历史版本可能有差异。— 为缺失值，分时助攻来自完整的 OpenDota、STRATZ 助攻日志或录像。末段治疗按最后一个整分钟采样，终局治疗使用独立统计。分时经济来自数据源的经济曲线，全局取净资产。按当前筛选显示最近 50 场，未解析场次也占名额。":"≈ marks estimated levels. — means missing data. Phase assists use complete OpenDota or STRATZ logs, or replays. Late healing ends at the last whole minute. Final healing uses a separate total. Phase gold uses the source timeline. Final gold uses net worth. The latest 50 filtered matches include unparsed games.","准备":"Setup","：在 Dota 2 客户端「设置 → 社交」里打开「公开比赛数据」，否则查不到比赛。":": Enable Expose Public Match Data in Dota 2 under Settings → Social.","为什么很多比赛没有详细数据":"Missing stats","：每分钟经济、对线、位置、评分等数据只有录像被 OpenDota 解析过的比赛才有，而 OpenDota 不会主动解析大多数比赛。本工具默认会自动为最近两周内未解析的比赛提交解析请求，然后在后台定期检查，最多等 90 分钟；页面需要保持打开。录像大约两周后会从 Valve 服务器删除，更早的比赛基本无法再解析。如果 OpenDota 自身的解析服务出问题，请求也可能失败，可以稍后点「再试一次」。":": Detailed stats require a parsed replay. Keep the page open for up to 90 minutes while OpenDota processes recent matches. Replays usually expire after two weeks.","STRATZ":"STRATZ","：在「设置」里填入 STRATZ 的 API Token（在 stratz.com/api 用 Steam 登录后获取）后，OpenDota 没解析的比赛会先去 STRATZ 找。STRATZ 的每分钟数据是身价（当前持有的金钱加物品），OpenDota 和录像用的是累计获得的金钱，所以不同来源的比赛之间数值会有些出入，同一场比赛里的双方对比不受影响。STRATZ 没有同英雄百分位，仍可计算表现评分。STRATZ 要求一个特殊的请求头，Chrome 发不出来，如果「测试连接」失败，可以换 Firefox 打开这个页面再试。":": Sign in at stratz.com/api and enter a token in Settings. STRATZ uses net worth instead of cumulative gold and lacks hero percentiles. Try Firefox if the connection test fails.","：Dota 2 客户端看过或下载过的录像保存在 Steam 目录下的 steamapps\\common\\dota 2 beta\\game\\dota\\replays，文件名就是比赛编号。把 .dem 文件拖到页面上就能在浏览器里解析，不会上传到任何地方。分路由前 10 分钟英雄所在的位置推算。解析器目前支持到 7.42a 版本的录像，更新的版本可能读不出来。":": Drop a .dem file from Steam’s steamapps/common/dota 2 beta/game/dota/replays folder. Parsing runs locally. Lanes use the first ten minutes. Replays newer than 7.42a may not work.","小地图":"Minimap","：一律以我方基地在左下角来画，所以下方那条路始终是我方优势路、上方那条是我方劣势路。颜色表示对线结果，最粗的那条是我所在的路。":": Your base is always bottom left. The safe lane is at the bottom. The thickest line shows your lane and colors show results.","对线结果":"Lane results","：比较同一路双方在所选时间点（10 分钟、20 分钟或全局）的经济和经验。人数相同比总和，人数不同（如 2 打 1）比人均。经济领先比例等于经济差除以较高一方的经济，经验同理，两者取平均作为综合领先比例；默认综合领先 8% 以上为优势、20% 以上为碾压，落后同理为劣势、被碾压，其余为均势。所以经济领先、经验却落后差不多时会判为均势。阈值可以在筛选栏的「判定阈值」里调整。经验差会一并显示，但不参与判定。":": Gold and XP differences are normalized against the higher value and averaged. Unequal lanes use per-player figures. Default thresholds are 8% for a lead and 20% for dominance.","：选人时点对面已经亮出的英雄，按你自己有详细数据的比赛里 10 分钟的对线结果给建议：走哪一路最稳、该避开谁、对面这些英雄通常出现在你的哪一路，以及你在推荐的路上最稳的英雄。和某个英雄对线次数少时结果会往 50% 靠，不会因为一两场就下结论。":": Select revealed opponents to see suggestions based on your 10-minute lanes. Small samples are adjusted toward 50%.","状态":"Sessions","：上一把结束到下一把开始不到 1 小时，算同一次连打。「概览」里列出一次连打的第 1、2、3、4 把起各自的胜率，以及同一次连打里连输两把、连赢两把之后，和凌晨 0–5 点开的比赛的胜率（4 场以上才显示），竖线是你平时的胜率。最近一把结束不到 2 小时、刚连输两把（或这次已经打到第 4 把），而以往这种时候你的胜率比平时低 5 个百分点以上（至少 5 场），概览顶部会提醒一句。":": Matches less than an hour apart form a session. Compare win rates by game number, streak and late-night play against your baseline.","和平时的你比":"Your baseline","：拿你同一个英雄其他各局（不到 3 场时改用同一个位置，至少 4 场）每分钟经济的中位数当参照。比赛卡片上 10 分钟（20 分钟、全局时看 20 分钟）比参照快或慢 8% 以上会标出来；比赛详情的「曲线」里画出这一局和参照的差。":": Gold is compared with your median on the same hero or role. Cards highlight differences of at least 8%.","对线复盘":"Lane review","：仅在 10 分钟对线劣势且经济落后时，显示第 5 到第 10 分钟的实际经济差变化。缺少数据或变化不足 300 时不显示。":": In lost lanes with a gold deficit at 10 min, the review shows gold swings of at least 300 between minutes 5 and 10.","领先条":"Lead bars","：我（我方）在左、对手在右，条从中线往左伸（绿色）表示我领先，往右伸（红色）表示对手领先，越长差距越大。":": Green extends left for your lead. Red extends right for the enemy lead.","：选 10 分钟时看的是对线，按分路比较：比如我方优势路的 1、5 号位对对方劣势路的 3、4 号位，中路 2 号位对 2 号位；同一路优先按 1 对 3、2 对 2、4 对 5 配对，位置不齐时优先核心对核心、辅助对辅助，2 打 1 时两人都和那名对手比较。选 20 分钟或全局时按位置比较：1 号位对 1 号位，2 号位对 2 号位，依此类推。全局用的是比赛结束时的数据。":": At 10 min, lane pairings prioritize 1 vs 3, 2 vs 2 and 4 vs 5. Later views compare matching roles. Full game uses final stats.","位置（估算）":"Estimated roles","：每队按 10 分钟经济取前三为核心、后二为辅助，再结合所在分路：核心在优势路为 1 号位、中路为 2 号位、劣势路为 3 号位；辅助在劣势路为 4 号位、优势路为 5 号位，游走或打野的按剩余位置补齐。":": Farm and lane identify cores and supports. Roles 1–5 represent carry, mid, offlane, soft support and hard support.","表现评分（0–10）":"Performance (0–10)","：按位置职责综合全局与各阶段表现。胜负已知且队内五人都有评分时，唯一最高分获得 MVP 或败方 MVP。能力雷达单独使用 OpenDota 同英雄百分位。":": Ratings combine role and phase performance. A unique leader earns team MVP when the result and all five team ratings are known. Only the radar uses OpenDota hero percentiles.","某分钟的击杀和死亡":"Timed kills and deaths","：死亡只统计被敌方英雄击杀的次数；接口没有助攻的时间记录，所以分钟数据里只有击杀和死亡，助攻只在全场 KDA 里出现。":": Only deaths to enemy heroes count. Some sources provide assists only in the final KDA.","缓存与限流":"Cache and rate limits","：已解析的比赛缓存在本浏览器里，再次查询不会重复请求。免费接口大约每分钟 60 次，首次加载 100 场需要一两分钟；触发限流时会自动等待后继续。网址末尾加 #好友ID 可以直接打开某人的战绩。":": Parsed games are cached locally. Requests pause automatically when rate limited. Append #FriendID to open a profile.","备份与换设备":"Backup and transfer","：「设置 → 本机数据」可以导出备份文件，在另一台设备上导入，比如把电脑上解析的录像数据带到手机上。导入只会补充本机没有的比赛，不会覆盖已有数据。":": Export a backup under Settings → Local data. Imports add missing matches without overwriting existing data.","离线":"Offline","：通过网址打开过一次之后，没有网络时也能打开页面，显示上次查到的比赛列表和已缓存的详细数据。有新版本时页面底部会提示，点「刷新」即可更新。":": After your first visit, cached matches are available offline. Refresh when an update is offered.","备份里有已缓存的比赛详情（包括导入录像得到的数据）和最近一次的比赛列表，可以在另一台设备上导入，比如把电脑上解析的录像带到手机上。备份不包含 STRATZ token。":"Backups include cached matches, imported replay data and the latest match list. STRATZ tokens are excluded.","人均经济差":"Gold diff per player","读取中":"Loading","未请求":"Not requested","本地录像":"Local replay","场经济差向敌方倾斜":"games lost more ground","场追回部分经济":"games recovered gold","对比的时间点":"Comparison time","生成战绩海报":"Create a poster","敌方五人存活时推进":"Pushing against five living enemies","敌方四人存活":"Four alive","存活人数未确认":"Unknown defense","敌方五人存活":"All five alive","敌方至少两人阵亡":"2+ enemies dead","加权建筑伤害":"Weighted building damage","推进贡献":"Push bonus","建筑伤害":"Building damage","敌方五人存活时":"With five alive","敌方至少两人阵亡时":"With 2+ dead","建筑推进":"Building pressure","占全队":"team share","录像中敌方存活 5、4、3、2、1、0 人时，建筑伤害分别按 130%、90%、45%、20%、10%、5% 计。无法确认时按原值计。中单及辅助在敌方五人存活时造成至少 2000 建筑伤害，中单奖励 0.2–0.5 分，辅助受共享上限限制。":"Building damage counts for 130%, 90%, 45%, 20%, 10% or 5% with 5 to 0 enemies alive. Unknown intervals count at face value. For 2,000+ damage against five living enemies, mid earns 0.2–0.5 and supports share the support bonus cap.","净资产":"Net worth","净资产变化":"Net worth change","治疗量":"Healing","死亡经济损失":"Gold lost on death","英雄伤害":"Hero damage","五个位置对位":"Role matchups","全场经济差":"Final gold diff","正/反补":"LH/DN","杀/死/助":"K/D/A","杀/死":"K/D","计分板":"Scoreboard","曲线":"Charts"};
+  const strings={"对线、游走或控制":"Lane, rotation or control","对线游走":"Lane rotations","攻击者阵亡":"Attacker died","攻击中断至少 5 秒":"No further hits for 5s","反手控制后核心存活 10 秒":"Core survived 10s after a counter-disable","假眼附近敌人后续阵亡":"Enemy deaths after passing near an observer ward","阵亡前 3–15 秒曾靠近假眼，无法确认实际视野，不计分。":"Near a ward 3–15s before death. Actual vision is unknown. No score added.","持续领先至少 15,000":"Sustained lead of at least 15,000","后团队击杀权重减半":"onward, team kills carry half weight","本人击杀助攻":"Personal takedowns","逆风经济回升期间参与击杀":"Takedowns during a sustained recovery","权重提高 20%":"20% increased weight","交战承伤":"Damage taken","击杀与阵亡":"Kills and deaths","前排交战净击杀为正":"Positive frontline trades","仅统计有击杀记录的交战，承伤比例为该次交战中本人占己方承伤的比例。":"Only engagements with a takedown are counted. The percentage is the player's share of team damage taken in that engagement.","开雾击杀":"Smoke kill","推测抓人":"Estimated pickoff","摧毁敌塔":"Enemy tower destroyed","当分钟团队经济差改善":"Team gold swing that minute","中单行动与团队收益":"Mid plays and team gains","团队收益仅表示时间关联，无法确定个人因果贡献。":"Timing alone cannot establish who caused a team gain.","抓人":"Pickoffs","其中推算":"Estimated","团战击杀参与":"Fight takedowns","开团":"Initiations","交战类型未确认":"Unclassified engagements","录像定位":"Replay location","分路推算":"Inferred from lanes","辅助跨路记录":"Support lane visits","核心在原路":"Core on home lane","未确认击杀参与":"No verified takedown","原路兵线正补":"Home lane last hits","控制攻击者":"Disabled attacker","存活情况未知":"Survival unknown","15 秒内阵亡":"Died within 15s","存活 15 秒":"Survived 15s","伤害反击":"Retaliated","未记录反击或治疗":"No counter or heal logged","兵线正补":"Lane last hits","核心集中受击":"Core damage bursts","换血扣分减免":"Trading deduction reduced by","控制或治疗≥100":"Disable or heal ≥100","前十分钟，5 秒内累计受到至少 250 点英雄伤害。记录配对辅助的应对及受击达标后 15 秒内的结果。":"First 10 minutes, at least 250 hero damage in 5s. Shows paired support responses and outcomes in the 15s after the threshold.","己方核心":"Allied core","野怪正补":"Neutral kills","敌方对线核心":"Opposing lane core","部分记录":"Partial log","己方配对辅助":"Paired support","未记录对攻击者的反击":"No retaliation recorded","首次反击":"First retaliation","辅助在附近":"Support nearby","采样时辅助不在附近":"Support outside sampled range","有控制":"Disable","有治疗":"Heal","前十分钟兵线正补":"Core lane creep kills at 10 min","每两分钟一组":"Two-minute intervals","跟进控制":"Follow-up disable on","先手控制":"Opening disable on","跟进":"followed up","后击杀":"later, target killed","低血量治疗":"Low-HP heal on","存活至少 10 秒":"Survived at least 10s","控制与救援":"Setups and saves","辅助同路奖励最多 0.2 分，协作、推进和囤野共用 0.3 分上限。四号位按对线、游走、控制救援择优计入职责分。五号位先手与救援各计 1 点，核心获救后 10 秒内参与击杀计 1.5 点，补控计半点，每满 1 点奖励 0.1 分。辅助全局前 4 波囤野每波加 0.025 分，之后每波加 0.01 分，最多 0.15 分。":"Shared lane credit is capped at 0.2. Support teamwork, siege and stacks share a 0.3 cap. Position 4 takes the best of lane, rotation and control impact. For position 5, setups and saves earn one unit, a healed core participating in a takedown within 10s earns 1.5, follow-ups half a unit. Each whole unit awards 0.1. Supports earn 0.025 per camp for the first four stacks and 0.01 thereafter, up to 0.15 overall.","前十分钟同路英雄伤害":"Lane hero damage, first 10 min","输出 / 承伤":"Dealt / taken","己方辅助合计":"Allied supports","敌方辅助合计":"Enemy supports","核心承伤":"Damage to core","来自敌方辅助":"From enemy supports","本人输出 / 承伤":"Personal damage dealt / taken","核心持续受压，辅助换血较少":"Core under pressure with limited support trading","对线子项调整":"Lane component adjustment","受压时段":"Pressure windows","20 分钟后 ·":"After 20 min ·","Gank 助攻提升战斗分":"Combat gain from gank assists","核心附近":"Near core","对线优势系数":"Lane advantage factor","有利交换":"Favorable trades","生存项减计阵亡":"Deaths discounted in survival","战前净资产占比":"Pre-fight net worth share","战前累计收入占比":"Pre-fight income share","团战伤害占比":"Fight damage share","双方阵亡核心人数差至少 2 人":"Core losses differed by at least two","团战伤害转化":"Fight damage efficiency","场有效团战":"eligible fights","控制秒数":"Stun seconds","囤野次数":"Stacks","控制后 12 秒净击杀为正":"Positive kill trades within 12s of control","逆风团战控制":"Control in a fight from behind","连续击杀团战控制":"Control in a multi-kill fight","治疗后 10 秒内参与击杀":"Takedown within 10s of healing","确认开团":"Confirmed fight initiations","排除独立交战阵亡":"Deaths in separate engagements excluded","控制后交战收益":"Post-control exchanges","持续控制贡献":"Sustained control","囤野加分":"Stack credit","伤害转化":"Damage efficiency","击杀助攻与游走":"Takedowns and rotations","对手节奏限制":"Opposing tempo suppression","压制":"Pressure","对线表现":"Lane performance","协作":"Teamwork","基地停留":"Time in base","行为影响":"Conduct impact","全局基础":"Match base","阶段均分":"Phase average","评分明细":"Rating breakdown","可用权重":"Available weight","部分数据受限":"Limited evidence","同路加分":"Lane credit","最近距离":"Closest distance","击杀参与":"Takedowns","未确认位移":"Movement unconfirmed","位移":"Distance moved","附近友军":"Nearby allies","随后参与击杀":"Subsequent takedowns","技能":"Abilities","物品":"Items","交战片段":"Fight samples","施法与物品时间":"Ability and item timings","附近友军 / 敌军":"Nearby allies / enemies","TP 位移记录":"TP movement","录像细节 · TP 与交战":"Replay details · TPs and fights","TP 显示确认位移次数 / 卷轴使用次数。附近人数取位移后 2000 范围，击杀参与统计随后 15 秒。":"TP shows observed jumps / scroll uses. Nearby heroes are within 2,000 units after the jump. Takedowns cover the next 15 seconds.","交战以多人聚集时的阵亡为中心，统计前 5 秒至后 15 秒。血蓝取片段起点，距离为存活时到该地点的最小值。片段内数据可能包含其他地点的行为。":"Samples run from 5 seconds before a group fight death to 15 seconds after. HP and mana are starting values. Distance is the closest approach while alive. Stats can include activity elsewhere.","数据来源":"Data sources","数值差异":"Differences","采用":"Using","全局覆盖":"Final stat coverage","跨来源一致字段":"Matching fields across sources","仅比较可核对的终局字段。计时和取整也会产生差异。":"Only comparable final stats are checked. Timing and rounding can also cause differences.","双倍伤害":"Double damage","急速":"Haste","幻象":"Illusion","隐身":"Invisibility","恢复":"Regeneration","赏金":"Bounty","奥术":"Arcane","圣水":"Water","智慧":"Wisdom","护盾":"Shield","眩晕时长":"Stun time","堆叠野怪":"Creeps stacked","侦查守卫":"Observer wards","岗哨守卫":"Sentry wards","反眼":"Dewards","神符记录":"Rune log","关键装备记录":"Key items","插眼":"Wards","叠野":"Stacks","神符":"Runes","视野、叠野与装备":"Vision, stacks and items","神符 / 智慧":"Runes / Wisdom","眼位按侦查 / 岗哨排列，智慧符单列。展开英雄查看时间，反眼括号内为该眼存活时间。":"Wards are listed as observers / sentries. Wisdom runes are separate. Expand a hero for timings. Dewards show ward lifetime in parentheses.","装备时间来自购买日志，可能包含合成记录。叠野统计营地次数。":"Item times come from purchase logs and can include combinations. Stacks count camps.","未标明来源":"Unspecified source","团战记录":"Fights","目标事件":"Objectives","伤害去向":"Damage dealt to","承伤来源":"Damage taken from","击杀目标":"Kills against","技能使用":"Ability uses","物品使用":"Item uses","技能目标":"Ability targets","伤害明细":"Damage breakdown","全局伤害与技能":"Match damage and abilities","技能与物品":"Abilities and items","一血":"First blood","击杀肉山":"Roshan slain","拾取不朽盾":"Aegis picked up","抢夺不朽盾":"Aegis stolen","遗迹":"Ancient","近战兵营":"Melee barracks","远程兵营":"Ranged barracks","建筑":"Building","被摧毁":"destroyed","阵亡":"Deaths","经济差变化":"Gold swing","经验差变化":"XP swing","买活":"Buybacks","经济变化":"Gold change","经验变化":"XP change","团战与关键目标":"Fights and objectives","目标明细按单位记录，可能包含幻象，与终局伤害统计有差异。":"Unit logs can include illusions and differ from final hero damage.","己方在前，差值以己方为准。团战按结束时间归入阶段，时间可能重叠。":"Your team is listed first. Swings use your perspective. Fights are grouped by end time and can overlap.","人均经济":"Gold per player","人均经验":"XP per player","持平":"even","GPM / XPM · Gank · 评分依据见对位详情":"Expand matchups for GPM, XPM, ganks and scoring.","AI 复盘":"AI review","参与与资源":"Participation & farm","资源分配或关键团战参与异常":"Farm or fight participation flagged","仅列线索，未扣分":"For review only. No penalty","录像不能确认主观意图，需结合分工、兵线与技能状态判断":"Intent is unknown. Check roles, wave position and cooldowns","边路长期以少打多":"Frequently outnumbered in lane","长时间停留基地，参与受限":"Extended inactivity in base","参与异常":"Participation anomaly","存活时在己方基地近乎静止，补刀、伤害、击杀和助攻均未增长":"Alive and stationary in base with no additional last hits, damage, kills or assists","净资产曾超过五千，结束前连续至少三十秒低于一百":"Net worth reached 5,000 and ended below 100 for at least 30 seconds","表现分调整":"Performance adjustment","可能存在掉线，无法据此判断主观意图":"A disconnect is possible. Intent cannot be determined","中路多次阵亡，后续贡献偏低":"Repeated mid deaths and low follow-up impact","中期经济领先被反超":"Mid-game farm lead lost","战绩追踪":"Tracker","三路对线、对位差距和前期表现":"Lanes, matchups and early game","好友 ID、个人页链接或玩家名":"Friend ID, profile URL or name","全部（不含加速）":"Non-Turbo","全部（含加速）":"All modes","只看天梯":"Ranked only","只看加速":"Turbo only","模式":"Mode","设置":"Settings","查询":"Search","API Key（可选，留空即可）":"API key (optional)","自动请求解析最近两周内还没解析的比赛，并在后台等待结果":"Automatically request missing parses from the last two weeks and check for results in the background.","STRATZ（可选的第二数据源）":"STRATZ (optional)","在 stratz.com/api 用 Steam 登录后获取":"Sign in at stratz.com/api","测试连接":"Test connection","连接成功":"Connected","扩展字段":"Optional fields","查询时检查扩展字段":"Checking optional fields on query","OpenDota 没解析的比赛，先去 STRATZ 找":"Check STRATZ for unparsed matches","token 只保存在这个浏览器里。":"Your token stays in this browser.","本机数据":"Local data","导出备份":"Export backup","导入备份":"Import backup","清除缓存":"Clear cache","完成":"Done","更换玩家或设置":"Player & settings","更新记录":"Changelog","更新":"Refresh","最近查看":"Recent players","清除":"Clear","回到顶部":"Back to top","松开即可导入录像":"Drop replays here","使用说明与计算口径":"Guide & methodology","源代码":"Source","版本":"Version","传奇":"Legend","万古流芳":"Ancient","超凡入圣":"Divine","冠绝一世":"Immortal","中军":"Archon","卫士":"Guardian","先锋":"Herald","骑士":"Crusader","好友 ID":"Friend ID","生成战绩":"Create","海报":"poster","生涯胜率":"Career win rate","概览":"Overview","比赛":"Matches","英雄":"Heroes","复盘":"Review","对线":"Lanes","选人":"Draft","队友":"Teammates","筛选":"Filters","全局":"Full game","所有英雄":"All heroes","所有位置":"All roles","胜负不限":"All results","只看胜场":"Wins","只看负场":"Losses","对线结果不限":"All lanes","对位结果不限":"All matchups","对线占优率":"Lane win rate","对线占优":"Lane won","对线均势":"Even lane","对线落后":"Lane lost","对位占优":"Matchup won","对位均势":"Even matchup","对位落后":"Matchup lost","判定阈值":"Thresholds","经济和经验领先比例的平均值":"Average gold and XP lead (%)","解析详情":"Parse details","已解析":"Parsed","排队":"Queued","失败":"Failed","可能过期":"Possibly expired","查看比赛":"View matches","未解析":"Unparsed","要点":"Insights","败局归因":"Loss breakdown","已评估":"Reviewed","场败局":"losses","场次":"Games","合计":"Total","队友背锅":"Ally at fault","敌方掌控节奏":"Enemy tempo lead","按全局复盘统计":"Full-game ratings","不含本人":"Excludes you","两项重合":"Overlap","胜负局对比":"Wins vs losses","强项和弱项":"Strengths & weaknesses","我方三路":"Our lanes","劣势路":"Offlane","优势路":"Safe lane","中路":"Mid","占优":"Ahead","被碾压":"Crushed","碾压":"Dominant","优势":"Ahead","均势":"Even","劣势":"Behind","个人对位":"My matchup","对位详情":"Matchup details","对位分":"Rating","对位":"Matchup","经济差":"Gold diff","经验差":"XP diff","我减对位":"you vs opponent","经济":"Gold","经验":"XP","正补":"LH","反补":"DN","击杀":"Kills","死亡":"Deaths","战绩":"Record","胜率":"Win rate","场均击杀、死亡、助攻":"Average K/D/A","参战率":"KP","表现评分":"Performance rating","能力":"Skills","同英雄百分位":"Hero percentiles","发育":"Farm","生存":"Survival","助攻":"Assists","输出":"Damage","推进":"Push","对线和胜负":"Lane vs result","常用英雄":"Most played","位置":"Role","估算":"Estimated","走势":"Trends","连打状态":"Sessions","一次连打的第几把":"Game in session","连输、连赢之后":"After streaks","连输两把之后":"After two losses","连赢两把之后":"After two wins","分路经济差":"Lane gold diff","赢了比赛":"Won","输了比赛":"Lost","导入录像":"Import replay","仅本机解析":"Processed locally","录像在哪？":"Find replays","拖入 .dem 文件，或从 Steam 安装目录选择。录像不会上传。":"Drop .dem files here or choose them from Steam. Replays stay on your device.","紧凑列表":"Compact","导出":"Export","今天":"Today","昨天":"Yesterday","全英雄选择":"All Pick","夜魇":"Dire","天辉":"Radiant","比平时慢":"Below baseline","比平时快":"Above baseline","人组排":"stack","评分":"Rating","参战":"KP","伤害":"Damage","战况":"Summary","天梯":"Ranked","全路":"All lanes","加速模式":"Turbo","败方MVP":"Losing MVP","这场还没有对线数据":"No lane data yet","解析排队中":"Parse queued","自动刷新":"Auto-refresh","解析请求被拒绝":"Parse request declined","再试一次":"Retry","加载更多":"Load more","剩余":"Remaining","最近一场":"Last played","左右滑动":"Swipe","上一场":"Previous","下一场":"Next","更早的比赛":"Earlier match","更新的比赛":"Later match","按对方死亡数估算":"Estimated from enemy deaths","节奏掌控者":"Tempo leader","战场主宰":"Combat MVP","幕后功臣":"Unsung hero","疑似背锅位":"Possible liability","背锅位":"Liability","全局复盘":"Match review","基于比赛数据推断":"Based on match data","展开查看依据":"Expand for evidence","失利关键":"Key factor in defeat","获胜关键":"Key factor in victory","胜方关键贡献":"Winning contribution","对线保障":"Lane support","主要责任":"Responsibility","无明确责任人":"No clear liability","个人作用":"Your impact","发育受限":"Limited farm","阶段节奏":"Tempo by phase","无明显主导":"No clear leader","关键节点":"Key moments","最大领先":"Peak lead","最大劣势":"Largest deficit","阶段领跑":"Phase leader","无人符合条件":"No qualifying player","节奏排行与发育领先者":"Tempo and farm leaders","最高":"leader","敌方":"Enemy","己方":"Allies","我方":"Our","等级":"Lvl","节奏":"Tempo","表现":"Impact","责任分":"Liability score","责任":"Liability","阶段对比":"Phase comparison","累计经济":"Total gold","职责缺口":"Role shortfall","对位差距":"Matchup gap","风险":"Risk","核心发育与输出":"Carry farm & damage","我自己":"You","中路节奏":"Mid tempo","压制敌方核心":"Pressure enemy carry","对线与游走":"Laning & roaming","贡献减免":"Impact credit","保护核心":"Protect the carry","评分规则与数据说明":"Scoring & data sources","数据不足":"Insufficient data","分路":"Lane","对线结果分布":"Lane results","平均经济差":"Avg gold diff","平均经验差":"Avg XP diff","我走这路的胜率":"My win rate","我走这路":"My games","我的对线占优":"My lane wins","我的对位经济差":"My gold diff","对线落后时的经济变化":"Gold swings in lost lanes","遇到的对位英雄":"Lane opponents","对位英雄":"Opponent","遇到":"Faced","比赛胜率":"Win rate","我用的英雄":"My heroes","选人助手":"Draft assistant","你常遇到的":"Frequent opponents","常一起玩的人":"Regular teammates","生涯数据":"All time","玩家":"Player","一起玩":"With","一起的胜率":"Win rate with","当对手时我的胜率":"Win rate against","当对手":"Against","一起时的":"Shared","最近一起":"Last together","查看他的战绩":"View profile","匿名":"Anonymous","胜":"W","负":"L","我":"You","你":"You","最近":"Last","分钟":"min","场":"games","领先":"ahead","落后":"behind","示意图":"Example map","每一路是赢是输，":"Who won each lane?","一张图看清":"See it at a glance.","输入你的 Steam 好友 ID，查看最近比赛里上中下三路的对线结果、你和对位在 10 到 20 分钟的经济经验差距，以及英雄、位置和队友的统计。":"Enter your Steam friend ID to compare gold and XP at 10 and 20 minutes, review lane results and explore your heroes, roles and teammates.","好友 ID 在游戏内个人资料页可以找到，也可以直接粘贴 OpenDota、STRATZ 或 Dotabuff 的个人页链接，或者输入玩家名搜索。查询前请在游戏设置里打开「公开比赛数据」。":"Find your ID in your Dota profile, paste an OpenDota, STRATZ or Dotabuff link, or search by name. Enable Expose Public Match Data in Dota first.","没有符合筛选条件的比赛。":"No matches found.","清除筛选":"Reset filters","正在读取队友数据…":"Loading teammates…","没有找到一起玩过的玩家":"No teammates found","最近前期发育比平时慢":"Slower early farm","最近前期发育比平时快":"Faster early farm","败局经济回落集中在":"Gold swings in losses peak at","场是你走的这一路":"with you in that lane","场你是同位置选手":"with you in the same role","场就是你":"with you leading","场里占优":"games ahead in","分钟经济低于你平时的水平，中位数慢":"min gold below baseline. Median deficit","分钟经济高于你平时的水平，中位数快":"min gold above baseline. Median lead","场平均":"game average","场滚动":"game window","对线结果汇总":"lane results","每一项都与使用同一英雄的玩家比较。虚线代表第 50 百分位，越靠外表示相对表现越好。":"Compared with other players on this hero. The dashed line marks the median. Higher values are farther out.","虚线是":"Dashed line","竖线为平时胜率":"Baseline win rate","平均":"Avg","之前":"Previous","收起更多":"Show less","本场三路对线结果（我方基地在左下）":"Lanes with your base at bottom left","表现和对位分满分 10 分。节奏和责任满分 100 分。责任越高表示失误风险越高，展开对位详情可查看依据。":"Impact and matchups score out of 10. Tempo and liability score out of 100. Higher liability indicates greater risk. Expand a matchup for evidence.","金色 GPM / XPM 为本阶段最高。≥ 表示至少，— 表示缺失。":"Gold marks the highest GPM or XPM this phase. ≥ means at least. — means unavailable.","本阶段 Gank 数据不完整，未计入节奏分。":"Incomplete gank data excluded from tempo scores.","Gank 成功按参与击杀估算，击杀和助攻等权。≥ 表示部分助攻无法匹配目标，仅列出已识别次数。":"Ganks count kills and assists equally. ≥ counts only confirmed targets.","同路":"Lane partner","本阶段基础分":"Base score","合计限制在 0–100 分，四舍五入。":"Rounded and capped at 100.","查看复盘与解析进度":"See review and parse status","对方":"Enemy","正在读取玩家":"Loading matches for","的比赛…":"…","场均":"Avg","场里":"in total","场有详细数据":"parsed","场已解析":"parsed","共":"Total","分钟前":"min ago","小时前":"h ago","天前":"d ago","提交":"submitted","星期一":"Mon","星期二":"Tue","星期三":"Wed","星期四":"Thu","星期五":"Fri","星期六":"Sat","星期日":"Sun","OpenDota 解析完成后自动更新，请保持页面打开。录像通常保留约 14 天。缺少数据时，可在比赛页请求解析或导入录像，也可在设置中配置 STRATZ token。":"Keep this page open for automatic OpenDota updates. Replays usually expire after 14 days. Request a parse or import a replay under Matches, or add a STRATZ token in Settings.","需满足职责失误条件、责任分至少 70，且领先下一候选人至少 8 分。":"Liability requires a role-specific shortfall, a score of at least 70 and an 8-point lead over the next candidate.","同位置双方以 5 分为基准，经济占 30%、等级 20%、击杀 25%、少死 15%、助攻 10%。差距达到双方平均经济的 40%、4 级、5 次击杀、5 次死亡或 8 次助攻时，对应项计满。缺项按剩余权重计算，缺经济不评分。":"Matchup scores start at 5. Gold, levels, kills, survival and assists are weighted against the opposing role. Missing stats are excluded and gold is required.","节奏分独立计算。时段经济与经验增速分别占 25、20 分，按与十人最高值的比例计分。战斗占 35 分，取击杀数与已确认 Gank 参与次数 × 0.75 中的较高值，上限按十人最高击杀数与每 10 分钟 3 杀中的较大值计算。Gank 和开团共用 20 分，击杀和助攻均计入，按十人最高次数与每 10 分钟 2 次中的较大值封顶。两项均除以（1 + 每 10 分钟死亡次数）。无法比较 Gank 时，其余项折算为百分制。":"Gold and XP growth contribute 25 and 20 points. Combat (35) uses the higher of kills and 0.75 times confirmed gank takedowns, capped at the highest kill count or 3 per 10 minutes, whichever is greater. Ganks (20) count kills and assists, capped at the highest count or 2 per 10 minutes, whichever is greater. Deaths reduce combat credit. Scores are rescaled when gank data is unavailable.","最高分至少 35 且领先第二名至少 2 分才标出带节奏的英雄。":"The tempo leader must score at least 35 and lead by at least 2 points.","前 10 分钟按实际跨路击杀或助攻判断游走，缺少定位时参考分路。之后仅统计有多人配合的抓人，团战不算 Gank。录像按交战链判断开团，缺少交战记录时仅推算孤立击杀。":"Through minute 10, rotations use replay positions or inferred lanes. Later ganks require a coordinated pickoff. Teamfight takedowns are excluded. Replay interactions identify initiations. Without contacts only isolated kills can be estimated.","0–10 分钟含开局前击杀，10–20 分钟只统计第 10 分钟后新增数据，全局使用整场均值。STRATZ 分时使用净资产增速。":"The first phase includes pregame kills. Later phases count only new events. Full game uses match averages. STRATZ measures net worth growth.","表现和对位分为十分制，节奏和责任为百分制。表现分按位置分别侧重核心发育与伤害转化、中单节奏、三号位压制、四号位对线或游走、五号位保护。同路优势为共享收益估计，只在开局分路一致时计入。没有视野、控制或救人数据时无法衡量对应贡献。":"Impact and matchups use 10 points. Tempo and liability use 100. Role priorities are carry farm and damage, mid tempo, offlane pressure, roaming and lane protection. Missing vision, disables and saves cannot be credited.","四号位参战权重 25%，按参与击杀数除以（团队击杀数 + 1）计分，无额外参战奖励。五号位满足高参战和生存条件时可获 0.1–0.2 分，与先手救援取较高值。幕后功臣要求辅助表现至少 6.5 分。战场主宰要求核心表现至少 5.5 分且战场分唯一领先。":"Position 4 participation weighs 25%, calculated as takedowns divided by (team kills + 1), with no extra participation bonus. Position 5 can earn 0.1–0.2 for high participation and survival, taking the higher of this and play credit. Unsung hero requires 6.5. Combat MVP requires 5.5 and a unique battle lead.","20 分钟后按击杀前最近整分钟判断，己方落后至少 3000 经济时每杀加 1，击杀中期节奏掌控者另加 2，15 秒内接连击杀另加 1，仅计入核心战场分，最多加 12 分。终局阶段增速由全场均值估算。":"After 20 min, kills from at least 3,000 gold behind earn 1 point, plus 2 for killing the midgame tempo leader and 1 for follow-ups within 15 seconds. Only core battle scores receive this bonus, capped at 12. Final-phase growth uses match averages.","三号位额外检查 15–30 分钟的发育与战斗贡献。双方任一人长时间断线时，比较截止至断线前。只有队伍持续领先、个人发育充足，且击杀、对边路英雄的压制和多场团战记录均显示明显差距时，才会纳入全局责任评估。":"Offlaners are also compared on farm and combat from 15 min until a prolonged disconnect or the end of the assessment window. Sustained team advantage, adequate farm and clear gaps across kills, ganks and fights are all required.","全局表现结合整场指标和可用阶段，阶段权重按位置和时长调整。旧缓存缺少对应时间点时跳过该阶段。责任分由职责缺口 35%、对位差距 25%、劣势持续 20% 和团队风险估计 20% 构成，另计中路失控和反制减免。胜负不参与评分。":"Full-game ratings combine match totals with available phases by role and duration. Liability weighs role shortfall, matchup gap, sustained disadvantage and team risk. Match outcome does not affect the score.","中单反制按 10–20 分钟双方有效行动的比例减免，最多 20 分。击杀计 1、双方均有记录时助攻计 0.65、抓人、开团或击杀边路英雄取最大次数，每次额外计 0.5。对线大幅落后且前十分钟被对位击杀至少两次，对手中期领跑时也计入持续项。全局领跑且 20 分钟后再拿至少两杀时，持续项从 10 提至 20。":"Mid players earn credit for counterplay at 10–20 min. Repeated lane deaths to a dominant mid can increase liability when that opponent keeps setting the tempo.","一号位在第 20 分钟起至少五个整分钟落后 3000 经济且占有效采样至少一半时，降低发育权重。全队建筑伤害不超过对方两成时，以伤害、参战为主，建筑伤害仅占 5%。":"Carry farm weighs less when the team trails by 3,000 gold for at least five minutes and half of samples after 20 min. If team building damage is at most 20% of the enemy total, it counts for just 5%.","非中单被领跑的敌方中单击杀至少 3 次、占死亡至少 60%、节奏分落后至少 20 分且击杀记录完整时，责任最多减免 12 分，不转嫁给其他玩家。":"Non-mids may receive up to 12 points of relief if the leading enemy mid caused at least three deaths and 60% of their deaths, with a tempo gap of at least 20 and complete kill logs.","背锅位需符合位置条件、责任至少 70 分且领先其他候选至少 8 分。中路对线大幅落后、敌方中单中期至少 3 杀且节奏前三时加重责任。对线未大幅落后时，若中期敌方中单至少 5 杀、至多 1 死、至少 3 次抓人、开团或击杀边路英雄、领先 40 节奏分且己方中单至少 3 死，也检查中期失控。辅助必须同时有同路核心严重受压及自身多次死亡且零参战的证据，中期不单独评辅助背锅。位置或助攻不确定时标疑似。标签不代表胜负因果。":"Liability requires a role-specific failure, at least 70 points and an 8-point lead. Mid pressure can carry into later phases. Support liability requires a severely pressured lane partner and repeated deaths without participation. Uncertain roles or assists are flagged. These labels do not establish causation.","≈ 为经验推算等级，历史版本可能有差异。— 为缺失值，分时助攻来自完整的 OpenDota、STRATZ 助攻日志或录像。末段治疗按最后一个整分钟采样，终局治疗使用独立统计。分时经济来自数据源的经济曲线，全局取净资产。按当前筛选显示最近 50 场，未解析场次也占名额。":"≈ marks estimated levels. — means missing data. Phase assists use complete OpenDota or STRATZ logs, or replays. Late healing ends at the last whole minute. Final healing uses a separate total. Phase gold uses the source timeline. Final gold uses net worth. The latest 50 filtered matches include unparsed games.","准备":"Setup","：在 Dota 2 客户端「设置 → 社交」里打开「公开比赛数据」，否则查不到比赛。":": Enable Expose Public Match Data in Dota 2 under Settings → Social.","为什么很多比赛没有详细数据":"Missing stats","：每分钟经济、对线、位置、评分等数据只有录像被 OpenDota 解析过的比赛才有，而 OpenDota 不会主动解析大多数比赛。本工具默认会自动为最近两周内未解析的比赛提交解析请求，然后在后台定期检查，最多等 90 分钟；页面需要保持打开。录像大约两周后会从 Valve 服务器删除，更早的比赛基本无法再解析。如果 OpenDota 自身的解析服务出问题，请求也可能失败，可以稍后点「再试一次」。":": Detailed stats require a parsed replay. Keep the page open for up to 90 minutes while OpenDota processes recent matches. Replays usually expire after two weeks.","STRATZ":"STRATZ","：在「设置」里填入 STRATZ 的 API Token（在 stratz.com/api 用 Steam 登录后获取）后，OpenDota 没解析的比赛会先去 STRATZ 找。STRATZ 的每分钟数据是身价（当前持有的金钱加物品），OpenDota 和录像用的是累计获得的金钱，所以不同来源的比赛之间数值会有些出入，同一场比赛里的双方对比不受影响。STRATZ 没有同英雄百分位，仍可计算表现评分。STRATZ 要求一个特殊的请求头，Chrome 发不出来，如果「测试连接」失败，可以换 Firefox 打开这个页面再试。":": Sign in at stratz.com/api and enter a token in Settings. STRATZ uses net worth instead of cumulative gold and lacks hero percentiles. Try Firefox if the connection test fails.","：Dota 2 客户端看过或下载过的录像保存在 Steam 目录下的 steamapps\\common\\dota 2 beta\\game\\dota\\replays，文件名就是比赛编号。把 .dem 文件拖到页面上就能在浏览器里解析，不会上传到任何地方。分路由前 10 分钟英雄所在的位置推算。解析器目前支持到 7.42a 版本的录像，更新的版本可能读不出来。":": Drop a .dem file from Steam’s steamapps/common/dota 2 beta/game/dota/replays folder. Parsing runs locally. Lanes use the first ten minutes. Replays newer than 7.42a may not work.","小地图":"Minimap","：一律以我方基地在左下角来画，所以下方那条路始终是我方优势路、上方那条是我方劣势路。颜色表示对线结果，最粗的那条是我所在的路。":": Your base is always bottom left. The safe lane is at the bottom. The thickest line shows your lane and colors show results.","对线结果":"Lane results","：比较同一路双方在所选时间点（10 分钟、20 分钟或全局）的经济和经验。人数相同比总和，人数不同（如 2 打 1）比人均。经济领先比例等于经济差除以较高一方的经济，经验同理，两者取平均作为综合领先比例；默认综合领先 8% 以上为优势、20% 以上为碾压，落后同理为劣势、被碾压，其余为均势。所以经济领先、经验却落后差不多时会判为均势。阈值可以在筛选栏的「判定阈值」里调整。经验差会一并显示，但不参与判定。":": Gold and XP differences are normalized against the higher value and averaged. Unequal lanes use per-player figures. Default thresholds are 8% for a lead and 20% for dominance.","：选人时点对面已经亮出的英雄，按你自己有详细数据的比赛里 10 分钟的对线结果给建议：走哪一路最稳、该避开谁、对面这些英雄通常出现在你的哪一路，以及你在推荐的路上最稳的英雄。和某个英雄对线次数少时结果会往 50% 靠，不会因为一两场就下结论。":": Select revealed opponents to see suggestions based on your 10-minute lanes. Small samples are adjusted toward 50%.","状态":"Sessions","：上一把结束到下一把开始不到 1 小时，算同一次连打。「概览」里列出一次连打的第 1、2、3、4 把起各自的胜率，以及同一次连打里连输两把、连赢两把之后，和凌晨 0–5 点开的比赛的胜率（4 场以上才显示），竖线是你平时的胜率。最近一把结束不到 2 小时、刚连输两把（或这次已经打到第 4 把），而以往这种时候你的胜率比平时低 5 个百分点以上（至少 5 场），概览顶部会提醒一句。":": Matches less than an hour apart form a session. Compare win rates by game number, streak and late-night play against your baseline.","和平时的你比":"Your baseline","：拿你同一个英雄其他各局（不到 3 场时改用同一个位置，至少 4 场）每分钟经济的中位数当参照。比赛卡片上 10 分钟（20 分钟、全局时看 20 分钟）比参照快或慢 8% 以上会标出来；比赛详情的「曲线」里画出这一局和参照的差。":": Gold is compared with your median on the same hero or role. Cards highlight differences of at least 8%.","对线复盘":"Lane review","：仅在 10 分钟对线劣势且经济落后时，显示第 5 到第 10 分钟的实际经济差变化。缺少数据或变化不足 300 时不显示。":": In lost lanes with a gold deficit at 10 min, the review shows gold swings of at least 300 between minutes 5 and 10.","领先条":"Lead bars","：我（我方）在左、对手在右，条从中线往左伸（绿色）表示我领先，往右伸（红色）表示对手领先，越长差距越大。":": Green extends left for your lead. Red extends right for the enemy lead.","：选 10 分钟时看的是对线，按分路比较：比如我方优势路的 1、5 号位对对方劣势路的 3、4 号位，中路 2 号位对 2 号位；同一路优先按 1 对 3、2 对 2、4 对 5 配对，位置不齐时优先核心对核心、辅助对辅助，2 打 1 时两人都和那名对手比较。选 20 分钟或全局时按位置比较：1 号位对 1 号位，2 号位对 2 号位，依此类推。全局用的是比赛结束时的数据。":": At 10 min, lane pairings prioritize 1 vs 3, 2 vs 2 and 4 vs 5. Later views compare matching roles. Full game uses final stats.","位置（估算）":"Estimated roles","：每队按 10 分钟经济取前三为核心、后二为辅助，再结合所在分路：核心在优势路为 1 号位、中路为 2 号位、劣势路为 3 号位；辅助在劣势路为 4 号位、优势路为 5 号位，游走或打野的按剩余位置补齐。":": Farm and lane identify cores and supports. Roles 1–5 represent carry, mid, offlane, soft support and hard support.","表现评分（0–10）":"Performance (0–10)","：按位置职责综合全局与各阶段表现。胜负已知且队内五人都有评分时，唯一最高分获得 MVP 或败方 MVP。能力雷达单独使用 OpenDota 同英雄百分位。":": Ratings combine role and phase performance. A unique leader earns team MVP when the result and all five team ratings are known. Only the radar uses OpenDota hero percentiles.","某分钟的击杀和死亡":"Timed kills and deaths","：死亡只统计被敌方英雄击杀的次数；接口没有助攻的时间记录，所以分钟数据里只有击杀和死亡，助攻只在全场 KDA 里出现。":": Only deaths to enemy heroes count. Some sources provide assists only in the final KDA.","缓存与限流":"Cache and rate limits","：已解析的比赛缓存在本浏览器里，再次查询不会重复请求。免费接口大约每分钟 60 次，首次加载 100 场需要一两分钟；触发限流时会自动等待后继续。网址末尾加 #好友ID 可以直接打开某人的战绩。":": Parsed games are cached locally. Requests pause automatically when rate limited. Append #FriendID to open a profile.","备份与换设备":"Backup and transfer","：「设置 → 本机数据」可以导出备份文件，在另一台设备上导入，比如把电脑上解析的录像数据带到手机上。导入只会补充本机没有的比赛，不会覆盖已有数据。":": Export a backup under Settings → Local data. Imports add missing matches without overwriting existing data.","离线":"Offline","：通过网址打开过一次之后，没有网络时也能打开页面，显示上次查到的比赛列表和已缓存的详细数据。有新版本时页面底部会提示，点「刷新」即可更新。":": After your first visit, cached matches are available offline. Refresh when an update is offered.","备份里有已缓存的比赛详情（包括导入录像得到的数据）和最近一次的比赛列表，可以在另一台设备上导入，比如把电脑上解析的录像带到手机上。备份不包含 STRATZ token。":"Backups include cached matches, imported replay data and the latest match list. STRATZ tokens are excluded.","人均经济差":"Gold diff per player","读取中":"Loading","未请求":"Not requested","本地录像":"Local replay","场经济差向敌方倾斜":"games lost more ground","场追回部分经济":"games recovered gold","对比的时间点":"Comparison time","生成战绩海报":"Create a poster","敌方五人存活时推进":"Pushing against five living enemies","敌方四人存活":"Four alive","存活人数未确认":"Unknown defense","敌方五人存活":"All five alive","敌方至少两人阵亡":"2+ enemies dead","加权建筑伤害":"Weighted building damage","推进贡献":"Push bonus","建筑伤害":"Building damage","敌方五人存活时":"With five alive","敌方至少两人阵亡时":"With 2+ dead","建筑推进":"Building pressure","占全队":"team share","录像中敌方存活 5、4、3、2、1、0 人时，建筑伤害分别按 130%、90%、45%、20%、10%、5% 计。无法确认时按原值计。中单及辅助在敌方五人存活时造成至少 2000 建筑伤害，中单奖励 0.2–0.5 分，辅助受共享上限限制。":"Building damage counts for 130%, 90%, 45%, 20%, 10% or 5% with 5 to 0 enemies alive. Unknown intervals count at face value. For 2,000+ damage against five living enemies, mid earns 0.2–0.5 and supports share the support bonus cap.","净资产":"Net worth","净资产变化":"Net worth change","治疗量":"Healing","死亡经济损失":"Gold lost on death","英雄伤害":"Hero damage","五个位置对位":"Role matchups","全场经济差":"Final gold diff","正/反补":"LH/DN","杀/死/助":"K/D/A","杀/死":"K/D","计分板":"Scoreboard","曲线":"Charts"};
   const source=new WeakMap();
   const names=Object.fromEntries(Object.values({...HEROES,...EXTRA}).map(([cn,en])=>[cn,en]));
   const words={...names,...strings};
@@ -7849,6 +8293,9 @@ $("dclr").addEventListener("click", clearData);
     if(!/[一-龥]/.test(key)) return text;
     if(Object.hasOwn(words,key)) return text.replace(key,words[key]);
     const s=text
+      .replace(/战前领先对位 /g,"Pre-fight net worth lead over counterpart ")
+      .replace(/′ 英雄伤害 /g,"′ hero damage ")
+      .replace(/ · 建筑伤害 /g," · building damage ")
       .replace(/与(.+)同线近距离收兵，(\d+) 个采样段获得 (\d+) 兵线经济/g,"Near $1: $3 lane gold across $2 intervals")
       .replace(/进入(.+)正在打的野点后获得 (\d+) 野怪经济，共 (\d+) 次/g,"$2 neutral gold across $3 visits to camps already being farmed by $1")
       .replace(/(\d+) 个己方眼位靠近空野点，(\d+) 次整分钟未见刷新/g,"$1 allied wards near empty camps, $2 missed spawns")

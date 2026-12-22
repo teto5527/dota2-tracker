@@ -166,6 +166,7 @@ function odPhaseData(p,players,duration,heroKey,killIndex){
   return {
     hasKills:complete(p.kills_log,p.kills),
     hasDeaths:Array.isArray(p.deaths_log) ? deaths!==null : undefined,
+    smokeKills:(Array.isArray(p.kills_log)?p.kills_log:[]).filter(e=>e?.smoke===true).map(e=>[e.time,e.key]),
     phaseData:true,nwt:samples(p.networth_t),hdt:samples(p.hero_damage_t),
     tdt:samples(p.tower_damage_t),healt:samples(p.hero_healing_t),heal:p.hero_healing,
     dl:deaths?.map(e=>e.time),deathLoss:deaths?.map(e=>e.gold_lost>=0 ? e.gold_lost : null),

@@ -1,4 +1,4 @@
-const RATING_VERSION=14;
+const RATING_VERSION=25;
 const rating10=value=>Number.isFinite(value)?value/10:null;
 const formatRating=value=>rating10(value)?.toFixed(1) ?? "—";
 

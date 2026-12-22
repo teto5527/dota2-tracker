@@ -130,6 +130,10 @@ function attributionHtml(row,frames){
       }[kind];
       return label+" · "+times.map(dur).join(" / ");
     });
+    for(const window of signals.find(s=>s.kind==="fight")?.windows??[]){
+      facts.push(dur(window.t)+" · 战前领先对位 "+fmt(window.lead)+" · "+window.start+"–"+window.end+
+        "′ 英雄伤害 "+fmt(window.damage)+" · 建筑伤害 "+fmt(window.tower));
+    }
     facts.push(penalty?"全局表现 -"+formatRating(penalty)+"，责任 +"+penalty+"（同类不叠加）":"仅列线索，未扣分");
     facts.push("录像不能确认主观意图，需结合分工、兵线与技能状态判断");
     return card("conduct-"+e.player.slot,"参与与资源",side(e)+name(e),facts,e);
