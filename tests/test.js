@@ -18,6 +18,14 @@ function check(name, ok, detail) {
 }
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
+// Wait for the mocked fetch queue to drain even on slower CI runners.
+async function ready(p){
+  const deadline=Date.now()+15000;
+  do{
+    await wait(100);
+    if(/共 40 场/.test(p.text('#status'))) return;
+  }while(Date.now()<deadline);
+}
 const { IDBFactory } = require('fake-indexeddb');
 function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', idb = true, ls = null } = {}) {
   if (!PAGE.includes(ANCHOR)) throw new Error('找不到主脚本的位置');
@@ -43,7 +51,7 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
   console.log('基本流程');
   {
     const p = open();
-    await wait(2500);
+    await ready(p);
     check('读取比赛列表', /共 40 场/.test(p.text('#status')), p.text('#status'));
     check('页面显示版本号', p.text('.verline').includes('v' + fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8').trim()));
     {
@@ -218,7 +226,7 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
   console.log('网址');
   {
     const p = open({ hash: '#123456789/lane/20' });
-    await wait(2500);
+    await ready(p);
     check('网址里的页签和时间点会被打开', p.w.eval('S.tab') === 'lane' && p.w.eval('S.T') === 20 && p.$('[data-tab="lane"]').className.includes('on'), p.w.eval('S.tab + " " + S.T'));
     await p.click('[data-tab="heroes"]'); await p.click('[data-t="99"]');
     check('切换后网址同步更新', p.w.location.hash === '#123456789/heroes/all', p.w.location.hash);
@@ -237,7 +245,7 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
     check('输入名字时搜索玩家', p.$$('.srch-i').length === 2 && /找到 2 个玩家/.test(p.text('#status')), p.text('#status'));
     check('搜索结果按最近比赛排序', p.$('.srch-i').dataset.acc === '123456789');
     check('搜索结果里的名字被转义', p.$('.srch-i .nm').textContent === '测试玩家<i>' && !p.$('.srch-i .nm i'));
-    await p.click('.srch-i', 2500);
+    await p.click('.srch-i'); await ready(p);
     check('查过的玩家出现在「最近查看」', p.$$('#recent .rc').length === 1 && p.text('#recent .rc') === '测试玩家<i>', p.text('#recent'));
     check('点搜索结果查看这个玩家', /共 40 场/.test(p.text('#status')) && p.$('#acc').value === '123456789', p.text('#status'));
     p.$('#acc').value = '无人';
@@ -284,7 +292,7 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
     await wait(300);
     await p.click('#sztest', 100);
     check('测试连接成功', p.$('#szres').className === 'ok', p.text('#szres'));
-    await wait(2500);
+    await ready(p);
     check('补充了 STRATZ 数据', p.w.eval('S.rows.filter(r => r.m && r.m.src === "stratz").length') > 0);
     await p.click('[data-tab="matches"]');
     check('比赛行标出 STRATZ 来源', p.$$('.tag.src').some(e => e.textContent === 'STRATZ'));
@@ -296,7 +304,7 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
   }
   {
     const p = open({ stratz: 'TOKEN', szMode: '403' });
-    await wait(2800);
+    await ready(p);
     check('STRATZ 拒绝时在进度条里说明原因', /STRATZ 没能补充数据/.test(p.text('.pbn')));
   }
 
@@ -306,7 +314,7 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
     const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
     check('sw.js 写入了当前版本号', sw.includes('"' + ver + '"') && !sw.includes('__VERSION__'));
     const p = open();
-    await wait(2500);
+    await ready(p);
     check('查询成功后保存比赛列表', !!p.w.localStorage.getItem('d2t_last_list_v1'));
     p.w.__offline = true;
     p.w.eval('run()'); await wait(300);
@@ -372,7 +380,7 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
   {
     const f = new IDBFactory();
     const p = open({ idb: f });
-    await wait(2800); await p.w.eval('saveCache()');
+    await ready(p); await p.w.eval('saveCache()');
     const n = p.w.eval('Object.keys(cache).length');
     check('比赛缓存存进 IndexedDB', p.w.eval('!!idb') && p.w.eval('idbSaved.size') === n && n > 0, n);
     check('IndexedDB 模式下不再占用 localStorage', !p.w.localStorage.getItem('d2t_matches_v3'));
@@ -387,10 +395,10 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
     const p5 = open({ idb: f, ls: { d2t_last_list_v1: snap }, extra: 'window.__listDelay = 400;' });
     await wait(150);
     check('再次打开时先显示上次的列表', p5.w.eval('S.rows.length') === 40 && /先显示上次/.test(p5.text('#status')), p5.text('#status'));
-    await wait(2800);
+    await ready(p5);
     check('联网结果回来后正常更新', /共 40 场/.test(p5.text('#status')) && !p5.broken(), p5.text('#status'));
     const p4 = open({ idb: false });
-    await wait(2800);
+    await ready(p4);
     check('没有 IndexedDB 时退回 localStorage', !p4.w.eval('idb') && !!p4.w.localStorage.getItem('d2t_matches_v3') && /共 40 场/.test(p4.text('#status')));
     await p4.click('#form details summary');
     check('退回时设置里说明容量较小', /最多保留 400 场/.test(p4.text('#cacheinfo')), p4.text('#cacheinfo'));

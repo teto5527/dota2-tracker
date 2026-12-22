@@ -12,7 +12,7 @@ function environment(){
   const run = source => vm.runInContext(source, context);
   for(const file of ['domain/rules','core/state','core/helpers','storage/cache','domain/positions','domain/fusion','domain/model',
     'domain/match','domain/comparison','domain/analysis','adapters/opendota','adapters/stratz',
-    'adapters/replay','ui/status','app/matches','analytics/features','analytics/roles','analytics/tempo','analytics/ratings','analytics/combat','ui/combat','analytics/support','ui/support','ui/tactics']){
+    'adapters/replay','ui/status','app/matches','analytics/features','analytics/impact','analytics/roles','analytics/tempo','analytics/ratings','analytics/combat','ui/combat','analytics/support','ui/support','ui/tactics']){
     run(read('src/'+file+'.js'));
   }
   context.setStatus = ()=>{};
@@ -910,16 +910,128 @@ function closingFixture(id,slot){
   return run;
 }
 
-test('9152020331: exposed Ancient and buyback take precedence over an early gold swing',()=>{
+test('opening: Viper creates the lead while Alchemist farms behind it',()=>{
+  const run=closingFixture('9157081621-od',0);
+  const o=run('a.opening');
+  assert.equal(o.minute,10);
+  assert.equal(o.lead,2977);
+  assert.equal(o.drivers[0].slot,2);
+  assert.equal(o.growth[0].slot,0);
+  assert.equal(o.laterKills,9);
+  assert.equal(run('frames[4].ranked.find(e=>e.player.slot===2).window.eventTempo'),3);
+  assert.equal(run('frames[1].ranked.some(e=>e.window.eventTempo!=null)'),false);
+  assert.equal(run('const carry=frames[4].ranked.find(e=>e.player.slot===0);carry.role.adjustments.sharedFarm'),-2);
+  assert.match(run('attributionHtml({...row,rad:true},frames)'),/后续参战 5\/9 · 借势发育折减 -0.2/);
+  run(`const farmTest=(da,conversion=0)=>sharedFarmDiscount({...a.opening,
+    growth:[{...a.opening.growth[0],da}]},carry.player,carry.role.phases,carry.role.phaseWeight,{conversion})`);
+  assert.equal(run('farmTest(null)'),0);
+  assert.equal(run('farmTest(7)'),0);
+  assert.equal(run('farmTest(3,-2)'),0);
+  assert.equal(run('openingImpact({...match,ga:[]})'),null);
+});
+
+test('victory separates farm, creation and fight participation',()=>{
+  const run=closingFixture('9157081621-od',0);
+  assert.equal(run('a.victory.find(x=>x.slot===0).early'),'growth');
+  assert.equal(run('a.victory.find(x=>x.slot===2).early'),'drivers');
+  assert.equal(run('a.victory.find(x=>x.slot===0).linked'),2);
+  assert.equal(run('a.victory.find(x=>x.slot===2).buildingShare'),48);
+  assert.match(run('attributionHtml({...row,rad:true},frames)'),/个人胜利贡献.*借势发育 · 关键团战/s);
+  assert.doesNotMatch(run('attributionHtml({...row,slot:128},frames)'),/个人胜利贡献/);
+  assert.equal(run('victoryContributions({...match,winnerKnown:false},null,[],null).length'),0);
+  assert.equal(run('JSON.stringify(victoryContributions({...match,events:null},a.opening,a.recoveries,a.critical))===JSON.stringify(a.victory)'),true);
+});
+
+test('two deaths before both T4s and Ancient with OpenDota end rounding',()=>{
+  const run=closingFixture('9157081621-od',128);
+  assert.equal(run('a.critical.fort'),2373);
+  assert.equal(run('a.critical.exposed'),2364);
+  assert.equal(run('a.critical.fallen.map(d=>d.time).join()'),'2326,2336');
+  assert.equal(run('payload.objectives.at(-1).time'),2374);
+  assert.match(run('attributionHtml(row,frames)'),/关键阵亡.*38:46/s);
+  assert.equal(run('criticalFight({...match,events:{...match.events,buildings:match.events.buildings.slice(0,-1)}})'),null);
+  assert.equal(run('criticalFight({...match,events:{...match.events,buybacks:[{time:2330,slot:128}]}}).buybacks.length'),1);
+  assert.equal(run('criticalFight({...match,winnerKnown:false})'),null);
+});
+
+test('Luna siege and Shaman fightback remain distinct from the Ancient last hit',()=>{
+  const run=closingFixture('9158433684-od',1);
+  assert.equal(run('rateMatch(match).players.find(p=>p.slot===130).evidence.adjustments.erosion'),-4);
+  assert.equal(run('rateMatch(match).players.find(p=>p.slot===130).evidence.adjustments.fightback'),4);
+  assert.equal(run('a.victory.find(x=>x.slot===1).buildingShare'),47);
+  assert.equal(run('a.victory.find(x=>x.slot===2).response.assists'),3);
+  assert.doesNotMatch(run('attributionHtml({...row,rad:true,slot:2},frames)'),/最后一击/);
+  assert.match(run('attributionHtml({...row,rad:true},frames)'),/建筑伤害[^。]*47%/);
+  assert.equal(run(`victoryContributions(match,null,a.recoveries,
+    {rad:false,fallen:[{slot:130,time:1363}]}).find(x=>x.slot===3).linked`),0);
+});
+
+test('lead erosion and fightback are independent of winner and player',()=>{
+  const run=closingFixture('9158433684-od',1);
+  assert.match(run('attributionHtml(row,frames)'),/22:43 \/ 26:41/);
+  assert.equal(run('JSON.stringify(leadLossImpact({...match,rw:false}))===JSON.stringify(a.leadLosses)'),true);
+  assert.equal(run('JSON.stringify(recoveryImpact({...match,rw:false}))===JSON.stringify(a.recoveries)'),true);
+  for(const change of [
+    'm.ga[24]=null','m.ga[33]=-4923','p.dl.pop()','p.g[32]=null',
+    'p.g[32]=q.g[32]+2808','p.positionConfidence="low"',
+    'm.provenance={conflicts:[{slot:p.slot,field:"g"}]}','p.dl=[1363];p.d=1'
+  ]){
+    assert.equal(run('(()=>{const m=JSON.parse(JSON.stringify(match)),p=m.players.find(x=>x.slot===130),q=m.players.find(x=>x.hero===48);'+change+';return leadLossImpact(m).length})()'),0,change);
+  }
+});
+
+test('replay, API and fused sources agree on Spectre losing a lead',()=>{
+  const {context,run}=environment();
+  context.raw=JSON.parse(read('tests/fixtures/9158433684.json'));
+  context.od=JSON.parse(read('tests/fixtures/9158433684-od.json'));
+  context.names=JSON.parse(read('src/consts.json')).h;
+  run(`const replay=canonicalMatch(raw,"replay",id=>names[id][2]);
+    const api=adaptOpenDota(od,id=>names[id][2]);`);
+  for(const input of ['replay','fuseMatches(replay,api)','api']){
+    const loss=run('leadLossImpact('+input+')[0]');
+    assert.equal(loss.start,22);
+    assert.equal(loss.actors.map(x=>x.slot).join(','),'130');
+    assert.equal(loss.actors[0].gap,2808);
+    assert.ok(loss.actors[0].next<0);
+    const first=run('recoveryImpact('+input+')[0]');
+    assert.equal(first.actors.find(r=>r.slot===3).kills,3);
+    if(input==='api')continue;
+    const control=run('firstDeathControl('+input+',{slot:130,time:'+first.first+'})');
+    assert.equal(control.slot,0);
+    assert.equal(control.time,1360.73);
+    const shaman=first.actors.find(r=>r.slot===2);
+    assert.equal(shaman.follow,1);
+    assert.equal(shaman.linked,shaman.assists);
+  }
+});
+
+test('critical fight needs verified opener, losing exchange and sustained reversal',()=>{
+  const run=closingFixture('9157081621-od',128);
+  run(`const sample={...match,events:null,ga:Array(40).fill(2000).fill(-2500,22),
+    players:match.players.map((p,i)=>({...p,rad:i<5,hasDeaths:true,d:i<3?1:0,dl:i<3?[1205+i*10]:[]}))}`);
+  assert.equal(run('criticalFight(sample).after'),-2500);
+  run(`const victim=sample.players[0],opener=sample.players[5];
+    victim.engagements=[[1205,2,opener.slot,[victim.slot,opener.slot]]];
+    opener.frontline=[[1205,victim.slot,true,0,0,1201]]`);
+  assert.equal(run('ratingEvents(sample).caught'),0);
+  assert.equal(run('ratingEvents({...sample,events:{buybacks:[{slot:0,time:1208}]}}).caught'),null);
+  assert.equal(run('opener.frontline[0][1]=sample.players[1].slot;criticalFight(sample).control'),null);
+  for(const change of ['m.ga[23]=200','m.ga[22]=null','m.players[0].dl=[]',
+    'm.players[2].dl=[1260]','m.players[5].dl=[1210];m.players[5].d=1;m.players[6].dl=[1212];m.players[6].d=1',
+    'm.provenance={conflicts:[{field:"ga"}]}']){
+    assert.equal(run('(()=>{const m=JSON.parse(JSON.stringify(sample));'+change+';return criticalFight(m)})()'),null,change);
+  }
+});
+
+test('9152020331: exposed Ancient explains the ending independently of last hits',()=>{
   const run=closingFixture(9152020331,130);
   assert.equal(run('a.closing.mega'),2400);
   assert.equal(run('a.closing.exposed'),3012);
   assert.equal(run('a.closing.last'),-31477);
-  assert.equal(run('a.closing.buyback.time'),4235);
-  assert.equal(run('a.impact.e.player.slot'),2);
+  assert.ok(run('match.events.buybacks.some(b=>b.time===4235)'));
   assert.equal(run('a.absences.length'),0);
-  assert.match(run('attributionHtml(row,frames)'),/买活后终结比赛/);
-  assert.equal(run('matchAttribution({...row,rad:true,slot:2},frames).me.focus'),'closing');
+  assert.doesNotMatch(run('attributionHtml(row,frames)'),/买活后终结比赛/);
+  assert.equal(run('const oldHtml=attributionHtml(row,frames);match.events.buildings.forEach(b=>b.slot=null);attributionHtml(row,frames)===oldHtml'),true);
   assert.equal(run('match.events.buildings.pop(); closingEvidence(match)'),null);
 });
 
@@ -927,8 +1039,7 @@ test('9153367662: distinguish extended disconnect, final deaths and tower takedo
   const run=closingFixture(9153367662,132);
   assert.equal(run('a.closing.deficit'),-17236);
   assert.equal(run('a.closing.burst.length'),3);
-  assert.equal(run('a.closing.towerHero.slot'),3);
-  assert.equal(run('a.closing.finisher'),undefined);
+  assert.equal(run('const oldHtml=attributionHtml(row,frames);match.events.buildings.forEach(b=>b.slot=1);attributionHtml(row,frames)===oldHtml'),true);
   assert.equal(run('a.absences[0].end-a.absences[0].start'),496);
   assert.equal(run('a.absences[0].entry.player.slot'),129);
   assert.equal(run('a.absences[0].abandon'),true);
@@ -2018,7 +2129,8 @@ test('frozen sample retains tempo leaders and responsibility decisions',()=>{
         9153367662:[28.1,49.9,42.6,38,32,27.4,28.3,31,44.8,52.9],
         9154403947:[28.9,30.1,21.6,30.4,25.9,28.2,72.6,54.2,42.4,55.2]
       };
-      assert.equal(after.tempo,tempoV13[id][m.players.indexOf(p)],id+" slot "+p.slot);
+      assert.ok(after.eventTempo>=-2 && after.eventTempo<=3);
+      assert.equal(Math.round((after.tempo-after.eventTempo)*10)/10,tempoV13[id][m.players.indexOf(p)],id+" slot "+p.slot);
       assert.equal(after.overall==null,p.overall==null);
     }
   }

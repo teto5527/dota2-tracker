@@ -74,7 +74,9 @@ function openDotaEvents(m,heroKey=()=>""){
     ["CHAT_MESSAGE_FIRSTBLOOD","firstBlood"],["CHAT_MESSAGE_AEGIS_STOLEN","steal"]]);
   const buildings=[], buybacks=[], absences=[];
   const valid=t=>Number.isInteger(t) && t>=0 && t<=m.duration;
-  for(const e of m.objectives || []){
+  for(let e of m.objectives || []){
+    if(e?.type==="building_kill" && /^npc_dota_(goodguys|badguys)_fort$/.test(e.key) &&
+      e.time===m.duration+1) e={...e,time:m.duration};
     if(!valid(e?.time)) continue;
     const slot=Number.isInteger(e.player_slot)?e.player_slot:null;
     if(types.has(e.type)){

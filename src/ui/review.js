@@ -173,7 +173,7 @@ function mirrorStats(a,b,terminal,rateLabel,full=terminal,best){
 
 function responsibilityBars(role,scale){
   if(!role?.components) return "";
-  const labels=["职责缺口","对位差距","持续受压","风险","中路失控","贡献减免","参与与资源"];
+  const labels=["职责缺口","对位差距","持续受压","风险","中路失控","贡献减免","参与与资源","关键事件"];
   return `<div class="risk-bars"><b>责任分 ${role.responsibility}</b>${role.components.map((n,i)=>Math.abs(n)>=.05?
     `<div><span>${labels[i]}</span><i class="${n>0?"cost":"credit"}" style="--points:${50*Math.abs(n)/scale}%"></i><span>${n>0?"+":""}${n.toFixed(1)}</span></div>`:"").join("")}<small>合计限制在 0–100 分，四舍五入。</small></div>`;
 }

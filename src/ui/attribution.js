@@ -10,6 +10,79 @@ function attributionHtml(row,frames){
       <p>${facts.map(esc).join("。")}。</p>
       ${entry?`<button type="button" class="lnk" data-jump="${entry.player.slot}">查看${esc(name(entry))}的全局对位 ›</button>`:""}</details>`;
   }
+  const get=r=>full.ranked.find(e=>e.player.slot===r.slot);
+  const who=r=>name(get(r))+(r.slot===row.slot?"（我）":"");
+  const when=t=>dur(Math.round(t));
+  const team=o=>o.rad===row.rad?"己方":"敌方";
+  const earlyNames={drivers:"优势创造",partners:"协同参战",growth:"借势发育"};
+  const timeRange=o=>o.start+"′–"+o.end+"′";
+  function openingFact(r,key){
+    const o=a.opening;
+    const gap=r.gap==null?"":" · 同位置经济差 "+sign(r.gap);
+    if(key==="growth"){
+      const discount=get(r).role?.adjustments?.sharedFarm;
+      return "前期参战 "+(r.k+r.a)+"/"+o.kills+gap+" → "+o.later+"′ "+sign(r.next)+
+        (r.dk!=null&&r.da!=null&&o.laterKills>0?" · 后续参战 "+(r.dk+r.da)+"/"+o.laterKills:"")+
+        (discount?" · 借势发育折减 "+formatRating(discount):"");
+    }
+    return r.k+" K / "+(r.a??"—")+" A"+gap;
+  }
+  function openingCards(o){
+    if(!o) return "";
+    const lead=o.minute+"′ · "+team(o)+" · 领先 "+fmt(o.lead);
+    return Object.keys(earlyNames).map(key=>{
+      const rows=o[key];
+      if(!rows.length) return "";
+      return card(key,earlyNames[key],team(o)+" · "+who(rows[0])+" · "+o.minute+"′",
+        [lead,...rows.map(r=>who(r)+" · "+openingFact(r,key))],get(rows[0]));
+    }).join("");
+  }
+  function action(r){
+    return [r.kills&&"击杀 "+r.kills,r.assists&&"助攻 "+r.assists,r.setup&&"先手控制次数 "+r.setup,
+      r.follow&&"跟进控制次数 "+r.follow].filter(Boolean).join(" · ");
+  }
+  function recoveryCard(o){
+    const top=o.actors.filter(r=>r.linked===o.actors[0].linked);
+    return card("recovery-"+Number(o.rad),"逆风反打",team(o)+" · "+(top.length===1?who(top[0]):"协同反打")+
+      " · 追回 "+fmt(o.after-o.before),[timeRange(o)+" · 经济差 "+sign(o.before)+" → "+sign(o.after),
+      when(o.first)+"–"+when(o.last),...o.actors.map(r=>who(r)+" · "+action(r))],top.length===1?get(top[0]):null);
+  }
+  function lossCard(o){
+    return card("loss-"+o.start,"优势流失",o.actors.map(who).join(" / ")+" · "+timeRange(o),
+      [team(o)+" · 经济差 "+sign(o.before)+" → "+sign(o.after),...o.actors.map(r=>
+        who(r)+" · 同位置经济差 "+sign(r.gap)+" → "+sign(r.next)+" · 领先缩水时阵亡 "+
+        r.deaths.map(when).join(" / "))],o.actors.length===1?get(o.actors[0]):null);
+  }
+  function criticalCard(o){
+    if(!o) return "";
+    const event=d=>when(d.time)+" "+who(d);
+    const facts=[team(o)+" · 阵亡顺序 "+o.fallen.map(event).join(" → "),
+      "45 秒内双方阵亡 "+o.fallen.length+" / "+o.trades];
+    if(o.control) facts.unshift(event(o.control)+" · 先手控制 "+who(o.fallen[0]));
+    if(o.buybacks.length) facts.push("买活 "+o.buybacks.map(event).join(" / "));
+    if(o.fort!=null) facts.push(when(o.exposed)+" 两座四塔均已失守，"+when(o.fort)+" 遗迹被摧毁");
+    else facts.push(timeRange(o)+" · "+team(o)+" · 经济差 "+sign(o.before)+" → "+sign(o.after));
+    return card("critical","关键阵亡",when(o.fallen[0].time)+" · "+team(o)+" · "+
+      (o.fort!=null?"连续阵亡后遗迹失守":"连续阵亡后经济被反超"),facts);
+  }
+  function victorySummary(v,facts,r,focus){
+    const labels=[];
+    if(v.early){
+      labels.push(earlyNames[v.early]);
+      facts.push(a.opening.minute+"′ · "+earlyNames[v.early]+" · "+openingFact(v.openingRecord,v.early));
+    }
+    if(v.response){
+      labels.push("逆风反打");
+      facts.push(when(a.recoveries.find(x=>x.rad===row.rad).first)+" · 逆风反打 · "+action(v.response));
+    }
+    if(v.linked){
+      labels.push("关键团战");
+      facts.push(when(a.critical.fallen[0].time)+" · 关键团战 · 参与击杀 "+v.linked);
+    }
+    if(r.siege?.five>=2000) labels.push("敌方五人存活时推进");
+    if(v.buildingShare>=35&&focus!=="push") facts.push("全场建筑伤害占比 "+v.buildingShare+"%");
+    return labels.join(" · ");
+  }
   function contribution(person,personal){
     const key=personal?"me":"impact", label=personal?"个人作用":a.known?"胜方关键贡献":"关键贡献";
     if(!person) return card(key,label,personal?"个人数据不足":a.tied?"多名选手表现并列":"暂无突出人选",
@@ -28,19 +101,10 @@ function attributionHtml(row,frames){
       }
     }
     switch(focus){
-      case "closing": {
-        const c=a.closing;
-        title=c.buyback?"买活后终结比赛":c.towerHero?"拆除双四塔":"摧毁遗迹";
-        if(c.buyback) facts.push(`${dur(c.buyback.time)} 买活，${dur(c.fort)} 摧毁遗迹`);
-        else if(c.towerHero) facts.push(`${dur(c.towers[0].time)} 和 ${dur(c.exposed)} 先后摧毁两座四塔，${dur(c.fort)} 遗迹被摧毁`);
-        else facts.push(`${dur(c.fort)} 摧毁遗迹`);
-        break;
-      }
       case "pressure": title=(risk.provisional?"待核实 · ":"")+risk.reason; facts.push("责任分 "+r.responsibility); break;
       case "lane": title="对线保障"; facts.push(`10 分钟时，同路的${name(core)}领先对线核心 ${fmt(gap)} 经济`); break;
       case "denial": title="对线压制"; facts.push(`10 分钟时，领先同路的敌方一号位${name(person.laneRival)} ${fmt(person.laneGap)} 经济`); break;
       case "outnumbered": title="边路长期以少打多"; facts.push("1v2+ · "+dur(e.player.activity.solo)+" / "+dur(e.player.activity.lane)+" · GPM "+fmt(w.gpm)); break;
-      case "lostLead": title="中期经济领先被反超"; facts.push("20′ Δ "+sign(person.lead20)+" · GPM "+fmt(w.gpm)+" vs "+fmt(person.other.window.gpm)+" ("+name(person.other)+")"); break;
       case "farm": title=person.farmGap>0?"发育领先":"发育受限"; facts.push(`全局 GPM ${fmt(w.gpm)}，同位置的${name(person.other)}为 ${fmt(person.other.window.gpm)}`); break;
       case "mid": title="中期节奏"; facts.push(`10–20 分钟取得 ${mid.k} 次击杀，仅阵亡 ${mid.d} 次`); break;
       case "recovery": title="逆风反击"; facts.push(`逆风时击杀中期节奏领先者 ${r.comeback.shutdowns} 次`); break;
@@ -55,13 +119,15 @@ function attributionHtml(row,frames){
       case "tempo": title="节奏主导"; facts.push(`全局节奏分 ${w.score.toFixed(1)}，排名第一`); break;
     }
     if(r.siege) facts.push("敌方五人存活时 "+fmt(r.siege.five)+"，敌方至少两人阵亡时 "+fmt(r.siege.depleted)+"，加权建筑伤害 "+fmt(Math.round(r.siege.credit)));
-    if(focus==="closing" && !personal) return card(key,"终局关键贡献",name(e)+" · "+title,facts,e);
     const fallen=a.closing?.burst.find(x=>x.victim===e.player.slot);
     if(personal && fallen) facts.push(`${dur(fallen.time)} 阵亡，${a.closing.fort-fallen.time} 秒后己方遗迹被摧毁`);
     if(personal && a.absences.some(x=>x.entry===e)) facts.push("本场有长时间断线记录，个人评分仅供参考");
     if(personal && focus!=="pressure" && r.performance>=65 && a.known && !a.won)
       facts.push("尽管比赛失利，你的职责表现达到了关键贡献候选标准");
-    if(personal && a.known && focus!=="closing" && e===a.impact?.e) facts.push("你的职责表现位列胜方第一");
+    if(personal && a.known && e===a.impact?.e) facts.push("你的职责表现位列胜方第一");
+    const v=personal && a.won && a.victory.find(x=>x.slot===e.player.slot);
+    const summary=v && victorySummary(v,facts,r,focus);
+    if(summary) return card(key,"个人胜利贡献",summary,facts,e);
     return card(key,label,(personal?"":name(e)+" · ")+title,facts,e);
   }
   let title="暂无明确转折", facts=["缺少连续的经济变化或明确的对位证据"], target;
@@ -113,9 +179,17 @@ function attributionHtml(row,frames){
       ...(risk.entry.player.rad===row.m.rw && a.known?["该选手所在队伍最终获胜，责任分反映个人表现，不代表失利归因"]:[]),
       ...(risk.entry.role.deficit ? ["0–10′ "+name(risk.rival)+" → "+name(risk.entry)+" × "+risk.entry.role.deficit.kills+" · HD "+fmt(risk.entry.player.hd)+" vs "+fmt(risk.rival.player.hd)+" · KP "+Math.round(risk.entry.role.kp*100)+"%"] : []),
       ...(risk.entry.role.offlane ? offlaneFacts(risk.entry.role.offlane,name(risk.rival)) : []),
+      ...(risk.comparison ? ["个人评分 "+formatRating(risk.entry.role.performance)+" · 其余队友均分 "+
+        formatRating(risk.comparison.average)+" · 同位置对手 "+formatRating(risk.rival.role.performance),
+        "全队阵亡占比 "+Math.round(risk.comparison.deaths*100)+"% · KP "+Math.round(risk.entry.role.kp*100)+"%"] : []),
+      ...(risk.comparison?.lone ? ["阵亡前 12 秒至后 20 秒无其他英雄阵亡 · "+
+        risk.comparison.lone.map(when).join(" / ")] : []),
+      ...((risk.comparison || risk.coreGap) ? [...(risk.comparison || risk.coreGap).gaps.map(g=>timeRange(g)+" · "+
+        name(risk.entry)+" "+formatRating(g.rating)+" vs "+name(risk.rival)+" "+formatRating(g.other)),
+        "HD "+fmt(risk.entry.player.hd)+" vs "+fmt(risk.rival.player.hd)] : []),
       ...(risk.history?risk.history.map(({own,opp},i)=>`${i?"10–20":"0–10"}′ 节奏分 ${own.score.toFixed(1)} 对 ${opp.score.toFixed(1)}`):
         [`全局 KDA ${kda(risk.entry.window)}，对手 ${kda(risk.rival.window)}`]),
-      ...(risk.provisional?["助攻记录或位置识别存在不确定性"]:[])],risk.entry)
+      ...(risk.provisional && !risk.coreGap && !risk.comparison?["助攻记录或位置识别存在不确定性"]:[])],risk.entry)
     :card("risk","主要责任",full.pressureNote==="责任接近"?"多人责任接近":"无明确责任人",
       a.closing && full.pressureNote!=="责任接近"?["终局事件可以解释比赛如何结束，但没有单名选手达到主要责任判定标准"]:["需满足职责失误条件、责任分至少 70，且领先下一候选人至少 8 分"]);
   const conductCards=full.ranked.filter(e=>e.role?.conduct).map(e=>{
@@ -147,5 +221,6 @@ function attributionHtml(row,frames){
   }).join("");
   return `<section class="match-analysis"><header><b>全局复盘</b><small>展开查看依据</small></header>
     ${card("result",a.known?(a.won?"获胜关键":"失利关键"):"胜负分析",title,facts,target)}
-    ${contribution(a.me,true)}${blame}${contribution(a.impact,false)}${disruption || ""}${activityCards}${conductCards}</section>`;
+    ${contribution(a.me,true)}${blame}${contribution(a.impact,false)}
+    ${criticalCard(a.critical)}${openingCards(a.opening)}${a.recoveries.map(recoveryCard).join("")}${a.leadLosses.map(lossCard).join("")}${disruption || ""}${activityCards}${conductCards}</section>`;
 }

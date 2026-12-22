@@ -54,7 +54,9 @@ function posHtml(filteredRows){
     if(!pick) return `<div class="pressure-box"><small>背锅位</small><b>${current.pressureNote || "数据不足"}</b></div>`;
     const {entry,rival,provisional}=pick;
     const why = `<span>${pick.reason} · 责任分 ${pick.responsibility} · 对位 ${name(rival)}</span>`+
-      (provisional ? "<span>助攻或位置待确认</span>" : "");
+      (pick.comparison ? "<span>个人评分 "+formatRating(entry.role.performance)+" · 其余队友均分 "+formatRating(pick.comparison.average)+"</span>" :
+        pick.coreGap ? "<span>HD "+fmt(entry.player.hd)+" vs "+fmt(rival.player.hd)+"</span>" :
+        provisional ? "<span>助攻或位置待确认</span>" : "");
     if(pick.history){
       const won = entry.player.rad===selected.rad ? selected.win : !selected.win;
       return `<div class="pressure-box">
@@ -104,7 +106,8 @@ function posHtml(filteredRows){
   function scoreDetails(r){
     const names={fightOutput:"团战伤害转化",farm:"发育",damage:"伤害转化",tower:"推进",survival:"生存",participation:"参战",
       initiative:"击杀助攻与游走",pressure:"对手节奏限制",denial:"压制",supportPath:"对线、游走或控制",laneResult:"对线表现",
-      exchange:"关键支援",controlBalance:"控制权重校准",
+      sharedFarm:"借势发育折减",fightback:"逆风反打",erosion:"优势流失",caught:"被先手后连续减员",
+      lowReturn:"顺风团战转化不足",exchange:"关键支援",controlBalance:"控制权重校准",
       creation:"优势创造",conversion:"资源转化",closing:"终局交换",stacks:"囤野加分",teamwork:"协作",siege:"推进贡献",inactivity:"基地停留",conduct:"行为影响"};
     const pct=n=>(100*n).toFixed(1)+"%";
     const u=r.features.utility;
@@ -133,6 +136,8 @@ function posHtml(filteredRows){
     if(!r) return "";
     const title=["","核心发育与输出","中路节奏","压制敌方核心","对线与游走","保护核心"][p.player.pos];
     const facts=[title];
+    if(p.window.eventTempo) facts.push("关键事件节奏调整 "+(p.window.eventTempo>0?"+":"")+p.window.eventTempo);
+    if(r.outputRelief) facts.push("主要输出与团战转化 · 责任分 −"+r.outputRelief);
     if(p.window.rotationCredit>0) facts.push("Gank 助攻提升战斗分 +"+p.window.rotationCredit+" / 35");
     const trades=r.features?.trades;
     if(trades) facts.push("有利交换 · "+trades.exchanges.map(t=>dur(t.start)+" ("+t.kills+"–"+t.losses+")").join(" / ")+
@@ -395,6 +400,7 @@ function posHtml(filteredRows){
     ${duels.join("") || `<div class="empty">${current.note}，请切换时间点或比赛。</div>`}
     <details data-fold="tempo-rules"><summary>评分规则与数据说明</summary>
     同位置双方以 5 分为基准，经济占 30%、等级 20%、击杀 25%、少死 15%、助攻 10%。差距达到双方平均经济的 40%、4 级、5 次击杀、5 次死亡或 8 次助攻时，对应项计满。缺项按剩余权重计算，缺经济不评分。<br>
+    全局节奏分按关键事件调整 −2 至 +3。借势发育只折减对应时段超出基准的发育分，最多 0.3 分。<br>
     节奏分独立计算。时段经济与经验增速分别占 25、20 分，按与十人最高值的比例计分。战斗占 35 分，取击杀数与已确认 Gank 参与次数 × 0.75 中的较高值，上限按十人最高击杀数与每 10 分钟 3 杀中的较大值计算。Gank 和开团共用 20 分，击杀和助攻均计入，按十人最高次数与每 10 分钟 2 次中的较大值封顶。两项均除以（1 + 每 10 分钟死亡次数）。无法比较 Gank 时，其余项折算为百分制。<br>
     最高分至少 35 且领先第二名至少 2 分才标出带节奏的英雄。<br>
     前 10 分钟按实际跨路击杀或助攻判断游走，缺少定位时参考分路。之后仅统计有多人配合的抓人，团战不算 Gank。录像按交战链判断开团，缺少交战记录时仅推算孤立击杀。<br>0–10 分钟含开局前击杀，10–20 分钟只统计第 10 分钟后新增数据，全局使用整场均值。STRATZ 分时使用净资产增速。<br>
@@ -407,7 +413,7 @@ function posHtml(filteredRows){
     全局表现结合整场指标和可用阶段，阶段权重按位置和时长调整。旧缓存缺少对应时间点时跳过该阶段。责任分由职责缺口 35%、对位差距 25%、劣势持续 20% 和团队风险估计 20% 构成，另计中路失控和反制减免。胜负不参与评分。<br>
     中单反制按 10–20 分钟双方有效行动的比例减免，最多 20 分。击杀计 1、双方均有记录时助攻计 0.65、抓人、开团或击杀边路英雄取最大次数，每次额外计 0.5。对线大幅落后且前十分钟被对位击杀至少两次，对手中期领跑时也计入持续项。全局领跑且 20 分钟后再拿至少两杀时，持续项从 10 提至 20。<br>
     一号位在第 20 分钟起至少五个整分钟落后 3000 经济且占有效采样至少一半时，降低发育权重。全队建筑伤害不超过对方两成时，以伤害、参战为主，建筑伤害仅占 5%。<br>非中单被领跑的敌方中单击杀至少 3 次、占死亡至少 60%、节奏分落后至少 20 分且击杀记录完整时，责任最多减免 12 分，不转嫁给其他玩家。<br>
-    背锅位需符合位置条件、责任至少 70 分且领先其他候选至少 8 分。中路对线大幅落后、敌方中单中期至少 3 杀且节奏前三时加重责任。对线未大幅落后时，若中期敌方中单至少 5 杀、至多 1 死、至少 3 次抓人、开团或击杀边路英雄、领先 40 节奏分且己方中单至少 3 死，也检查中期失控。辅助必须同时有同路核心严重受压及自身多次死亡且零参战的证据，中期不单独评辅助背锅。位置或助攻不确定时标疑似。标签不代表胜负因果。<br>
+    背锅位需符合职责失误条件，责任分至少 70 分且领先其他候选至少 8 分。全局还会比较其余队友均分、同位置对手和多个阶段的表现。辅助须有对线受压和支援不足的证据。标签不代表胜负因果。<br>
     ≈ 为经验推算等级，历史版本可能有差异。— 为缺失值，分时助攻来自完整的 OpenDota、STRATZ 助攻日志或录像。末段治疗按最后一个整分钟采样，终局治疗使用独立统计。分时经济来自数据源的经济曲线，全局取净资产。按当前筛选显示最近 50 场，未解析场次也占名额。
     </details></section>`;
 }
