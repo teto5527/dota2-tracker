@@ -117,14 +117,39 @@ if(pressure?.entry===e) focus="pressure";
 const lossReviewCache=new WeakMap();
 function lossReview(row){
   if(lossReviewCache.has(row.m)) return lossReviewCache.get(row.m);
-  const full=reviewFrames(row)[4];
+  return cacheLossReview(row.m,reviewFrames(row)[4]);
+}
+function cacheLossReview(match,full){
   const summary=full.ranked?.length===10 ? {
     pressure:full.pressure?.entry.player,
     provisional:!!full.pressure?.provisional,
     leader:full.leader?.player
   } : null;
-  lossReviewCache.set(row.m,summary);
+  lossReviewCache.set(match,summary);
   return summary;
+}
+
+// A comeback requires three consecutive minute samples, with no interpolation.
+function matchesReviewFilter(row,key){
+  const m=row.m;
+  if(key==="mvp") return row.an?.mvp==="MVP";
+  if(!m?.parsed) return false;
+  if(key==="comeback" || key==="thrown"){
+    if(m.winnerKnown===false || typeof m.rw!=="boolean" || typeof row.rad!=="boolean" ||
+      (row.rad===m.rw)!==(key==="comeback") || !Array.isArray(m.ga)) return false;
+    let run=0;
+    for(let i=0;i<m.ga.length && i*60<=m.dur;i++){
+      const gold=m.ga[i];
+      run=Number.isFinite(gold) && (m.rw?-gold:gold)>=5000 ? run+1 : 0;
+      if(run>=3) return true;
+    }
+    return false;
+  }
+  const result=lossReview(row);
+  const p=result?.pressure;
+  if(!p || result.provisional) return false;
+  if(p.rad!==row.rad) return key==="enemy";
+  return key===(p.slot===row.slot?"self":"ally");
 }
 
 function lossBreakdown(rows,review=lossReview){

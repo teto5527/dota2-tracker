@@ -8,7 +8,6 @@ body{margin:0;background:var(--night);color:var(--bone);font:var(--body-size)/1.
   linear-gradient(45deg,transparent 48.6%,rgba(98,168,220,.05) 50%,transparent 51.4%)}
 .wrap{max-width:1200px;margin:0 auto;padding:0 20px}
 a{color:var(--river);text-decoration:none}a:hover{text-decoration:underline}
-:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .n{font-family:var(--num);font-variant-numeric:tabular-nums;letter-spacing:.01em}
 .mist{color:var(--mist)}.up{color:var(--positive)}.down{color:var(--negative)}.flat{color:var(--mist)}
 h2,h3{margin:0;font-weight:700}
@@ -19,9 +18,9 @@ input[type=text]:hover,select:hover{border-color:var(--ridge2)}
 input[type=text]::placeholder{color:var(--mist)}
 button{font:inherit;cursor:pointer;border:0;border-radius:var(--radius)}
 .btn{background:var(--gilt);color:var(--ink);font-weight:700;padding:8px 18px}
-button:disabled{opacity:.52}
+button:disabled{opacity:.52;cursor:not-allowed}
 .lnk{background:none;color:var(--river);padding:2px 4px;font-size:12.5px}
-.lnk:hover{text-decoration:underline}
+.lnk:enabled:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:3px}
 .scroll{overflow-x:auto}
 @keyframes draw{to{stroke-dashoffset:0}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.map.intro .ln{stroke-dashoffset:0!important}html{scroll-behavior:auto}}

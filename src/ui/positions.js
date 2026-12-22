@@ -27,11 +27,12 @@ function posHtml(filteredRows){
     if(!available[i]) return "";
     const summary=leader ? team(leader)+" · "+name(leader)+" "+leader.window.score.toFixed(1) : note;
     const riskTitle=pressure?.provisional?"疑似背锅位":"背锅位";
-    const risk=pressure ? riskTitle+" · "+name(pressure.entry) : "";
+    const risk=pressure ? riskTitle+" · "+hname(pressure.entry.player.hero) : "";
     return `<button type="button" data-t="${times[i]}" style="--side:${leader?(leader.player.rad===selected.rad?"var(--positive)":"var(--negative)"):"var(--mist)"}" aria-pressed="${times[i]===time}"
-      aria-label="${periods[i]}，${summary}${risk?"，"+risk:""}">
+      aria-label="${periods[i]}，${summary}${risk?"，"+esc(risk):""}">
       <b class="phase-time">${shortPeriods[i]}</b>
       <span class="phase-avatar${leader?"":" no-leader"}">${leader?himg(leader.player.hero,"hs"):""}<b>${leader?name(leader):note}</b></span>
+      ${pressure && !pressure.provisional?`<span class="phase-risk">${esc(risk)}</span>`:""}
     </button>`;
   });
   function leaders(key,title){
@@ -329,6 +330,7 @@ function posHtml(filteredRows){
     const rate=key=>Number.isFinite(w[key]) ? `<b class="${w[key]===current.best?.[key]?"pace-first":""}">${fmt(w[key])}</b>` : "—";
     return `<div tabindex="-1" data-player="${p.player.slot}" class="tempo-person ${p.player.slot===selected.slot?"review-self":""} ${current.leader===p?"pacesetter":current.pressure?.entry===p?"under-pressure":""}">
       <div class="tempo-name">${himg(hero,"tempo-icon")}<div><b>${name(p)}${p.player.slot===selected.slot?" · 我":""}</b>
+      ${p===current.leader?'<small class="up">节奏掌控者</small>':p===current.pressure?.entry && !current.pressure.provisional?'<small class="down">背锅位</small>':""}
       ${p.player.positionConfidence==="low"?"<small>位置待确认</small>":""}</div></div>
       <span class="total-kda"><small>${separateWindow?"累计 ":""}KDA</small>${kda(p)}</span>
       <span><small>经济</small>${p.gold==null?"—":fmt(p.gold)}</span>
@@ -336,7 +338,7 @@ function posHtml(filteredRows){
       <strong><small>对位分</small>${p.rating==null?"—":p.rating.toFixed(2)}</strong>
       <div class="pace-line">${separateWindow?`<span class="window-kda">阶段 KDA <b>${kda(w)}</b></span>`:""}
         ${w.score!=null?`<span>节奏 <b>${w.score===100?"100":w.score.toFixed(1)}</b></span>`:""}
-        ${r?`<span>表现 <b>${formatRating(r.performance)}</b></span><span>责任 <b class="${r.responsibility>=70?"risk":""}">${r.responsibility}</b></span>`:""}
+        ${r?`<span>表现 <b data-rating="${ratingTone(rating10(r.performance))}">${formatRating(r.performance)}</b></span><span>责任 <b class="${r.responsibility>=70?"risk":""}">${r.responsibility}</b></span>`:""}
       </div></div>`;
   }
   const duels = current.pairs.map(({ally,enemy,pos})=>{
@@ -431,6 +433,14 @@ bindReview($("out"),jump=>{
   S.tempoPeriod=null;
   S.T=ALL;
   saveForm();
+  render();
+  return $("out").querySelector(".tempo-board");
+},(event,period)=>{
+  const board=event.closest(".tempo-board");
+  const phase=board.querySelector(`.tempo-cards [data-t="${period}"]`) ||
+    board.querySelector(`.tempo-cards [data-t="${ALL}"]`);
+  if(!phase || phase.getAttribute("aria-pressed")==="true") return board;
+  S.tempoPeriod=Number(phase.dataset.t);
   render();
   return $("out").querySelector(".tempo-board");
 });

@@ -53,8 +53,11 @@ const evaluate=run(`(raw,source)=>{
       low:p.positionConfidence==='low',limited:r.confidence.level!=='complete',
       k:p.k,d:p.d,a:p.a,tempo:r.tempo};
   });
-  const coverage={phases:ratings.filter(r=>r.confidence.observedPhases>=2).length,
-    deaths:m.players.every(p=>p.hasDeaths && Array.isArray(p.dl) && p.dl.length===p.d)};
+  const coverage={
+    phases:ratings.filter(r=>r.confidence.observedPhases>=2).length,
+    deaths:m.players.every(p=>p.hasDeaths && Array.isArray(p.dl) && p.dl.length===p.d),
+    start:m.start
+  };
   return {id:Number(m.id),duration:m.dur,players,audit,coverage};
 }`);
 // Run the ablation in this offline VM only. Never cache it as a model result.

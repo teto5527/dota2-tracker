@@ -1,15 +1,14 @@
 /* Shared controls and states */
 :where(button,summary,a,input,select,[tabindex="0"]){scroll-margin-block:110px 20px}
 :where(button,summary,.click,input,select){transition:background-color .15s,border-color .15s,color .15s}
-:where(button,summary,a,input,select,[tabindex="0"]):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .tabs button:focus-visible,.t tr:focus-visible,.tempo-cards button:focus-visible{outline-offset:-3px}
 body.nav-hide .nav:focus-within{transform:none}
 @media(hover:hover){
   .btn:enabled:hover{background:var(--focus)}
   .seg button:not(.on):hover,.fbtn:hover,details>summary:hover{color:var(--bone)}
-  .lnk:enabled:hover{color:var(--info);text-underline-offset:3px}
+  .lnk:enabled:hover{color:var(--info)}
 }
-button:disabled{cursor:not-allowed}
 .pf-meta .ext a{margin:0;padding:4px 0}
 .pf-meta .ext{column-gap:var(--s3);row-gap:var(--s1)}
 .pf-stat b,.tchip>b,.rec .kda,.tempo-gap,.chart text{font-variant-numeric:tabular-nums}

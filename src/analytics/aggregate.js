@@ -1,6 +1,6 @@
 /* ---------- 汇总 ---------- */
 function filterRows(rows,f){
-  return rows.filter(r => (!f.hero || r.hero === +f.hero) && (!f.res || (f.res === "w") === r.win) &&
+  return rows.filter(r => (!f.review || matchesReviewFilter(r,f.review)) && (!f.hero || r.hero === +f.hero) && (!f.res || (f.res === "w") === r.win) &&
     (!f.pos || (r.an && r.an.pos === +f.pos)) &&
     (!f.lane || (r.an && r.an.v && (f.lane === "good" ? GOODV(r.an.v) : f.lane === "bad" ? BADV(r.an.v) : r.an.v === "draw"))));
 }
