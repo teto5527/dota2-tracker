@@ -438,7 +438,7 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
     q.w.confirm = () => true; q.w.__offline = false;
     q.w.eval('clearData()');
     check('清除缓存', q.w.eval('Object.keys(cache).length') === 0 && !q.w.localStorage.getItem('d2t_matches_v3') && !q.w.localStorage.getItem('d2t_last_list_v1'));
-    await wait(2800);
+    await ready(q);
     check('清除后重新联网读取', /共 40 场/.test(q.text('#status')), q.text('#status'));
     check('没有脚本错误', p.errs.length === 0 && q.errs.length === 0, p.errs.concat(q.errs).join('; '));
   }
