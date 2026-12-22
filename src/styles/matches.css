@@ -62,3 +62,16 @@
  .mr.at-ten{grid-template-columns:70px minmax(0,1fr) 64px;column-gap:5px}
  .mr.at-ten .mr-kda .k{font-size:18px}
 }
+
+.mr .mr-why.brief{grid-area:why;display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 16px;min-width:0;border-top:1px solid var(--edge);overflow-wrap:anywhere}
+.mr .brief b{margin:0;padding:0;color:var(--mist)}
+.brief span{color:var(--bone)}
+.brief .brief-result{font-weight:600}
+.brief-result strong{margin-inline-start:5px;white-space:nowrap}
+.brief em{font-style:normal;color:var(--mist);margin-right:6px}
+.brief .brief-risk em{color:var(--negative)}
+.detail-rates{color:var(--mist);text-align:right;margin:6px 0;font-size:13px}
+@media(max-width:760px){
+ .mr .mr-why.brief{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px}
+ .brief span{grid-column:2}
+}

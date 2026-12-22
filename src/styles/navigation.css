@@ -43,7 +43,8 @@
 .seg button{background:none;color:var(--mist);padding:4px 11px;font-size:13px;border-radius:5px}
 .seg button.on{background:var(--stone2);color:var(--gilt);font-weight:700}
 .filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:0 0 10px;font-size:13px}
-.filters select{padding:5px 28px 5px 9px;font-size:13px;background-color:var(--stone)}
+.filters select{min-height:34px;padding:5px 28px 5px 9px;font-size:13px;background-color:var(--stone)}
+@media(pointer:coarse){.filters select,.seg button,.tabs button{min-height:44px}}
 .filters .count{color:var(--mist);margin-left:4px}
 .filters .sp{flex:1}
 .thr summary{cursor:pointer;color:var(--mist);font-size:12.5px}

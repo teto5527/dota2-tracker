@@ -117,7 +117,30 @@ function matchWhy(r){
   if(Number.isFinite(best.xdiff)) facts.push(gap(prefix+"经验",Math.round(best.xdiff)));
   return [facts.join(" · ")];
 }
-function whyHtml(r){
+// Only retain compact display values. A refreshed match replaces the cache key.
+const cardBriefs=new WeakMap();
+function cardBrief(r){
+  if(!r.m?.parsed || !r.an) return null;
+  const cached=cardBriefs.get(r.m);
+  if(cached && cached.slot===r.slot && cached.rad===r.rad) return cached.value;
+  const frames=reviewFrames(r);
+  cacheLossReview(r.m,frames[4]);
+  const value=attributionHtml(r,frames,true);
+  cardBriefs.set(r.m,{slot:r.slot,rad:r.rad,value});
+  return value;
+}
+function whyHtml(r,brief){
+  if(brief){
+    const {personal,result,evidence,pressure,leader}=brief;
+    const side=p=>p.rad===r.rad?"己方":"敌方";
+    const player=p=>side(p)+" "+hname(p.hero);
+    const parts=[];
+    if(result) parts.push(`<span class="brief-result">${esc(result)}${evidence?` <strong class="n">${esc(evidence)}</strong>`:""}</span>`);
+    if(personal) parts.push(`<span><em>个人作用</em>${esc(personal)}</span>`);
+    if(pressure) parts.push(`<span class="brief-risk"><em>背锅位</em>${pressure.rad===r.rad && pressure.slot===r.slot?"我":esc(player(pressure))}</span>`);
+    if(leader && !pressure) parts.push(`<span><em>节奏掌控者</em>${esc(player(leader))}</span>`);
+    if(parts.length) return `<div class="mr-why brief"><b>战况</b>${parts.join("")}</div>`;
+  }
   const p = matchWhy(r);
   return p.length ? `<div class="mr-why ${r.win ? "w" : "l"}" style="grid-area:why"><b>战况</b>${p.map(esc).join("；")}</div>` : "";
 }
@@ -143,15 +166,15 @@ function cardHtml(r,canReview=false){
       ps === "none" ? `<b>未解析</b><span>${btn("请求解析")}${imp}</span>` : "<span>正在读取详细数据…</span>"}</div>`; }
   const SRC = {stratz:"STRATZ", replay:"本地录像"};
   const pc = r.an ? paceAt(r, paceT()) : null;
-  const tags = (pc != null && Math.abs(pc) >= .08 ? `<span class="tag pace ${pc > 0 ? "up" : "down"}" title="${paceT()} 分钟经济和${esc((ghostOf(r) || {}).label || "平时")}相比">${paceWord(pc)}</span>` : "") + (r.lobby === 7 ? '<span class="tag">天梯</span>' : "") + (r.party > 1 ? `<span class="tag">${r.party} 人组排</span>` : "") + (r.m && SRC[r.m.src] ? `<span class="tag src">${SRC[r.m.src]}</span>` : "");
+  const tags = (pc != null && Math.abs(pc) >= .08 ? `<span class="tag pace ${pc > 0 ? "up" : "down"}" title="${paceT()} 分钟经济和${esc((ghostOf(r) || {}).label || "平时")}相比">${paceWord(pc)}</span>` : "") + (r.lobby === 7 ? '<span class="tag">天梯</span>' : "") + (r.party > 1 ? `<span class="tag">${r.party} 人组排</span>` : "") + (T!==ALL && r.m && SRC[r.m.src] ? `<span class="tag src">${SRC[r.m.src]}</span>` : "");
   const kp = an && an.kp != null;
-  const why = an ? whyHtml(r) : "";
+  const why = an ? whyHtml(r,T===ALL ? cardBrief(r) : null) : "";
   const gp=myGap(r,T), gpShow=gp ? `<div class="gapl">${esc(gapText(gp,true))}</div>` : "";
   let h = `<article class="mr ${T===10?"at-ten":""} ${r.win ? "win" : "loss"}${open ? " open" : ""}${why ? " has-why" : ""}" data-id="${r.id}"${an ? ` tabindex="0" aria-expanded="${open}"` : ""}>
     <div class="mr-art">${himg(r.hero, "art")}<div class="who"><b>${esc(hname(r.hero))}</b>${an ? posB(an.pos) : ""}</div></div>
     <div class="mr-res"><div class="l1"><span class="res">${r.win ? "胜" : "负"}</span><span class="n">${dur(Math.floor(r.dur))}</span></div><div class="md">${esc(modeName(r))}</div><div class="l3">${sideB(r.rad)}<span>${ago(r.start)}</span></div>${tags ? `<div class="tags">${tags}</div>` : ""}</div>
-    ${T===10 ? tenMinuteHtml(r) : `<div class="mr-kda">${an ? `<div class="rg">${ring(an.score)}<small>评分</small></div>` : ""}<div><div class="k n">${r.k}<i>/</i><span class="d">${r.d}</span><i>/</i>${r.a}</div><small>KDA ${kdaR(r.k, r.d, r.a).toFixed(2)}</small>${an && an.mvp ? `<span class="mvp">${an.mvp}</span>` : ""}</div></div>
-    <div class="mr-stats"><div><span>正补</span><b>${fmt(r.lh)}</b>${me && T !== ALL && vLH(r.m,me,T) != null ? `<i>${T} 分钟 ${vLH(r.m,me,T)}</i>` : ""}</div><div><span>GPM</span><b>${fmt(r.gpm)}</b><i>XPM ${fmt(r.xpm)}</i></div><div><span>${kp ? "参战" : "伤害"}</span><b>${kp ? Math.round(an.kp * 100) + "%" : kAbs(r.hd)}</b>${kp ? `<i>伤害 ${kAbs(r.hd)}</i>` : ""}</div></div>`}
+    ${T===10 ? tenMinuteHtml(r) : `<div class="mr-kda">${an ? `<div class="rg">${ring(an.score)}<small>评分</small></div>` : ""}<div><div class="k n">${r.k}<i>/</i><span class="d">${r.d}</span><i>/</i>${r.a}</div>${T===ALL?"":`<small>KDA ${kdaR(r.k, r.d, r.a).toFixed(2)}</small>`}${an && an.mvp ? `<span class="mvp">${an.mvp}</span>` : ""}</div></div>
+    <div class="mr-stats"><div><span>正补</span><b>${fmt(r.lh)}</b>${me && T !== ALL && vLH(r.m,me,T) != null ? `<i>${T} 分钟 ${vLH(r.m,me,T)}</i>` : ""}</div><div><span>GPM</span><b>${fmt(r.gpm)}</b>${T===ALL?"":`<i>XPM ${fmt(r.xpm)}</i>`}</div><div><span>${kp ? "参战" : "伤害"}</span><b>${kp ? Math.round(an.kp * 100) + "%" : kAbs(r.hd)}</b>${kp ? `<i>伤害 ${kAbs(r.hd)}</i>` : ""}</div></div>`}
     ${map}<div class="mr-lane">${lane}${gpShow}${canReview && an && r.m?.parsed ? `<button type="button" class="lnk card-review" data-review="${r.id}" aria-label="复盘 ${esc(hname(r.hero))} ${r.id}">复盘 ›</button>` : ""}</div>${why}
     <div class="mr-items">${(me ? me.items : r.items).map(i => iimg(i)).join("")}${me && me.nt ? iimg(me.nt, true) : ""}</div>
     ${an ? CHEV : ""}</article>`;

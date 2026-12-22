@@ -1,39 +1,47 @@
-"""Reserve unseen public matches before fetching any outcomes."""
-from collections import Counter, defaultdict
+"""Preselect unseen match IDs once, then resume downloads without substitutions."""
 from concurrent.futures import ThreadPoolExecutor
-from collect import BASE, CACHE, read, save, download
+from collections import Counter
+from collect import BASE, CACHE, STOP, download, read, save
 from stratify import QUOTAS, band, candidates
 
-TARGETS = {k: n // 5 for k, n in QUOTAS.items()}
+TARGETS = {group: n // 5 for group, n in QUOTAS.items()}
 
 
 def select_ids(pool, used):
-    groups = defaultdict(list)
+    groups = {group: [] for group in TARGETS}
     for mid in sorted(pool, key=int, reverse=True):
         source, rank = pool[mid]
         group = band(rank)
-        if source == 'public' and mid not in used and group in TARGETS:
+        if source == 'public' and mid not in used and group in groups:
             groups[group].append(mid)
-    if any(len(groups[k]) < n for k, n in TARGETS.items()):
-        raise ValueError('Expand the public pool before reserving the holdout')
-    return {groups[k][i]: k for i in range(max(TARGETS.values()))
-            for k, n in TARGETS.items() if i < n}
+    for group, target in TARGETS.items():
+        if len(groups[group]) < target:
+            raise ValueError(f'Not enough unseen matches for band {group}')
+    return {groups[group][i]: group for i in range(max(TARGETS.values()))
+            for group, target in TARGETS.items() if i < target}
 
 
 def main():
-    path = BASE / 'holdout-100.json'
-    used = set(read(BASE / 'frozen-500.json'))
+    plan = BASE / 'holdout-100.json'
+    frozen = read(BASE / 'frozen-500.json')
+    if len(frozen) != 500:
+        raise ValueError('Incomplete calibration sample')
+    used = set(frozen) | {p.stem[5:] for p in BASE.glob('seed-*.json')}
     used.update(p.stem.split('-')[0] for p in (BASE.parents[1] / 'tests/fixtures').glob('*.json'))
-    if not path.exists():
-        plan = select_ids(candidates(), used | {p.stem for p in CACHE.glob('*.json')})
-        save(path, plan)
-    plan = read(path)
-    if used.intersection(plan) or Counter(plan.values()) != TARGETS:
-        raise ValueError('Invalid holdout')
-    with ThreadPoolExecutor(4) as executor:
-        if sum(executor.map(download, map(int, plan))) != len(plan):
-            raise SystemExit('Incomplete holdout. Resume with the same manifest.')
+    used.update(p.stem for folder in ['replay', 'stratz'] for p in (BASE / folder).glob('*.json'))
+    if not plan.exists():
+        used.update(p.stem for p in CACHE.glob('*.json'))
+        used.update(read(BASE / 'excluded.json') if (BASE / 'excluded.json').exists() else [])
+        save(plan, select_ids(candidates(), used))
+    ids = read(plan)
+    if used.intersection(ids) or Counter(ids.values()) != TARGETS or not all(k.isdecimal() for k in ids):
+        raise ValueError('Overlapping or malformed holdout')
+    CACHE.mkdir(exist_ok=True)
+    with ThreadPoolExecutor(max_workers=4) as workers:
+        results = list(workers.map(download, map(int, ids)))
+    print(f'Cached {sum(results)} of {len(ids)} planned matches')
+    return int(STOP.is_set() or not all(results))
 
 
 if __name__ == '__main__':
-    main()
+    raise SystemExit(main())

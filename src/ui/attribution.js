@@ -1,12 +1,16 @@
-function attributionHtml(row,frames){
+function attributionHtml(row,frames,brief=false){
   const a=matchAttribution(row,frames);
-  if(!a) return "";
+  if(!a) return brief?null:"";
   const full=frames[4], risk=a.pressure;
   const name=e=>hname(e.player.hero);
   const side=e=>e.player.rad===row.rad?"己方":"敌方";
   const kda=w=>[w.k,w.d,w.a].map(v=>v??"—").join("/");
   function card(key,label,title,facts,entry){
-    return `<details class="finding finding-${key}" data-fold="analysis-${esc(row.id)}-${key}"><summary><small>${label}</small><b>${esc(title)}</b></summary>
+    if(brief) return title;
+    const score=entry?.role?.performance;
+    const metric=["me","risk","impact"].includes(key) && Number.isFinite(score)
+      ? `<span class="finding-score n" data-rating="${ratingTone(rating10(score))}">${formatRating(score)}</span>` : "";
+    return `<details class="finding finding-${key}" data-fold="analysis-${esc(row.id)}-${key}"><summary><small>${label}</small><b>${esc(title)}</b>${metric}</summary>
       <p>${facts.map(esc).join("。")}。</p>
       ${entry?`<button type="button" class="lnk" data-jump="${entry.player.slot}">查看${esc(name(entry))}的全局对位 ›</button>`:""}</details>`;
   }
@@ -163,6 +167,16 @@ function attributionHtml(row,frames){
     title=side(target)+name(target)+"的职责表现突出";
     facts=[`胜方表现最高，${formatRating(target.role.performance)} 分。没有足够证据定位决定性时段`];
   }
+  if(brief){
+    const pressure=a.pressure && !a.pressure.provisional ? a.pressure.entry.player : null;
+    return {
+      personal:a.me && (a.me.focus!=="pressure" || pressure) ? contribution(a.me,true) : "",
+      result:a.known && (a.closing || a.midLoss || a.swing || a.impact) ? title : "",
+      evidence:a.closing || a.midLoss ? "" : a.swing ? "+"+fmt(a.swing.delta) :
+        a.impact ? formatRating(a.impact.e.role.performance)+"/10" : "",
+      pressure,leader:full.leader?.player
+    };
+  }
   const absence=a.absences.find(x=>a.known && x.entry.player.rad!==row.m.rw) || a.absences[0];
   const disruption=absence && card("absence","阵容影响",
     `${side(absence.entry)}${name(absence.entry)} · 断线 ${dur(absence.end-absence.start)}`,
@@ -219,8 +233,16 @@ function attributionHtml(row,frames){
        ...(e.role.activity.collapse?["净资产曾超过五千，结束前连续至少三十秒低于一百"]:[]),
        "表现分调整 −"+formatRating(e.role.activity.penalty),"可能存在掉线，无法据此判断主观意图"],e);
   }).join("");
+  const extra=[!risk || risk.provisional ? blame : "",criticalCard(a.critical),openingCards(a.opening),
+    ...a.recoveries.map(recoveryCard),...a.leadLosses.map(lossCard),disruption,activityCards,conductCards].filter(Boolean).join("");
+  const decisive=a.known && (a.closing || a.midLoss || a.swing);
   return `<section class="match-analysis"><header><b>全局复盘</b><small>展开查看依据</small></header>
-    ${card("result",a.known?(a.won?"获胜关键":"失利关键"):"胜负分析",title,facts,target)}
-    ${contribution(a.me,true)}${blame}${contribution(a.impact,false)}
-    ${criticalCard(a.critical)}${openingCards(a.opening)}${a.recoveries.map(recoveryCard).join("")}${a.leadLosses.map(lossCard).join("")}${disruption || ""}${activityCards}${conductCards}</section>`;
+    ${card("result",decisive?(a.won?"获胜关键":"失利关键"):"全局概况",title,facts,target)}
+    <div class="finding-priority">
+      ${a.me?contribution(a.me,true):""}
+      ${risk && !risk.provisional?blame:""}
+      ${a.impact && a.impact.e!==a.me?.e?contribution(a.impact,false):""}
+    </div>
+    ${extra?`<details class="finding-more" data-fold="evidence-${esc(row.id)}"><summary>更多复盘依据</summary>
+      <div class="finding-grid">${extra}</div></details>`:""}</section>`;
 }

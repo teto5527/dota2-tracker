@@ -13,6 +13,21 @@ The replay step is optional. Each replay must be named <match_id>.dem. The parse
 
 ## Sampling and reproducibility
 
+### Pressure coverage check
+
+Run these commands after freezing the 500-match cohort. The first command saves the holdout plan before requesting match details. Re-running it resumes the same IDs.
+
+```sh
+python -B tools/calibration/holdout.py
+node tools/calibration/pressure-coverage.js
+node tools/calibration/pressure-coverage.js --holdout
+node tools/calibration/pressure-coverage.js --extra
+```
+
+The 100-match holdout uses the newest unused public IDs available in each of the five rank bands, with quotas of 10, 20, 30, 20 and 20. The local history pool can contain older matches and repeated players. Disjoint match IDs do not guarantee independent players. Keep the local plan and input files unchanged. The extra report excludes both fixed cohorts.
+
+Confirmed calls alone count towards the 20% target. A short or sub-target fixed cohort exits nonzero. Inspect counts and exclusions before interpreting the percentage. Positions include provisional calls. A complete death timeline requires all ten death logs to match the recorded death counts. Two-phase coverage counts individual players with at least two rated phases. These reports measure label frequency, not accuracy. After using holdout findings to change a scoring rule, use fresh IDs for the next independent check.
+
 - The local cache under data/calibration is ignored by Git. It can contain names, account IDs, chat and other public match fields. Do not publish this directory.
 - Histories are cached in 500-row pages. The default sample is parsed Ranked All Pick, at least 20 minutes, with no leave flag for the account used to discover it. This does not certify that nobody else left. Optional peers are publicly identified participants from the account's matches, not random players.
 - The collector queues at most five requests and spaces starts by 1.35 seconds. Redirects are disabled. HTTP 429 pauses the queue. A short batch exits nonzero and can be resumed. Use --batch to limit new detail downloads per invocation. The collection target counts cached candidates before rating validation.
@@ -135,13 +150,6 @@ The CLI retains its original v1.70.0 comparison so earlier gaps remain
 visible as improvements. These cases guided development and do not provide
 an independent estimate of accuracy.
 
-### Pressure coverage
-
-Run `node tools/calibration/pressure-coverage.js` on the frozen 500.
-After freezing, run `python tools/calibration/holdout.py` to reserve 100
-unseen public matches in the same rank proportions. Retry incomplete downloads
-with the same command. Run `node tools/calibration/pressure-coverage.js --holdout`
-only after freezing the model. Keep the manifest out of model tuning.
 For a patch check, put a JSON array of unique cached match IDs in
 `data/calibration/current-ids.json` and run
 `node tools/calibration/pressure-coverage.js --patch 61` with the desired

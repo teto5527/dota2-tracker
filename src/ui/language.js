@@ -25,6 +25,8 @@
       .replace(/(\d+) 月 (\d+) 日/g,(_,m,d)=>d+" "+["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][m-1])
       .replace(/(\d+) 年 /g,"$1 ")
       .replace(/，按 /g,", at ")
+      .replace(/己方(.+)的职责表现突出/g,"$1 stood out for your team")
+      .replace(/职责表现 ([0-9.]+) 分/g,"Role performance $1")
       .replace(/敌方(.+)的职责表现突出/g,"$1 stood out for the enemy team")
       .replace(/胜方表现最高，([\d.]+) 分。没有足够证据定位决定性时段。/g,"Top winning impact ($1). No decisive phase identified.")
       .replace(/查看(.+)的全局对位/g,"View $1 matchup")

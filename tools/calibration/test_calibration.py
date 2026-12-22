@@ -3,21 +3,26 @@ import unittest
 from collect import eligible, BASE
 from report import summary, cap_appearances
 from stratify import band, select, freeze_sample, QUOTAS
+from holdout import select_ids, TARGETS
+from collections import Counter
 from tempfile import TemporaryDirectory
 from pathlib import Path
 
 
 class Calibration(unittest.TestCase):
-    def test_holdout(self):
-        from holdout import TARGETS, select_ids
-        from collections import Counter
-        pool = {str(k*100+i): ['public', k*10] for k,n in TARGETS.items() for i in range(n+1)}
-        pool['999'] = ['personal', 81]
-        plan = select_ids(pool, {'820'})
+    def test_holdout_uses_only_unseen_public_ids_with_exact_quotas(self):
+        pool = {str(group*1000+i): ['public', group*10+1]
+                for group, n in TARGETS.items() for i in range(n+1)}
+        pool['99999'] = ['personal', 75]
+        plan = select_ids(pool, {'1010'})
         self.assertEqual(Counter(plan.values()), TARGETS)
-        self.assertFalse({'820','999'}.intersection(plan))
+        self.assertEqual(len(plan), 100)
+        self.assertNotIn('99999', plan)
+        self.assertNotIn('1010', plan)
+        self.assertEqual(next(iter(plan)), '1009')
+        self.assertEqual(list(plan), list(select_ids(dict(reversed(pool.items())), {'1010'})))
         with self.assertRaises(ValueError):
-            select_ids(pool, {'820','819'})
+            select_ids(pool, {'1010', '1009'})
 
     def test_repeat_limit_keeps_complete_matches(self):
         rows={1:{1,2},2:{1,3},3:{2,4},4:set()}

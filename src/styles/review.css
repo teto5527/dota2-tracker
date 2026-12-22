@@ -99,3 +99,10 @@ details[open]>summary.support-row span:first-child:before{content:"▾ "}
 .tactic-player b,.tactic-player time{color:var(--bone)}
 .tactic-player>div,.tactic-player>details{color:var(--mist);padding:4px 8px;font-variant-numeric:tabular-nums}
 .tactic-player>details summary{color:var(--bone)}
+
+.review-timeline{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:8px;margin:8px 0 12px}
+.review-timeline button{display:grid;grid-template-columns:auto 1fr;align-content:center;gap:3px 10px;text-align:left;padding:10px 12px;color:var(--bone);background:var(--stone2);border:1px solid transparent;overflow-wrap:anywhere}
+.review-timeline button:hover,.gold-review button.selected-minute{border-color:var(--info);background:var(--ridge)}
+.review-timeline b{grid-row:1/3;color:var(--info);font-size:18px}
+.review-timeline small{font-size:12px;color:var(--mist);grid-column:2;font-variant-numeric:tabular-nums}
+@media(max-width:700px){.review-timeline{grid-template-columns:1fr}.review-timeline button{min-height:44px;padding:6px 10px}}

@@ -3,7 +3,7 @@ function detailHtml(r){
   const cur = tabs.some(([id])=>id===S.dtab[r.id]) ? S.dtab[r.id] : "lane";
   const body = {lane:laneMode() ? laneDetail : posDetail, board:boardDetail, curve:curveDetail}[cur](r);
   return `<div class="dtabs">${tabs.map(t => `<button type="button" data-dtab="${r.id}|${t[0]}" class="${cur === t[0] ? "on" : ""}">${t[1]}</button>`).join("")}
-    <span class="sp"></span><span class="mist" style="font-size:12px">来源 · ${({stratz:"STRATZ", replay:"本地录像"})[r.m.src] || "OpenDota"} · #${r.id}</span><a href="https://www.opendota.com/matches/${r.id}" target="_blank" rel="noopener">OpenDota</a><a href="https://stratz.com/matches/${r.id}" target="_blank" rel="noopener">STRATZ</a><button type="button" class="lnk cpy" data-poster="${r.id}">生成海报</button><button type="button" class="lnk cpy" data-copy="${r.id}">${S.copied === r.id ? "已复制" : canShare() ? "分享战报" : "复制战报"}</button></div>${body}`;
+    <span class="sp"></span><span class="mist" style="font-size:12px">来源 · ${({stratz:"STRATZ", replay:"本地录像"})[r.m.src] || "OpenDota"} · #${r.id}</span><a href="https://www.opendota.com/matches/${r.id}" target="_blank" rel="noopener">OpenDota</a><a href="https://stratz.com/matches/${r.id}" target="_blank" rel="noopener">STRATZ</a><button type="button" class="lnk cpy" data-poster="${r.id}">生成海报</button><button type="button" class="lnk cpy" data-copy="${r.id}">${S.copied === r.id ? "已复制" : canShare() ? "分享战报" : "复制战报"}</button></div>${S.T===ALL?`<div class="detail-rates n">KDA ${kdaR(r.k,r.d,r.a).toFixed(2)} · GPM ${fmt(r.gpm)} · XPM ${fmt(r.xpm)}</div>`:""}${body}`;
 }
 function duelSide(r, p, right){
   if(!p) return `<div class="d-side ${right ? "r" : "l"} mist">无人</div>`;

@@ -1,7 +1,13 @@
 /* ---------- 事件 ---------- */
 $("form").addEventListener("submit", e => { e.preventDefault(); S.intro = false; run(); });
 const calm = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-const vt = f => { if(document.startViewTransition && !calm()) document.startViewTransition(f); else f(); };
+function vt(f){
+  if(!document.startViewTransition || calm()) return f();
+  // A later navigation can skip the animation while the DOM update still runs.
+  document.startViewTransition(f).ready.catch(error=>{
+    if(error.name!=="AbortError") throw error;
+  });
+}
 /* 大数字从 0 滚动到实际值，每个玩家只在第一次显示时播放 */
 function countUp(root){
   if(calm() || !window.requestAnimationFrame) return;

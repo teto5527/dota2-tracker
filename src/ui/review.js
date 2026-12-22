@@ -3,23 +3,37 @@ function reviewSeries(row,frames){
   const m=row.m, end=Number.isFinite(m.dur)?Math.min(Math.floor(m.dur/60),1440):0, sign=row.rad?1:-1;
   const values=Array.from({length:end+1},(_,i)=>Number.isFinite(m.ga?.[i])?m.ga[i]*sign:null);
   const events=[];
-  const add=(minute,label)=>{ if(minute<=end) events.push({minute,label}); };
+  const add=(minute,label,priority=1,second=minute*60)=>{
+    if(minute>=0 && minute<=end) events.push({minute,label,priority,second});
+  };
+  const impact=frames[4]?.events;
+  const side=o=>o.rad===row.rad?"己方":"敌方";
+  if(impact?.opening) add(impact.opening.minute,side(impact.opening)+"建立经济优势",4);
+  for(const o of impact?.recoveries||[]) add(Math.floor(o.first/60),side(o)+" · 逆风反打 · "+o.actors.map(x=>
+    hname(m.players.find(p=>p.slot===x.slot)?.hero)).join(" / "),5,o.first);
+  for(const o of impact?.losses||[]) add(o.end,side(o)+" · 优势流失 · "+o.actors.map(x=>
+    hname(m.players.find(p=>p.slot===x.slot)?.hero)).join(" / "),4);
+  const fight=impact?.fight;
+  if(fight?.fallen.length){
+    const t=fight.fallen[0].time;
+    add(Math.floor(t/60),"关键团战 · "+fight.fallen.map(d=>hname(m.players.find(p=>p.slot===d.slot)?.hero)).join(" / ")+" 阵亡",6,t);
+  }
   let high=0,low=0,prior=0;
   values.forEach((v,i)=>{
     if(v==null){ prior=0; return; }
     high=Math.max(high,v);
     low=Math.min(low,v);
-    if(prior<0 && v>0) add(i,"己方反超");
-    if(prior>0 && v<0) add(i,"敌方反超");
+    if(prior<0 && v>0) add(i,"己方反超",3);
+    if(prior>0 && v<0) add(i,"敌方反超",3);
     if(v) prior=v;
   });
-  if(high) add(values.indexOf(high),"最大优势");
-  if(low) add(values.indexOf(low),"最大劣势");
+  if(high) add(values.indexOf(high),"最大优势",2);
+  if(low) add(values.indexOf(low),"最大劣势",2);
   const boundaries=frames[2]?.minute===AFTER20?[0,10,20]:[0,10,20,35];
   const phases=frames.slice(0,4);
   for(let i=1;i<boundaries.length;i++){
     const a=phases[i-1].leader, b=phases[i].leader;
-    if(a && b && a.player!==b.player) add(boundaries[i],"阶段领跑 · "+hname(b.player.hero));
+    if(a && b && a.player!==b.player) add(boundaries[i],"阶段领跑 · "+hname(b.player.hero),1,boundaries[i]*60+1);
   }
   for(const p of m.players){
     if(!p.hasKills || !p.k || p.kl?.length!==p.k) continue;
@@ -29,13 +43,13 @@ function reviewSeries(row,frames){
       const phase=boundaries.filter(b=>t>b*60).length-1;
       const last=phases[phase-1]?.leader?.player;
       if(last?.heroKey && p.rad!==last.rad && key==="npc_dota_hero_"+last.heroKey)
-        add(minute,dur(Math.floor(t))+" "+hname(p.hero)+" 击杀上阶段领跑者 "+hname(last.hero));
+        add(minute,dur(Math.floor(t))+" "+hname(p.hero)+" 击杀上阶段领跑者 "+hname(last.hero),3,t);
       if(i>=2 && t-kills[i-2][0]<=15 && !(kills[i+1]?.[0]-kills[i-1][0]<=15))
-        add(minute,dur(Math.floor(t))+" "+hname(p.hero)+" 15 秒内至少三杀");
+        add(minute,dur(Math.floor(t))+" "+hname(p.hero)+" 15 秒内至少三杀",4,t);
     }
   }
   if(m.events){
-    const mark=(time,label)=>add(Math.floor(time/60),dur(time)+" "+label);
+    const mark=(time,label)=>add(Math.floor(time/60),dur(time)+" "+label,1,time);
     for(const event of m.events.buildings){
       const team=event.rad===row.rad?"己方":"敌方";
       if(event.kind==="fort") mark(event.time,team+"遗迹被摧毁");
@@ -57,7 +71,7 @@ function reviewSeries(row,frames){
       if(p && event.time>=m.dur-120) mark(event.time,hname(p.hero)+"买活");
     }
   }
-  return {values,events:events.sort((a,b)=>a.minute-b.minute),high,low};
+  return {values,events:events.sort((a,b)=>a.second-b.second),high,low};
 }
 
 function qualityReview(row){
@@ -105,10 +119,38 @@ function reviewHeader(row,full){
       `<button type="button" class="${e===full.pressure?.entry?"risk-award":""}" data-jump="${e.player.slot}">${himg(e.player.hero,"hs")}<span><small>${title}</small>${esc(hname(e.player.hero))}</span></button>`).join("")}</div>`;
 }
 
+function eventPeriod(second,merged){
+  if(second<=600) return 10;
+  if(second<=1200) return 20;
+  return merged?AFTER20:second<=2100?35:LATE;
+}
+function timelineHtml(events,values,merged){
+  if(!events.length) return "";
+  const top=[];
+  for(const e of [...events].sort((a,b)=>b.priority-a.priority)){
+    if(top.every(t=>Math.abs(t.minute-e.minute)>=3)) top.push(e);
+    if(top.length===3) break;
+  }
+  const button=e=>{
+    const i=e.minute, before=Math.max(0,i-1), after=Math.min(values.length-1,i+1);
+    const gap=after>before && values.slice(before,after+1).every(Number.isFinite)
+      ? `<small>${before}′ ${sign(values[before])} → ${after}′ ${sign(values[after])}</small>`:"";
+    return `<button type="button" data-minute="${i}" data-period="${eventPeriod(e.second,merged)}">
+      <b class="n">${i}′</b><span>${esc(e.label)}</span>${gap}</button>`;
+  };
+  return `<div class="review-timeline">${events.filter(e=>top.includes(e)).map(button).join("")}</div>`;
+}
+
 function reviewGraph(row,frames,time){
   if(!row.m?.parsed) return "";
   const {values,events,high,low}=reviewSeries(row,frames);
-  if(values.filter(Number.isFinite).length<2) return "";
+  const merged=frames[2]?.minute===AFTER20;
+  const eventList=events.length?`<details data-fold="events-${esc(row.id)}"><summary>关键节点 · ${events.length}${values.some(Number.isFinite)?`　最大领先 ${fmt(high)} / 落后 ${fmt(Math.abs(low))}`:""}</summary>
+    <div class="gold-events">${events.map(e=>`<button type="button" data-minute="${e.minute}" data-period="${eventPeriod(e.second,merged)}">${e.minute}′ · ${esc(e.label)}</button>`).join("")}</div></details>`:"";
+  if(values.filter(Number.isFinite).length<2){
+    if(!events.length) return "";
+    return `<section class="gold-review"><b>关键节点</b>${timelineHtml(events,values,merged)}${eventList}</section>`;
+  }
   const gradient="gold-side-"+Number(row.id)+"-"+time;
   const end=values.length-1, scale=Math.max(1,high,-low);
   const x=i=>+(i/end*900).toFixed(2),y=v=>+(70-60*v/scale).toFixed(2);
@@ -144,8 +186,8 @@ function reviewGraph(row,frames,time){
     </div>
     <div class="gold-ticks">${ticks.map(i=>`<span style="left:${100*i/end}%">${i}′</span>`).join("")}</div>
     <div class="gold-note">${esc(notes[stop])}</div>
-    ${events.length?`<details data-fold="events-${esc(row.id)}"><summary>关键节点 · ${events.length}　最大领先 ${fmt(high)} / 落后 ${fmt(Math.abs(low))}</summary>
-    <div class="gold-events">${events.map(e=>`<button type="button" data-minute="${e.minute}">${e.minute}′ · ${esc(e.label)}</button>`).join("")}</div></details>`:""}
+    ${timelineHtml(events,values,merged)}
+    ${eventList}
     </section>`;
 }
 
@@ -177,10 +219,13 @@ function responsibilityBars(role,scale){
   return `<div class="risk-bars"><b>责任分 ${role.responsibility}</b>${role.components.map((n,i)=>Math.abs(n)>=.05?
     `<div><span>${labels[i]}</span><i class="${n>0?"cost":"credit"}" style="--points:${50*Math.abs(n)/scale}%"></i><span>${n>0?"+":""}${n.toFixed(1)}</span></div>`:"").join("")}<small>合计限制在 0–100 分，四舍五入。</small></div>`;
 }
-function bindReview(root,showFull){
+function bindReview(root,showFull,showPeriod){
   function selectMinute(input,i){
     const graph=input.closest(".gold-review");
     const label=JSON.parse(input.dataset.readings)[i], note=JSON.parse(input.dataset.notes)[i];
+    for(const button of graph.querySelectorAll("[data-minute]")){
+      button.classList.toggle("selected-minute",Number(button.dataset.minute)===i);
+    }
     input.value=i;
     input.dataset.inspected="true";
     input.setAttribute("aria-valuetext",label+" "+note);
@@ -199,10 +244,13 @@ function bindReview(root,showFull){
   root.addEventListener("click",e=>{
     const jump=e.target.closest("[data-jump]"), event=e.target.closest("[data-minute]");
     if(event){
-      const input=event.closest(".gold-review").querySelector("input");
-      selectMinute(input,+event.dataset.minute);
-      input.focus({preventScroll:true});
-      input.scrollIntoView({block:"center"});
+      const minute=Number(event.dataset.minute);
+      const board=showPeriod?.(event,Number(event.dataset.period)) || event.closest(".tempo-board");
+      const input=board.querySelector(".gold-review [data-readings]");
+      const target=input || board.querySelector(".tempo-cards [aria-pressed=true]");
+      if(input) selectMinute(input,minute);
+      target?.focus({preventScroll:true});
+      target?.scrollIntoView({block:"center"});
     }
     if(jump){
       const board=showFull ? showFull(jump) : jump.closest(".tempo-board");
