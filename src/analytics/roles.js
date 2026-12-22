@@ -425,8 +425,9 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
       const range=tempoRange(match,minute);
       const plays=supportPlays(match,p,range.end*60).filter(e=>!range.start ||
         (e.type===1?e.t+10:e.value)>range.start*60);
-      const metrics=rolePerformance(entry,rival,frame,{match,lane,period,final:full,carry,plays,start:range.start*60,end:range.end*60,
-        farmFactor:minute===10 ? 1-Math.max(.35*activity.ratio,p.pos<=3?lane.trading?.eased??0:0) : 1});
+      const context={match,lane,period,final:full,carry,plays,start:range.start*60,end:range.end*60,
+        farmFactor:minute===10 ? 1-Math.max(.35*activity.ratio,p.pos<=3?lane.trading?.eased??0:0) : 1};
+      const metrics=rolePerformance(entry,rival,frame,context);
       const weights=ROLE_PHASES[p.pos];
       const phases=[];
       if(full){
@@ -447,6 +448,8 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
       const playCredit=full && p.pos===5 && p.positionConfidence!=="low" ? Math.min(3,Math.floor(metrics.features.playUnits)) : 0;
       const participationCredit=full && p.positionConfidence!=="low" && p.pos===5 && w.a>=8 && kp>=.55 && w.a>=4*Math.max(1,w.d)
         ? Math.min(2,Math.round(1+(kp-.55)*5)) : 0;
+      const exchange=full && p.pos>=4 && p.positionConfidence!=="low" ? supportExchange(metrics.features) : null;
+      if(exchange?.events.length) metrics.features.exchange=exchange;
       const teamwork=Math.max(participationCredit,playCredit);
       const phaseWeight=metrics.score==null?1:phaseScore==null?0:mix;
       const base=metrics.score==null ? phaseScore : phaseScore==null ? metrics.score :
@@ -460,8 +463,35 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
       const stacks=Number.isSafeInteger(camps) && camps>0
         ? Math.min(3-teamwork-(siege?.bonus??0),1.5,.25*Math.min(camps,4)+.1*Math.max(0,camps-4)) : 0;
       const adjustments={teamwork,stacks,siege:siege?.bonus??0,inactivity:-activity.penalty,conduct:-disruption};
-      const beforePenalty=base+teamwork+adjustments.siege+stacks;
-      const performance=Math.round(roleClamp(beforePenalty-activity.penalty-disruption));
+      let beforePenalty=base+teamwork+adjustments.siege+stacks;
+      if(exchange?.credit){
+        // Replace overlapping teamwork credit and respect the existing support cap.
+        adjustments.exchange=Math.min(Math.max(0,3-teamwork-adjustments.siege-stacks),
+          Math.max(0,exchange.credit-teamwork));
+        beforePenalty+=adjustments.exchange;
+      }
+      const aggregate=metrics.features.aggregate;
+      if(aggregate){
+        const plain=rolePerformance(entry,rival,frame,{...context,skipAggregate:true});
+        const weight=phaseScore==null?0:phases.reduce((sum,x)=>sum+x.weight,0)*.006;
+        const floor=plain.score==null?phaseScore:plain.score*(1-weight)+(phaseScore??0)*weight;
+        if(Number.isFinite(floor)){
+          const limit=6+3*Math.min(6,aggregate.converted);
+          const bounded=Math.max(floor,Math.min(base,floor+limit));
+          aggregate.baseline=floor;
+          aggregate.limit=limit;
+          adjustments.controlBalance=bounded-base;
+          beforePenalty+=adjustments.controlBalance;
+        }
+      }
+      const advantage=full ? coreAdvantage(match,p,rival.player,metrics.features) : null;
+      if(advantage){
+        metrics.features.advantageContext=advantage;
+        const {creation,conversion,closing}=advantage;
+        Object.assign(adjustments,{creation,conversion,closing});
+      }
+      const impactDelta=advantage ? advantage.creation+advantage.conversion+advantage.closing : 0;
+      const performance=Math.round(roleClamp(beforePenalty+impactDelta-activity.penalty-disruption));
       const midCase=midPressure(entry,rival,early,mid,full?frame:null);
       const deficit=full && persistentMidDeficit(match,p,rival.player,teamKills,kp);
       const penalty=midCase?.penalty ?? 0;

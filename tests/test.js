@@ -342,8 +342,11 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
     obs.observe(p.d.getElementById('out'), { subtree: true, childList: true, characterData: true });
     await p.click('[data-copy]', 30); obs.disconnect();
     const id = p.$('[data-copy]').dataset.copy;
-    check('复制战报', clip.includes('比赛 ' + id) && clip.includes('我：') && clip.includes('三路 10 分钟') && !/undefined|NaN|null/.test(clip), clip.split('\n')[0]);
+    check('复制战报', clip.includes('比赛 ' + id) && clip.includes('我：') && clip.includes('五个位置 全场') && !/undefined|NaN|null/.test(clip), clip.split('\n')[0]);
     check('复制后按钮提示「已复制」', label === '已复制');
+    await p.click('[data-t="10"]');
+    await p.click('[data-copy]', 30);
+    check('复制战报', clip.includes('比赛 ' + id) && clip.includes('我：') && clip.includes('三路 10 分钟') && !/undefined|NaN|null/.test(clip), clip.split('\n')[0]);
     await p.click('[data-t="20"]');
     await wait(1900);
     await p.click('[data-copy]', 30);

@@ -81,3 +81,56 @@ Across 1,000 position four records, 84 increased when the path was disabled.
 Check weight transitions before changing thresholds. Across six replays,
 only one of ten key control records identified an initiator. The remaining
 nine cannot establish whether the player initiated or followed up.
+
+## R24 step 1 - human review benchmark
+
+Run from the repository root with Node 18 or newer.
+
+```sh
+node tools/calibration/benchmark.js
+node tools/calibration/benchmark.js --json
+node --test tools/calibration/benchmark.test.js
+```
+
+The CLI reads four checked-in fixtures for three matches. The two inputs for
+9158433684 are OpenDota and a prepared canonical replay. They describe one
+match and are evaluated separately. The unranked 9157081621 fixture is valid
+here even though the ranked 500-match calibration cohort excludes it.
+
+The legacy and baseline columns use frozen v1.51.0 and v1.70.0 code on the
+same fixture bytes. These are offline reproductions. For example, a newer
+canonical replay can include fields unavailable at the original release.
+The current column uses working tree sources. The JSON report lists all ten
+players per input, with current phases in 0-10, 10-20, 20-35, 35+ order.
+Null indicates missing data. Internal snapshot rows store hero, slot, role,
+overall and four phases on the 0-100 scale. Snapshot files include SHA-256
+hashes of LF-normalized inputs. To verify a historical snapshot with full
+Git history, call snapshot(version) from benchmark.js using the pinned refs.
+
+These provisional comparisons encode review priorities, not ground truth.
+Team top two (including ties) is a proxy for a strong support performance.
+A higher Viper score cannot verify individual Oracle saves. Those require
+event-level review. No match IDs or hero-specific rules enter production.
+
+An open comparison already failed in v1.70.0. An improvement resolves one.
+A regression breaks a previously passing v1.70.0 comparison and sets a
+nonzero exit code. Changes to the input or assigned roles require review.
+Keep the original baselines fixed. On the initial run, 11 of 15 comparisons
+passed. Luna trailed or tied Spectre overall in both inputs. Viper trailed
+Alchemist and Oracle. Review the raw score changes alongside these checks.
+
+## R24 step 2 - early advantage, resource use and closing exchanges
+
+The full-game score can now reflect an early direct kill followed by a
+sustained team gold swing and pressure on other opponents. The adjustment
+is capped at 0.7/10. Team gold swings are supporting evidence, not proof
+that one player caused the whole change. The carry farm discount requires
+a prior lead among the other four players, weak fight conversion and weak
+objective output. A late carry exchange needs repeated deaths, a directly
+linked kill, survival and a subsequent swing. Phase scores stay unchanged.
+
+All 15 review checks passed on this iteration. benchmark.test.js protects
+the newly met expectations as well as the original passing comparisons.
+The CLI retains its original v1.70.0 comparison so earlier gaps remain
+visible as improvements. These cases guided development and do not provide
+an independent estimate of accuracy.

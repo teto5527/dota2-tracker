@@ -2872,3 +2872,90 @@ test('R25 shared deficits only offset part of a demonstrated core shortfall',()=
     assert.equal(relief(change),0,change);
   }
 });
+
+test('R24 creation needs an early direct swing, sustained lead and subsequent spread',()=>{
+  const {run}=roleFixture();
+  const evaluate=change=>run(`(()=>{
+    const ga=Array(41).fill(3000);
+    ga[1]=0; ga[2]=500; ga[3]=700;
+    const p={rad:true,pos:2,g:{10:5000,20:10000},k:5,
+      kl:[110,250,650,710,820].map(t=>[t,'npc_dota_hero_'+(t<600?'one':'two')])};
+    const q={rad:false,pos:2,g:{10:3200,20:6900},heroKey:'one'};
+    const m={ga,dur:2400};
+    ${change}
+    return coreAdvantage(m,p,q,{})?.creation;
+  })()`);
+  assert.equal(evaluate(''),7);
+  for(const change of ['ga[1]=2000','ga[2]=null','ga[3]=0','p.k=6','q.g[20]=11000',
+    'p.kl[1][1]="npc_dota_hero_two"','p.kl.splice(2);p.k=2']){
+    assert.equal(evaluate(change),0,change);
+  }
+  assert.equal(evaluate('q.positionConfidence="low"'),undefined);
+});
+
+test('R24 farm discount requires a pre-existing team lead and two weak conversion signals',()=>{
+  const {run}=roleFixture();
+  const value=change=>run(`(()=>{
+    const p={pos:1,rad:true,g:{10:4000,20:11000}},q={pos:1,rad:false,g:{10:3500,20:8000}};
+    const players=[p,q,...Array.from({length:8},(_,i)=>({rad:i<4,g:{10:i<4?3000:2200}}))];
+    const f={rawFarm:90,tower:20,fights:{score:30,samples:[{score:10},{score:20},{score:60}]}};
+    ${change}
+    return coreAdvantage({players,dur:1800,ga:{10:3700}},p,q,f).conversion;
+  })()`);
+  assert.equal(value(''),-4);
+  for(const change of ['f.tower=null','f.tower=65','f.fights=null','players[2].g[10]=null',
+    'players[2].g[10]=1000','f.fights.samples[1].score=60']) assert.equal(value(change),0);
+});
+
+test('R24 closing exchange is symmetric and excludes terminal stomps and incomplete logs',()=>{
+  const {run}=roleFixture();
+  const value=change=>run(`(()=>{
+    const p={pos:1,rad:true,k:1,kl:[[2300,'npc_dota_hero_target']],dl:[],d:0};
+    const q={pos:1,rad:false,heroKey:'target',dl:[2100,2300],d:2};
+    const ga=Array(41).fill(2000);ga[40]=5100;
+    ${change}
+    return [coreAdvantage({dur:2400,ga},p,q,{}).closing,coreAdvantage({dur:2400,ga},q,p,{}).closing].join();
+  })()`);
+  assert.equal(value(''),'3,-3');
+  for(const change of ['ga[39]=null','ga[40]=2100','ga.fill(16000);ga[40]=21000',
+    'q.d=3','q.dl[1]=2305','p.d=1;p.dl=[2350]']) assert.equal(value(change),'0,0');
+});
+
+test('R24 only the strongest confirmed intervention counts per exchange',()=>{
+  const {run}=roleFixture();
+  const value=code=>run(`(()=>{
+    const f={outcomes:{keyFights:[{t:100,opened:false,openerKnown:true}]},
+      plays:[{t:101,type:1,recovery:8}],counterProtection:{events:[{t:102,killed:false}]}};
+    ${code}
+    return supportExchange(f).credit;
+  })()`);
+  assert.equal(value(''),1.5);
+  assert.equal(value('f.outcomes.keyFights[0].opened=true'),2);
+  assert.equal(value('f.plays=[];f.outcomes.keyFights[0].openerKnown=false'),.5);
+  assert.equal(value('f.plays=[];f.counterProtection.events[0].t=113'),1.5);
+  assert.equal(value('f.plays[0].t=120;f.counterProtection.events[0].t=150'),3);
+  assert.equal(value('f.plays[0].recovery=null;f.outcomes=null;f.counterProtection=null'),0);
+});
+
+test('R24 aggregate control is bounded against the same match with the control path disabled',()=>{
+  for(const id of ['9158433684-od','9156961399-od','9157081621-od']){
+    const run=closingFixture(id,0);
+    const pairs=run(`(()=>{
+      const before=rateMatch(match).players;
+      const original=sustainedControl;
+      try{
+        sustainedControl=()=>null;
+        return rateMatch(match).players.map((p,i)=>[before[i],p]);
+      }finally{sustainedControl=original;}
+    })()`);
+    for(const [observed,plain] of pairs){
+      const a=observed.evidence.features.aggregate;
+      if(!a) assert.equal(observed.overall,plain.overall);
+      else {
+        assert.ok(a.converted<=a.fights);
+        assert.ok(observed.overall>=plain.overall);
+        assert.ok(observed.overall-plain.overall<=a.limit);
+      }
+    }
+  }
+});
