@@ -8889,6 +8889,8 @@ $("dclr").addEventListener("click", clearData);
     if(!/[一-龥]/.test(key)) return text;
     if(Object.hasOwn(words,key)) return text.replace(key,words[key]);
     const s=text
+      .replace(/实现经济反超/g," took the gold lead").replace(/建立经济优势/g," established a gold lead").replace(/扩大经济优势/g," extended the gold lead")
+      .replace(/经济差从 (.+?) 变为 (.+?)，5 分钟净增 ([0-9,]+)/g," gold difference moved from $1 to $2, a gain of $3 in 5 minutes")
       .replace(/战前领先对位 /g,"Pre-fight net worth lead over counterpart ")
       .replace(/′ 英雄伤害 /g,"′ hero damage ")
       .replace(/ · 建筑伤害 /g," · building damage ")
