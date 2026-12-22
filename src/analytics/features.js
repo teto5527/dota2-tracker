@@ -90,11 +90,17 @@ function sustainedControl(match,p,damageShare){
   const row=match.events?.support?.find(s=>s.slot===p.slot);
   if(!Number.isFinite(row?.stuns) || row.stuns<=0 ||
     match.provenance?.conflicts?.some(c=>c.slot===p.slot && c.field==="stuns")) return null;
-  let fights=0,last=-Infinity;
-  for(const f of match.events?.fights??[]){
-    if(f.start<=last || !f.players.some(a=>a.slot===p.slot && a.abilities?.length)) continue;
+  let fights=0,converted=0,last=-Infinity;
+  for(const f of [...(match.events?.fights??[])].sort((a,b)=>a.start-b.start)){
+    const row=f.players.find(a=>a.slot===p.slot);
+    if(f.start<=last || !row?.abilities?.length || !(f.end>f.start && f.end<=match.dur)) continue;
     fights++;
     last=f.end;
+    // Spells and a positive exchange corroborate activity, not initiation.
+    if(f.players.length!==10 || new Set(f.players.map(a=>a.slot)).size!==10 ||
+      !f.players.every(a=>Number.isInteger(a.deaths) && a.deaths>=0)) continue;
+    const net=f.players.reduce((sum,a)=>sum+((a.slot<128)===p.rad?-1:1)*a.deaths,0);
+    if(net>0 && (row.damage>=300 || row.healing>=300)) converted++;
   }
   if(fights<3) return null;
   const minutes=Math.max(20,match.dur/60);
@@ -102,7 +108,7 @@ function sustainedControl(match,p,damageShare){
   const control=row.stuns/minutes;
   const breadth=Math.min(1,healing/(150*minutes))*Math.min(1,damageShare/.2);
   const score=roleClamp(40*control+40*breadth*Math.min(1,control/1.5))*Math.min(1,fights/6);
-  return {score,fights,control};
+  return {score,fights,control,converted};
 }
 
 // Follow each independent mid move for up to 60s. A downstream objective
@@ -295,7 +301,7 @@ function roleFeatures(entry,rival,frame,context){
   const total=pos===4 && team.length===5 && damage!=null ? team.reduce((s,e)=>s+e.player.hd,0) : 0;
   const damageShare=total>0 ? entry.player.hd/total : 0;
   const pressure=damage>=50 ? Math.min(1,Math.max(0,(damageShare-.15)/.1)):0;
-  const aggregate=pos===4 && final && !outcomes ? sustainedControl(context.match,entry.player,damageShare) : null;
+  const aggregate=pos===4 && final && !outcomes && !context.skipAggregate ? sustainedControl(context.match,entry.player,damageShare) : null;
   const impact=outcomes ? 100*Math.min(1,outcomes.count/6)*
     (1-Math.exp(-(2+pressure)*outcomes.units/Math.max(1,period)))*Math.min(1,outcomes.score/65)*Math.min(1,outcomes.stages/3) : aggregate?.score??null;
   const paths=[laneResult,roam,controlPath,impact].filter(Number.isFinite);
@@ -473,6 +479,30 @@ function laneTrading(early,p,protection){
 
 // Keep event evidence separate from participation. All counters use the
 // effect time so a later kill or survival check cannot leak into minute ten.
+// Only the best verified outcome in each 12 second exchange upgrades
+// ordinary support credit. Unknown openers cannot receive initiation credit.
+function supportExchange(features){
+  const actions=[];
+  for(const f of features.outcomes?.keyFights??[]){
+    if(f.openerKnown) actions.push({t:f.t,kind:f.opened?"opening":"follow",points:f.opened?2:1});
+  }
+  for(const e of features.plays??[]){
+    if(e.type===1 && e.recovery) actions.push({t:e.t,kind:"rescue",points:1.5});
+  }
+  for(const e of features.counterProtection?.events??[]){
+    actions.push({t:e.t,kind:"counter",points:e.killed?1.5:.5});
+  }
+  const best=[];
+  let until=-Infinity;
+  for(const a of actions.sort((x,y)=>x.t-y.t)){
+    if(a.t>until){
+      best.push(a);
+      until=a.t+12;
+    }else if(a.points>best.at(-1).points) best[best.length-1]=a;
+  }
+  return {events:best,credit:Math.min(3,best.reduce((n,a)=>n+a.points,0))};
+}
+
 function supportPlayUnits(e){
   return e.type===3 ? .5 : e.recovery ? 1.5 : 1;
 }
@@ -595,4 +625,74 @@ function supportRotations(early,p){
       wave:seconds?wave:null,solo:alone==null || !seconds?null:alone*5,seconds});
   }
   return visits.length?visits:null;
+}
+
+// Full game only. No outcome flag, hero identity or future phase is used
+// to revise earlier scores. Each term needs a separate observation window.
+function coreAdvantage(match,p,q,features){
+  if(![1,2,3].includes(p.pos) || q.pos!==p.pos || q.rad===p.rad ||
+    [p,q].some(x=>x.positionConfidence==="low") || !(match.dur>=1200) ||
+    !match.ga || match.provenance?.conflicts?.some(c=>c.field==="ga" ||
+      ([p.slot,q.slot].includes(c.slot) && ["g","kl","dl"].includes(c.field)))) return null;
+  const sign=p.rad?1:-1;
+  const at=i=>Number.isFinite(match.ga[i])?sign*match.ga[i]:null;
+  const gap=i=>[p,q].every(x=>x.g?.[i]>0 && Number.isFinite(x.g[i]))?p.g[i]-q.g[i]:null;
+  const ten=gap(10),twenty=gap(20),lead=at(10);
+  const kills=x=>x.hasKills!==false && Array.isArray(x.kl) && x.kl.length===x.k &&
+    x.kl.every(([t,key])=>Number.isFinite(t) && t<=match.dur && typeof key==="string");
+  const target=x=>"npc_dota_hero_"+x.heroKey;
+  const result={ten,twenty,lead,creation:0,conversion:0,closing:0};
+  // A substantial early differential must persist and be backed by
+  // direct pressure on the counterpart and action against another hero.
+  if(ten>0 && twenty>0 && lead>0 && at(20)>0 && kills(p) && q.heroKey){
+    const early=p.kl.filter(([t])=>t>=0 && t<=1200);
+    const direct=early.filter(([,key])=>key===target(q)).length;
+    // Require a direct takedown before a comfortable lead, followed by
+    // a sustained swing. Use the last completed minute before the event.
+    const catalyst=early.find(([t,key])=>{
+      if(t<=0 || t>600 || key!==target(q)) return false;
+      const i=Math.ceil(t/60)-1, before=at(i), next=at(i+1), held=at(i+2);
+      return before!=null && next!=null && held!=null && before<=1000 &&
+        next-before>=300 && held-before>=300;
+    });
+    if(catalyst && direct>=2 && early.some(([t,key])=>t>600 && key!==target(q))){
+      result.catalyst=catalyst[0];
+      const share=Math.min(1,ten/Math.max(1500,lead*.5),twenty/3000);
+      const reversed=match.dur>=2100 && gap(35)!=null && gap(35)<0 && at(35)<0;
+      result.creation=Math.round(7*share*Math.min(1,early.length/5)*(reversed ? .5 : 1));
+    }
+  }
+  // Only discount a farm premium when the rest of the team led first
+  // and repeated fights AND objective output show poor conversion.
+  const peers=match.players?.filter(x=>x!==p && x!==q);
+  if(p.pos===1 && peers?.length===8 && peers.every(x=>Number.isFinite(x.g?.[10]) && x.g[10]>0)){
+    result.peerLead=peers.reduce((sum,x)=>sum+(x.rad===p.rad?1:-1)*x.g[10],0);
+  }
+  if(p.pos===1 && lead>0 && result.peerLead>=2000 && ten!=null && twenty!=null && twenty>ten &&
+    features.rawFarm>50 && Number.isFinite(features.fights?.score) && features.fights.score<50 &&
+    features.fights.samples.filter(s=>s.score<50).length>=2 &&
+    Number.isFinite(features.tower) && features.tower<50){
+    result.conversion=-Math.round(Math.min(5,(features.rawFarm-50)*.1,
+      (50-features.fights.score)*.25,(50-features.tower)*.25));
+  }
+  if(p.pos!==1 || match.dur<2100) return result;
+  // One exchange per pair. Repeated late deaths alone are insufficient.
+  const end=Math.floor(match.dur/60);
+  for(const [actor,victim,direction] of [[p,q,1],[q,p,-1]]){
+    if(!kills(actor) || !victim.heroKey || ![actor,victim].every(x=>
+      Array.isArray(x.dl) && x.dl.length===x.d && x.dl.every(t=>Number.isFinite(t) && t<=match.dur))) continue;
+    const late=victim.dl.filter(t=>t>=match.dur-360);
+    if(new Set(late).size<2 || actor.dl.some(t=>t>=match.dur-180)) continue;
+    const hit=actor.kl.find(([t,key])=>t>=match.dur-180 && t<=end*60-30 &&
+      key===target(victim) && late.some(d=>Math.abs(t-d)<=1));
+    if(!hit) continue;
+    const before=at(Math.ceil(hit[0]/60)-1),after=at(end);
+    const recent=Array.from({length:6},(_,i)=>at(end-5+i));
+    if(recent.some(n=>n==null) || recent.every(n=>direction*n>=15000)) continue;
+    if(before==null || after==null || direction*(after-before)<2000) continue;
+    result.closing=direction*3;
+    result.time=hit[0];
+    break;
+  }
+  return result;
 }

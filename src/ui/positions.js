@@ -104,7 +104,8 @@ function posHtml(filteredRows){
   function scoreDetails(r){
     const names={fightOutput:"团战伤害转化",farm:"发育",damage:"伤害转化",tower:"推进",survival:"生存",participation:"参战",
       initiative:"击杀助攻与游走",pressure:"对手节奏限制",denial:"压制",supportPath:"对线、游走或控制",laneResult:"对线表现",
-      stacks:"囤野加分",teamwork:"协作",siege:"推进贡献",inactivity:"基地停留",conduct:"行为影响"};
+      exchange:"关键支援",controlBalance:"控制权重校准",
+      creation:"优势创造",conversion:"资源转化",closing:"终局交换",stacks:"囤野加分",teamwork:"协作",siege:"推进贡献",inactivity:"基地停留",conduct:"行为影响"};
     const pct=n=>(100*n).toFixed(1)+"%";
     const u=r.features.utility;
     if(r.features.impact!=null && r.features.impact===r.features.supportPath){

@@ -42,7 +42,7 @@ const evaluate=run(`(raw,source)=>{
     const r=ratings.find(x=>x.slot===p.slot);
     if(!Number.isFinite(p.score)||p.score<0||p.score>10)throw Error('unrated');
     const f=r.evidence?.features;
-    const contribution={keyFights:f?.outcomes?.keyFights,openings:f?.outcomes?.openings,
+    const contribution={advantage:f?.advantageContext??null,keyFights:f?.outcomes?.keyFights,openings:f?.outcomes?.openings,
       controlCount:f?.outcomes?.count,aggregate:f?.aggregate?.score,laneResult:f?.laneResult??null,healing:f?.support?.healing,
       dewards:f?.support?.dewards,stuns:f?.support?.stuns,playUnits:f?.playUnits,
       fightParticipation:f?.fightParticipation,fightCount:f?.fights?.samples.length,
