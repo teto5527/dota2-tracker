@@ -351,7 +351,7 @@ function posHtml(filteredRows){
   });
   const picker=`<section class="pane tempo-board">
     ${S.reviewOrigin?`<button type="button" class="review-back" data-return-review>← 返回${S.reviewOrigin.tab==="overview"?"概览":"比赛列表"}</button>`:""}
-    <div class="review-tools"><header class="ph"><h3>复盘${metricHelp("scores","评分说明","表现和对位分满分 10 分。节奏和责任满分 100 分。责任越高表示失误风险越高，展开对位详情可查看依据。")}</h3><span class="aside">已解析 ${rows.filter(r=>r.m?.parsed).length}/${rows.length}</span></header>
+    <div class="review-tools"><header class="ph"><h3>复盘${metricHelp("scores","评分说明","表现和对位分满分 10 分。节奏和责任满分 100 分。责任越高表示失误风险越高，展开对位详情可查看依据。")}</h3><span class="aside">已解析 ${rows.filter(r=>r.m?.parsed).length}/${rows.length} · #${esc(selected.id)}</span></header>
     <details class="review-ai" data-fold="ai-${esc(selected.id)}"><summary>AI 复盘</summary>${coachPanel(selected)}</details>
     <div class="tempo-picker">
       <button type="button" data-move="1" title="更早的比赛" ${index===rows.length-1?"disabled":""}>上一场</button>
@@ -376,18 +376,17 @@ function posHtml(filteredRows){
   const state=missing && phaseRequests.get(selected.m);
   const notice=merged?"缺少完整的 35 分钟记录，已合并展示 20 分钟至终局。":missing?"部分分钟记录缺失，已保留可用统计。":"";
   return picker+`
+    <section class="review-overview">
     <div class="review-result">${reviewHeader(selected,frames[4])}</div>
     ${notice?`<div class="phase-coverage">${notice}${missing?(S.offline?" 离线模式":state==="failed" || state==="partial"?
       '<button type="button" class="lnk" data-refresh-phase>重新补取</button>':" 正在补取…"):""}
       <button type="button" class="lnk" data-import="1">导入录像</button></div>`:""}
     ${attributionHtml(selected,frames)}
-    <div class="tempo-caption phase-heading">阶段节奏<small>#${esc(selected.id)}</small></div>
+    </section>
+    <section class="review-phase review-section">
+    <header class="phase-heading"><b>阶段节奏</b><small>${periods[times.indexOf(time)]}</small></header>
     <div class="tempo-cards" style="--stages:${available.filter(Boolean).length}" role="group" aria-label="比赛阶段">${cards.join("")}</div>
     ${reviewGraph(selected,frames,time)}
-    ${tacticsReview(selected,time)}
-    ${combatReview(selected,time)}
-    ${supportReview(selected,time)}
-    ${qualityReview(selected)}
     ${spotlight()}
     <div class="awards">${[["幕后功臣",current.helper],["战场主宰",current.dominator]].map(([title,entry])=>{
       if(!entry) return "";
@@ -397,9 +396,14 @@ function posHtml(filteredRows){
         : "战场分 "+r.battle+" · 英雄伤害 "+fmt(entry.player.hd)+" · 建筑伤害 "+(entry.player.td==null?"—":fmt(entry.player.td));
       return `<details class="role-award"><summary><b>${title}</b>　${team(entry)} · ${name(entry)}</summary>${why} · 表现 ${formatRating(r.performance)}</details>`;
     }).join("")}</div>
+    <div class="phase-evidence">${tacticsReview(selected,time)}${combatReview(selected,time)}${supportReview(selected,time)}</div>
+    </section>
+    <section class="review-matchups review-section">
+    <header class="phase-heading"><b>五个位置对比</b><small>GPM / XPM · Gank · 评分依据见对位详情</small></header>
     <div class="tempo-caption"><b>己方</b><small>${snapshot} · 己方经济差</small><b>敌方</b></div>
-    ${duels.length ? `<small class="pace-hint">GPM / XPM · Gank · 评分依据见对位详情</small>` : ""}
     ${duels.join("") || `<div class="empty">${current.note}，请切换时间点或比赛。</div>`}
+    </section>
+    <div class="review-section review-sources">${qualityReview(selected)}</div>
     <details data-fold="tempo-rules"><summary>评分规则与数据说明</summary>
     同位置双方以 5 分为基准，经济占 30%、等级 20%、击杀 25%、少死 15%、助攻 10%。差距达到双方平均经济的 40%、4 级、5 次击杀、5 次死亡或 8 次助攻时，对应项计满。缺项按剩余权重计算，缺经济不评分。<br>
     全局节奏分按关键事件调整 −2 至 +3。借势发育只折减对应时段超出基准的发育分，最多 0.3 分。<br>

@@ -28,6 +28,7 @@ body.nav-hide .nav{transform:translateY(-100%)}
 .mr-stats{line-height:1.45}
 .mr-stats div{display:grid;grid-template-columns:30px auto 1fr;gap:8px;align-items:baseline;padding:1px 0}
 .mr-stats b{font-size:15px}
+.mr:not(.at-ten) .mr-stats>div:first-child{grid-template-columns:max-content auto;white-space:nowrap}
 .mr-stats i{font-style:normal;font-size:11.5px;color:var(--mist);white-space:nowrap}
 .mr-lane .top .n{font-size:18px}
 .mr-lane .vsl .n{font-size:15px}

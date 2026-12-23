@@ -152,7 +152,7 @@ function matchesReviewFilter(row,key){
   return key===(p.slot===row.slot?"self":"ally");
 }
 
-function lossBreakdown(rows,review=lossReview){
+function lossBreakdown(rows,review=lossReview,collect=()=>{}){
   const counts={losses:0,scored:0,overlap:0,uncertain:0,allies:[0,0,0,0,0],enemies:[0,0,0,0,0]};
   for(const row of rows){
     if(row.win!==false || row.m?.winnerKnown===false) continue;
@@ -164,6 +164,8 @@ function lossBreakdown(rows,review=lossReview){
     const {pressure,leader,provisional}=result;
     const teammate=pressure && pressure.rad===row.rad && pressure.slot!==row.slot;
     const opposing=leader && leader.rad!==row.rad;
+    const own=pressure && pressure.rad===row.rad && !provisional;
+    collect(row,own ? (teammate?"ally":"self") : "unassigned",own?pressure.pos:null,opposing?leader.pos:null);
     if(teammate && provisional) counts.uncertain++;
     if(teammate && !provisional) counts.allies[pressure.pos-1]++;
     if(opposing) counts.enemies[leader.pos-1]++;

@@ -136,3 +136,33 @@ i.ring{background-image:radial-gradient(circle,transparent 7.6px,var(--gilt) 8px
 :lang(en) .loss-summary th{white-space:normal}
 html:lang(en) .loss-summary th:first-child{width:24%}
 html:lang(en) .loss-summary th{overflow-wrap:anywhere}
+
+.personal-report{margin-block:var(--s4)}
+.report-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--s4)}
+.report-grid>div{padding-inline-start:var(--s4);border-inline-start:1px solid var(--edge);min-width:0}
+.report-grid>div:first-child{border:0;padding:0}
+.report-grid>div>div{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.report-grid b{font-size:28px;line-height:1.4}
+.report-grid small{color:var(--mist);font-size:12px}
+.report-grid span{font-size:13px}
+.report-evidence{margin-top:6px;min-width:0}
+.report-evidence summary{color:var(--info);cursor:pointer;font-size:13px;padding:5px 0}
+.report-evidence>div{display:flex;flex-wrap:wrap;gap:6px;max-height:200px;overflow:auto;padding:4px}
+.report-evidence button{background:var(--well);color:var(--bone);font-size:13px;padding:7px 9px}
+.report-evidence button:hover{background:var(--ridge)}
+.report-links{display:flex;gap:0 18px;flex-wrap:wrap}
+.report-links details[open]{flex-basis:100%}
+.ins .loss-summary{border-top:1px solid var(--edge);padding-top:14px;margin-top:14px}
+@media(max-width:760px){
+ .report-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .report-grid>div:nth-child(odd){padding:0;border:0}
+ .report-grid>div:last-child{grid-column:1/-1;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+ .report-grid b{font-size:23px}
+ .report-evidence button{min-height:40px}
+}
+
+.role-evidence details:not([open]){display:none}
+.loss-summary [data-loss-role]{background:none;color:var(--info);text-decoration:underline;text-underline-offset:3px;font-weight:600;width:100%;min-height:32px}
+.loss-summary .peak button{color:var(--best)}
+.loss-summary [data-loss-role]:hover{background:var(--ridge)}
+.loss-summary td:has(button){padding-block:0}

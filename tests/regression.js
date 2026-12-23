@@ -629,6 +629,7 @@ test('position UI hides unreachable phases, hides breakdowns and avoids repeatin
   run('Object.assign(game,{id:m.id,hero:6,dur:m.dur,start:1});m.players[0].name="<unsafe>";S.tempoPeriod=null');
   for(const t of [10,20,35,99]){
     const html=run('S.T='+t+';posHtml([game])');
+    assert.match(html,/review-overview[\s\S]*review-phase[\s\S]*tempo-cards[\s\S]*review-matchups[\s\S]*tempo-duel[\s\S]*review-sources/);
     assert.equal((html.match(/data-t="/g)||[]).length,4);
     assert.equal((html.match(/<details class="duel-more" data-fold="duel-/g)||[]).length,5);
     assert.equal((html.match(/class="window-kda"/g)||[]).length,t===10||t===99?0:10);
@@ -3419,4 +3420,31 @@ test('timeline keeps events without gold and labels opening from the reviewed si
   assert.match(run('reviewGraph(row,frames,99)'),/敌方建立经济优势/);
   assert.doesNotMatch(run('reviewGraph(row,frames,99)'),/data-cursor|最大领先/);
   assert.match(run('row.rad=true;reviewGraph(row,frames,99)'),/己方建立经济优势/);
+});
+
+test('personal report preserves chronology and handles partial rating coverage',()=>{
+  const {run}=environment();
+  run(read('src/analytics/aggregate.js'));
+  run(`const rows=Array.from({length:20},(_,start)=>({start,slot:1,rad:true,win:start>=10,
+    m:{parsed:true},an:{score:start>=10?7:6,mvp:start>=10?"MVP":"败方MVP"}}));
+    const report=()=>personalReport(rows,{},r=>({pressure:{slot:1,rad:true},provisional:r.start>=10}));`);
+  assert.deepEqual(Array.from(run('report().map(m=>m.delta)')),[100,1,10,-10,null]);
+  assert.equal(run('rows[19].an=null; report()[1].n'),9);
+  assert.equal(run('report()[2].delta'),null);
+  assert.equal(run('rows[18].an=rows[17].an=null; report()[1].delta'),null);
+  assert.equal(run('rows[19].m.winnerKnown=false; report()[0].n'),9);
+  assert.equal(run('report()[4].value'),null);
+  assert.equal(run('rows.shift();report()[0].delta'),null);
+});
+
+test('loss report separates personal, teammate and unassigned games without losing overlaps',()=>{
+  const {run}=environment();
+  run(read('src/analytics/attribution.js'));
+  run(`const row={win:false,rad:true,slot:1,m:{parsed:true}};
+    const pressure={rad:true,slot:1,pos:3}, leader={rad:false,pos:2}, links=[];
+    const result=lossBreakdown([{...row,pressure,leader},{...row,slot:2,pressure,leader},
+      {...row,pressure,provisional:true},{...row,m:{parsed:false}}],r=>r,
+      (_,kind,pos,enemy)=>links.push([kind,pos,enemy]));`);
+  assert.deepEqual(JSON.parse(run('JSON.stringify(links)')),[['self',3,2],['ally',3,2],['unassigned',null,null]]);
+  assert.equal(run('result.losses-result.scored'),1);
 });

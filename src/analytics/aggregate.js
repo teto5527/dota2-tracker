@@ -40,3 +40,36 @@ function posAgg(P){
 function groupBy(rows, keyFn){ const g = new Map(); rows.forEach(r => { const k = keyFn(r); if(k == null) return; if(!g.has(k)) g.set(k, []); g.get(k).push(r); }); return g; }
 const wr = (w, n) => n ? `<span class="${w / n >= .5 ? "up" : "down"}">${Math.round(w / n * 100)}%</span>` : '<span class="mist">—</span>';
 const wbar = (w, n) => `<span class="wbar" title="${n ? Math.round(w / n * 100) : 0}% 胜率"><i style="width:${n ? (w / n * 100).toFixed(1) : 0}%"></i></span>`;
+
+// Windows are fixed before checking coverage. Missing games never move across windows.
+function personalReport(rows,rules,review=lossReview){
+  const ordered=[...rows].sort((a,b)=>b.start-a.start).slice(0,20);
+  function sample(group){
+    const results=group.filter(r=>typeof r.win==="boolean" && r.m?.winnerKnown!==false);
+    const rated=group.filter(r=>Number.isFinite(r.an?.score));
+    const eligible=results.filter(r=>Number.isFinite(r.an?.score));
+    const lanes=group.map(r=>{
+      const lane=r.an?.me?.lane;
+      return lane && r.m?.parsed && r.m.dur>=600 ? compareLane(r.m,r.rad,lane,10,rules)?.verdict : null;
+    }).filter(Boolean);
+    const decisions=group.filter(r=>r.m?.parsed && Number.isInteger(r.slot)).map(r=>{
+      const result=review(r);
+      if(!result) return null;
+      return !result.provisional && result.pressure?.slot===r.slot && result.pressure.rad===r.rad;
+    }).filter(x=>x!==null);
+    const metric=(list,value)=>({n:list.length,value:list.length?value:null});
+    return [
+      metric(results,100*results.filter(r=>r.win).length/results.length),
+      metric(rated,avg(rated.map(r=>r.an.score))),
+      metric(eligible,eligible.filter(r=>r.win && r.an.mvp==="MVP").length),
+      metric(decisions,decisions.filter(Boolean).length),
+      metric(lanes,100*lanes.filter(GOODV).length/lanes.length)
+    ];
+  }
+  const current=sample(ordered.slice(0,10)), previous=sample(ordered.slice(10));
+  return current.map(({n,value},i)=>{
+    const prior=previous[i], count=i===2||i===3;
+    const compare=ordered.length===20 && Math.min(n,prior.n)>=8 && (!count || n===prior.n);
+    return {n,value,delta:compare?Number((value-prior.value).toFixed(i===1?1:0)):null};
+  });
+}
