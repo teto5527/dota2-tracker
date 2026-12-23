@@ -214,7 +214,7 @@ function windowStats(m,side,minute){
     q.rad===p.rad && q.pos===(p.pos===5?1:3) && [1,3].includes(q.lane) &&
     p.laneRuns?.some(([a,b,l])=>l===q.lane && b-a>=30))?.lane:null;
   const seen=new Set(),victims=[],moves=[],counts={rotations:0,located:0,picks:0,estimated:0,fights:0,unknown:0};
-  const gankTimes={kills:[],assists:[]};
+  const gankTimes={kills:[],assists:[]},ganks=[];
   const record=(time,target)=>{
     const mark=kind=>moves.push({time,slot:target.slot,kind});
     const smoke=p.smokeKills?.some(([t,key])=>t===time && key==="npc_dota_hero_"+target.heroKey);
@@ -236,6 +236,7 @@ function windowStats(m,side,minute){
       if(!smoke) mark(kind);
       if(kind==="estimated") counts.estimated++;
     }
+    ganks.push({time,slot:target.slot,estimated:!smoke && moves.at(-1)?.kind==="estimated"});
     victims.push(target.hero);
     return true;
   };
@@ -275,7 +276,7 @@ function windowStats(m,side,minute){
     if(q.rad!==p.rad && row[1]===2 && row[2]===p.slot && inWindow(row))
       moves.push({time:row[0],slot:q.slot,kind:"opening"});
   }
-  return {gpm,xpm,k,d,a:assists,cross,moves,gankTimes,...counts,located,openings,gankKills:kills,gankAssists,partial,victims,
+  return {gpm,xpm,k,d,a:assists,cross,moves,gankTimes,ganks,...counts,located,openings,gankKills:kills,gankAssists,partial,victims,
     ...phaseTotals(p,start,end,terminal,full)};
 }
 
@@ -306,17 +307,37 @@ function severeDeficits(entries,period){
 
 function rankTempo(match,players,minute,events){
   const entries = players.filter(Boolean);
-  for(const entry of entries) entry.window = windowStats(match,entry,minute);
-  return scoreTempoEntries(entries,tempoRange(match,minute).period,events);
+  const {start,end,period}=tempoRange(match,minute);
+  for(const entry of entries){
+    const w=entry.window=windowStats(match,entry,minute);
+    w.gankImpact=gankImpact(match,entry.player,w.ganks,end);
+    if(entry.player.pos===5 && entry.player.positionConfidence!=="low"){
+      const saves=supportPlays(match,entry.player,end*60)
+        .filter(e=>e.type===1 && e.recovery && e.t>=start*60).sort((a,b)=>a.t-b.t);
+      let last=-Infinity;
+      w.saves=0;
+      for(const save of saves) if(save.t-last>=15){w.saves++;last=save.t;}
+    }
+  }
+  return scoreTempoEntries(entries,period,events);
 }
 
+// GPM, XPM, combat, initiative, assist credit, opening credit.
+const TEMPO_ROLES=[
+  [25,20,35,20,0,1],
+  [28,20,37,15,.1,.7],
+  [20,20,35,25,.25,1],
+  [18,17,35,30,.4,1.35],
+  [12,13,35,40,.5,1.25],
+  [14,14,42,30,.45,1]
+];
 function scoreTempoEntries(entries,period,events){
   const complete = key => entries.length===10 && entries.every(e=>Number.isFinite(e.window[key]));
   const best = {};
   for(const key of ["gpm","xpm"]){
     if(complete(key)) best[key] = Math.max(...entries.map(e=>e.window[key]));
   }
-  const crossKnown = complete("cross") && (entries.some(e=>e.window.cross>0 || e.window.openings>0) ||
+  const crossKnown = complete("cross") && (entries.some(e=>e.window.cross>0 || e.window.openings>0 || e.window.saves>0) ||
     !entries.some(e=>e.window.unknown>0));
   if(!complete("k") || !complete("d") || entries.some(e=>e.window.k<0 || e.window.d<0)
      || !complete("gpm") || !complete("xpm")){
@@ -324,19 +345,25 @@ function scoreTempoEntries(entries,period,events){
   }
   const ratio = (value,maximum) => maximum>0 ? Math.max(0,value)/maximum : 0;
   const killScale = Math.max(3*period,...entries.map(e=>e.window.k));
-  const initiative=w=>(w.cross??0)+(w.openings??0);
-  const crossScale = Math.max(2*period,...entries.map(e=>initiative(e.window)));
+  const actionCount=w=>(w.cross??0)*(w.gankImpact?.weight??1);
+  const crossScale=Math.max(2*period,...entries.map(e=>actionCount(e.window)+(e.window.openings??0)));
+  const assistsKnown=complete("a") && entries.every(e=>e.window.a>=0);
   for(const e of entries){
-    const w = e.window;
-    const survival = 1/(1+w.d/period);
-    // A rotation can be led without landing the last hit. Use the stronger
-    // signal within the same 35 points. Never add kills to their own Ganks.
-    const actions=crossKnown?Math.max(w.k,.75*w.cross):w.k;
-    const kills = Math.min(1,actions/killScale)*survival;
-    w.rotationCredit=Math.round((kills-w.k/killScale*survival)*350)/10;
-    const cross = crossKnown ? initiative(w)/crossScale*survival : 0;
-    const total = 25*ratio(w.gpm,best.gpm)+20*ratio(w.xpm,best.xpm)+35*kills+20*cross;
-    w.score = Math.round(total*1000/(crossKnown?100:80))/10;
+    const w=e.window;
+    const role=e.player?.positionConfidence==="low"?0:e.player?.pos??0;
+    const [farm,xp,combat,initiative,assist,opening]=TEMPO_ROLES[role]??TEMPO_ROLES[0];
+    const survival=1/(1+w.d/period);
+    // Diminishing returns keep passive assists from matching a run of solo kills.
+    const base=w.k+(assistsKnown?assist*period*Math.log1p(w.a/period):0);
+    const actions=crossKnown?Math.max(base,.75*actionCount(w)):base;
+    const kills=Math.min(1,actions/killScale)*survival;
+    w.rotationCredit=Math.round((kills-Math.min(1,base/killScale)*survival)*combat*10)/10;
+    const moves=actionCount(w)+opening*(w.openings??0)+(role===5?Math.min(period,w.saves??0):0);
+    const cross=crossKnown?Math.min(1,moves/crossScale)*survival:0;
+    const total=farm*ratio(w.gpm,best.gpm)+xp*ratio(w.xpm,best.xpm)+combat*kills+initiative*cross;
+    const available=crossKnown?100:100-initiative;
+    w.tempoWeights=[farm,xp,combat,crossKnown?initiative:0].map(n=>Math.round(n*1000/available)/10);
+    w.score=Math.round(total*1000/available)/10;
     if(events){
       w.baseTempo=w.score;
       w.score=roleClamp(w.score+eventTempo(events,e.player));

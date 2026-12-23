@@ -234,7 +234,11 @@ test('Gank credit for a support with no last hit, excluding own lane and duplica
   assert.equal(w.gankAssists,1);
   assert.equal(w.cross,1);
   assert.equal(w.partial,false);
-  assert.ok(w.score>f.pairs[0].enemy.window.score);
+  // Compare the same support with identical KDA but no cross-lane event.
+  const log=support.assistLog;
+  support.assistLog=[[301,128],[400,128]];
+  assert.ok(w.score>run('tempoFrame(row,10).pairs[4].enemy.window.score'));
+  support.assistLog=log;
   support.kl=[[301,'npc_dota_hero_h6']];
   support.kda[10]=[1,0,1];
   assert.equal(run('tempoFrame(row,10).pairs[4].enemy.window.cross'),1);
@@ -2175,19 +2179,20 @@ test('frozen sample retains tempo leaders and responsibility decisions',()=>{
   const current=require('./rating-baseline')();
   for(const [id,m] of Object.entries(baseline)){
     assert.equal(current[id].leader,m.leader,id);
-    assert.equal(current[id].pressure,m.pressure,id);
+    // 9154403947: two estimated picks no longer erase the carry deficit.
+    assert.equal(current[id].pressure,id==="9154403947"?6:m.pressure,id);
     for(const p of m.players){
       const after=current[id].players.find(q=>q.slot===p.slot);
-      const tempoV13={
-        9147168490:[35.6,23.3,33.4,70,43.8,25.8,32.2,29.2,39.3,33.3],
-        9147270603:[37.2,20.4,35.1,38.7,16.2,26.9,62.5,27.4,32.3,30.9],
-        9151153252:[28.1,69.4,22,38.2,33.5,30.1,19.1,25.9,31.9,17.4],
-        9152020331:[37.8,28.4,37,34.7,39.2,33.5,32.7,62.7,31.9,41.4],
-        9153367662:[28.1,49.9,42.6,38,32,27.4,28.3,31,44.8,52.9],
-        9154403947:[28.9,30.1,21.6,30.4,25.9,28.2,72.6,54.2,42.4,55.2]
+      const tempoByRole={
+        9147168490:[30.3,16.8,29.4,63.8,45.9,19.3,27.1,26.8,42.4,30.6],
+        9147270603:[33.1,16.2,33.5,41.6,10.5,23.9,66.5,19.1,27.4,28.9],
+        9151153252:[21.2,64.2,16.4,41,29.6,32.6,14.1,21.2,29.5,11.3],
+        9152020331:[27.3,23.6,39.5,32.8,33.9,26.3,22.6,66.7,27.6,39.4],
+        9153367662:[28.1,53.7,35.5,35.4,32,18.7,24.5,26.1,42.3,56.9],
+        9154403947:[26.1,25.4,16.2,31.5,21.2,23.4,67.3,57,35.6,54.3]
       };
       assert.ok(after.eventTempo>=-2 && after.eventTempo<=3);
-      assert.equal(Math.round((after.tempo-after.eventTempo)*10)/10,tempoV13[id][m.players.indexOf(p)],id+" slot "+p.slot);
+      assert.equal(Math.round((after.tempo-after.eventTempo)*10)/10,tempoByRole[id][m.players.indexOf(p)],id+" slot "+p.slot);
       assert.equal(after.overall==null,p.overall==null);
     }
   }
@@ -2216,7 +2221,7 @@ test('observed utility replaces damage only when stronger, within the existing s
       const delta=p.overall-old.overall;
       if(p.position<4) assert.equal(delta,0);
       else {
-        const expected={'9152020331.0':3,'9152020331.1':2,'9152020331.129':1,'9153367662.128':3};
+        const expected={'9152020331.0':2,'9152020331.1':2,'9152020331.129':1,'9153367662.128':3};
         assert.equal(delta,expected[id+'.'+p.slot]??0);
         assert.ok(delta>=0 && delta<=(p.position===4?20:15));
         if(delta>0) gains++;
@@ -2988,10 +2993,11 @@ test('recurring deficits require independent windows and role-specific evidence'
     return recurringDeficit(p,lane,features,phases,frames,rival);
   })()`);
   assert.equal(check('').gaps.length,2);
+  assert.equal(check('frames[1].ranked[0].window.cross=2').gaps.length,2);
   for(const change of ['phases.pop()', 'lane.advantage=50','lane.protection={credit:1}',
     'lane.trading={adjustment:5}','features.killParticipation=null','features.playUnits=1',
     'frames[0].ranked[1].window.a=null','p.positionConfidence="low"','p.pos=2',
-    'p.pos=1','phases[1].d=1','frames[1].ranked[0].window.cross=2']){
+    'p.pos=1','phases[1].d=1']){
     assert.equal(check(change),null,change);
   }
   assert.equal(check('p.pos=1; for(const f of frames) f.ranked[1].window.k=3').gaps.length,2);
@@ -3614,4 +3620,55 @@ test('deficit scales with match time and requires pre-fight confirmation',()=>{
     assert.equal(run('checkSwing('+minute+','+threshold+',2000)'),null);
     assert.ok(run('checkSwing('+minute+','+threshold+',10000)'));
   }
+});
+
+test('gank relief respects target, objectives, attribution window and trade cost',()=>{
+  const {run}=environment();
+  run(`const actor={slot:0,rad:true};
+    const game={dur:2400,players:[actor,...[1,4,5].map((pos,i)=>({slot:128+i,hero:10+i,pos,rad:false}))],
+      events:{objectives:[]},ga:Array(41).fill(0)};
+    const pick=(slot,time=1210)=>({slot,time});
+    const result=(list=[pick(128)],end=40)=>gankImpact(game,actor,list,end);
+    const rs={time:1250,kind:"roshan",rad:true};`);
+  const base=run('result().relief');
+  assert.ok(base>0);
+  assert.equal(run('result([pick(129)]).relief'),base);
+  assert.ok(run('result([pick(129),pick(130,1220)]).relief')>base);
+  assert.equal(run('result([pick(129),pick(130,1220)]).events.length'),1);
+  const secured=run('game.events.objectives=[rs];result().relief');
+  assert.ok(secured>base);
+  assert.equal(run('result([pick(128)],20.5).relief'),base);
+  assert.ok(run('result([{...pick(128),estimated:true}]).relief')<secured);
+  assert.ok(run('game.events.objectives=[{...rs,time:1220}];result().relief')>secured);
+  assert.equal(run('game.events.objectives=[{...rs,rad:false}];result().relief'),base);
+  assert.equal(run('game.events.objectives=[{...rs,time:1271}];result().relief'),base);
+  assert.ok(run('game.events.objectives=[{...rs,kind:"building",building:"tower2",rad:false}];result().relief')>base);
+  assert.ok(run('game.events.objectives=[];actor.dl=[1215];result().relief')<base);
+  assert.ok(run('actor.dl=[];game.ga[21]=1100;game.ga[22]=900;result().relief')>base);
+  assert.equal(run('game.ga[22]=0;result().relief'),base);
+  assert.ok(run('game.players[1].kl=[[1200,"victim"],[1150,"victim"]];result().relief')>base);
+  assert.ok(run('game.events.buybacks=[{slot:128,time:1211}];result().relief')<base);
+  const two=run('game.events.buybacks=[];game.players[1].kl=[];game.ga.fill(0);game.events.objectives=[rs,{...rs,time:1390}];result([pick(128),pick(128,1350)]).relief');
+  assert.ok(two>secured && two<2*secured && two<=12);
+  run("game.events.objectives=[];game.players.push({slot:131,rad:false},{slot:132,rad:false});for(const q of game.players) q.nwt=Array(21).fill(5000);game.players[2].nwt[20]=14000");
+  assert.ok(run('result([pick(129)]).relief>result([pick(128)]).relief'));
+  assert.equal(run('game.players[2].nwt[21]=0;result([pick(129)]).relief>result([pick(128)]).relief'),true);
+});
+
+test('tempo differentiates role duties, discounts passive assists and accounts for saves',()=>{
+  const {run}=environment();
+  run(`function measure(data){
+    const entries=Array.from({length:10},(_,i)=>({player:{pos:i%5+1},window:{gpm:500,xpm:500,k:0,d:0,a:0,cross:0,...data}}));
+    scoreTempoEntries(entries,1);
+    return entries.map(e=>e.window.score);
+  }`);
+  const farm=run('measure({})'),open=run('measure({openings:1})'),save=run('measure({saves:1})');
+  assert.ok(farm[0]>farm[1] && farm[1]>farm[2] && farm[2]>farm[3]);
+  assert.ok(open[3]-farm[3]>open[0]-farm[0]);
+  assert.ok(save[4]>farm[4]);
+  assert.equal(save[3],farm[3]);
+  const early=run('measure({a:2})'),later=run('measure({a:4})');
+  assert.ok(early[4]-farm[4]>later[4]-early[4]);
+  assert.ok(early[4]-farm[4]>early[0]-farm[0]);
+  assert.ok(run('measure({cross:2,gankImpact:{weight:.9}})[3]>measure({cross:2,gankImpact:{weight:.3}})[3]'));
 });
