@@ -76,9 +76,9 @@ function conversion(entry,entries,metric){
 // Team tower damage is a proxy for access to buildings, not a count of pushes.
 function carryContext(match,entry,entries){
   const rad=entry.player.rad, sign=rad?1:-1;
-  const samples=(match.ga || []).slice(20,Math.floor(match.dur/60)+1).filter(Number.isFinite);
-  const behind=samples.filter(g=>sign*g<=-3000).length;
-  const underPressure=behind>=5 && behind*2>=samples.length;
+  const samples=(match.ga || []).slice(20,Math.floor(match.dur/60)+1);
+  const behind=samples.filter((g,i)=>Number.isFinite(g) && sign*g<=-deficitThreshold(i+20)).length;
+  const underPressure=behind>=5 && behind*2>=samples.filter(Number.isFinite).length;
   const total=side=>entries.filter(e=>e.player.rad===side).reduce((n,e)=>n+e.player.td,0);
   const complete=entries.every(e=>Number.isFinite(e.player.td) && e.player.td>=0);
   const limited=underPressure && complete && total(!rad)>0 && total(rad)<=total(!rad)*.2;
@@ -132,17 +132,21 @@ function comebackImpact(match,p,mid){
   if(!match.ga?.length || !p.hasKills || p.kl?.length!==p.k) return null;
   const sign=p.rad?1:-1;
   const leader=mid?.leader?.player;
-  let kills=0,shutdowns=0,chains=0,last=-Infinity;
+  let kills=0,converted=0,shutdowns=0,chains=0,last=-Infinity,best=null;
   for(const [time,key] of [...p.kl].sort((a,b)=>a[0]-b[0])){
     if(time<=1200) continue;
-    const lead=match.ga[Math.ceil(time/60)-1];
-    if(!Number.isFinite(lead) || sign*lead>-3000) continue;
+    const minute=Math.ceil(time/60)-1,lead=match.ga[minute];
+    if(!Number.isFinite(lead) || sign*lead>-deficitThreshold(minute)) continue;
     kills++;
+    const swing=recoveryWindow(match,p.rad,time);
+    if(!swing || !impactClean(match,p,"k","kl")) continue;
+    converted++;
+    if(!best || swing.held-swing.before>best.held-best.before) best=swing;
     if(leader?.heroKey && leader.rad!==p.rad && key==="npc_dota_hero_"+leader.heroKey) shutdowns++;
     if(time-last<=15) chains++;
     last=time;
   }
-  return {kills,shutdowns,chains,bonus:Math.min(12,kills+2*shutdowns+chains)};
+  return {kills,converted,shutdowns,chains,best,bonus:Math.min(12,converted+2*shutdowns+chains)};
 }
 
 function battleScore(e,entries){
@@ -303,7 +307,7 @@ function carryFarmWindows(match,p,times){
        match.events?.absences?.some(a=>a.start<=end*60 && a.end>=start*60)) continue;
     const own=p.nwt?.[start],enemy=rival.nwt?.[start],lead=match.ga?.[start];
     if(![own,enemy,lead].every(Number.isFinite) || enemy<=0 || own-enemy<Math.max(1500,.1*enemy) ||
-       lead*(p.rad?1:-1)<=-3000) continue;
+       lead*(p.rad?1:-1)<=-deficitThreshold(start)) continue;
     const delta=series=>{
       const rows=series?.slice(start,end+1);
       if(rows?.length!==end-start+1 || !rows.every((n,i)=>Number.isFinite(n) && n>=0 && (!i || n>=rows[i-1]))) return null;
@@ -395,7 +399,7 @@ function recurringDeficit(p,lane,features,phases,frames,rival){
   if(gaps.length<2 || (support && !gaps.some(x=>x.i===0))) return null;
   const gap=gaps.reduce((n,x)=>n+x.gap,0)/gaps.length;
   const deaths=gaps.reduce((n,x)=>n+x.deaths,0);
-  return {gaps,kp,impact:roleClamp(2*gap),exposure:roleClamp(15*deaths)};
+  return {gaps,kp,deaths,impact:roleClamp(2*gap),exposure:roleClamp(15*deaths)};
 }
 
 function evaluateRoles(match,frame,minute,early,mid,previousFrames){
@@ -514,7 +518,7 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
         (!carry.limited || (teamKills>=5 && Number.isFinite(w.a) && kp<.35));
       const recurring=full && !offlane && !previous && !strict && !wastedFarm && !supportFailure &&
         recurringDeficit(p,lane,metrics.features,phases,[early,mid,third,fourth],rival.player);
-      const recovery=full && (frame.leader===entry || (comeback?.bonus>=6 && comeback.shutdowns>=1) || (third || fourth) &&
+      const recovery=full && (frame.leader===entry || (third || fourth) &&
         phases.some(x=>x.i>=2 && x.rating>=75 && x.weight>=10 && x.k>=3 && x.k/(1+x.d)>=2));
       const snowball=(penalty>=28 || (midCase?.collapse && penalty>=20)) && !recovery && (!full || (frame.ranked.slice(0,3).includes(rival) &&
         v.score>=w.score+15));
@@ -534,13 +538,22 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
       // would otherwise erase a sustained deficit in the final averages.
       const earlyGap=previous ? roleClamp(previous.severity*1.5) : 0;
       const sustainedGap=deficit ? 100-deficit.damageRatio : 0;
+      // Keep the winning signal alongside its points so review never guesses from role alone.
+      const signals=[
+        [exposure,offlane?["fights",offlane.deaths,offlane.direct]:midCase?["deaths",w.d/period]:
+          helper?["lane",lane.advantage]:["tempo",w.d/period,v.k/period]],
+        [recurring?.exposure??0,["repeated",recurring?.deaths]],
+        [earlyGap,["early",previous?.severity]],
+        [deficit?Math.min(100,25*deficit.kills):0,["direct",deficit?.kills]]
+      ];
+      const [exposureScore,exposureEvidence]=signals.reduce((best,item)=>item[0]>best[0]?item:best);
       const components=[.35*Math.max(failure,recurring ? 100*(1-kp) : 0,earlyGap,sustainedGap,activity.penalty*4),.25*Math.max(impact,recurring?.impact??0,earlyGap,sustainedGap),
-        .20*(deficit || activity.idle?100:persistence),.20*Math.max(exposure,recurring?.exposure??0,earlyGap,deficit?Math.min(100,25*deficit.kills):0),penalty,-mitigation,disruption];
+        .20*(deficit || activity.idle?100:persistence),.20*exposureScore,penalty,-mitigation,disruption];
       if(events) components.push(-(changes.erosion??changes.caught??0)-(recovery?0:(changes.fightback??0)));
       const responsibility=Math.round(roleClamp(components.reduce((sum,n)=>sum+n,0)));
       const conflicts=match.provenance?.conflicts?.filter(c=>c.slot===p.slot).map(c=>c.field)??[];
       const limited=metrics.coverage<100 || w.partial || w.cross==null || p.positionConfidence==="low" || conflicts.length>0;
-      entry.role={recurring,playCredit,participationCredit,limited,conflicts,adjustments,phaseWeight,blendedBase:base,phaseScore,mix,activity,conduct,siege,deficit,offlane,components,carry,comeback,performance,responsibility,penalty,midCase,source,teamwork,kp,phases,lane,...metrics};
+      entry.role={exposureEvidence,recurring,playCredit,participationCredit,limited,conflicts,adjustments,phaseWeight,blendedBase:base,phaseScore,mix,activity,conduct,siege,deficit,offlane,components,carry,comeback,performance,responsibility,penalty,midCase,source,teamwork,kp,phases,lane,...metrics};
       if(entry===frame.leader || relieved || recovery) continue;
       if(full) comparisons.push({entry,rival});
       if(!coreGap && !recurring && !activity.idle && disruption<10 && (helper ? !supportFailure : !(deficit || strict || previous || snowball || wastedFarm || offlane))) continue;
@@ -563,6 +576,7 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
       continue;
     }
     entry.role.components=extra.components;
+    entry.role.exposureEvidence=extra.exposureEvidence;
     entry.role.outputRelief=extra.comparison.outputRelief;
     entry.role.responsibility=extra.responsibility;
     candidates.push(extra);

@@ -32,7 +32,7 @@ function navHtml(F){
         ["","复盘不限"],["mvp","我是 MVP"],["self","我是背锅位"],["ally","队友背锅位"],
         ["enemy","对方背锅位"],["comeback","逆风翻盘"],["thrown","优势被翻盘"]]) : ""}
       ${any ? '<button type="button" class="lnk" data-reset="1">清除筛选</button>' : ""}<span class="count">${F.length} 场</span><span class="sp"></span>
-      ${["comeback","thrown"].includes(S.f.review)?'<small class="mist">胜方连续三个分钟采样点落后至少 5,000 经济</small>':""}
+      ${["comeback","thrown"].includes(S.f.review)?'<small class="mist">胜方连续三个整分钟达到逆风门槛，翻盘筛选最低要求落后 5,000 经济</small>':""}
       <details class="thr"><summary>判定阈值</summary><div class="in">优势 <input type="number" min="1" max="50" data-set="win" value="${S.win}" aria-label="优势阈值">% 碾压 <input type="number" min="2" max="80" data-set="stomp" value="${S.stomp}" aria-label="碾压阈值">%<small class="mist thr-n">经济和经验领先比例的平均值</small></div></details></div>`;
   }
   return h + "</div>";

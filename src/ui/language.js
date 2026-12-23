@@ -11,9 +11,30 @@
     const key=text.trim();
     if(!/[一-龥]/.test(key)) return text;
     if(Object.hasOwn(words,key)) return text.replace(key,words[key]);
+    const duel=key.match(/^我 (.+?) 对$/);
+    if(duel) return "You ("+english(duel[1])+") vs ";
+    if(key==="次。") return ".";
     const status=key.match(/^共 (\d+) 场，(都有详细数据|(\d+) 场有详细数据)，(\d{1,2}:\d{2}) 更新。$/);
     if(status) return text.replace(key,status[1]+" matches · "+(status[3]?status[3]+" parsed":"All parsed")+" · Updated at "+status[4]);
     const s=text
+      .replace(/（变化 /g," (change ")
+      .replace(/(\d+) 打 (\d+)，按人均算/g,"$1 vs $2 · Per player")
+      .replace(/^和 (.+) 比$/,"vs $1")
+      .replace(/^在野区或游走、没有算进三路的：/,"Jungling or roaming outside the lanes: ")
+      .replace(/（(\d+) 分钟经济 ([\d,]+)）/g," ($2 gold at $1 min)")
+      .replace(/前 (\d+) 分钟，向上为我领先/g,"First $1 min · Above zero means you lead")
+      .replace(/前 (\d+) 分钟击杀和阵亡时间轴/g,"Kills and deaths in the first $1 min")
+      .replace(/我击杀对位 /g,"Kills vs opponent: ")
+      .replace(/次，被对位击杀 /g," · Deaths to opponent: ")
+      .replace(/(我|对位)阵亡，被(.+)击杀$/g,(_,who,hero)=>(who==="我"?"You":"Opponent")+" died to "+hero)
+      .replace(/(我|对位)(阵亡|击杀)/g,(_,who,event)=>(who==="我"?"You":"Opponent")+(event==="阵亡"?" died":" killed"))
+      .replace(/参照：你平时打 (\d) 号位，(\d+) 场每分钟经济的中位数/g,"Median gold at each minute across $2 Pos $1 games")
+      .replace(/参照：你平时的(.+?)，(\d+) 场每分钟经济的中位数/g,"Median gold at each minute across $2 games as $1")
+      .replace(/(\d+) 分钟比平时(快|慢) (\d+)%/g,(_,t,dir,v)=>t+" min: "+v+"% "+(dir==="快"?"above":"below")+" baseline")
+      .replace(/第 (\d+) 分钟起(反超|落后于)平时/g,(_,t,dir)=>(dir==="反超"?"moved ahead of":"fell behind")+" baseline at "+t+" min")
+      .replace(/全队经济 (.+?)，变化 (.+)$/,"Team gold diff $1, change $2")
+      .replace(/第 (\d+)–(\d+) 分钟/g,"$1–$2 min")
+      .replace(/三路(经济|经验)差，前 (\d+) 分钟/g,(_,stat,t)=>(stat==="经济"?"Gold":"XP")+" difference by lane · First "+t+" min")
       .replace(/参与 Gank (\d+) 次/g,"Joined $1 ganks")
       .replace(/Gank (≥?\d+) 次/g,"Ganks $1")
       .replace(/中路失控净加 ([+\d.]+) 分（反制减免 ([\d.]+)）/g,"Mid lane collapse: net +$1 points (mitigation: $2)")
@@ -22,7 +43,7 @@
       .replace(/五个位置 (.+?) 对位结果汇总/g,"Matchups by role · $1")
       .replace(/全场，(\d+) 场平均/g,"Full match · Average over $1 games")
       .replace(/(\d+) 分钟经济和你平时打 (\d) 号位相比/g,"Gold at $1 min vs your Pos $2 average")
-      .replace(/(\d+) 分钟后有 (\d+) 个整分钟落后至少 ([\d,]+) 经济，侧重伤害与参战/g,"Behind by at least $3 gold for $2 minutes after $1 min, prioritizing damage and fight participation")
+      .replace(/(\d+) 分钟后有 (\d+) 个整分钟达到逆风门槛，侧重伤害与参战/g,"Deficit threshold met for $2 minutes after $1 min, prioritizing damage and fight participation")
       .replace(/(\d+) 分钟后，/g,"After $1 min, ")
       .replace(/(\d+) 星/g,"$1 stars")
       .replace(/(\d+) 杀 (\d+) 死/g,"$1 kills, $2 deaths")
@@ -81,10 +102,12 @@
       .replace(tokens,k=>" "+words[k]+" ");
     // Leave untranslated sentences intact instead of mixing two languages.
     if(/[一-龥]/.test(s)) return text;
-    return s.replace(/，|、/g,", ").replace(/：/g,": ").replace(/；/g,"; ")
+    const result=s.replace(/，|、/g,", ").replace(/：/g,": ").replace(/；/g,"; ")
       .replace(/。/g,".").replace(/（/g," (").replace(/）/g,")")
       .replace(/ +/g," ").replace(/ +([,.:;)])/g,"$1").trim();
+    return text.replace(key,()=>result);
   }
+  window.translateDisplay=value=>document.documentElement.lang==="en"?english(String(value)):String(value);
   const attrs=["title","placeholder","aria-label","aria-valuetext","alt"];
   function localize(node,attr){
     const value=attr?node.getAttribute(attr):node.data;

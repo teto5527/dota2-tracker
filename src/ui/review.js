@@ -215,9 +215,25 @@ function mirrorStats(a,b,terminal,rateLabel,full=terminal,best){
 
 function responsibilityBars(role,scale){
   if(!role?.components) return "";
-  const labels=["职责缺口","对位差距","持续受压","风险","中路失控","贡献减免","参与与资源","关键事件"];
+  const [kind,a,b]=role.exposureEvidence??[];
+  const metric=(label,value)=>"<span>"+label+"</span> "+value;
+  const number=n=>Number.isFinite(n)?Number(n.toFixed(1)):"—";
+  const evidence={
+    tempo:["死亡与敌方击杀",metric("每十分钟死亡",number(a))+" · "+metric("同位置对手每十分钟击杀",number(b))],
+    deaths:["死亡频率",metric("每十分钟死亡",number(a))],
+    lane:["核心对线劣势",metric("同路核心对线指数",number(a))+" / 100 · <span>低于 50 开始计分</span>"],
+    fights:["团战阵亡",metric("相关团战争亡",a)+" · "+metric("被同位置对手击杀",b)],
+    repeated:["多阶段阵亡",metric("落后阶段死亡合计",a)],
+    early:["前中期节奏差",metric("前两阶段平均节奏落后",number(a))],
+    direct:["中路对位阵亡",metric("前十分钟被敌方中单击杀",a)],
+    share:["队内死亡占比",metric("占全队死亡",number(a*100)+"%")],
+    participation:["参战不足",metric("全局参战率",number(a*100)+"%")]
+  }[kind];
+  const note=evidence && role.components[3]>=.05?
+    '<small class="exposure-note">'+evidence[1]+' · <span>此项上限 20 分</span></small>':"";
+  const labels=["职责缺口","对位差距","持续受压",evidence?.[0]??"失分依据","中路失控","贡献减免","参与与资源","关键事件"];
   return `<div class="risk-bars"><b>责任分 ${role.responsibility}</b>${role.components.map((n,i)=>Math.abs(n)>=.05?
-    `<div><span>${labels[i]}</span><i class="${n>0?"cost":"credit"}" style="--points:${50*Math.abs(n)/scale}%"></i><span>${n>0?"+":""}${n.toFixed(1)}</span></div>`:"").join("")}<small>合计限制在 0–100 分，四舍五入。</small></div>`;
+    `<div><span>${labels[i]}</span><i class="${n>0?"cost":"credit"}" style="--points:${50*Math.abs(n)/scale}%"></i><span>${n>0?"+":""}${n.toFixed(1)}</span></div>${i===3?note:""}`:"").join("")}<small>合计限制在 0–100 分，四舍五入。</small></div>`;
 }
 function bindReview(root,showFull,showPeriod){
   function selectMinute(input,i){

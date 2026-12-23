@@ -55,6 +55,35 @@ function tempoPair(left,right){
 
 const LATE = -1, AFTER20 = -2;
 
+// Only the opening review uses lane opponents. Keep cached role comparisons intact.
+function openingDuels(pairs){
+  const entries=pairs.flatMap(({ally,enemy})=>[ally,enemy]).filter(Boolean);
+  const bySlot=new Map(entries.map(e=>[e.player.slot,e]));
+  const side=key=>pairs.map(pair=>pair[key]?.player).filter(Boolean);
+  const ours=side("ally"),theirs=side("enemy");
+  const inferred=entries.every(e=>!e.player.lane);
+  const lane=p=>{
+    if(!inferred) return [1,2,3].includes(p.lane)?p.lane:0;
+    if(p.pos===2) return 2;
+    return [1,5].includes(p.pos)===p.rad?1:3;
+  };
+  const rows=[];
+  for(const id of [3,2,1,0]){
+    const A=ours.filter(p=>lane(p)===id),B=theirs.filter(p=>lane(p)===id);
+    const {paired,remaining}=pairLanePlayers(A,id?B:[]);
+    const add=(a,b)=>{
+      const ally=bySlot.get(a?.slot),enemy=bySlot.get(b?.slot);
+      const copy=e=>e?{...e,rating:null,reasons:[]}:null;
+      const left=copy(ally),right=copy(enemy);
+      tempoPair(left,right);
+      rows.push({lane:id,inferred,ally,enemy,left:left?.rating,right:right?.rating,ours:A,theirs:B});
+    };
+    for(const p of A) add(p,paired.get(p));
+    for(const q of id?remaining:B) add(null,q);
+  }
+  return rows;
+}
+
 // A merged window is a display fallback. It never contributes twice to the full-match rating.
 function reviewFrames(row){
   const frames=[];

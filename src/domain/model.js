@@ -36,6 +36,8 @@ function canonicalPlayer(raw, fixed, heroKey){
         ? {withAlly:[...raw.activity.withAlly]} : {}),
       ...Object.fromEntries(["lane","solo","idle","start","peak","low"]
       .map(k=>[k,numeric(raw.activity[k])]))}} : {}),
+    ...(raw.damage10 && typeof raw.damage10==="object" && !Array.isArray(raw.damage10) &&
+      Object.values(raw.damage10).every(v=>Number.isFinite(v) && v>=0) ? {damage10:{...raw.damage10}} : {}),
     ...(Array.isArray(raw.laneHits)?{laneHits:raw.laneHits.filter(h=>Array.isArray(h) &&
       [1,3].includes(h[0]) && h[1]===raw.slot && Number.isInteger(h[2]) && Number.isFinite(h[3]) && h[3]>0 && Number.isInteger(h[4]) && h[4]>=0 && h[4]<5)}:{}),
     ...(Array.isArray(raw.supportEvents)?{supportEvents:raw.supportEvents.filter(x=>Array.isArray(x) &&
