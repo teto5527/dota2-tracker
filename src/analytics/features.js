@@ -111,6 +111,67 @@ function sustainedControl(match,p,damageShare){
   return {score,fights,control,converted};
 }
 
+// One award per coordinated play. An objective is a team outcome, not proof
+// that the player secured it. Never use events beyond the selected phase.
+function gankImpact(match,p,ganks,end){
+  if(!ganks?.length) return null;
+  const limit=Math.min(match.dur,Math.round(end*60)),events=[];
+  const ordered=[...ganks].filter(g=>g.time>0 && g.time<=limit).sort((a,b)=>a.time-b.time);
+  const objectives=match.events?.objectives??[],used=new Set();
+  for(let i=0;i<ordered.length;){
+    const first=ordered[i].time,group=[];
+    while(i<ordered.length && ordered[i].time-first<=45) group.push(ordered[i++]);
+    const until=Math.min(limit,first+60);
+    const targets=group.map(g=>match.players.find(q=>q.slot===g.slot && q.rad!==p.rad)).filter(Boolean);
+    if(!targets.length) continue;
+    const linked=objectives.filter(o=>o.time>first && o.time<=until && !used.has(o) &&
+      (o.kind==="roshan" && o.rad===p.rad || o.kind==="building" && o.rad===!p.rad &&
+       /^(tower[1-4]|.*_rax_)/.test(o.building) && (o.slot==null || (o.slot<128)===p.rad)));
+    const objective=linked[0];
+    for(const o of linked) used.add(o);
+    const minute=Math.ceil(first/60)-1;
+    const sign=p.rad?1:-1;
+    const gold=[minute,minute+1,minute+2].map(t=>match.ga?.[t]);
+    const observed=(minute+2)*60<=limit && gold.every(Number.isFinite) &&
+      !match.provenance?.conflicts?.some(c=>c.field==="ga");
+    // Discount a swing already visible before the play and short-lived gains.
+    const fraction=((minute+1)*60-first)/60;
+    const change=observed?sign*(gold[1]-gold[0]):0;
+    const held=observed?sign*(gold[2]-gold[0]):0;
+    const swing=observed?Math.min(change,held)*fraction+Math.min(0,held)*(1-fraction):0;
+    const economy=Math.tanh(swing/Math.max(800,minute*60));
+    // Estimate current threat from pre-play observations, never the final scoreboard.
+    const roster=match.players.filter(q=>q.rad!==p.rad);
+    const field=["nwt","g"].find(k=>roster.length===5 && roster.every(q=>sampleAt(match,q[k],minute)>0));
+    const mean=field?roster.reduce((sum,q)=>sum+q[field][minute],0)/roster.length:0;
+    const threat=q=>{
+      const recent=q.kl?.filter(([t])=>t<first && t>=first-300).length??0;
+      const farm=mean?Math.min(2,q[field][minute]/mean):1;
+      const buyback=match.events?.buybacks?.find(b=>b.slot===q.slot && b.time>=first && b.time<=until);
+      const downtime=buyback?Math.max(0,(buyback.time-first)/60):1;
+      return (.65*farm+.35*Math.tanh(recent/2))*downtime;
+    };
+    const pressure=Math.tanh(targets.reduce((sum,q)=>sum+threat(q),0)/1.5);
+    const fallen=match.players.filter(q=>q.dl?.some(t=>t>=first-10 && t<=Math.min(limit,first+30)));
+    const deaths=fallen.filter(q=>q.rad===p.rad).length;
+    const kills=Math.max(fallen.length-deaths,new Set(targets.map(q=>q.slot)).size);
+    const exchange=(kills-deaths)/(kills+deaths);
+    const traded=exchange<=0;
+    // The same objective contributes less as the gap to the play increases.
+    const conversion=objective?Math.exp(-(objective.time-first)/45):0;
+    const estimated=group.every(g=>g.estimated);
+    const quality=Math.max(0,pressure*(.25+.35*exchange)+.5*economy+.6*conversion);
+    const points=quality*(estimated ? .5 : 1);
+    const result=objective?.kind??(swing>0 && held>0?"gold":"pick");
+    events.push({time:first,result,points,traded,estimated,targets:targets.map(q=>q.hero),
+      at:objective?.time,held:observed?held:null,kills,deaths});
+  }
+  // Each play contributes once, with progressively less additional relief.
+  const total=events.reduce((sum,e)=>sum+e.points,0);
+  const weight=events.reduce((sum,e)=>sum+Math.min(e.targets.length,.45+e.points),0)/ganks.length;
+  return {events,weight,relief:Math.round(120*(1-Math.exp(-total/3)))/10};
+}
+
 // Follow each independent mid move for up to 60s. A downstream objective
 // is a team result. Minute gold swings are weaker evidence of attribution.
 function midConversions(match,p,moves){
@@ -278,7 +339,8 @@ function roleFeatures(entry,rival,frame,context){
   const trades=final?favorableTrades(context.match,entry.player):null;
   const survival=roleClamp(85-22*(w.d-(trades?.discount??0))/period);
   const gankKills=leverage?.gankKills??w.gankKills??0,gankAssists=leverage?.gankAssists??w.gankAssists??0;
-  const proactive=w.cross==null?null:(leverage?gankKills+gankAssists:w.cross)+(w.openings??0);
+  const gankWeight=w.gankImpact?.weight??1;
+  const proactive=w.cross==null?null:(leverage?gankKills+gankAssists:w.cross)*gankWeight+(w.openings??0);
   const roam=proactive==null || (w.partial && !proactive) ? null :
     pos===4 ? 100*proactive/(proactive+.75*period) : roleClamp(50*proactive/period);
   const damage=final ? conversion(entry,frame.ranked,"hd") : null;
@@ -313,7 +375,7 @@ function roleFeatures(entry,rival,frame,context){
     ? (strongest+corroboration)/2 : strongest;
   const killParticipation=Number.isFinite(w.a) && teamKills>0?Math.min(1,(w.k+w.a)/teamKills):null;
   // Count a takedown once. A confirmed rotation upgrades its value.
-  const actions=.7*k+.35*(a??0)+.3*Math.min(k,gankKills)+.65*Math.min(a??0,gankAssists);
+  const actions=.7*k+.35*(a??0)+gankWeight*(.3*Math.min(k,gankKills)+.65*Math.min(a??0,gankAssists));
   const baseInitiative=!Number.isFinite(w.a) ? null : roleClamp(100*actions/(actions+1.5*period));
   const midConversion=final && pos===2 && baseInitiative!=null ? midConversions(context.match,entry.player,w.moves) : null;
   const initiative=midConversion ? baseInitiative+(100-baseInitiative)*midConversion.credit : baseInitiative;

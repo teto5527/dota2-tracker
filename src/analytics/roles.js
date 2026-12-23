@@ -391,7 +391,7 @@ function recurringDeficit(p,lane,features,phases,frames,rival){
   for(const {i,d,rating,weight} of phases){
     const other=roleEntry(frames[i],rival);
     const own=roleEntry(frames[i],p)?.window, opp=other?.window;
-    if(!own || !opp || !(weight>=10 && d>=2 && rating<=45) || own.cross>0) continue;
+    if(!own || !opp || !(weight>=10 && d>=2 && rating<=45)) continue;
     const gap=support ? other.role?.performance-rating : opp.score-own.score;
     const active=support ? (opp.cross>=2 || (Number.isFinite(opp.a) && opp.k+opp.a>=3)) : opp.k>=2;
     if(active && gap>=20) gaps.push({i,gap,deaths:d});
@@ -511,7 +511,7 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
       const supportFailure=helper && badLane && lane.coreDeaths>=2 && w.d>=2*period &&
         w.a===0 && w.k===0 && !(w.cross>0) && minute!==20;
       const offlane=full ? offlanePressure(match,p,rival.player) : null;
-      const relieved=(helper && (metrics.shared>0 || w.cross>=2)) ||
+      const relieved=(helper && metrics.shared>0) ||
         (p.pos===3 && lane.denial>=70 && !offlane);
       const wastedFarm=p.pos===1 && full && metrics.damage!=null && metrics.tower!=null &&
         metrics.damage<25 && metrics.tower<25 && entry.gold>=rival.gold && w.d>=2*period &&
@@ -533,7 +533,8 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
         helper ? roleClamp((50-(lane.advantage??50))*2) :
         roleClamp(20*w.d/period + 10*v.k/period);
       const efficient=p.pos===1 && metrics.damage>=75 && metrics.tower>=50;
-      const mitigation=Math.round(20*activity.ratio)+(efficient?15:0)+(recovery?30:0)+(relieved?25:w.cross>=2 && !midCase && !offlane?15:0)+(source?.relief ?? 0);
+      const gankRelief=!relieved && !midCase && !offlane ? w.gankImpact?.relief??0 : 0;
+      const mitigation=Math.round(20*activity.ratio)+(efficient?15:0)+(recovery?30:0)+(relieved?25:gankRelief)+(source?.relief ?? 0);
       // Keep the independently observed first two windows when late assists
       // would otherwise erase a sustained deficit in the final averages.
       const earlyGap=previous ? roleClamp(previous.severity*1.5) : 0;
@@ -553,7 +554,7 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
       const responsibility=Math.round(roleClamp(components.reduce((sum,n)=>sum+n,0)));
       const conflicts=match.provenance?.conflicts?.filter(c=>c.slot===p.slot).map(c=>c.field)??[];
       const limited=metrics.coverage<100 || w.partial || w.cross==null || p.positionConfidence==="low" || conflicts.length>0;
-      entry.role={exposureEvidence,recurring,playCredit,participationCredit,limited,conflicts,adjustments,phaseWeight,blendedBase:base,phaseScore,mix,activity,conduct,siege,deficit,offlane,components,carry,comeback,performance,responsibility,penalty,midCase,source,teamwork,kp,phases,lane,...metrics};
+      entry.role={gankRelief,exposureEvidence,recurring,playCredit,participationCredit,limited,conflicts,adjustments,phaseWeight,blendedBase:base,phaseScore,mix,activity,conduct,siege,deficit,offlane,components,carry,comeback,performance,responsibility,penalty,midCase,source,teamwork,kp,phases,lane,...metrics};
       if(entry===frame.leader || relieved || recovery) continue;
       if(full) comparisons.push({entry,rival});
       if(!coreGap && !recurring && !activity.idle && disruption<10 && (helper ? !supportFailure : !(deficit || strict || previous || snowball || wastedFarm || offlane))) continue;
