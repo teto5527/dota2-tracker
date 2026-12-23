@@ -17,21 +17,34 @@ function trendPane(F){
 function rollSvg(list, N){
   const W = wideW(), H = narrow() ? 210 : 160, pl = 42, pr = 10, pt = 10, pb = 22, n = list.length;
   const i0 = N - 1, span = Math.max(1, n - 1 - i0);
-  const x = i => pl + (i - i0) / span * (W - pl - pr), y = v => pt + (1 - v) * (H - pt - pb);
+  const x = i => pl + (i - i0) / span * (W - pl - pr);
   const series = [{n:"胜率", c:"#dcaa4a", f:rs => rate(rs.filter(knownResult), r => r.win)}, {n:MU() + "占优率", c:"#62a8dc", f:rs => { const l = laneRs(rs); return l.length >= Math.min(3, N) ? rate(l, r => GOODV(r.an.v)) : null; }}];
+  for(const se of series){
+    const pts = [];
+    for(let i = N - 1; i < n; i++){ const v = se.f(list.slice(i - N + 1, i + 1)); if(v != null) pts.push([i, v]); }
+    se.points = pts;
+  }
+  const values = series.flatMap(se => se.points.map(([, v]) => v * 100));
+  // Keep 50% visible and allow at least a 20-point range for nearly flat series.
+  const low = Math.max(0, Math.floor((Math.min(50, ...values) - 2) / 10) * 10);
+  const high = Math.min(100, Math.ceil((Math.max(50, ...values) + 2) / 10) * 10);
+  const y = v => pt + (high - v * 100) / (high - low) * (H - pt - pb);
+  const ticks = [];
+  for(let p = low; p <= high; p += 10){
+    if(high - low <= 60 || p === low || p === high || p % 20 === 10) ticks.push(p / 100);
+  }
   let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" class="chart" role="img" aria-label="滚动胜率和${MU()}占优率">`;
-  [0, .5, 1].forEach(v => s += `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="${v === .5 ? "#405a6a" : "#1f3442"}"${v === .5 ? ' stroke-dasharray="4 4"' : ""}/><text x="${pl - 6}" y="${y(v) + 4}" text-anchor="end">${v * 100}%</text>`);
+  ticks.forEach(v => s += `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="${v === .5 ? "#405a6a" : "#1f3442"}"${v === .5 ? ' stroke-dasharray="4 4"' : ""}/><text x="${pl - 6}" y="${y(v) + 4}" text-anchor="end">${Math.round(v * 100)}%</text>`);
   const md = t => { const d = new Date(t * 1000); return (d.getMonth() + 1) + "/" + d.getDate(); };
   s += `<text x="${pl}" y="${H - 5}">${md(list[i0].start)}</text><text x="${W - pr}" y="${H - 5}" text-anchor="end">${md(list[n - 1].start)}</text>`;
   series.forEach(se => {
-    const pts = [];
-    for(let i = N - 1; i < n; i++){ const v = se.f(list.slice(i - N + 1, i + 1)); if(v != null) pts.push([i, v]); }
+    const pts = se.points;
     if(!pts.length) return;
     s += `<polyline fill="none" stroke="${se.c}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" points="${pts.map(([i, v]) => x(i).toFixed(1) + "," + y(v).toFixed(1)).join(" ")}"/>`;
     const [li, lv] = pts[pts.length - 1];
     s += `<circle cx="${x(li).toFixed(1)}" cy="${y(lv).toFixed(1)}" r="3.4" fill="${se.c}" stroke="#14232d" stroke-width="1.5"><title>${se.n}：最近 ${N} 场 ${Math.round(lv * 100)}%</title></circle>`;
   });
-  return s + `</svg><div class="legend">${series.map(se => `<span><i style="background:${se.c}"></i>${se.n}</span>`).join("")}<span>虚线是 50%</span></div>`;
+  return s + `</svg><div class="legend">${series.map(se => `<span><i style="background:${se.c}"></i>${se.n}</span>`).join("")}</div>`;
 }
 function trendSvg(list){
   const pts = list.filter(r => r.an && r.an.v);

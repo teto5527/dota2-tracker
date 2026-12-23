@@ -11,7 +11,25 @@
     const key=text.trim();
     if(!/[一-龥]/.test(key)) return text;
     if(Object.hasOwn(words,key)) return text.replace(key,words[key]);
+    const status=key.match(/^共 (\d+) 场，(都有详细数据|(\d+) 场有详细数据)，(\d{1,2}:\d{2}) 更新。$/);
+    if(status) return text.replace(key,status[1]+" matches · "+(status[3]?status[3]+" parsed":"All parsed")+" · Updated at "+status[4]);
     const s=text
+      .replace(/参与 Gank (\d+) 次/g,"Joined $1 ganks")
+      .replace(/Gank (≥?\d+) 次/g,"Ganks $1")
+      .replace(/中路失控净加 ([+\d.]+) 分（反制减免 ([\d.]+)）/g,"Mid lane collapse: net +$1 points (mitigation: $2)")
+      .replace(/最近 (\d+) 场胜负/g,"Last $1 results")
+      .replace(/最近 (\d+) 场滚动/g,"Rolling $1-game window")
+      .replace(/五个位置 (.+?) 对位结果汇总/g,"Matchups by role · $1")
+      .replace(/全场，(\d+) 场平均/g,"Full match · Average over $1 games")
+      .replace(/(\d+) 分钟经济和你平时打 (\d) 号位相比/g,"Gold at $1 min vs your Pos $2 average")
+      .replace(/(\d+) 分钟后有 (\d+) 个整分钟落后至少 ([\d,]+) 经济，侧重伤害与参战/g,"Behind by at least $3 gold for $2 minutes after $1 min, prioritizing damage and fight participation")
+      .replace(/(\d+) 分钟后，/g,"After $1 min, ")
+      .replace(/(\d+) 星/g,"$1 stars")
+      .replace(/(\d+) 杀 (\d+) 死/g,"$1 kills, $2 deaths")
+      .replace(/(\d+) 秒内至少三杀/g,"3+ kills in $1s")
+      .replace(/(\d+) 秒内双方阵亡/g,"Deaths in $1s")
+      .replace(/^被(.+?)击杀 /g,"Killed by $1 ")
+      .replace(/我所在路的(\d+) 分钟经济差，按时间排列/g,"My lane gold diff at $1 min over time")
       .replace(/实现经济反超/g," took the gold lead").replace(/建立经济优势/g," established a gold lead").replace(/扩大经济优势/g," extended the gold lead")
       .replace(/经济差从 (.+?) 变为 (.+?)，5 分钟净增 ([0-9,]+)/g," gold difference moved from $1 to $2, a gain of $3 in 5 minutes")
       .replace(/战前领先对位 /g,"Pre-fight net worth lead over counterpart ")
@@ -34,7 +52,6 @@
       .replace(/分钟时，同路的(.+)领先对线核心 ([\d,]+) 经济。/g," min: lane partner $1 led the opposing core by $2 gold.")
       .replace(/，同位置的(.+)为 /g,", vs $1 at ")
       .replace(/(\d+) 分钟对线劣势且经济落后的比赛中，有 (\d+) 场经济差变化至少 (\d+)。其中/g,"In $2 games behind in lane and gold at $1 min, the gap changed by at least $3.")
-      .replace(/我所在路的(\d+) 分钟经济差，按时间排列/g,"My lane gold diff at $1 min over time")
       .replace(/按你 (\d+) 场比赛的 (\d+) 分钟对线/g,"Based on $1 matches at $2 min")
       .replace(/今天已向 OpenDota 发出 (\d+) 次请求/g,"OpenDota requests today: $1")
       .replace(/，服务器显示今天还剩 ([\d,]+) 次/g,", $1 remaining")
@@ -68,7 +85,7 @@
       .replace(/。/g,".").replace(/（/g," (").replace(/）/g,")")
       .replace(/ +/g," ").replace(/ +([,.:;)])/g,"$1").trim();
   }
-  const attrs=["title","placeholder","aria-label","alt"];
+  const attrs=["title","placeholder","aria-label","aria-valuetext","alt"];
   function localize(node,attr){
     const value=attr?node.getAttribute(attr):node.data;
     if(!value) return;

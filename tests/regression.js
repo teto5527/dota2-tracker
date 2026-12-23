@@ -1120,18 +1120,23 @@ test('language preference translates and restores text without replacing nodes',
   context.addEventListener=()=>{};
   context.Event=class{};
   const picker={querySelectorAll:()=>[],dispatchEvent(){},addEventListener(event,fn){change=fn;}};
-  const labels=['复盘','上一场','下一场','已评估 16 / 19 场败局','1号位','42'].map(data=>({nodeType:3,data}));
+  const original=['复盘','上一场','下一场','已评估 16 / 19 场败局','1号位','42',
+    '共 50 场，都有详细数据，10:48 更新。','共 50 场，36 场有详细数据，10:48 更新。',
+    '对位和胜负','全场','全场正补','对位占优率'];
+  const labels=original.map(data=>({nodeType:3,data}));
   context.document={documentElement:{},getElementById:()=>picker,
     body:{nodeType:1,matches:()=>false,hasAttribute:()=>false,childNodes:labels}};
   context.localStorage={getItem:()=>stored,setItem:(key,v)=>{stored=v;}};
   context.MutationObserver=class{observe(){} disconnect(){}};
   run(read('src/ui/language.js').replace('/*@EN@*/{}',()=>read('src/ui/en.json')));
-  assert.deepEqual(labels.map(n=>n.data),['Review','Previous','Next','Reviewed 16 / 19 losses','Pos 1','42']);
+  assert.deepEqual(labels.map(n=>n.data),['Review','Previous','Next','Reviewed 16 / 19 losses','Pos 1','42',
+    '50 matches · All parsed · Updated at 10:48','50 matches · 36 parsed · Updated at 10:48',
+    'Matchups and results','Full match','Total last hits','Matchup win rate']);
   change({target:{closest:()=>({dataset:{lang:'zh-CN'}})}});
   assert.equal(stored,'zh-CN');
   assert.equal(picker.value,'zh-CN');
   assert.equal(context.document.documentElement.lang,'zh-CN');
-  assert.equal(labels[0].data,'复盘');
+  assert.deepEqual(labels.map(n=>n.data),original);
   assert.equal(labels[3].data,'已评估 16 / 19 场败局');
 });
 
@@ -3509,4 +3514,14 @@ test('full match swing summary spells out minutes on both card and review',()=>{
   run('matchAttribution=()=>({known:true,won:true,swing:{start:30,end:35,a:100,b:3500,delta:3400},victory:[],absences:[],recoveries:[],leadLosses:[]})');
   assert.equal(run('attributionHtml(row,frames,true).result'),'30–35 分钟 己方扩大经济优势');
   assert.match(run('attributionHtml(row,frames)'),/30–35 分钟 己方扩大经济优势/);
+});
+
+test('rolling chart scales both rates around the 50% reference',()=>{
+  const {run}=environment();
+  run('const renderTrend=(()=>{const wideW=()=>800, narrow=()=>false, MU=()=>"对位", laneRs=rs=>rs, knownResult=()=>true, GOODV=v=>v, rate=(rs,f)=>f(rs[0]);'+read('src/ui/trends.js')+'\nreturn rollSvg;})()');
+  const chart=run('renderTrend(Array(4).fill({win:.64,an:{v:.28},start:0}),3)');
+  assert.match(chart,/>20%<.*>70%</);
+  assert.match(chart,/stroke-dasharray/);
+  assert.doesNotMatch(chart,/虚线是|>100%</);
+  assert.match(run('renderTrend(Array(4).fill({win:1,an:{v:0},start:0}),3)'),/>0%<.*>100%</);
 });
