@@ -461,8 +461,11 @@ function rankTempo(match,players,minute,events){
   return scoreTempoEntries(entries,period,events);
 }
 
-// Role duties affect initiation only.
-const OPENING_WEIGHTS=[1,.7,1,1.35,1.25,1];
+// Give the first effective moves more credit without changing the saturation point.
+function initiativeRatio(moves,scale,deathsPerTen){
+  const share=Math.min(1,moves/scale);
+  return (2*share/(1+share))/(1+.65*deathsPerTen);
+}
 function scoreTempoEntries(entries,period,events){
   const complete = key => entries.length===10 && entries.every(e=>Number.isFinite(e.window[key]));
   const best = {};
@@ -486,19 +489,18 @@ function scoreTempoEntries(entries,period,events){
   const peakDamage=damageKnown?Math.max(...entries.map(e=>e.window.effectiveDamage)):0;
   const swingPeak=Math.max(period*.75,...entries.map(e=>e.window.swingUnits??0));
   const swingKnown=entries.some(e=>e.window.swingUnits>0 || e.window.creation>=.5);
-  const weights=[20,20,damageKnown?15:0,crossKnown?20:0,swingKnown?25:0];
+  const weights=[21,21,damageKnown?16:0,crossKnown?15:0,swingKnown?27:0];
   const available=weights.reduce((a,b)=>a+b,0);
   for(const e of entries){
     const w=e.window;
     const role=e.player?.positionConfidence==="low"?0:e.player?.pos??0;
-    const opening=OPENING_WEIGHTS[role]??1;
     const survival=1/(1+w.d/period);
     const base=(w.effectiveKills??w.k)+(assistsKnown?(w.effectiveAssists??ASSIST_BASE*w.a):0);
     const actions=crossKnown?Math.max(base,.75*actionCount(w)):base;
     const kills=Math.min(1,volume(actions)/killScale)*survival;
-    w.rotationCredit=Math.round((kills-Math.min(1,volume(base)/killScale)*survival)*20*1000/available)/10;
-    const moves=actionCount(w)+opening*(w.openings??0)+(role===5?Math.min(period,w.saves??0):0);
-    const cross=crossKnown?Math.min(1,moves/crossScale)*survival:0;
+    w.rotationCredit=Math.round((kills-Math.min(1,volume(base)/killScale)*survival)*weights[1]*1000/available)/10;
+    const moves=actionCount(w)+(w.openings??0)+(role===5?Math.min(period,w.saves??0):0);
+    const cross=crossKnown?initiativeRatio(moves,crossScale,w.d/period):0;
     const growth=.55*ratio(w.gpm,best.gpm)+.45*ratio(w.xpm,best.xpm);
     const damage=damageKnown?ratio(w.effectiveDamage,peakDamage):0;
     const conversion=((w.swingUnits??0)+Math.min(.25*swingPeak,w.pushUnits??0))/swingPeak;

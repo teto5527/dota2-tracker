@@ -558,12 +558,13 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
       // gap instead of charging for those takedowns again through tempo.
       const xpGap=v.xpm>0 && Number.isFinite(w.xpm) ? roleClamp(100*(1-w.xpm/v.xpm)) : 0;
       const impact=midCase ? xpGap : offlane ? roleClamp(20*(offlane.rivalKills-offlane.kills)) : roleClamp(((v.baseTempo??v.score)-(w.baseTempo??w.score))*1.6);
-      const failure=offlane ? roleClamp(100*(1-offlane.kills/offlane.rivalKills)) : wastedFarm ? 100 : roleClamp((60-Math.round(beforePenalty))*2);
+      // Both flags already require farm without corresponding combat impact.
+      const failure=offlane || wastedFarm ? 100 : roleClamp((60-Math.round(beforePenalty))*2);
       const persistence=previous || recurring ? 100 : offlane ? roleClamp(35*offlane.losses) : coreGap ? Math.max(75,(midCase?.streak??0)*5) : midCase ? midCase.streak*5 :
         strict || supportFailure || wastedFarm ? 75 : 0;
-      const exposure=offlane ? roleClamp(25*offlane.deaths+15*offlane.direct) : midCase ? roleClamp(20*w.d/period) :
+      const exposure=offlane ? roleClamp(25*offlane.deaths) :
         helper ? roleClamp((50-(lane.advantage??50))*2) :
-        roleClamp(20*w.d/period + 10*v.k/period);
+        roleClamp(20*w.d/period);
       const efficient=p.pos===1 && metrics.damage>=75 && metrics.tower>=50;
       const gankRelief=!relieved && !midCase && !offlane ? w.gankImpact?.relief??0 : 0;
       const mitigation=Math.round(20*activity.ratio)+(efficient?15:0)+(recovery?30:0)+(relieved?25:gankRelief)+(source?.relief ?? 0);
@@ -573,8 +574,8 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
       const sustainedGap=deficit ? 100-deficit.damageRatio : 0;
       // Keep the winning signal alongside its points so review never guesses from role alone.
       const signals=[
-        [exposure,offlane?["fights",offlane.deaths,offlane.direct]:midCase?["deaths",w.d/period]:
-          helper?["lane",lane.advantage]:["tempo",w.d/period,v.k/period]],
+        [exposure,offlane?["fights",offlane.deaths,offlane.direct]:
+          helper?["lane",lane.advantage]:["deaths",w.d/period]],
         [recurring?.exposure??0,["repeated",recurring?.deaths]],
         [earlyGap,["early",previous?.severity]],
         [deficit?Math.min(100,25*deficit.kills):0,["direct",deficit?.kills]]
