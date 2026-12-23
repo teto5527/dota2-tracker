@@ -219,8 +219,7 @@ function responsibilityBars(role,scale){
   const metric=(label,value)=>"<span>"+label+"</span> "+value;
   const number=n=>Number.isFinite(n)?Number(n.toFixed(1)):"—";
   const evidence={
-    tempo:["死亡与敌方击杀",metric("每十分钟死亡",number(a))+" · "+metric("同位置对手每十分钟击杀",number(b))],
-    deaths:["死亡频率",metric("每十分钟死亡",number(a))],
+    deaths:["死亡",metric("每十分钟死亡",number(a))],
     lane:["核心对线劣势",metric("同路核心对线指数",number(a))+" / 100 · <span>低于 50 开始计分</span>"],
     fights:["团战阵亡",metric("相关团战争亡",a)+" · "+metric("被同位置对手击杀",b)],
     repeated:["多阶段阵亡",metric("落后阶段死亡合计",a)],

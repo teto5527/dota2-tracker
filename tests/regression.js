@@ -736,10 +736,10 @@ test('risk bars share a scale and separate costs from mitigation',()=>{
   const run=replayFixture();
   run(read('src/ui/review.js'));
   const html=run('responsibilityBars({components:[20,0,0,0,0,-10],responsibility:10},40)');
-  const detail=run('responsibilityBars({components:[0,0,0,16],exposureEvidence:["tempo",2,4],responsibility:16},16)');
-  assert.match(detail,/死亡与敌方击杀/);
+  const detail=run('responsibilityBars({components:[0,0,0,16],exposureEvidence:["deaths",2],responsibility:16},16)');
+  assert.match(detail,/死亡/);
   assert.match(detail,/每十分钟死亡<\/span> 2/);
-  assert.match(detail,/同位置对手每十分钟击杀<\/span> 4/);
+  assert.doesNotMatch(detail,/敌方击杀|对手每十分钟击杀/);
   assert.doesNotMatch(detail,/风险|NaN|undefined/);
   assert.match(html,/class="cost" style="--points:25%"/);
   assert.match(html,/class="credit" style="--points:12.5%"/);
@@ -1107,7 +1107,7 @@ test('9153367662: offlane liability uses pre-disconnect teamfights and respects 
   const pick=run('a.pressure');
   assert.equal(pick.entry.player.slot,129);
   assert.equal(pick.rival.player.slot,2);
-  assert.equal(pick.responsibility,85);
+  assert.equal(pick.responsibility,84);
   const o=pick.entry.role.offlane;
   assert.deepEqual([o.start,o.end,o.ownFarm,o.rivalFarm],[900,1569,84,28]);
   assert.deepEqual([o.kills,o.rivalKills,o.otherLaneKills,o.direct],[1,7,3,2]);
@@ -2201,12 +2201,12 @@ test('frozen sample retains tempo leaders and responsibility decisions',()=>{
     for(const p of m.players){
       const after=current[id].players.find(q=>q.slot===p.slot);
       const tempoByRole={
-        9147168490:[42.7,36.2,38.8,68.5,39,21.6,21.8,22.3,29.1,26.5],
-        9147270603:[45.9,20.6,54.6,38.8,13.1,28.8,60.1,26.8,30.1,30.5],
-        9151153252:[21.7,55,24.4,30.3,25.9,24,19.3,20.4,31.7,16.4],
-        9152020331:[38.3,37,30,33.4,35.5,32.4,42,58.6,25,35.8],
-        9153367662:[34.6,44.9,39.3,44.5,36.5,29.7,37.6,35.4,58.1,51.8],
-        9154403947:[24.2,22.8,16.5,21.2,20.2,40.5,69.1,55.5,48.6,64.3]
+        9147168490:[46.4,39.5,42.3,73.8,42.2,23.7,23.6,24.3,30.7,28.7],
+        9147270603:[48.8,21.8,58.2,41.2,13.8,31,63.8,28.3,31.9,32.4],
+        9151153252:[22.8,59,25.7,32.5,27.4,25.3,20.5,21.5,33.6,17.4],
+        9152020331:[40.9,39.4,31.8,35.7,37.7,34.4,44.7,62.3,26.5,37.9],
+        9153367662:[36.8,47.6,42.1,47.2,38.8,31.6,40.1,38.2,61.9,55.1],
+        9154403947:[26.2,24.9,18,23,22.2,44.2,73.5,60.1,50.9,67.8]
       };
       assert.ok(after.eventTempo>=-2 && after.eventTempo<=3);
       assert.equal(Math.round((after.tempo-after.eventTempo)*10)/10,tempoByRole[id][m.players.indexOf(p)],id+" slot "+p.slot);
@@ -2324,12 +2324,12 @@ test('R7 confirmed gank assists compete with kills without stacking or bypassing
     scoreTempoEntries(entries,1);
     return entries[0].window;
   }`);
-  assert.equal(run('rotation(0,2).rotationCredit'),16.7);
-  assert.equal(run('rotation(0,2,1).rotationCredit'),8.3);
+  assert.equal(run('rotation(0,2).rotationCredit'),18.4);
+  assert.equal(run('rotation(0,2,1).rotationCredit'),9.2);
   assert.equal(run('rotation(2,2).rotationCredit'),0);
   assert.equal(run('rotation(0,2,0,false).rotationCredit'),0);
   assert.equal(run('rotation(0,10).score'),100);
-  assert.equal(run('rotation(0,0).score'),33.3);
+  assert.equal(run('rotation(0,0).score'),36.8);
 });
 
 test('R7 inconsistent assist counts cannot inflate gank totals',()=>{
@@ -3672,7 +3672,25 @@ test('gank relief respects target, objectives, attribution window and trade cost
   assert.equal(run('game.players[2].nwt[21]=0;result([pick(129)]).relief>result([pick(128)]).relief'),true);
 });
 
-test('tempo differentiates role duties, discounts passive assists and accounts for saves',()=>{
+test('rival kills never add death points to a surviving carry',()=>{
+  const run=closingFixture('9157081621-od',0);
+  run(`const pair=frames[1].pairs.find(x=>x.ally.player.pos===1);
+    pair.ally.window.d=0;
+    pair.enemy.window.k=4;
+    evaluateRoles(match,frames[1],20,frames[0]);`);
+  assert.equal(run('pair.ally.role.components[3]'),0);
+  assert.equal(run('pair.ally.role.exposureEvidence[0]'),'deaths');
+});
+
+test('initiative rewards early actions, keeps a softer death discount and caps full credit',()=>{
+  const {run}=environment();
+  assert.equal(run('initiativeRatio(0,2,0)'),0);
+  assert.equal(run('initiativeRatio(1,2,0)'),2/3);
+  assert.equal(run('initiativeRatio(3,2,0)'),1);
+  assert.equal(run('initiativeRatio(2,2,1)'),1/1.65);
+});
+
+test('tempo counts openings equally, discounts passive assists and accounts for saves',()=>{
   const {run}=environment();
   run(`function measure(data){
     const entries=Array.from({length:10},(_,i)=>({player:{pos:i%5+1},window:{gpm:500,xpm:500,k:0,d:0,a:0,cross:0,...data}}));
@@ -3681,7 +3699,7 @@ test('tempo differentiates role duties, discounts passive assists and accounts f
   }`);
   const farm=run('measure({})'),open=run('measure({openings:1})'),save=run('measure({saves:1})');
   assert.ok(farm.every(n=>n===farm[0]));
-  assert.ok(open[3]-farm[3]>open[0]-farm[0]);
+  assert.ok(open.every(n=>n===open[0]));
   assert.ok(save[4]>farm[4]);
   assert.equal(save[3],farm[3]);
   const early=run('measure({a:2})'),later=run('measure({a:4})');
@@ -3699,7 +3717,7 @@ test('9162678428: sustained combat beats cleanup kills, with symmetric matchup s
   assert.equal(f.leader.player.hero,42);
   assert.ok(am.effectiveKills<am.k*.6);
   assert.ok(f.leader.window.score>am.score+10);
-  assert.deepEqual([...am.tempoWeights],[20,20,15,20,25]);
+  assert.deepEqual([...am.tempoWeights],[21,21,16,15,27]);
   for(const {ally,enemy} of f.pairs){
     assert.equal(ally.rating+enemy.rating,10);
     assert.ok(ally.rating>0 && ally.rating<10);
