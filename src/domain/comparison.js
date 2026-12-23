@@ -45,17 +45,7 @@ function comparePositions(m, myRad, T, rules){
   return out;
 }
 
-function compareLane(m, myRad, laneId, t, rules){
-  const verdict = pct => classify(pct, rules);
-  const order = (a,b) => (a.pos || 6)-(b.pos || 6) ||
-    (b.g[PAIR_T] ?? 0)-(a.g[PAIR_T] ?? 0) || a.slot-b.slot;
-  const A = m.players.filter(p => p.rad === myRad && p.lane === laneId).sort(order);
-  const B = m.players.filter(p => p.rad !== myRad && p.lane === laneId).sort(order);
-  const sum = (players, field) => {
-    const values = players.map(player => sampleAt(m, player[field], t));
-    return values.includes(null) ? null : values.reduce((total, value) => total + value, 0);
-  };
-  const c = {A, B, sumA:sum(A, "g"), sumB:sum(B, "g"), xA:sum(A, "x"), xB:sum(B, "x"), verdict:null, diff:null, xdiff:null, perHead:false, pairs:[]};
+function pairLanePlayers(A,B){
   // Reserve all standard matchups before filling unusual lanes or missing roles.
   const opposite = [0,3,2,1,5,4], remaining = new Set(B), paired = new Map();
   for(const matches of [
@@ -69,6 +59,21 @@ function compareLane(m, myRad, laneId, t, rules){
       if(q){ paired.set(p,q); remaining.delete(q); }
     }
   }
+  return {paired,remaining};
+}
+
+function compareLane(m, myRad, laneId, t, rules){
+  const verdict = pct => classify(pct, rules);
+  const order = (a,b) => (a.pos || 6)-(b.pos || 6) ||
+    (b.g[PAIR_T] ?? 0)-(a.g[PAIR_T] ?? 0) || a.slot-b.slot;
+  const A = m.players.filter(p => p.rad === myRad && p.lane === laneId).sort(order);
+  const B = m.players.filter(p => p.rad !== myRad && p.lane === laneId).sort(order);
+  const sum = (players, field) => {
+    const values = players.map(player => sampleAt(m, player[field], t));
+    return values.includes(null) ? null : values.reduce((total, value) => total + value, 0);
+  };
+  const c = {A, B, sumA:sum(A, "g"), sumB:sum(B, "g"), xA:sum(A, "x"), xB:sum(B, "x"), verdict:null, diff:null, xdiff:null, perHead:false, pairs:[]};
+  const {paired,remaining}=pairLanePlayers(A,B);
   for(const p of A) c.pairs.push([p,paired.get(p) ?? B.at(-1) ?? null]);
   for(const q of remaining) c.pairs.push(A.length ? [A.at(-1),q,true] : [null,q]);
   if(!A.length || !B.length || c.sumA == null || c.sumB == null) return c;

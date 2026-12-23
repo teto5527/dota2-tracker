@@ -36,7 +36,8 @@
 .mirror :is(span,b):first-child{text-align:right}
 .mirror :is(span,b):last-child{text-align:left}
 .risk-bars{margin-top:8px;border-top:1px solid var(--edge);padding-top:8px}
-.risk-bars>div{display:grid;align-items:center;grid-template-columns:5em 1fr 3.5em;gap:6px}
+.risk-bars>div{display:grid;align-items:center;grid-template-columns:minmax(5em,7em) minmax(2em,1fr) 3.5em;gap:6px}
+.risk-bars .exposure-note{display:block;color:var(--mist);line-height:1.5;margin:2px 0 6px}
 .risk-bars i{height:8px;position:relative;background:linear-gradient(to right,transparent calc(50% - 1px),var(--mist) 50%,transparent calc(50% + 1px))}
 .risk-bars i::before{content:"";position:absolute;left:50%;width:var(--points);height:100%;background:var(--negative);border-radius:0 3px 3px 0}
 .risk-bars .credit::before{left:auto;right:50%;background:var(--positive);border-radius:3px 0 0 3px}
@@ -106,3 +107,19 @@ details[open]>summary.support-row span:first-child:before{content:"▾ "}
 .review-timeline b{grid-row:1/3;color:var(--info);font-size:18px}
 .review-timeline small{font-size:12px;color:var(--mist);grid-column:2;font-variant-numeric:tabular-nums}
 @media(max-width:700px){.review-timeline{grid-template-columns:1fr}.review-timeline button{min-height:44px;padding:6px 10px}}
+
+.review-matchups .lane-heading{margin:12px 0 0;padding:6px 10px;color:var(--sand);background:var(--well);font-size:14px}
+.lane-damage{grid-column:1/-1;display:flex;gap:6px 14px;flex-wrap:wrap;align-items:center;color:var(--mist);font-size:12px;padding:6px 0;border-top:1px solid var(--ridge)}
+.lane-damage .hit-target{display:flex;gap:4px;align-items:center}
+.lane-damage .hit-icon{width:26px;height:15px;object-fit:cover;border-radius:2px}
+.lane-damage b{color:var(--bone)}
+.lane-damage .hit-total{margin-left:auto}
+@media(max-width:950px){
+ .lane-damage{display:grid;gap:5px;text-align:left}
+ .lane-damage .hit-total{margin:0}
+ .lane-damage .hit-target{flex-wrap:wrap}
+}
+
+.tempo-board .lane-damage .hit-others{margin:0;flex-basis:100%;text-align:left;min-width:0}
+.tempo-board .hit-others summary{padding:0;font-size:12px}
+.hit-others .hit-target{margin-top:4px}

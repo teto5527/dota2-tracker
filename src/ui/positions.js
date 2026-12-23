@@ -295,9 +295,15 @@ function posHtml(filteredRows){
       facts.push("<details><summary>"+summary+"</summary>"+details.join("<br>")+"</details>");
     }
     if(r.teamwork) facts.push((r.playCredit>r.participationCredit?"控制与救援":"参战率 "+Math.round(100*r.kp)+"%")+" · 协作 +"+formatRating(r.teamwork));
-    if(p.player.pos<=3 && r.comeback?.kills) facts.push('<span class="comeback-note">逆风击杀 '+r.comeback.kills+" · 其中击杀中期领跑者 "+r.comeback.shutdowns+" · 战场分加成 +"+r.comeback.bonus+"</span>");
+    if(p.player.pos<=3 && r.comeback?.kills){
+      const c=r.comeback,g=c.best;
+      facts.push('<span class="comeback-note"><span>逆风击杀</span> '+c.kills+' · <span>追分窗口内击杀</span> '+c.converted+
+        (c.shutdowns?' · <span>其中击杀中期领跑者</span> '+c.shutdowns:'')+
+        ' · <span>战场分加成</span> +'+c.bonus+'</span>');
+      if(g) facts.push('<span>追分前后经济差</span> '+g.start+'′ '+sign(g.before)+' → '+g.end+'′ '+sign(g.after)+' → '+(g.end+1)+'′ '+sign(g.held));
+    }
     if(r.carry?.underPressure){
-      facts.push("20 分钟后有 "+r.carry.behind+" 个整分钟落后至少 3000 经济，侧重伤害与参战");
+      facts.push("20 分钟后有 "+r.carry.behind+" 个整分钟达到逆风门槛，侧重伤害与参战");
       if(r.carry.limited) facts.push("全队建筑伤害不超过对手的两成，推塔权重降至 5%");
     }
     if(r.damage!=null) facts.push("伤害转化 "+(r.damage/50).toFixed(2)+"×"+(r.damage===100?" 以上":""));
@@ -324,8 +330,32 @@ function posHtml(filteredRows){
       ${time===ALL?combatBreakdown(selected.m,selected.m.events?.combat?.find(q=>q.slot===p.player.slot),true):""}
       ${responsibilityBars(p.role,riskScale)}${rolePanel(p)}</div>`;
   }
-  function playerCell(p){
-    if(!p) return '<div class="tempo-person">无位置数据</div>';
+  const opening=time===10;
+  const fighters=selected.m.players;
+  const precise=opening && fighters.length===10 && fighters.every(p=>p.damage10);
+  const sampled=opening && !precise && fighters.length===10 && fighters.every(p=>Array.isArray(p.laneHits));
+  function damageLine(entry,opponents,lane){
+    const me=entry.player;
+    if(!precise && !(sampled && (lane===1 || lane===3))){
+      const total=entry.window.heroDamage;
+      return Number.isFinite(total)?'<div class="lane-damage"><span>英雄伤害</span><b>'+fmt(total)+'</b></div>':"";
+    }
+    const hits=(a,b)=>precise ? a.damage10[b.slot]??0 :
+      a.laneHits.reduce((s,h)=>s+(h[0]===lane && h[2]===b.slot?h[3]:0),0);
+    const enemies=fighters.filter(q=>q.rad!==me.rad);
+    const taken=enemies.reduce((s,q)=>s+hits(q,me),0);
+    const active=enemies.filter(q=>hits(me,q)>0 || hits(q,me)>0);
+    const targets=lane?opponents:active;
+    const others=active.filter(q=>!targets.some(target=>target.slot===q.slot));
+    const line=q=>'<span class="hit-target">'+himg(q.hero,"hit-icon")+
+      '<span>'+esc(hname(q.hero))+'</span><b>'+fmt(hits(me,q))+'</b> / '+fmt(hits(q,me))+'</span>';
+    const more=others.length?'<details class="hit-others"><summary>其他交手英雄</summary>'+
+      others.map(line).join("")+'</details>':"";
+    return '<div class="lane-damage">'+targets.map(line).join("")+'<span class="hit-total"><span>'+
+      (precise?"英雄总承伤":"同路承伤")+'</span> <b>'+fmt(taken)+'</b></span>'+more+'</div>';
+  }
+  function playerCell(p,opponents,lane,rating){
+    if(!p) return opening?'<div class="tempo-person" aria-hidden="true"></div>':'<div class="tempo-person">无位置数据</div>';
     const hero=p.player.hero, w=p.window, r=p.role;
     const rate=key=>Number.isFinite(w[key]) ? `<b class="${w[key]===current.best?.[key]?"pace-first":""}">${fmt(w[key])}</b>` : "—";
     return `<div tabindex="-1" data-player="${p.player.slot}" class="tempo-person ${p.player.slot===selected.slot?"review-self":""} ${current.leader===p?"pacesetter":current.pressure?.entry===p?"under-pressure":""}">
@@ -335,23 +365,28 @@ function posHtml(filteredRows){
       <span class="total-kda"><small>${separateWindow?"累计 ":""}KDA</small>${kda(p)}</span>
       <span><small>经济</small>${p.gold==null?"—":fmt(p.gold)}</span>
       <span><small>等级</small>${p.estimated && p.level?"≈":""}${value(p.level)}</span>
-      <strong><small>对位分</small>${p.rating==null?"—":p.rating.toFixed(2)}</strong>
+      <strong><small>对位分</small>${rating==null?"—":rating.toFixed(2)}</strong>
       <div class="pace-line">${separateWindow?`<span class="window-kda">阶段 KDA <b>${kda(w)}</b></span>`:""}
         ${w.score!=null?`<span>节奏 <b>${w.score===100?"100":w.score.toFixed(1)}</b></span>`:""}
         ${r?`<span>表现 <b data-rating="${ratingTone(rating10(r.performance))}">${formatRating(r.performance)}</b></span><span>责任 <b class="${r.responsibility>=70?"risk":""}">${r.responsibility}</b></span>`:""}
-      </div></div>`;
+      </div>${opening?damageLine(p,opponents,lane):""}</div>`;
   }
-  const duels = current.pairs.map(({ally,enemy,pos})=>{
-    const gap = difference(ally?.gold,enemy?.gold);
-    return `<div class="tempo-duel">${playerCell(ally)}
-      <div class="tempo-gap"><b>${pos} 号位</b><span>${gap==null?"—":dv(gap)}</span></div>${playerCell(enemy)}
-      <details class="duel-more" data-fold="duel-${esc(selected.id)}-${pos}"><summary aria-label="${pos} 号位对位详情">对位详情</summary>
+  const comparisons=opening?openingDuels(current.pairs):current.pairs;
+  const duels=comparisons.map(({ally,enemy,pos,lane,inferred,left,right,ours,theirs},i)=>{
+    const gap=difference(ally?.gold,enemy?.gold);
+    const heading=opening && comparisons[i-1]?.lane!==lane ?
+      '<h4 class="lane-heading">'+(LANES.find(l=>l.id===lane)?.name??"游走或分路未确定")+(inferred?" <small>按位置推测</small>":"")+'</h4>':"";
+    const label=opening?(ally?.player.pos??"—")+" vs "+(enemy?.player.pos??"—"):pos+" 号位";
+    const key=opening?"lane-"+i:pos;
+    return `${heading}<div class="tempo-duel">${playerCell(ally,theirs,lane,opening?left:ally?.rating)}
+      <div class="tempo-gap"><b>${label}</b><span>${gap==null?"—":dv(gap)}</span></div>${playerCell(enemy,ours,lane,opening?right:enemy?.rating)}
+      <details class="duel-more" data-fold="duel-${esc(selected.id)}-${key}"><summary aria-label="${label} 对位详情">对位详情</summary>
       ${mirrorStats(ally,enemy,snapshot==="终局" || time===ALL,rateLabel,time===ALL,current.best)}
       <div class="duel-breakdown">${playerDetail(ally)}${playerDetail(enemy)}</div></details></div>`;
   });
   const picker=`<section class="pane tempo-board">
     ${S.reviewOrigin?`<button type="button" class="review-back" data-return-review>← 返回${S.reviewOrigin.tab==="overview"?"概览":"比赛列表"}</button>`:""}
-    <div class="review-tools"><header class="ph"><h3>复盘${metricHelp("scores","评分说明","表现和对位分满分 10 分。节奏和责任满分 100 分。责任越高表示失误风险越高，展开对位详情可查看依据。")}</h3><span class="aside">已解析 ${rows.filter(r=>r.m?.parsed).length}/${rows.length} · #${esc(selected.id)}</span></header>
+    <div class="review-tools"><header class="ph"><h3>复盘${metricHelp("scores","评分说明","表现和对位分满分 10 分，节奏和责任分满分 100 分。责任分越高，表示该阶段未完成位置职责的迹象越明显。展开对位详情查看加分和减免依据。")}</h3><span class="aside">已解析 ${rows.filter(r=>r.m?.parsed).length}/${rows.length} · #${esc(selected.id)}</span></header>
     <details class="review-ai" data-fold="ai-${esc(selected.id)}"><summary>AI 复盘</summary>${coachPanel(selected)}</details>
     <div class="tempo-picker">
       <button type="button" data-move="1" title="更早的比赛" ${index===rows.length-1?"disabled":""}>上一场</button>
@@ -399,7 +434,7 @@ function posHtml(filteredRows){
     <div class="phase-evidence">${tacticsReview(selected,time)}${combatReview(selected,time)}${supportReview(selected,time)}</div>
     </section>
     <section class="review-matchups review-section">
-    <header class="phase-heading"><b>五个位置对比</b><small>GPM / XPM · Gank · 评分依据见对位详情</small></header>
+    <header class="phase-heading"><b>${opening?"三路对线":"五个位置对比"}</b><small>${!opening?"GPM / XPM · Gank · 评分依据见对位详情":precise?"录像记录的输出 / 承伤，合计含所有敌方英雄，可能与面板不同":sampled?"仅统计边路同路换血，输出 / 承伤":"导入录像可查看对每位对手的输出和承伤"}</small></header>
     <div class="tempo-caption"><b>己方</b><small>${snapshot} · 己方经济差</small><b>敌方</b></div>
     ${duels.join("") || `<div class="empty">${current.note}，请切换时间点或比赛。</div>`}
     </section>
@@ -413,12 +448,12 @@ function posHtml(filteredRows){
     表现和对位分为十分制，节奏和责任为百分制。表现分按位置分别侧重核心发育与伤害转化、中单节奏、三号位压制、四号位对线或游走、五号位保护。同路优势为共享收益估计，只在开局分路一致时计入。没有视野、控制或救人数据时无法衡量对应贡献。<br>
     辅助同路奖励最多 0.2 分，协作、推进和囤野共用 0.3 分上限。四号位按对线、游走、控制救援择优计入职责分。五号位先手与救援各计 1 点，核心获救后 10 秒内参与击杀计 1.5 点，补控计半点，每满 1 点奖励 0.1 分。辅助全局前 4 波囤野每波加 0.025 分，之后每波加 0.01 分，最多 0.15 分。<br>
     四号位参战权重 25%，按参与击杀数除以（团队击杀数 + 1）计分，无额外参战奖励。五号位满足高参战和生存条件时可获 0.1–0.2 分，与先手救援取较高值。幕后功臣要求辅助表现至少 6.5 分。战场主宰要求核心表现至少 5.5 分且战场分唯一领先。<br>
-    20 分钟后按击杀前最近整分钟判断，己方落后至少 3000 经济时每杀加 1，击杀中期节奏掌控者另加 2，15 秒内接连击杀另加 1，仅计入核心战场分，最多加 12 分。终局阶段增速由全场均值估算。<br>
+    逆风门槛为比赛分钟数 × 200 经济，最低 3,000，最高 12,000。核心在 20 分钟后击杀时，最近整分钟须达到门槛，前一分钟须达到当时门槛的 80%。两分钟追回至少 2,000，下一分钟仍保留至少 60% 的回升，才计战场分。每杀加 1，击杀中期节奏掌控者另加 2，15 秒内连续击杀另加 1，最多加 12。逆风反打不直接豁免责任。终局阶段增速由全场均值估算。<br>
     三号位额外检查 15–30 分钟的发育与战斗贡献。双方任一人长时间断线时，比较截止至断线前。只有队伍持续领先、个人发育充足，且击杀、对边路英雄的压制和多场团战记录均显示明显差距时，才会纳入全局责任评估。<br>
     录像中敌方存活 5、4、3、2、1、0 人时，建筑伤害分别按 130%、90%、45%、20%、10%、5% 计。无法确认时按原值计。中单及辅助在敌方五人存活时造成至少 2000 建筑伤害，中单奖励 0.2–0.5 分，辅助受共享上限限制。<br>
-    全局表现结合整场指标和可用阶段，阶段权重按位置和时长调整。旧缓存缺少对应时间点时跳过该阶段。责任分由职责缺口 35%、对位差距 25%、劣势持续 20% 和团队风险估计 20% 构成，另计中路失控和反制减免。胜负不参与评分。<br>
+    全局表现结合整场指标和可用阶段。责任分包含职责缺口（最多 35 分）、对位差距（25 分）、持续受压（20 分）和一项具体表现（20 分）。最后一项按位置和比赛情况选取，多个条件同时满足时只计最高项。另计中路失控、贡献减免、参与与资源及关键事件。<br>
     中单反制按 10–20 分钟双方有效行动的比例减免，最多 20 分。击杀计 1、双方均有记录时助攻计 0.65、抓人、开团或击杀边路英雄取最大次数，每次额外计 0.5。对线大幅落后且前十分钟被对位击杀至少两次，对手中期领跑时也计入持续项。全局领跑且 20 分钟后再拿至少两杀时，持续项从 10 提至 20。<br>
-    一号位在第 20 分钟起至少五个整分钟落后 3000 经济且占有效采样至少一半时，降低发育权重。全队建筑伤害不超过对方两成时，以伤害、参战为主，建筑伤害仅占 5%。<br>非中单被领跑的敌方中单击杀至少 3 次、占死亡至少 60%、节奏分落后至少 20 分且击杀记录完整时，责任最多减免 12 分，不转嫁给其他玩家。<br>
+    一号位从第 20 分钟起至少五个整分钟达到逆风门槛且占有效采样至少一半时，降低发育权重。全队建筑伤害不超过对方两成时，以伤害、参战为主，建筑伤害仅占 5%。<br>非中单被领跑的敌方中单击杀至少 3 次、占死亡至少 60%、节奏分落后至少 20 分且击杀记录完整时，责任最多减免 12 分，不转嫁给其他玩家。<br>
     背锅位需符合职责失误条件，责任分至少 70 分且领先其他候选至少 8 分。全局还会比较其余队友均分、同位置对手和多个阶段的表现。辅助须有对线受压和支援不足的证据。标签不代表胜负因果。<br>
     ≈ 为经验推算等级，历史版本可能有差异。— 为缺失值，分时助攻来自完整的 OpenDota、STRATZ 助攻日志或录像。末段治疗按最后一个整分钟采样，终局治疗使用独立统计。分时经济来自数据源的经济曲线，全局取净资产。按当前筛选显示最近 50 场，未解析场次也占名额。
     </details></section>`;

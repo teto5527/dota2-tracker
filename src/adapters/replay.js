@@ -13,6 +13,19 @@ function replayTactics(res,players,heroKey){
   }
   // Match combat-log identities to the same-second positions. Missing data
   // and ambiguous hero names must not create a zero-damage support.
+  // Preserve hero-to-hero totals independently of map sampling, including rotations.
+  if(Array.isArray(res.laneHits) && players.length===10 && byName.size===10 && [...byName.values()].every(Boolean)){
+    const totals=new Map(players.map(p=>[p,{}]));
+    let observed=false;
+    for(const [t,from,to,value] of res.laneHits){
+      const a=byName.get(from),b=byName.get(to);
+      if(!a || !b || a.rad===b.rad || !Number.isFinite(t) || t<0 || t>=600 || !Number.isFinite(value) || value<=0) continue;
+      const row=totals.get(a);
+      row[b.slot]=(row[b.slot]??0)+value;
+      observed=true;
+    }
+    if(observed) for(const p of players) p.damage10=totals.get(p);
+  }
   const samples=res.laneSamples;
   if(Array.isArray(samples) && Array.isArray(res.laneHits) && players.length===10 &&
      byName.size===10 && [...byName.values()].every(Boolean)){

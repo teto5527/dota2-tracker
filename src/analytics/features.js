@@ -67,7 +67,7 @@ function controlOutcomes(match,p,plays,end){
     // Only credit a converted fight against a reliably identified core.
     // Use the last completed minute, never the lead after the takedown.
     const lead=match.ga?.[Math.ceil(e.t/60)-1];
-    const behind=Number.isFinite(lead) && (p.rad?lead:-lead)<=-3000;
+    const behind=Number.isFinite(lead) && (p.rad?lead:-lead)<=-deficitThreshold(Math.ceil(e.t/60)-1);
     const fight=victim.engagements?.find(row=>row[0]===e.value && row[1]===2 && row[3]?.includes(p.slot));
     const key=fight && e.t>=1200 && net>0 && victim.pos<=3 && victim.positionConfidence!=="low" &&
       (behind || linked.size>=2);
@@ -210,7 +210,7 @@ function matchLeverage(match,p,w,start,end){
     if(t<=1200 || t>end || !Number.isFinite(t)) return 1;
     if(terminal!=null && t>terminal) return closing!=null ? .5 : 1;
     const i=Math.ceil(t/60)-1,before=lead(i),after=lead(i+1);
-    return before!=null && before<=-5000 && lead(i-1)!=null && lead(i-1)<=-5000 &&
+    return before!=null && before<=-deficitThreshold(i,5000) && lead(i-1)!=null && lead(i-1)<=-deficitThreshold(i-1,5000) &&
       i+2<=last && lead(i+2)!=null && lead(i+2)-before>=500 &&
       after!=null && after-before>=1000 && (i+1)*60-t>=15 ? 1.2 : 1;
   };

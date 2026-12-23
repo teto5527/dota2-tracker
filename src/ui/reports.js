@@ -10,6 +10,25 @@ function reportText(r){
   const why = matchWhy(r); if(why.length) L.push(`战况：${why.join("；")}`);
   L.push(`全队${T === ALL ? "" : " "}${tl(T)}经济差 ${sign(an.teamG)}，参战率 ${an.kp == null ? "—" : Math.round(an.kp * 100) + "%"}`);
   L.push(`https://www.opendota.com/matches/${r.id}`);
+  if(typeof window!=="undefined" && window.translateDisplay && document.documentElement.lang==="en"){
+    const tr=window.translateDisplay;
+    const lines=[
+      "Dota 2 Match "+r.id+" · "+(r.win?"Victory":"Defeat")+" · "+dur(r.dur)+" · "+tr(modeName(r))+" · "+dateCN(r.start),
+      ["You: "+tr(hname(me.hero)),me.pos?"Pos "+me.pos:"Unknown role",lane?tr(lane.slice(1)):"",
+        [me.k,me.d,me.a].join("/"),"GPM "+nz(me.gpm),"XPM "+nz(me.xpm),an.score!=null?"Rating "+an.score.toFixed(1):""].filter(Boolean).join(" · ")
+    ];
+    if(an.u) lines.push(tr(tl(T))+" "+tr(MU())+": "+tr(V[an.v][0])+" · Gold diff "+sign(an.u.diff)+" · XP diff "+sign(an.u.xdiff));
+    if(op) lines.push(["Opponent: "+tr(hname(op.hero))+(op.pos?" (Pos "+op.pos+")":""),
+      ...[["Gold",vG],["XP",vX],["LH",vLH]].map(([name,get])=>name+" "+nz(get(m,me,T))+" vs "+nz(get(m,op,T)))].join(" · "));
+    const lanes=laneMode();
+    lines.push((lanes?ROLES:[1,2,3,4,5]).map(k=>{
+      const c=lanes?an.lanes[LANE_OF(k,r.rad)]:an.pc[k];
+      return (lanes?tr(ROLE_CN[k]):"Pos "+k)+" "+(c?.verdict?tr(V[c.verdict][0])+" "+sign(c.diff):"—");
+    }).join(" · "));
+    if(why.length) lines.push("Summary: "+why.map(tr).join(" · "));
+    lines.push("Team gold diff "+sign(an.teamG)+" · KP "+(an.kp==null?"—":Math.round(an.kp*100)+"%"),L.at(-1));
+    return lines.join("\n");
+  }
   return L.join("\n");
 }
 async function copyText(t){
@@ -20,7 +39,7 @@ async function copyText(t){
 async function shareReport(btn){
   const r = S.rows.find(x => String(x.id) === btn.dataset.copy); if(!r || !r.an) return;
   const t = reportText(r);
-  if(canShare()){ try{ await navigator.share({title:"Dota 2 比赛 " + r.id, text:t}); return; }catch(e){ if(e && e.name === "AbortError") return; } }
+  if(canShare()){ try{ await navigator.share({title:t.split("\n")[0], text:t}); return; }catch(e){ if(e && e.name === "AbortError") return; } }
   const ok = await copyText(t), sel = `[data-copy="${r.id}"]`;
   if(!ok){ setStatus("浏览器不允许复制，请换个浏览器再试", true); return; }
   S.copied = r.id; document.querySelectorAll(sel).forEach(b => b.textContent = "已复制");

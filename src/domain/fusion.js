@@ -151,6 +151,7 @@ function fuseMatches(a,b){
       }
     }
     if(extra.src==="replay"){
+      if(!out.damage10 && q.damage10) copy("damage10");
       for(const key of ["assistTimes","assistLog","kda"])
         if(!out[key]?.length && q[key]?.length && out.a===q.a) copy(key);
     }

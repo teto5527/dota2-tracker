@@ -530,9 +530,12 @@ test('9147270603: personal comeback credit and battle score do not depend on vic
     assert.equal(f.dominator.player.hero,44);
     assert.equal(f.helper.player.hero,5);
     const c=f.dominator.role.comeback;
-    assert.equal(c.kills,8);
-    assert.equal(c.shutdowns,2);
-    assert.equal(c.bonus,12);
+    assert.equal(c.kills,7);
+    assert.equal(c.shutdowns,1);
+    assert.equal(f.dominator.player.heroKey,'phantom_assassin');
+    assert.equal(c.converted,4);
+    assert.equal(c.bonus,8);
+    assert.deepEqual([c.best.start,c.best.before,c.best.end,c.best.after,c.best.held],[36,-8516,38,-1850,-1197]);
   }
   assert.equal(run('real.ga=[];tempoFrame(game,ALL).pairs[0].ally.role.comeback'),null);
 });
@@ -552,7 +555,16 @@ test('9147270603: non-overlapping windows reconcile kills and deaths across both
 test('comeback uses pre-kill snapshots and a complete log',()=>{
   const {run}=environment();
   run('const p={hasKills:true,k:1,rad:true,kl:[[1260,"x"]]}, m={ga:[]};m.ga[20]=-3000;m.ga[21]=500');
+  assert.equal(run('comebackImpact(m,p).bonus'),0);
+  run('m.dur=1800;m.ga[19]=-3600;m.ga[20]=-4000;m.ga[22]=-2000;m.ga[23]=-2800');
   assert.equal(run('comebackImpact(m,p).bonus'),1);
+  assert.equal(run('m.ga[23]=-2801;comebackImpact(m,p).bonus'),0);
+  assert.equal(run('m.ga[23]=-1500;m.ga[22]=-2900;comebackImpact(m,p).bonus'),0);
+  assert.equal(run('m.ga[22]=-1000;m.ga[21]=null;comebackImpact(m,p).bonus'),0);
+  run('m.ga[21]=500');
+  assert.equal(run('recoveryWindow({...m,dur:1379},true,1260)'),null);
+  assert.equal(run('recoveryWindow({...m,provenance:{conflicts:[{field:"ga"}]}},true,1260)'),null);
+  assert.equal(run('recoveryWindow({...m,ga:m.ga.map(n=>-n)},false,1260).held'),-1500);
   assert.equal(run('p.rad=false;comebackImpact(m,p).bonus'),0);
   assert.equal(run('p.k=2;comebackImpact(m,p)'),null);
 });
@@ -637,6 +649,24 @@ test('position UI hides unreachable phases, hides breakdowns and avoids repeatin
     assert.match(html,/&lt;unsafe&gt;/i);
     assert.doesNotMatch(html,/undefined|NaN/);
   }
+  const opening=run(`S.tempoPeriod=10;
+    for(const player of m.players) player.damage10={};
+    const attacker=m.players.find(p=>p.pos===1 && !p.rad);
+    const defender=m.players.find(p=>p.pos===3 && p.rad);
+    const helper=m.players.find(p=>p.pos===4 && p.rad);
+    attacker.damage10[defender.slot]=321;
+    defender.damage10[attacker.slot]=456;
+    helper.damage10[attacker.slot]=333;
+    posHtml([game])`);
+  assert.match(opening,/三路对线/);
+  assert.match(opening,/1 vs 3/);
+  assert.match(opening,/321<\/b> \/ 456/);
+  assert.match(opening,/英雄总承伤<\/span> <b>789/);
+  const roam=run(`helper.lane=4;posHtml([game])`);
+  assert.match(roam,/游走或分路未确定/);
+  assert.match(roam,/其他交手英雄/);
+  assert.match(roam,/游走或分路未确定[\s\S]*?<b>333<\/b> \/ 0/);
+  assert.doesNotMatch(run('S.tempoPeriod=20;posHtml([game])'),/lane-damage/);
   const fallback=run('S.tempoPeriod=LATE;posHtml([game])');
   assert.doesNotMatch(fallback,/data-t="-1"/);
   assert.match(fallback,/data-t="99"[^>]*aria-pressed="true"/);
@@ -702,6 +732,11 @@ test('risk bars share a scale and separate costs from mitigation',()=>{
   const run=replayFixture();
   run(read('src/ui/review.js'));
   const html=run('responsibilityBars({components:[20,0,0,0,0,-10],responsibility:10},40)');
+  const detail=run('responsibilityBars({components:[0,0,0,16],exposureEvidence:["tempo",2,4],responsibility:16},16)');
+  assert.match(detail,/死亡与敌方击杀/);
+  assert.match(detail,/每十分钟死亡<\/span> 2/);
+  assert.match(detail,/同位置对手每十分钟击杀<\/span> 4/);
+  assert.doesNotMatch(detail,/风险|NaN|undefined/);
   assert.match(html,/class="cost" style="--points:25%"/);
   assert.match(html,/class="credit" style="--points:12.5%"/);
 });
@@ -712,6 +747,7 @@ test('responsibility breakdown reproduces each displayed score',()=>{
     const players=run('tempoFrame(game,'+t+').ranked');
     assert.equal(players.length,10);
     for(const {role} of players){
+      if(role.components[3]>0) assert.ok(role.exposureEvidence?.[0]);
       const total=role.components.reduce((a,b)=>a+b,0);
       assert.equal(role.responsibility,Math.round(Math.min(100,Math.max(0,total))));
     }
@@ -1117,6 +1153,7 @@ test('loss breakdown separates overlap, provisional calls and incomplete losses'
 test('language preference translates and restores text without replacing nodes',()=>{
   const {context,run}=environment();
   let change,stored='en';
+  run('Object.assign(HEROES,'+JSON.stringify(JSON.parse(read('src/consts.json')).h)+')');
   context.addEventListener=()=>{};
   context.Event=class{};
   const picker={querySelectorAll:()=>[],dispatchEvent(){},addEventListener(event,fn){change=fn;}};
@@ -1132,7 +1169,18 @@ test('language preference translates and restores text without replacing nodes',
   assert.deepEqual(labels.map(n=>n.data),['Review','Previous','Next','Reviewed 16 / 19 losses','Pos 1','42',
     '50 matches · All parsed · Updated at 10:48','50 matches · 36 parsed · Updated at 10:48',
     'Matchups and results','Full match','Total last hits','Matchup win rate']);
+  const detailLabels=[
+    ['复制战报','Copy report'],['正 / 反补','LH / DN'],['身价','Net worth'],['装备','Items'],
+    ['我 齐天大圣 对 ','You (Monkey King) vs '],
+    ['前 20 分钟，向上为我领先','First 20 min · Above zero means you lead'],
+    ['参照：你平时打 1 号位，47 场每分钟经济的中位数','Median gold at each minute across 47 Pos 1 games'],
+    ['10 分钟比平时慢 21%，20 分钟比平时慢 5%；第 26 分钟起落后于平时。',
+     '10 min: 21% below baseline, 20 min: 5% below baseline; fell behind baseline at 26 min.'],
+    ['我阵亡，被敌法师击杀','You died to Anti-Mage']
+  ];
+  for(const [cn,en] of detailLabels) assert.equal(context.window.translateDisplay(cn),en);
   change({target:{closest:()=>({dataset:{lang:'zh-CN'}})}});
+  for(const [cn] of detailLabels) assert.equal(context.window.translateDisplay(cn),cn);
   assert.equal(stored,'zh-CN');
   assert.equal(picker.value,'zh-CN');
   assert.equal(context.document.documentElement.lang,'zh-CN');
@@ -2728,7 +2776,7 @@ test('v16 key control requires a positive linked fight, core victim and pre-figh
     Object.assign(target,{pos:1,dl:[1263],d:1,engagements:[[1263,2,0,[0,1,2,5,6,7]]]});
     const result=()=>controlOutcomes({players:roster,ga},roster[0],[{t:1260,type:2,hero:6,value:1263}],1300);`);
   assert.equal(run('result().keyFights.length'),0);
-  assert.equal(run('ga[21]=0;ga[20]=-3000;result().units'),2.25);
+  assert.equal(run('ga[21]=0;ga[20]=-4000;result().units'),2.25);
   assert.equal(run('result().keyFights[0].openerKnown'),true);
   assert.equal(run('target.engagements[0][2]=1;result().units'),2);
   assert.equal(run('result().keyFights[0].opened'),false);
@@ -2770,7 +2818,8 @@ test('R18 requires repeated independent farm windows with an actual carry lead a
   assert.equal(run('charge()'),8);
   assert.equal(run('report().signals[0].windows.length'),5);
   assert.equal(run('carry.conduct.missed=[1215,1335,1515];charge()'),3);
-  assert.equal(run('game.ga[25]=-3000;charge()'),0);
+  assert.equal(run('game.ga[25]=-3000;charge()'),3);
+  assert.equal(run('game.ga[25]=-5000;charge()'),0);
   assert.equal(run('game.ga[25]=0;rival.nwt[25]=12500;charge()'),0);
   assert.equal(run('rival.nwt[25]=10000;carry.tdt.fill(500,26);charge()'),0);
   assert.equal(run('carry.tdt.fill(0);carry.hdt.fill(1000,27);charge()'),0);
@@ -3318,9 +3367,10 @@ test('comparative pressure needs independent phase, team and counterpart evidenc
     return comparativePressure(match,{ranked:[entry,rival,...team]},frames,entry,rival);
   })()`);
   assert.ok(check('').responsibility>=70);
+  assert.ok(check('role.adjustments.fightback=2;role.components[7]=-2').responsibility>=70);
   assert.equal(check('match.rw=true').responsibility,check('match.rw=false').responsibility);
   for(const change of ['team.forEach(x=>x.role.performance=32)','role.phases.pop()',
-    'rival.role.performance=42','role.adjustments.fightback=2','entry.window.a=null',
+    'rival.role.performance=42','entry.window.a=null',
     'player.td=7500','role.conflicts=["hd"]','match.events={absences:[{start:10,end:200}]}']){
     assert.equal(check(change),null,change);
   }
@@ -3524,4 +3574,44 @@ test('rolling chart scales both rates around the 50% reference',()=>{
   assert.match(chart,/stroke-dasharray/);
   assert.doesNotMatch(chart,/虚线是|>100%</);
   assert.match(run('renderTrend(Array(4).fill({win:1,an:{v:0},start:0}),3)'),/>0%<.*>100%</);
+});
+
+test('opening review pairs actual lanes once and preserves cached role comparisons',()=>{
+  const {run}=environment();
+  run(`
+    const entry=(pos,slot,lane)=>({player:{pos,slot,lane},gold:2000+slot,rating:9});
+    const pairs=[1,2,3,4,5].map(pos=>({pos,ally:entry(pos,pos,[0,1,2,3,3,1][pos]),
+      enemy:entry(pos,pos+10,[0,3,2,1,1,3][pos])}));
+    const order=()=>openingDuels(pairs).map(r=>[r.lane,r.ally?.player.pos,r.enemy?.player.pos].join(':')).join(',');
+  `);
+  assert.equal(run('order()'),'3:3:1,3:4:5,2:2:2,1:1:3,1:5:4');
+  assert.equal(run('pairs[0].ally.rating'),9);
+  assert.equal(run('openingDuels(pairs.map(({ally,enemy})=>({ally:{...ally,player:{...ally.player,rad:true,lane:0}},enemy:{...enemy,player:{...enemy.player,rad:false,lane:0}}}))).every(r=>r.inferred && r.ally && r.enemy)'),true);
+  assert.equal(run('pairs[3].enemy.player.lane=3;order()'),'3:3:1,3:4:5,3::4,2:2:2,1:1:3,1:5:');
+});
+
+test('opening damage separates targets, includes mid, excludes allies and the next phase',()=>{
+  const {run}=environment();
+  run(`
+    const team=Array.from({length:10},(_,i)=>({hero:i+1,slot:i<5?i:128+i-5,rad:i<5}));
+    const hit=(t,a,b,d)=>[t,'npc_dota_hero_h'+a,'npc_dota_hero_h'+b,d];
+    replayTactics({players:team,actions:[],laneHits:[hit(1,1,6,120),hit(599,1,6,180),hit(90,1,7,40),
+      hit(400,2,8,210),hit(600,1,6,700),hit(-1,1,6,900),hit(1,1,2,90)]},team,n=>'h'+n);
+  `);
+  assert.equal(run('JSON.stringify(team[0].damage10)'),'{"128":300,"129":40}');
+  assert.equal(run('team[1].damage10[130]'),210);
+  assert.equal(run('Object.keys(team[2].damage10).length'),0);
+});
+
+test('deficit scales with match time and requires pre-fight confirmation',()=>{
+  const {run}=environment();
+  assert.equal(run('[10,20,30,40,60,80].map(t=>deficitThreshold(t)).join()'),'3000,4000,6000,8000,12000,12000');
+  run('function checkSwing(t,g,prior){const ga=Array(t+4).fill(0);ga[t-1]=-prior;ga[t]=-g;return recoveryWindow({dur:(t+3)*60,ga},true,t*60+1)}');
+  for(const minute of [20,30,40]){
+    const threshold=minute*200;
+    assert.equal(run('checkSwing('+minute+',2000,10000)'),null);
+    assert.equal(run('checkSwing('+minute+','+(threshold-1)+',10000)'),null);
+    assert.equal(run('checkSwing('+minute+','+threshold+',2000)'),null);
+    assert.ok(run('checkSwing('+minute+','+threshold+',10000)'));
+  }
 });

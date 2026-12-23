@@ -53,6 +53,18 @@ function linkedAction(m,p,time,victim){
   return {kill:!!kill,assist:!!assist};
 }
 
+// Anchor on the last complete minute before the play, then check the gain
+// two samples later and its retention one minute after that.
+function recoveryWindow(m,rad,time){
+  const start=Math.ceil(time/60)-1,end=start+2;
+  if(!Number.isFinite(time)||start<1||!((end+1)*60<=m.dur)||!impactClean(m,null,"ga")) return null;
+  const samples=[start-1,start,start+1,end,end+1].map(t=>m.ga?.[t]);
+  if(!samples.every(Number.isFinite)) return null;
+  const [prior,before,,after,held]=samples.map(g=>rad?g:-g);
+  const gain=after-before;
+  if(prior>-.8*deficitThreshold(start-1)||before>-deficitThreshold(start)||gain<2000||held-before<.6*gain) return null;
+  return {start,end,before,after,held};
+}
 function recoveryImpact(m){
   if(!completeRoster(m)||!Array.isArray(m.ga)||!impactClean(m,null,"ga")) return [];
   const results=[];
@@ -73,13 +85,11 @@ function recoveryImpact(m){
     for(let i=0;i<events.length;){
       const first=events[i].time,group=[];
       while(i<events.length&&events[i].time-first<=45) group.push(events[i++]);
-      const start=Math.ceil(first/60)-1,end=start+2;
-      if(start<1||(end+1)*60>m.dur||new Set(group.map(e=>e.victim)).size<2) continue;
-      const samples=[start-1,start,start+1,end,end+1].map(t=>m.ga[t]);
-      if(!samples.every(Number.isFinite)) continue;
-      const [prior,before,,after,held]=samples.map(g=>rad?g:-g);
-      if(prior>-2000||before>-3000||after-before<2000||held-before<.6*(after-before)||
-        (best&&(before>best.before||(before===best.before&&after<=best.after)))) continue;
+      if(new Set(group.map(e=>e.victim)).size<2) continue;
+      const swing=recoveryWindow(m,rad,first);
+      if(!swing) continue;
+      const {start,end,before,after,held}=swing;
+      if(best&&(before>best.before||(before===best.before&&after<=best.after))) continue;
       const actors=[];
       for(const p of team){
         let kills=0,assists=0,setup=0,follow=0,linked=0;
@@ -297,7 +307,7 @@ function comparativePressure(match,frame,frames,entry,rival){
       e.player.rad===x.rad&&e.player.pos===x.pos).length!==1)||
     r.conflicts.length||v.conflicts.length||r.performance>45||entry.window.d<4||
     !(r.features.teamKills>=10)||!Number.isFinite(r.features.killParticipation)||
-    !Number.isInteger(entry.window.a)||r.adjustments.fightback||r.adjustments.siege) return null;
+    !Number.isInteger(entry.window.a)||r.adjustments.siege) return null;
   const buildings=r.siege?.credit??p.td;
   if(buildings>=5000&&team.every(e=>Number.isFinite(e.player.td))&&
     buildings>=.35*(p.td+team.reduce((sum,e)=>sum+e.player.td,0))) return null;
@@ -326,12 +336,14 @@ function comparativePressure(match,frame,frames,entry,rival){
       Number.isFinite(other)&&other-rating>=15) gaps.push({i,start,end,rating,other});
   }
   if(gaps.length<2||(support&&!gaps.some(g=>g.i===0))) return null;
+  const deathShare=deaths/.3,lowParticipation=(.65-r.kp)/.45;
+  const exposureEvidence=deathShare>=lowParticipation?["share",deaths]:["participation",r.kp];
   const components=[35*Math.min(1,(gap+50-r.performance)/40),25*Math.min(1,duel/40),
-    gaps.length>=3?20:16,20*Math.min(1,Math.max(deaths/.3,(.65-r.kp)/.45)),
+    gaps.length>=3?20:16,20*Math.min(1,Math.max(deathShare,lowParticipation)),
     0,r.components[5]-outputRelief,r.components[6],r.components[7]??0];
   const responsibility=Math.round(roleClamp(components.reduce((sum,n)=>sum+n,0)));
   const provisional=p.positionConfidence!=="high"||q.positionConfidence!=="high"||
     (gaps.length<3&&(gap<12||duel<25));
-  return {entry,rival,components,responsibility,provisional,comparison:{average,deaths,gaps,lone,outputRelief},
+  return {entry,rival,components,exposureEvidence,responsibility,provisional,comparison:{average,deaths,gaps,lone,outputRelief},
     reason:support?"对线受压，后续支援有限":"多阶段表现落后同位置对手"};
 }

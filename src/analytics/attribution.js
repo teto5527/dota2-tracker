@@ -13,7 +13,7 @@ function closingEvidence(m){
   const gold=(m.ga||[]).slice(0,end+1).map(g=>Number.isFinite(g)?g*(m.rw?1:-1):null);
   const last=gold[end];
   const reversed=gold.some(g=>g>0);
-  const openBase=mega!=null && exposed!=null && fort.time-exposed>=300 && last<=-5000;
+  const openBase=mega!=null && exposed!=null && fort.time-exposed>=300 && last<=-deficitThreshold(end,5000);
   const kills=[];
   for(const p of m.players){
     if(p.rad!==m.rw || !p.hasKills) continue;
@@ -30,10 +30,10 @@ function closingEvidence(m){
     if(new Set(group.map(x=>x.victim)).size>=3) burst=group;
   }
   const until=burst.length?Math.floor(burst[0].time/60):end;
-  const recent=gold.slice(Math.max(0,end-10),until+1).filter(Number.isFinite);
-  const deficit=recent.length?Math.min(...recent):0;
+  const recent=gold.slice(Math.max(0,end-10),until+1);
+  const deficit=Math.min(0,...recent.filter(Number.isFinite));
   const finish=exposed!=null && towers[0].time>=fort.time-120 && burst.length &&
-    burst.at(-1).time<=exposed && deficit<=-5000;
+    burst.at(-1).time<=exposed && recent.some((g,i)=>g<=-deficitThreshold(Math.max(0,end-10)+i,5000));
   if(!openBase && !finish) return null;
   return {openBase,mega,exposed,end,last,deficit,reversed,minute:gold.lastIndexOf(deficit,until),
     fort:fort.time,burst};
@@ -140,7 +140,7 @@ function matchesReviewFilter(row,key){
     let run=0;
     for(let i=0;i<m.ga.length && i*60<=m.dur;i++){
       const gold=m.ga[i];
-      run=Number.isFinite(gold) && (m.rw?-gold:gold)>=5000 ? run+1 : 0;
+      run=Number.isFinite(gold) && (m.rw?-gold:gold)>=deficitThreshold(i,5000) ? run+1 : 0;
       if(run>=3) return true;
     }
     return false;
