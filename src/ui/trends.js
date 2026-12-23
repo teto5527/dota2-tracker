@@ -1,19 +1,24 @@
 function trendPane(F){
-  const list = F.slice().reverse(), n = list.length, N = n >= 30 ? 10 : n >= 12 ? 5 : 0;
-  if(!N) return "";
-  const recent = list.slice(-N), before = list.slice(0, -N);
-  const chip = (l, a, b, note) => { const d = a != null && b != null ? Math.round(a * 100) - Math.round(b * 100) : null;
-    return `<div class="tchip"><span class="l">${l}</span><b class="n">${pct100(a)}</b>${d == null ? "" : `<span class="d ${cls(d)}">${d > 0 ? "▲ " : d < 0 ? "▼ " : ""}${d ? Math.abs(d) + "%" : "持平"}</span>`}<small>${note}</small></div>`; };
-  const L = laneRs(list);
-  const chips = chip(`最近 ${N} 场胜率`, rate(recent, r => r.win), rate(before, r => r.win), `之前 ${before.length} 场 ${pct100(rate(before, r => r.win))}`) +
-    (L.length >= 5 ? chip(`最近 ${N} 场${MU()}占优`, rate(laneRs(recent), r => GOODV(r.an.v)), rate(laneRs(before), r => GOODV(r.an.v)), `之前 ${pct100(rate(laneRs(before), r => GOODV(r.an.v)))}，按 ${tl(S.T)}`) : "");
-  return `<section class="pane stackp"><header class="ph"><h3>走势</h3><span class="aside">最近 ${N} 场滚动</span></header><div class="tchips">${chips}</div>${rollSvg(list, N)}</section>`;
+  const list=overviewMatches(F,2).reverse(), n=list.length;
+  if(!n) return "";
+  const N=Math.min(n,OVERVIEW_WINDOW), recent=list.slice(-N);
+  const before=n===2*OVERVIEW_WINDOW ? list.slice(0,N) : [];
+  const chip=(label,now,prior,metric)=>{
+    const a=rate(now,metric), b=rate(prior,metric);
+    const d=a!=null && b!=null && Math.min(now.length,prior.length)>=Math.ceil(.8*OVERVIEW_WINDOW)
+      ? Math.round(a*100)-Math.round(b*100) : null;
+    const note=d==null?`<span>有效场次</span> ${now.length}/${N}`:`<span>对比此前 25 场</span> · ${pct100(b)}`;
+    return `<div class="tchip"><span class="l">${label}</span><b class="n">${pct100(a)}</b>${d==null?"":`<span class="d ${cls(d)}">${d?((d>0?"▲ ":"▼ ")+Math.abs(d)+" <span>百分点</span>"):"持平"}</span>`}<small>${note}</small></div>`;
+  };
+  const chips=chip(`最近 ${N} 场胜率`,recent.filter(knownResult),before.filter(knownResult),r=>r.win)+
+    (laneRs(recent).length>=3?chip(`最近 ${N} 场${MU()}占优`,laneRs(recent),laneRs(before),r=>GOODV(r.an.v)):"");
+  return `<section class="pane stackp"><header class="ph"><h3>走势</h3><span class="aside">${n>N?`最近 ${N} 场滚动 · `:""}${tl(S.T)}</span></header><div class="tchips">${chips}</div>${n>N?rollSvg(list,N):""}</section>`;
 }
 function rollSvg(list, N){
   const W = wideW(), H = narrow() ? 210 : 160, pl = 42, pr = 10, pt = 10, pb = 22, n = list.length;
   const i0 = N - 1, span = Math.max(1, n - 1 - i0);
   const x = i => pl + (i - i0) / span * (W - pl - pr), y = v => pt + (1 - v) * (H - pt - pb);
-  const series = [{n:"胜率", c:"#dcaa4a", f:rs => rate(rs, r => r.win)}, {n:MU() + "占优率", c:"#62a8dc", f:rs => { const l = laneRs(rs); return l.length >= Math.min(3, N) ? rate(l, r => GOODV(r.an.v)) : null; }}];
+  const series = [{n:"胜率", c:"#dcaa4a", f:rs => rate(rs.filter(knownResult), r => r.win)}, {n:MU() + "占优率", c:"#62a8dc", f:rs => { const l = laneRs(rs); return l.length >= Math.min(3, N) ? rate(l, r => GOODV(r.an.v)) : null; }}];
   let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" class="chart" role="img" aria-label="滚动胜率和${MU()}占优率">`;
   [0, .5, 1].forEach(v => s += `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="${v === .5 ? "#405a6a" : "#1f3442"}"${v === .5 ? ' stroke-dasharray="4 4"' : ""}/><text x="${pl - 6}" y="${y(v) + 4}" text-anchor="end">${v * 100}%</text>`);
   const md = t => { const d = new Date(t * 1000); return (d.getMonth() + 1) + "/" + d.getDate(); };

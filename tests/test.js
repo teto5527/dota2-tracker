@@ -32,6 +32,7 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
   const html = PAGE.replace(ANCHOR, '<script>window.__HN=' + JSON.stringify(SHORT) + ';' + extra + MOCK + '</script>' + ANCHOR);
   const dom = new JSDOM(html, { runScripts: 'dangerously', url: 'https://x.test/' + hash, pretendToBeVisual: true,
     beforeParse(w) {
+      Object.defineProperty(w.navigator,'languages',{value:['zh-CN']});
       w.__szMode = szMode; w.scrollTo = () => {};
       if (idb) w.indexedDB = idb === true ? new IDBFactory() : idb;
       if (ls) for (const k in ls) w.localStorage.setItem(k, ls[k]);
@@ -57,8 +58,8 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
     {
       const pane = p.$$('section.pane').find(e => e.textContent.trim().startsWith('走势'));
       check('概览有走势和对比', !!pane && pane.querySelectorAll('.tchip').length >= 2 && !!pane.querySelector('svg polyline'), pane ? pane.textContent.slice(0, 80) : '没有走势');
-      const wr = p.w.eval('(() => { const l = filtered().slice(0, 10); return Math.round(l.filter(r => r.win).length / l.length * 100); })()');
-      check('走势里的最近 10 场胜率正确', pane && pane.querySelector('.tchip b').textContent === wr + '%', wr);
+      const wr = p.w.eval('(() => { const l = filtered().slice(0, 25); return Math.round(l.filter(r => r.win).length / l.length * 100); })()');
+      check('走势里的最近 25 场胜率正确', pane && pane.querySelector('.tchip b').textContent === wr + '%', wr);
     }
     check('概览小地图有沿路流动的能量和开场动画', p.$$('.mapwrap .map.big .flow').length >= 2 && !!p.$('.mapwrap .map.big .pulse'));
     check('大数字滚动结束后显示实际值', /^\d+%$/.test(p.text('.pf-stat b')) && p.text('.pf-stat b') === Math.round(p.w.eval('S.rows.filter(r => r.win).length / S.rows.length * 100')) + '%', p.text('.pf-stat b'));
@@ -110,8 +111,8 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
     check('没有经验数据时只看经济', p.w.eval('verdict(mixPct(0.12, NaN, 0))') === 'win');
     p.w.__ins = p.w.eval('recentCauses(filtered()).map(o => o.h + "｜" + o.d.replace(/<[^>]+>/g, ""))');
     console.log('    （输赢原因：' + p.w.__ins.join(' ／ ') + '）');
-    { const cx = p.w.eval('(() => { const o = recentCauses(filtered()); return o.ctx; })()'), want = p.w.eval('Math.min(20, filtered().filter(r => r.an).length)');
-      check('输赢原因看最近 20 场有详细数据的比赛', cx && cx.n === want && cx.w + cx.l === cx.n, JSON.stringify(cx) + ' / ' + want); }
+    { const cx = p.w.eval('(() => { const o = recentCauses(filtered()); return o.ctx; })()'), want = p.w.eval('filtered().slice(0,25).filter(r=>r.an && r.m.winnerKnown!==false).length');
+      check('输赢原因只看最近 25 场中有详细数据的比赛', cx && cx.n === want && cx.w + cx.l === cx.n, JSON.stringify(cx) + ' / ' + want); }
     {
       const bars = p.$$('.ribbon i'), oldest = p.w.eval('S.rows.slice(0, 20).pop()'), newest = p.w.eval('S.rows[0]');
       check('最近 20 场从左到右，右边最新', bars.length === 20 && bars[19].title.startsWith(p.w.eval('hname(S.rows[0].hero)')) && bars[0].title.startsWith(p.w.eval('hname(S.rows[19].hero)')) && /最近 20 场/.test(p.text('.pf-form')), bars.length && bars[19].title);

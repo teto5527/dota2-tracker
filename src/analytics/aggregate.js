@@ -41,11 +41,17 @@ function groupBy(rows, keyFn){ const g = new Map(); rows.forEach(r => { const k 
 const wr = (w, n) => n ? `<span class="${w / n >= .5 ? "up" : "down"}">${Math.round(w / n * 100)}%</span>` : '<span class="mist">—</span>';
 const wbar = (w, n) => `<span class="wbar" title="${n ? Math.round(w / n * 100) : 0}% 胜率"><i style="width:${n ? (w / n * 100).toFixed(1) : 0}%"></i></span>`;
 
+const OVERVIEW_WINDOW=25;
+function overviewMatches(rows,windows=1){
+  return [...rows].sort((a,b)=>b.start-a.start).slice(0,windows*OVERVIEW_WINDOW);
+}
+const knownResult=r=>typeof r.win==="boolean" && r.m?.winnerKnown!==false;
+
 // Windows are fixed before checking coverage. Missing games never move across windows.
 function personalReport(rows,rules,review=lossReview){
-  const ordered=[...rows].sort((a,b)=>b.start-a.start).slice(0,20);
+  const ordered=overviewMatches(rows,2);
   function sample(group){
-    const results=group.filter(r=>typeof r.win==="boolean" && r.m?.winnerKnown!==false);
+    const results=group.filter(knownResult);
     const rated=group.filter(r=>Number.isFinite(r.an?.score));
     const eligible=results.filter(r=>Number.isFinite(r.an?.score));
     const lanes=group.map(r=>{
@@ -66,10 +72,10 @@ function personalReport(rows,rules,review=lossReview){
       metric(lanes,100*lanes.filter(GOODV).length/lanes.length)
     ];
   }
-  const current=sample(ordered.slice(0,10)), previous=sample(ordered.slice(10));
+  const current=sample(ordered.slice(0,OVERVIEW_WINDOW)), previous=sample(ordered.slice(OVERVIEW_WINDOW));
   return current.map(({n,value},i)=>{
     const prior=previous[i], count=i===2||i===3;
-    const compare=ordered.length===20 && Math.min(n,prior.n)>=8 && (!count || n===prior.n);
+    const compare=ordered.length===2*OVERVIEW_WINDOW && Math.min(n,prior.n)>=Math.ceil(.8*OVERVIEW_WINDOW) && (!count || n===prior.n);
     return {n,value,delta:compare?Number((value-prior.value).toFixed(i===1?1:0)):null};
   });
 }

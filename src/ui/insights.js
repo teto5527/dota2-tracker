@@ -1,8 +1,9 @@
 function recentCauses(F){
   const out = [];
   const _push = out.push.bind(out); out.push = o => _push(Object.assign({grp:"why"}, o));
-  const R = F.filter(r => r.an && r.m.winnerKnown!==false).slice(0, CAUSE_N), Ls = R.filter(r => !r.win), Ws = R.filter(r => r.win);
-  out.ctx = {n:R.length, w:Ws.length, l:Ls.length};
+  const recent=overviewMatches(F);
+  const R = recent.filter(r => r.an && knownResult(r)), Ls = R.filter(r => !r.win), Ws = R.filter(r => r.win);
+  out.ctx = {total:recent.length,n:R.length, w:Ws.length, l:Ls.length};
   const b = v => `<b class="n">${v}</b>`, head = rs => `${rs === Ls ? "输" : "赢"}的 ${rs.length} 场里，`;
   const rated=Ls.filter(r=>Number.isFinite(r.an.score) && r.m.players.filter(p=>p.rad===r.rad &&
     p.slot!==r.slot && Number.isFinite(p.score)).length===4);
@@ -51,8 +52,8 @@ function insights(F){
   const T = S.T, P = F.filter(r => r.an), out = recentCauses(F).slice(), MIN = 3;
   if(P.length < 6) return out;
   const b = v => `<b class="n">${v}</b>`, pc = v => Math.round(v * 100) + "%";
-  // 最近 10 场的前期节奏，和自己平时比
-  { const rows=P.slice(0,10).filter(r=>paceAt(r,10)!=null), rec=rows.map(r=>paceAt(r,10));
+  // 最近一组比赛的前期节奏，和自己平时比
+  { const rows=overviewMatches(F).filter(r=>r.an && paceAt(r,10)!=null), rec=rows.map(r=>paceAt(r,10));
     if(rec.length >= 6){ const md = median(rec), slow = rec.filter(v => v <= -.05).length, fast = rec.filter(v => v >= .05).length;
       if(md <= -.07) out.push({rows,t:"bad", h:"最近前期发育比平时慢", d:`最近 ${rec.length} 场里 ${b(slow)} 场 10 分钟经济低于你平时的水平，中位数慢 ${b(Math.round(-md * 100) + "%")}`});
       else if(md >= .07) out.push({rows,t:"good", h:"最近前期发育比平时快", d:`最近 ${rec.length} 场里 ${b(fast)} 场 10 分钟经济高于你平时的水平，中位数快 ${b(Math.round(md * 100) + "%")}`});
@@ -140,7 +141,7 @@ function insightsHtml(F){
   const grp = (title, note, arr) => arr.length ? `<div class="ins-grp${arr.every(o => o._i >= 3) ? " allcut" : ""}"><h4>${title}<span class="mist">${note}</span></h4><div class="ins-g">${arr.map(item).join("")}</div></div>` : "";
   const clip = L.length > 3 && !S.insAll;
   return `<section class="pane stackp ins${clip ? " clip" : ""}"><header class="ph"><h3>要点</h3></header>
-    ${grp("胜负局对比", cx ? `近 ${cx.n} 场已解析 · ${cx.w} 胜 ${cx.l} 负` : "", why)}${grp("强项和弱项", `已解析 ${nP} 场 · ${tl(S.T)}`, tr)}
+    ${grp("胜负局对比", cx ? `<span>最近场次</span> ${cx.total} · <span>已解析</span> <span>${cx.n}</span> · ${cx.w} 胜 ${cx.l} 负` : "", why)}${grp("强项和弱项", `已解析 ${nP} 场 · ${tl(S.T)}`, tr)}
     ${L.length>3 ? `<button type="button" class="lnk insmore" data-insmore="1" aria-expanded="${!clip}">${clip ? "再看 "+(L.length-3)+" 条" : "收起更多"}</button>` : ""}
     ${losses}</section>`;
 }

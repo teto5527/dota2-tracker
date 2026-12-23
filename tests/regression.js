@@ -6,7 +6,7 @@ const vm = require('node:vm');
 const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 
 function environment(){
-  const context = vm.createContext({setTimeout, console, document:{addEventListener(){}},
+  const context = vm.createContext({setTimeout, console, document:{documentElement:{lang:"zh-CN"},addEventListener(){}},
     localStorage:{setItem(){},getItem(){return null}}, setStatus(){}});
   context.window = context;
   const run = source => vm.runInContext(source, context);
@@ -806,7 +806,7 @@ test('match highlights retain a lost lane even when the team wins',()=>{
     const row={rad:true,m:{players:[mid(true,2000),mid(false,4000)]},an:{me:{pos:2}}};`);
   const win=run('matchWhy({...row,win:true})');
   assert.deepEqual(win,run('matchWhy({...row,win:false})'));
-  assert.match(win.join(' '),/中路 10′ 被碾压.*经济落后 2,000/);
+  assert.match(win.join(' '),/中路 10 分钟 被碾压.*经济落后 2,000/);
 });
 
 test('attribution stays consistent for all ten viewpoints and explains mid pressure',()=>{
@@ -1117,7 +1117,9 @@ test('loss breakdown separates overlap, provisional calls and incomplete losses'
 test('language preference translates and restores text without replacing nodes',()=>{
   const {context,run}=environment();
   let change,stored='en';
-  const picker={value:'zh-CN',addEventListener(event,fn){change=fn;}};
+  context.addEventListener=()=>{};
+  context.Event=class{};
+  const picker={querySelectorAll:()=>[],dispatchEvent(){},addEventListener(event,fn){change=fn;}};
   const labels=['复盘','上一场','下一场','已评估 16 / 19 场败局','1号位','42'].map(data=>({nodeType:3,data}));
   context.document={documentElement:{},getElementById:()=>picker,
     body:{nodeType:1,matches:()=>false,hasAttribute:()=>false,childNodes:labels}};
@@ -1125,9 +1127,9 @@ test('language preference translates and restores text without replacing nodes',
   context.MutationObserver=class{observe(){} disconnect(){}};
   run(read('src/ui/language.js').replace('/*@EN@*/{}',()=>read('src/ui/en.json')));
   assert.deepEqual(labels.map(n=>n.data),['Review','Previous','Next','Reviewed 16 / 19 losses','Pos 1','42']);
-  picker.value='zh-CN';
-  change();
+  change({target:{closest:()=>({dataset:{lang:'zh-CN'}})}});
   assert.equal(stored,'zh-CN');
+  assert.equal(picker.value,'zh-CN');
   assert.equal(context.document.documentElement.lang,'zh-CN');
   assert.equal(labels[0].data,'复盘');
   assert.equal(labels[3].data,'已评估 16 / 19 场败局');
@@ -1436,12 +1438,12 @@ test('match highlights use the selected time and strongest non-even comparison',
     3:{mix:0,diff:500,xdiff:-500,verdict:'draw'}
   };
   context.row={rad:true,an:{me:{pos:1,lane:1},lanes,pc:{1:{k:1,mix:.22,diff:3200,xdiff:null,verdict:'stomp'}}}};
-  assert.match(run('matchWhy(row)[0]'),/中路 10′ 被碾压 · 人均经济落后 750 · 人均经验落后 2,000/);
+  assert.match(run('matchWhy(row)[0]'),/中路 10 分钟 被碾压 · 人均经济落后 750 · 人均经验落后 2,000/);
   assert.doesNotMatch(run('matchMap(row)'),/lane-marker|◆/);
   assert.match(run('matchMap(row)'),/ln me/);
   for(const lane of Object.values(lanes)) lane.verdict='draw';
   assert.equal(run('matchWhy(row).length'),0);
-  assert.match(run('S.T=20; matchWhy(row)[0]'),/1号位（你） 20′ 碾压 · 经济领先 3,200$/);
+  assert.match(run('S.T=20; matchWhy(row)[0]'),/1号位（你） 20 分钟 碾压 · 经济领先 3,200$/);
   assert.match(run('S.T=ALL; matchWhy(row)[0]'),/全局 碾压/);
 });
 
@@ -3425,14 +3427,14 @@ test('timeline keeps events without gold and labels opening from the reviewed si
 test('personal report preserves chronology and handles partial rating coverage',()=>{
   const {run}=environment();
   run(read('src/analytics/aggregate.js'));
-  run(`const rows=Array.from({length:20},(_,start)=>({start,slot:1,rad:true,win:start>=10,
-    m:{parsed:true},an:{score:start>=10?7:6,mvp:start>=10?"MVP":"败方MVP"}}));
-    const report=()=>personalReport(rows,{},r=>({pressure:{slot:1,rad:true},provisional:r.start>=10}));`);
-  assert.deepEqual(Array.from(run('report().map(m=>m.delta)')),[100,1,10,-10,null]);
-  assert.equal(run('rows[19].an=null; report()[1].n'),9);
+  run(`const rows=Array.from({length:50},(_,start)=>({start,slot:1,rad:true,win:start>=25,
+    m:{parsed:true},an:{score:start>=25?7:6,mvp:start>=25?"MVP":"败方MVP"}}));
+    const report=()=>personalReport(rows,{},r=>({pressure:{slot:1,rad:true},provisional:r.start>=25}));`);
+  assert.deepEqual(Array.from(run('report().map(m=>m.delta)')),[100,1,25,-25,null]);
+  assert.equal(run('rows[49].an=null; report()[1].n'),24);
   assert.equal(run('report()[2].delta'),null);
-  assert.equal(run('rows[18].an=rows[17].an=null; report()[1].delta'),null);
-  assert.equal(run('rows[19].m.winnerKnown=false; report()[0].n'),9);
+  assert.equal(run('rows.slice(-6).forEach(r=>r.an=null); report()[1].delta'),null);
+  assert.equal(run('rows[49].m.winnerKnown=false; report()[0].n'),24);
   assert.equal(run('report()[4].value'),null);
   assert.equal(run('rows.shift();report()[0].delta'),null);
 });
@@ -3447,4 +3449,64 @@ test('loss report separates personal, teammate and unassigned games without losi
       (_,kind,pos,enemy)=>links.push([kind,pos,enemy]));`);
   assert.deepEqual(JSON.parse(run('JSON.stringify(links)')),[['self',3,2],['ally',3,2],['unassigned',null,null]]);
   assert.equal(run('result.losses-result.scored'),1);
+});
+
+test('automatic language follows browser preference order until explicitly overridden',()=>{
+  const {context,run}=environment();
+  let click,languageChange,stored='invalid';
+  context.navigator={languages:['de-DE','zh-Hant','en-AU']};
+  context.Event=class{};
+  context.addEventListener=(key,fn)=>{if(key==='languagechange') languageChange=fn;};
+  const picker={querySelectorAll:()=>[],dispatchEvent(){},addEventListener:(_,fn)=>{click=fn;}};
+  context.document={documentElement:{lang:'zh-CN'},getElementById:()=>picker,
+    body:{nodeType:1,matches:()=>false,hasAttribute:()=>false,childNodes:[]}};
+  context.localStorage={getItem:()=>stored,setItem:(_,v)=>{stored=v;},removeItem:()=>{stored=null;}};
+  context.MutationObserver=class{observe(){} disconnect(){}};
+  run(read('src/ui/language.js').replace('/*@EN@*/{}',()=>read('src/ui/en.json')));
+  const select=lang=>click({target:{closest:()=>({dataset:{lang}})}});
+  const active=()=>context.document.documentElement.lang;
+  assert.equal(active(),'zh-CN');
+  context.navigator.languages=['en-AU','zh-CN'];
+  languageChange();
+  assert.equal(active(),'en');
+  select('zh-CN');
+  languageChange();
+  assert.equal(active(),'zh-CN');
+  context.navigator.languages=['fr-FR'];
+  select('auto');
+  assert.equal(stored,null);
+  assert.equal(active(),'en');
+  context.navigator.languages=[];
+  context.navigator.language='zh-TW';
+  languageChange();
+  assert.equal(active(),'zh-CN');
+  context.localStorage.setItem=()=>{throw Error('blocked');};
+  select('en');
+  assert.equal(active(),'en');
+});
+
+test('overview uses two non-overlapping 25-match windows and never backfills missing results',()=>{
+  const {run}=environment();
+  run(read('src/analytics/aggregate.js'));
+  run(read('src/ui/insights.js'));
+  run(read('src/ui/trends.js'));
+  run(`const rows=Array.from({length:60},(_,start)=>({start,win:start>=35,m:{winnerKnown:true}}));
+    const rate=(rs,f)=>rs.length?rs.filter(f).length/rs.length:null;
+    const laneRs=()=>[], pct100=x=>Math.round(x*100)+"%",tl=()=>"Full";
+    rollSvg=(list,N)=>[list.length,N,list[0].start,list.at(-1).start].join("/");
+    rows[34].an={};rows[59].an={};`);
+  assert.match(run('trendPane(rows)'),/50\/25\/10\/59/);
+  assert.match(run('trendPane(rows)'),/100%/);
+  assert.equal(run('recentCauses(rows).ctx.n'),1);
+  assert.equal(run('recentCauses(rows).ctx.total'),25);
+  assert.equal(run('rows[59].m.winnerKnown=false;recentCauses(rows).ctx.n'),0);
+  assert.doesNotMatch(run('trendPane(rows.slice(-49))'),/对比此前/);
+  assert.doesNotMatch(run('trendPane(rows.slice(-25))'),/滚动/);
+});
+
+test('full match swing summary spells out minutes on both card and review',()=>{
+  const run=closingFixture('9158433684-od',0);
+  run('matchAttribution=()=>({known:true,won:true,swing:{start:30,end:35,a:100,b:3500,delta:3400},victory:[],absences:[],recoveries:[],leadLosses:[]})');
+  assert.equal(run('attributionHtml(row,frames,true).result'),'30–35 分钟 己方扩大经济优势');
+  assert.match(run('attributionHtml(row,frames)'),/30–35 分钟 己方扩大经济优势/);
 });

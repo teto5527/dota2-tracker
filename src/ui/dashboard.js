@@ -3,13 +3,13 @@ function personalReportHtml(rows){
   const names=["胜率","平均评分","胜方 MVP","本人背锅","10′ 对线优势率"];
   const compare=metrics.some(m=>m.delta!=null);
   return `<section class="personal-report pane"><header class="ph"><h3>个人表现</h3>
-    <span class="aside"><span>最近场次</span> · ${Math.min(10,rows.length)}${compare?" · <span>对比此前 10 场</span>":""}</span></header>
+    <span class="aside"><span>最近场次</span> · ${Math.min(OVERVIEW_WINDOW,rows.length)}${compare?" · <span>对比此前 25 场</span>":""}</span></header>
     <div class="report-grid">${metrics.map(({n,value,delta},i)=>{
       const rate=i===0||i===4;
       const text=value==null?"—":i===1?value.toFixed(1):rate?Math.round(value)+"%":String(value);
       const change=delta==null?"":`<span class="n ${cls(i===3?-delta:delta)}">${delta>0?"+":""}${delta}${rate?" <span>百分点</span>":""}</span>`;
       return `<div><span>${names[i]}</span><div><b class="n">${text}</b>${change}</div>
-        <small><span>有效场次</span> ${n}/${Math.min(rows.length,10)}</small></div>`;
+        <small><span>有效场次</span> ${n}/${Math.min(rows.length,OVERVIEW_WINDOW)}</small></div>`;
     }).join("")}</div></section>`;
 }
 
