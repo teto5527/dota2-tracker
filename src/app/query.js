@@ -19,7 +19,7 @@ async function run(){
     const q = "/players/" + id + "/matches?limit=" + $("limit").value + modeQuery() + PROJECT.map(p => "&project=" + p).join("");
     const sn0 = load(K.snap, null);
     if(sn0 && sn0.acc === id && sn0.q === q && Array.isArray(sn0.list) && sn0.list.length){   // 先显示上次的列表，联网结果回来后再替换
-      S.profile = sn0.prof; S.wl = sn0.wl; S.rows = sn0.list.map(rowFrom); render();
+      S.profile = sn0.prof; S.wl = sn0.wl; S.rows = rowsFromCache(sn0.list); render();
       setStatus("正在更新比赛列表…（先显示上次查到的结果）");
     }
     let prof, wl, list, snapT = 0;
@@ -39,7 +39,7 @@ async function run(){
     if(!Array.isArray(list) || !list.length) throw new Error("没有查到比赛。请确认 ID 正确，并已在游戏设置中打开「公开比赛数据」");
     if(!snapT) save(K.snap, {acc:id, t:Date.now(), q, prof, wl, list});
     rememberPlayer(id, prof);
-    S.rows = list.map(rowFrom);
+    S.rows = rowsFromCache(list);
     if(snapT){
       const d = new Date(snapT), dd = `${d.getMonth() + 1} 月 ${d.getDate()} 日 ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
       S.peers = []; throw new Error(`现在连不上网络，显示的是 ${dd} 保存的 ${list.length} 场比赛，其中 ${S.rows.filter(r => r.m).length} 场有详细数据。网络恢复后会自动更新。`);

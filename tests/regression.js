@@ -479,7 +479,7 @@ test('9151153252: two kills only partly offset a nine-kill enemy mid',()=>{
   assert.equal(tiny.window.unknown,2);
   assert.equal(mid.pairs[1].enemy.window.k,9);
   assert.equal(mid.leader.player.hero,7);
-  assert.equal(tiny.role.midCase.counter,5);
+  assert.equal(tiny.role.midCase.counter,Math.round(20*2/9));
   assert.equal(tiny.role.midCase.streak,10);
   assert.equal(full.pairs[1].ally.role.midCase.streak,20);
   assert.equal(full.pressure.entry.player.hero,19);
@@ -605,9 +605,9 @@ test('9147168490: preserve both uncredited deaths without personal kill credit',
   assert.ok(run('m.players.every(p=>p.kl.length===p.k && p.dl.length===p.d)'));
 });
 
-test('9147168490: repeated lane kills count even without an early global leader',()=>{
+test('9147168490: repeated lane kills count when another player leads early',()=>{
   const run=replayFixture();
-  assert.equal(run('tempoFrame(game,10).leader'),undefined);
+  assert.notEqual(run('tempoFrame(game,10).leader?.player.hero'),13);
   const mid=run('tempoFrame(game,20)'), full=run('tempoFrame(game,ALL)');
   assert.equal(mid.pressure.entry.player.hero,75);
   assert.equal(mid.pressure.entry.role.midCase.streak,10);
@@ -1871,6 +1871,23 @@ test('D4 merges by identity, preserves replay evidence and tracks conflicting fi
   assert.ok(run('merged.players.every(p=>p.score===rating10(roleEntry(reviewFrames({m:merged,rad:true})[4],p)?.role?.performance))'));
 });
 
+test('replay rate rounding preserves observed API rates and genuine conflicts on cache refresh',()=>{
+  const run=fusionFixture();
+  run(`Object.assign(m.players[0],{gpm:410,xpm:828});
+    Object.assign(od.players[0],{gpm:409,xpm:824});
+    const merged=fuseMatches(m,od),p=merged.players[0];
+    const status=k=>fieldQuality(merged,p,k).status;`);
+  assert.equal(run('status("gpm")'),"observed");
+  assert.equal(run('status("xpm")'),"observed");
+  assert.equal(run('status("hd")'),"conflicting");
+  run(`merged.ratingVersion=33;
+    merged.provenance.conflicts.push({slot:p.slot,field:"gpm",source:"replay",value:410},
+      {slot:p.slot,field:"xpm",source:"replay",value:840});
+    readMatch(merged);`);
+  assert.equal(run('status("gpm")'),"observed");
+  assert.equal(run('status("xpm")'),"conflicting");
+});
+
 test('D4 rejects unrelated matches, differing teams, duplicate slots and account conflicts',()=>{
   const run=fusionFixture();
   assert.ok(run('fuseMatches(m,{...od,id:1})===null && fuseMatches(m,{...od,dur:m.dur+30})===null'));
@@ -2184,12 +2201,12 @@ test('frozen sample retains tempo leaders and responsibility decisions',()=>{
     for(const p of m.players){
       const after=current[id].players.find(q=>q.slot===p.slot);
       const tempoByRole={
-        9147168490:[32.8,25.7,28.1,57.1,31.9,19.9,22.8,23.4,28.7,26.1],
-        9147270603:[30.3,15,36.5,35,11.4,20.2,59.7,22.8,28.3,27.6],
-        9151153252:[18.2,50.3,16.8,26.6,19.8,26.6,19.8,19.2,37.8,20.2],
-        9152020331:[35.9,29.2,24,28.3,33.4,28.7,40.3,59.3,23.7,33.1],
-        9153367662:[34.1,43.8,42.5,45.9,36,27.8,30.1,29.5,57.1,49.4],
-        9154403947:[23.8,22.2,15.4,19.5,18.2,38.3,64.9,51.5,41.4,59.5]
+        9147168490:[42.7,36.2,38.8,68.5,39,21.6,21.8,22.3,29.1,26.5],
+        9147270603:[45.9,20.6,54.6,38.8,13.1,28.8,60.1,26.8,30.1,30.5],
+        9151153252:[21.7,55,24.4,30.3,25.9,24,19.3,20.4,31.7,16.4],
+        9152020331:[38.3,37,30,33.4,35.5,32.4,42,58.6,25,35.8],
+        9153367662:[34.6,44.9,39.3,44.5,36.5,29.7,37.6,35.4,58.1,51.8],
+        9154403947:[24.2,22.8,16.5,21.2,20.2,40.5,69.1,55.5,48.6,64.3]
       };
       assert.ok(after.eventTempo>=-2 && after.eventTempo<=3);
       assert.equal(Math.round((after.tempo-after.eventTempo)*10)/10,tempoByRole[id][m.players.indexOf(p)],id+" slot "+p.slot);
@@ -3669,7 +3686,7 @@ test('tempo differentiates role duties, discounts passive assists and accounts f
   assert.equal(save[3],farm[3]);
   const early=run('measure({a:2})'),later=run('measure({a:4})');
   assert.ok(early[4]-farm[4]>later[4]-early[4]);
-  assert.ok(early[4]-farm[4]>early[0]-farm[0]);
+  assert.equal(early[4]-farm[4],early[0]-farm[0]);
   assert.ok(run('measure({cross:2,gankImpact:{weight:.9}})[3]>measure({cross:2,gankImpact:{weight:.3}})[3]'));
 });
 
@@ -3697,4 +3714,125 @@ test('tempo discounts a lead and requires sustained gains inside the window',()=
   assert.equal(run('game.ga[22]=4000; weight(21)'),1);
   assert.ok(run('weight(22)')>1);
   assert.ok(run('game.ga.fill(14000); weight(22)')<.5);
+});
+
+test('mid collapse ignores tempo ranks, leadership and score scale',()=>{
+  const run=realFixture();
+  run(`const stages=reviewFrames(game);
+    const evidence=()=>midPressure(stages[4].pairs[1].ally,stages[4].pairs[1].enemy,stages[0],stages[1],stages[4]);
+    const original=evidence();`);
+  assert.equal(run('original.candidate'),true);
+  run(`for(const frame of stages){
+    if(!frame.ranked) continue;
+    frame.leader=frame.pairs[1].ally;
+    frame.ranked.reverse();
+    for(const e of frame.ranked) e.window.score=e.player.hero===19?100:0;
+  }`);
+  assert.deepEqual(run('evidence()'),run('original'));
+  assert.equal(run('stages[1].pairs[1].enemy.window.cross=9;evidence().counter'),4);
+  assert.equal(run('evidence().enemyActions'),9);
+});
+
+test('mid continuation excludes early totals and respects late counterplay and missing data',()=>{
+  const {run}=environment();
+  run(`const self={k:0,d:4,a:1},opp={k:9,d:0,a:4};
+    const late=(own,enemy)=>midContinuation(own,enemy,self,opp);`);
+  assert.equal(run('late(self,opp).continued'),false);
+  assert.equal(run('late(self,{...opp,k:12}).continued'),true);
+  assert.equal(run('late({...self,a:7},{...opp,k:12}).continued'),false);
+  assert.equal(run('late(self,{...opp,k:12,d:3}).continued'),false);
+  assert.equal(run('late(self,{...opp,k:null})'),null);
+  assert.equal(run('late(self,{...opp,k:8})'),null);
+});
+
+test('cached rating v33 migrates in one batch and leaves saved snapshots untouched',async()=>{
+  const run=closingFixture(9153367662,130);
+  run(`let saves=0;
+    const writes=[];
+    idb={transaction(){
+      saves++;
+      const tx={objectStore:()=>({put(value,key){writes.push([key,value.ratingVersion]);}})};
+      setTimeout(()=>tx.oncomplete(),0);
+      return tx;
+    }};
+    const stale={...match,ratingVersion:33,players:match.players.map(p=>({...p,score:99,mvp:"old"}))};
+    cache[match.id]=stale; idbSaved.set(String(match.id),stale);
+    const list=[{match_id:match.id},{match_id:123}];
+    const refreshed=rowsFromCache(list)[0].m;`);
+  assert.ok(await run('pendingWrite'));
+  assert.ok(run('writes.length===1 && writes[0][0]===String(match.id) && writes[0][1]===RATING_VERSION'));
+  assert.equal(run('saves'),1);
+  assert.ok(run('refreshed===cache[match.id] && refreshed!==stale && refreshed.ratingVersion===RATING_VERSION'));
+  assert.ok(run('stale.players.every(p=>p.score===99 && p.mvp==="old")'));
+  assert.ok(run('refreshed.players.every(p=>p.score!==99 && p.mvp!=="old")'));
+  assert.ok(run('rowsFromCache(list)[0].m===refreshed'));
+  assert.ok(await run('pendingWrite'));
+  assert.equal(run('saves'),1);
+});
+
+test('lead creation credits prior involvement once per minute and resets on a reversal',()=>{
+  const {run}=environment();
+  run(`const game={ga:[0,1500,3000,6000,6000,0,6000]};
+    const history=(kl,assistTimes=[])=>tempoOwnership(game,{rad:true,k:kl.length,kl,a:assistTimes.length,assistTimes},6);
+    const lead=history([[40],[90],[150]]);
+    const late=history([[210]]);
+    const assist=history([],[40,90,150]);`);
+  assert.equal(run('tempoStakes({ga:[0,300,350]},true,40,2,[.01]).swing'),0);
+  assert.equal(run('lead[1]'),0);
+  assert.equal(run('lead[2]'),.5);
+  assert.deepEqual(run('history([[40],[41],[90],[150]],[40])'),run('lead'));
+  assert.ok(run('lead[3]>assist[3] && assist[3]>late[3]'));
+  assert.ok(run('tempoStakes(game,true,210,4,lead).weight>tempoStakes(game,true,210,4,late).weight'));
+  assert.equal(run('lead[5]'),0);
+  assert.equal(run('lead[6]'),0);
+  assert.equal(run('tempoOwnership({ga:[],players:[]},{},6).length'),0);
+});
+
+test('comeback value depends on retention without reading past the phase boundary',()=>{
+  const {run}=environment();
+  run(`const ga=Array(25).fill(-8000);ga[21]=ga[22]=ga[23]=-5500;
+    const swing=end=>tempoStakes({ga},true,1210,end).swing;
+    const stop=swing(24),partial=swing(22);`);
+  assert.ok(run('stop>0 && (ga[24]=-5500,swing(24)>stop)'));
+  assert.equal(run('swing(22)'),run('partial'));
+});
+
+test('a mid rotation keeps its value when the carry takes the last hit',()=>{
+  const {players,run}=roleFixture();
+  players.forEach((p,i)=>{
+    Object.assign(p,{slot:i<5?i:i+123,heroKey:'h'+i,hasKills:true,hasAssists:true,
+      k:0,a:0,d:0,kl:[],assistLog:[],assistTimes:[]});
+    p.kda[10]=[0,0,0];
+  });
+  const play=(killer,assistant)=>{
+    Object.assign(killer,{k:1,a:0,kl:[[480,'npc_dota_hero_h7']],assistLog:[],assistTimes:[]});
+    Object.assign(assistant,{k:0,a:1,kl:[],assistLog:[[480,130]],assistTimes:[480]});
+    killer.kda[10]=[1,0,0]; assistant.kda[10]=[0,0,1];
+    const e=run('tempoFrame(row,10).pairs[1].enemy');
+    assert.equal(e.window.cross,1);
+    return [e.window.score,e.role.performance,e.role.features.initiative,e.window.gankImpact.relief];
+  };
+  assert.deepEqual(play(players[1],players[0]),play(players[0],players[1]));
+});
+
+test('fight damage and verified initiation upgrade the linked assist once, with a neutral fallback',()=>{
+  const {run}=environment();
+  run(`const team=Array.from({length:5},(_,slot)=>({slot,rad:true}));
+    const victim={slot:128,rad:false,hero:22},p=team[1];
+    p.assistTimes=[100];p.assistLog=[[100,128]];
+    const fight={start:90,end:105,players:team.map(q=>({slot:q.slot,damage:q===p?850:40}))};
+    const match={players:[...team,victim],events:{fights:[fight]}};
+    const credit=end=>assistEvidence(match,p,{},end)[0].credit;`);
+  assert.equal(run('credit(2)'),1);
+  assert.equal(run('credit(1.7)'),.8);
+  assert.equal(run('fight.players[1].damage=0;credit(2)'),.8);
+  assert.equal(run('victim.engagements=[[94,2,1]];credit(2)'),1);
+  assert.equal(run('victim.engagements=[[94,2,2]];credit(2)'),.8);
+});
+
+test('9157081621: a weaker mid case cannot suppress a stronger independent comparison',()=>{
+  const run=closingFixture('9157081621-od',0);
+  assert.equal(run('frames[4].pressure.entry.player.hero'),137);
+  assert.ok(run('frames[4].pressure.comparison.gaps.length>=2'));
+  assert.equal(run('frames[4].pressure.entry.role.components[4]'),0);
 });

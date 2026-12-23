@@ -111,6 +111,44 @@ function sustainedControl(match,p,damageShare){
   return {score,fights,control,converted};
 }
 
+// A takedown is worth one unit. Evidence upgrades an assist, never
+// stacks with it. Missing damage is not evidence of passive play.
+const ASSIST_BASE=.8;
+function takedowns(w,includeAssists=true){
+  return w.k+(includeAssists ? w.assistUnits??ASSIST_BASE*(w.a??0) : 0);
+}
+
+function assistEvidence(match,p,w,end){
+  const limit=end*60;
+  const assists=p.assistTimes??p.assistLog?.map(x=>x[0])??[];
+  const log=p.assistLog??[];
+  const linked=new Map();
+  for(const [time,slot] of log){
+    if(!linked.has(time)) linked.set(time,[]);
+    linked.get(time).push(slot);
+  }
+  const setups=supportPlays(match,p,limit).filter(e=>e.type!==1);
+  const fights=(match.events?.fights??[]).filter(f=>f.end<=limit);
+  const cutoff=Math.round(limit)===Math.round(match.dur)?limit+1:limit;
+  return assists.filter(t=>t<=cutoff).map(time=>{
+    const slot=linked.get(time)?.shift();
+    const victim=slot==null?null:match.players?.find(q=>q.slot===slot && q.rad!==p.rad);
+    const gank=victim && w.ganks?.find(g=>g.time===time && g.slot===slot);
+    const opening=victim?.engagements?.some(([at,type,actor])=>
+      type===2 && actor===p.slot && at<=time && time-at<=12);
+    const setup=victim && setups.some(e=>e.hero===victim.hero && time>=e.t && time-e.t<=10);
+    if(opening || setup || (gank && !gank.estimated)) return {time,slot,credit:1};
+    const fight=fights.find(f=>f.start<=time && time<=f.end);
+    const members=fight?.players?.filter(q=>match.players.some(a=>a.slot===q.slot && a.rad===p.rad));
+    const self=members?.find(q=>q.slot===p.slot);
+    // Teamfight damage is aggregate, so only use it for positive evidence.
+    if(members?.length===5 && members.every(q=>q.damage>=0 && Number.isFinite(q.damage)) &&
+       self?.damage>0 && self.damage>=.3*members.reduce((s,q)=>s+q.damage,0))
+      return {time,slot,credit:1};
+    return {time,slot,credit:gank?.estimated ? .9:ASSIST_BASE};
+  });
+}
+
 // One award per coordinated play. An objective is a team outcome, not proof
 // that the player secured it. Never use events beyond the selected phase.
 function gankImpact(match,p,ganks,end){
@@ -161,7 +199,8 @@ function gankImpact(match,p,ganks,end){
     const conversion=objective?Math.exp(-(objective.time-first)/45):0;
     const estimated=group.every(g=>g.estimated);
     const quality=Math.max(0,pressure*(.25+.35*exchange)+.5*economy+.6*conversion);
-    const points=quality*(estimated ? .5 : 1);
+    const involvement=Math.max(...group.map(g=>g.credit??1));
+    const points=quality*(estimated ? .5 : 1)*involvement;
     const result=objective?.kind??(swing>0 && held>0?"gold":"pick");
     events.push({time:first,result,points,traded,estimated,targets:targets.map(q=>q.hero),
       at:objective?.time,held:observed?held:null,kills,deaths});
@@ -288,7 +327,9 @@ function matchLeverage(match,p,w,start,end){
   const reduced=own.filter(t=>factor(t)<1).length,recovery=own.filter(t=>factor(t)>1).length;
   if(!reduced && !recovery && !all.some(t=>factor(t)<1)) return null;
   const gankKills=sum(w.gankTimes?.kills??[]),gankAssists=sum(w.gankTimes?.assists??[]);
-  return {closing,reduced,recovery,k:sum(kills),a:sum(assists),gankKills,gankAssists,
+  const assistUnits=w.assistEvidence?.length===assists.length
+    ? w.assistEvidence.reduce((s,e)=>s+factor(e.time)*e.credit,0) : ASSIST_BASE*sum(assists);
+  return {closing,reduced,recovery,k:sum(kills),a:sum(assists),assistUnits,gankKills,gankAssists,
     team:all.reduce((n,t)=>n+Math.min(1,factor(t)),0)};
 }
 
@@ -375,7 +416,12 @@ function roleFeatures(entry,rival,frame,context){
     ? (strongest+corroboration)/2 : strongest;
   const killParticipation=Number.isFinite(w.a) && teamKills>0?Math.min(1,(w.k+w.a)/teamKills):null;
   // Count a takedown once. A confirmed rotation upgrades its value.
-  const actions=.7*k+.35*(a??0)+gankWeight*(.3*Math.min(k,gankKills)+.65*Math.min(a??0,gankAssists));
+  const assistUnits=leverage?.assistUnits??w.assistUnits??ASSIST_BASE*(a??0);
+  // Participation already counts every assist. Initiative requires evidence
+  // of creating the play, so ordinary assists retain half the base credit.
+  const upgraded=Math.max(0,assistUnits-ASSIST_BASE*(a??0))/(1-ASSIST_BASE);
+  const initiativeAssists=.5*((a??0)+Math.min(a??0,upgraded));
+  const actions=.7*(k+initiativeAssists)+.3*gankWeight*(Math.min(k,gankKills)+Math.min(assistUnits,gankAssists));
   const baseInitiative=!Number.isFinite(w.a) ? null : roleClamp(100*actions/(actions+1.5*period));
   const midConversion=final && pos===2 && baseInitiative!=null ? midConversions(context.match,entry.player,w.moves) : null;
   const initiative=midConversion ? baseInitiative+(100-baseInitiative)*midConversion.credit : baseInitiative;

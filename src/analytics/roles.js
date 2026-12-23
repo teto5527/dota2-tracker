@@ -163,7 +163,7 @@ function battleScore(e,entries){
 // Only compare actions both sources can report. One successful rotation
 // cannot cancel an entire window of sustained pressure.
 function midPressure(entry,rival,early,mid,full){
-  if(entry.player.pos!==2 || !early?.ranked || !mid?.ranked) return null;
+  if(entry.player.pos!==2 || rival.player.pos!==2 || !early?.ranked || !mid?.ranked) return null;
   const a=roleEntry(early,entry.player), b=roleEntry(early,rival.player);
   const own=roleEntry(mid,entry.player), enemy=roleEntry(mid,rival.player);
   if(!a || !b || !own || !enemy || a.player.lane!==2 || b.player.lane!==2) return null;
@@ -172,16 +172,20 @@ function midPressure(entry,rival,early,mid,full){
   const sideKills=actor=>new Set((actor.player.kl||[]).filter(([t,key])=>t>600 && t<=1200 &&
     mid.ranked.some(e=>e.player.rad!==actor.player.rad && [1,3].includes(e.player.lane) &&
       e.player.heroKey && key==="npc_dota_hero_"+e.player.heroKey)).map(([t,key])=>t+key)).size;
-  const pressure=actor=>Math.max(actor.window.cross??0,sideKills(actor),actor.window.openings??0);
-  const collapse=!gold && !levels && enemy.window.k>=5 && enemy.window.d<=1 &&
-    pressure(enemy)>=3 && own.window.d>=3 &&
-    enemy.window.score-own.window.score>=40;
-  if(!(gold || levels || collapse) || enemy.window.k<3 || enemy.window.score-own.window.score<20 ||
-    mid.ranked.filter(e=>e.window.score>enemy.window.score).length>=3) return null;
-
+  const sideTakedowns=actor=>sideKills(actor)+(actor.window.assistEvidence??[]).filter(e=>
+    mid.ranked.some(q=>q.player.rad!==actor.player.rad && q.player.slot===e.slot && [1,3].includes(q.player.lane))).length;
+  const pressure=actor=>Math.max(actor.window.cross??0,sideTakedowns(actor),actor.window.openings??0);
+  // Pressure describes where the lead spread. A rotation already counted
+  // as a kill or assist must not also count as another takedown.
   const assists=[own,enemy].every(e=>Number.isFinite(e.window.a) && e.window.a>=0);
-  const actions=actor=>actor.window.k+(assists ? .65*actor.window.a : 0)+.5*pressure(actor);
-  const ratio=Math.min(1,actions(own)/Math.max(1,actions(enemy)));
+  const actions=actor=>takedowns(actor.window,assists);
+  const advantage=actions(enemy)-actions(own);
+  const spread=pressure(enemy)>=3;
+  const collapse=!gold && !levels && actions(enemy)>=5 && enemy.window.d<=1 &&
+    spread && own.window.d>=3 && advantage>=4;
+  if(!(gold || levels || collapse) || actions(enemy)<3 || advantage<2 ||
+     actions(enemy)<=enemy.window.d || (!spread && actions(enemy)<5 && advantage<3)) return null;
+  const ratio=Math.min(1,actions(own)/actions(enemy));
   const counter=Math.round(20*ratio);
   // Check direct lane kills even when another lane leads the early scoreboard.
   const target=a.player.heroKey;
@@ -190,16 +194,40 @@ function midPressure(entry,rival,early,mid,full){
   const laneKills=reliable ? new Set(b.player.kl.filter(([t,key])=>
     t<=600 && key==="npc_dota_hero_"+target).map(([t])=>t)).size : 0;
   const direct=(gold || levels) && laneKills>=2 && laneKills<=a.window.d && laneKills<=b.window.k;
-  const consecutive=(early.leader===b || direct) && mid.leader===enemy;
-  const lateKills=full ? difference(rival.k,enemy.k) : null;
-  const continued=full && full.leader===rival && lateKills>=2;
+  const decisive=advantage>=4 && (spread || actions(enemy)>=5);
+  const earlyLead=b.window.k>a.window.k && b.window.d===0 && a.window.d>=1 &&
+    Number.isFinite(a.gold) && b.gold>=a.gold*1.5;
+  const consecutive=(earlyLead || direct) && decisive;
+  const late=full ? midContinuation(entry,rival,own,enemy) : null;
+  const continued=late?.continued??false;
   const streak=consecutive ? (continued ? 20 : 10) : 0;
   const gap=enemy.gold>0 && Number.isFinite(own.gold) && own.gold<=enemy.gold*.5 ? 10 : 0;
-  const base=(collapse?10:0)+(gold?10:0)+(levels?8:0)+(mid.leader===enemy?15:10)+
-    (pressure(enemy)>=3?10:0);
+  const base=(collapse?10:0)+(gold?10:0)+(levels?8:0)+(decisive?15:10)+
+    (spread && !collapse?10:0);
   // Continuity belongs to the 20-point persistence component only.
   const penalty=Math.max(0,Math.min(40,base+gap)-counter);
-  return {direct,laneKills,collapse,penalty,counter,streak,gap,continued,ratio};
+  return {direct,laneKills,collapse,penalty,counter,streak,gap,continued,ratio,
+    ownActions:actions(own),enemyActions:actions(enemy),spread,late,
+    candidate:(penalty>=28 || (collapse && penalty>=20)) && (!full || continued)};
+}
+
+// Compare only events after 20 minutes. Missing or inconsistent totals
+// cannot establish that the opposing mid kept extending the lead.
+function midContinuation(entry,rival,own,enemy){
+  const delta=(last,at20)=>({
+    k:difference(last.k,at20.k),d:difference(last.d,at20.d),a:difference(last.a,at20.a)
+  });
+  const left=delta(entry,own),right=delta(rival,enemy);
+  const valid=n=>Number.isFinite(n) && n>=0;
+  if(![left.k,left.d,right.k,right.d].every(valid)) return null;
+  const assists=valid(left.a) && valid(right.a);
+  const net=(x,entry)=>{
+    const late=entry.window?.assistEvidence?.filter(e=>e.time>1200)??[];
+    if(assists && late.length===x.a) x.assistUnits=late.reduce((s,e)=>s+e.credit,0);
+    return takedowns(x,assists)-x.d;
+  };
+  const lead=net(right,rival),response=net(left,entry);
+  return {left,right,continued:lead>=2 && lead-response>=2};
 }
 
 // Do not infer a cause of death from the scoreboard. Require a matching
@@ -505,8 +533,10 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
       const deficit=full && persistentMidDeficit(match,p,rival.player,teamKills,kp);
       const penalty=midCase?.penalty ?? 0;
       const source=deathSource(entry,frame,minute);
-      const previous=sustained.find(c=>c.entry===entry);
-      const strict=severe.find(c=>c.entry===entry);
+      // The generic early-gap signal feeds three components. Do not reuse
+      // the same early windows when the dedicated mid evidence is present.
+      const previous=midCase ? null : sustained.find(c=>c.entry===entry);
+      const strict=midCase ? null : severe.find(c=>c.entry===entry);
       const helper=p.pos>=4, badLane=lane.advantage!=null && lane.advantage<35;
       const supportFailure=helper && badLane && lane.coreDeaths>=2 && w.d>=2*period &&
         w.a===0 && w.k===0 && !(w.cross>0) && minute!==20;
@@ -518,14 +548,16 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
         (!carry.limited || (teamKills>=5 && Number.isFinite(w.a) && kp<.35));
       const recurring=full && !offlane && !previous && !strict && !wastedFarm && !supportFailure &&
         recurringDeficit(p,lane,metrics.features,phases,[early,mid,third,fourth],rival.player);
-      const recovery=full && (frame.leader===entry || (third || fourth) &&
+      const recovery=full && ((!midCase && frame.leader===entry) || (third || fourth) &&
         phases.some(x=>x.i>=2 && x.rating>=75 && x.weight>=10 && x.k>=3 && x.k/(1+x.d)>=2));
-      const snowball=(penalty>=28 || (midCase?.collapse && penalty>=20)) && !recovery && (!full || (frame.ranked.slice(0,3).includes(rival) &&
-        (v.score>=w.score+15 || (midCase?.continued && v.score>=40 && w.score<=.8*v.score))));
+      const snowball=midCase?.candidate && !recovery;
       const coreGap=full && !recovery && !relieved && !snowball && !activity.idle && disruption<10 &&
         !recurring && !offlane && !previous && !strict && !wastedFarm && !deficit &&
         sustainedCoreGap(match,p,rival.player,metrics.features,phases,[early,mid,third,fourth]);
-      const impact=offlane ? roleClamp(20*(offlane.rivalKills-offlane.kills)) : roleClamp(((v.baseTempo??v.score)-(w.baseTempo??w.score))*(midCase?1:1.6));
+      // Once kills/assists enter mid pressure, measure the separate XP growth
+      // gap instead of charging for those takedowns again through tempo.
+      const xpGap=v.xpm>0 && Number.isFinite(w.xpm) ? roleClamp(100*(1-w.xpm/v.xpm)) : 0;
+      const impact=midCase ? xpGap : offlane ? roleClamp(20*(offlane.rivalKills-offlane.kills)) : roleClamp(((v.baseTempo??v.score)-(w.baseTempo??w.score))*1.6);
       const failure=offlane ? roleClamp(100*(1-offlane.kills/offlane.rivalKills)) : wastedFarm ? 100 : roleClamp((60-Math.round(beforePenalty))*2);
       const persistence=previous || recurring ? 100 : offlane ? roleClamp(35*offlane.losses) : coreGap ? Math.max(75,(midCase?.streak??0)*5) : midCase ? midCase.streak*5 :
         strict || supportFailure || wastedFarm ? 75 : 0;
@@ -555,7 +587,7 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
       const conflicts=match.provenance?.conflicts?.filter(c=>c.slot===p.slot).map(c=>c.field)??[];
       const limited=metrics.coverage<100 || w.partial || w.cross==null || p.positionConfidence==="low" || conflicts.length>0;
       entry.role={gankRelief,exposureEvidence,recurring,playCredit,participationCredit,limited,conflicts,adjustments,phaseWeight,blendedBase:base,phaseScore,mix,activity,conduct,siege,deficit,offlane,components,carry,comeback,performance,responsibility,penalty,midCase,source,teamwork,kp,phases,lane,...metrics};
-      if(entry===frame.leader || relieved || recovery) continue;
+      if((!midCase && entry===frame.leader) || relieved || recovery) continue;
       if(full) comparisons.push({entry,rival});
       if(!coreGap && !recurring && !activity.idle && disruption<10 && (helper ? !supportFailure : !(deficit || strict || previous || snowball || wastedFarm || offlane))) continue;
       const reason=recurring?"\u591a\u9636\u6bb5\u53cd\u590d\u9635\u4ea1\uff0c\u53c2\u6218\u7387\u504f\u4f4e":activity.idle?"长时间停留基地，参与受限":disruption>=10?"资源分配或关键团战参与异常":deficit?"中路多次阵亡，后续贡献偏低":offlane?"三号位发育未转化为战斗优势":helper?"同路核心受压":snowball?(midCase.collapse?"中期失控":"中单对位失控"):wastedFarm?"经济未转化为输出":previous?"前中期持续受压":"发育与参战落后";
@@ -566,10 +598,14 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
   }
   for(const {entry,rival} of comparisons){
     const existing=candidates.find(c=>c.entry===entry);
-    if(existing && !entry.role.recurring && !existing.coreGap) continue;
+    // A sub-threshold mid case must not hide independently sufficient
+    // multi-phase evidence. Select one breakdown, never add the two.
+    const fallback=existing && entry.role.midCase && existing.responsibility<70;
+    if(existing && !fallback && !entry.role.recurring && !existing.coreGap) continue;
     const extra=comparativePressure(match,frame,[early,mid,third,fourth],entry,rival);
-    if(!extra) continue;
-    if(existing){
+    if(!extra || (fallback && extra.responsibility<70)) continue;
+    if(fallback) candidates.splice(candidates.indexOf(existing),1);
+    if(existing && !fallback){
       if(!extra.provisional && extra.responsibility>=70 && entry.window.a!=null){
         existing.provisional=false;
         existing.comparison=extra.comparison;

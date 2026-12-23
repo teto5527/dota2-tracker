@@ -317,18 +317,72 @@ function severeDeficits(entries,period){
   return candidates;
 }
 
-// The last completed minute establishes the stakes. Only completed samples
-// inside this review window may confirm a swing.
-function tempoStakes(match,rad,time,end){
+// Evidence of participation in building the current lead, not a share of
+// team gold. Each minute counts once and is confirmed one sample later.
+// A phase can use prior history, never its own future to discount a kill.
+function tempoOwnership(match,p,end,evidence){
+  const ga=match.ga;
+  if(!ga?.length || !impactClean(match,null,"ga")) return [];
+  const credit=new Map(),sign=p.rad?1:-1;
+  function record(t,value){
+    if(!(t>0 && t<=end*60)) return;
+    const i=Math.ceil(t/60);
+    credit.set(i,Math.max(value,credit.get(i)??0));
+  }
+  if(p.kl?.length<=p.k) for(const [t] of p.kl) record(t,1);
+  const assists=p.assistTimes??p.assistLog?.map(x=>x[0]);
+  if(assists?.length<=p.a){
+    if(evidence) for(const e of evidence) record(e.time,e.credit);
+    else for(const t of assists) record(t,ASSIST_BASE);
+  }
+  const history=[0,0];
+  let earned=0;
+  for(let i=2;i<=Math.min(end,ga.length-1);i++){
+    const samples=[ga[i-2],ga[i-1],ga[i]];
+    if(!samples.every(Number.isFinite)){ earned=0; history[i]=0; continue; }
+    const [before,after,now]=samples.map(x=>Math.max(0,sign*x));
+    const gain=Math.max(0,Math.min(after,now)-before);
+    const threshold=deficitThreshold(i-2);
+    const weight=1/(1+(before/threshold)**2);
+    // Losing the lead erases the protection. Repeated cleanup in an
+    // established lead supplies little new evidence.
+    earned*=after>0 ? .96*Math.min(1,now/after) : 0;
+    earned+=Math.min(.5,gain/threshold)*weight*(credit.get(i-1)??0);
+    history[i]=Math.min(1,earned);
+  }
+  return history;
+}
+
+// The last completed minute establishes the stakes. Only completed
+// samples inside the review window may confirm a swing.
+function tempoStakes(match,rad,time,end,history=[]){
   const i=Math.ceil(time/60)-1,ga=match.ga;
   if(i<0 || !Number.isFinite(ga?.[i]) || !impactClean(match,null,"ga")) return null;
   const sign=rad?1:-1,lead=sign*ga[i],threshold=deficitThreshold(i);
-  const discount=1/(1+Math.pow(Math.max(0,lead)/threshold,2));
+  const base=1/(1+Math.pow(Math.max(0,lead)/threshold,2));
+  // A single shared kill is weak evidence. Repeated contributions
+  // progressively protect more of the value of subsequent play.
+  const ownership=history[i]??0;
+  const discount=base+(1-base)*.8*ownership**2;
   const after=ga[i+1],held=ga[i+2];
   if(i+2>end || !Number.isFinite(after) || !Number.isFinite(held)) return {weight:discount,swing:null};
   const gain=Math.min(after*sign-lead,held*sign-lead);
-  const swing=Math.min(1,Math.max(0,gain-800)/Math.max(1200,threshold*.5))*discount;
-  return {weight:discount+.5*swing,swing};
+  // Credit a local stop, but reserve full comeback value for gains
+  // still visible four minutes later or a sustained return to parity.
+  let retention=1;
+  if(lead<=-threshold && gain>0){
+    const later=i+4<=end?ga[i+4]:null;
+    const kept=Number.isFinite(later)?Math.max(0,Math.min(1,(sign*later-lead)/gain)):0;
+    retention=gain>=-lead?1:.35+.65*kept;
+  }
+  // Repeated smaller gains while building a lead can matter as much as
+  // one large fight. Compare the two signals rather than adding them.
+  const burst=Math.max(0,gain-800)/Math.max(1200,threshold*.5);
+  const extension=Math.max(0,gain-250)/(threshold*.5)*Math.min(1,2*ownership);
+  // A negligible extension must not activate a 25-point dimension
+  // for all ten players when the phase otherwise has no swing evidence.
+  const swing=Math.min(1,Math.max(burst,extension>=.05?extension:0))*base*retention;
+  return {weight:discount+.5*Math.min(1,burst)*base*retention,swing};
 }
 
 function tempoContext(match,entries,start,end){
@@ -337,13 +391,32 @@ function tempoContext(match,entries,start,end){
   const fights=(match.events?.fights??[]).filter(f=>f.start>=start*60 && inside(f.end) &&
     f.players?.length===10 && f.players.every(q=>Number.isFinite(q.damage)));
   for(const {player:p,window:w} of entries){
-    const stakes=t=>tempoStakes(match,p.rad,t,end);
+    const evidence=assistEvidence(match,p,w,end);
+    const linked=evidence.filter(e=>inside(e.time));
+    if(linked.length<=w.a) for(const g of w.ganks){
+      const assist=linked.find(e=>e.time===g.time && e.slot===g.slot);
+      if(assist) g.credit=assist.credit;
+    }
+    w.gankImpact=gankImpact(match,p,w.ganks,end);
+    const history=tempoOwnership(match,p,end,evidence);
+    const stakes=t=>tempoStakes(match,p.rad,t,end,history);
+    // Preserve a sustained spell of lead creation in the full review.
+    // Phase ratings never inherit points for actions in an earlier phase.
+    w.creation=0;
+    if(!start && end===match.dur/60){
+      for(let i=3;i<history.length;i++){
+        w.creation=Math.max(w.creation,Math.min(history[i-2],history[i-1],history[i]));
+      }
+    }
     const kills=(p.kl??[]).map(x=>x[0]).filter(inside);
-    const assists=(p.assistTimes??p.assistLog?.map(x=>x[0])??[]).filter(inside);
+    w.assistEvidence=linked.length<=w.a?linked:[];
+    const units=factor=>Number.isFinite(w.a) ?
+      ASSIST_BASE*(w.a-w.assistEvidence.length)+w.assistEvidence.reduce((n,e)=>n+e.credit*factor(e.time),0) : null;
+    w.assistUnits=units(()=>1);
     const weighted=(times,n)=>Number.isFinite(n) && times.length<=n ?
       n-times.length+times.reduce((s,t)=>s+(stakes(t)?.weight??1),0):n;
     w.effectiveKills=weighted(kills,w.k);
-    w.effectiveAssists=weighted(assists,w.a);
+    w.effectiveAssists=units(t=>stakes(t)?.weight??1);
     const plays=new Map();
     const record=(time,credit)=>{
       const value=stakes(time)?.swing;
@@ -352,7 +425,7 @@ function tempoContext(match,entries,start,end){
       plays.set(index,Math.max(plays.get(index)??0,value*credit));
     };
     if(kills.length<=w.k) for(const t of kills) record(t,1);
-    if(assists.length<=w.a) for(const t of assists) record(t,.8);
+    for(const e of w.assistEvidence) record(e.time,e.credit);
     let damage=0,raw=0;
     for(const f of fights){
       const self=f.players.find(q=>q.slot===p.slot);
@@ -376,7 +449,6 @@ function rankTempo(match,players,minute,events){
   const {start,end,period}=tempoRange(match,minute);
   for(const entry of entries){
     const w=entry.window=windowStats(match,entry,minute);
-    w.gankImpact=gankImpact(match,entry.player,w.ganks,end);
     if(entry.player.pos===5 && entry.player.positionConfidence!=="low"){
       const saves=supportPlays(match,entry.player,end*60)
         .filter(e=>e.type===1 && e.recovery && e.t>=start*60).sort((a,b)=>a.t-b.t);
@@ -389,8 +461,8 @@ function rankTempo(match,players,minute,events){
   return scoreTempoEntries(entries,period,events);
 }
 
-// Role-specific assist and opening credit within common scoring dimensions.
-const TEMPO_ROLES=[[0,1],[.1,.7],[.25,1],[.4,1.35],[.5,1.25],[.45,1]];
+// Role duties affect initiation only.
+const OPENING_WEIGHTS=[1,.7,1,1.35,1.25,1];
 function scoreTempoEntries(entries,period,events){
   const complete = key => entries.length===10 && entries.every(e=>Number.isFinite(e.window[key]));
   const best = {};
@@ -404,30 +476,33 @@ function scoreTempoEntries(entries,period,events){
     return {best,crossKnown,note:"数据不足"};
   }
   const ratio = (value,maximum) => maximum>0 ? Math.max(0,value)/maximum : 0;
-  const killScale = Math.max(3*period,...entries.map(e=>e.window.k));
+
   const actionCount=w=>(w.cross??0)*(w.gankImpact?.weight??1);
   const crossScale=Math.max(2*period,...entries.map(e=>actionCount(e.window)+(e.window.openings??0)));
   const assistsKnown=complete("a") && entries.every(e=>e.window.a>=0);
+  const volume=n=>assistsKnown ? Math.log1p(n/(3*period)) : n;
+  const killScale=volume(Math.max(3*period,...entries.map(({window:w})=>w.k+(assistsKnown?w.a:0))));
   const damageKnown=complete("effectiveDamage") && entries.some(e=>e.window.effectiveDamage>0);
   const peakDamage=damageKnown?Math.max(...entries.map(e=>e.window.effectiveDamage)):0;
   const swingPeak=Math.max(period*.75,...entries.map(e=>e.window.swingUnits??0));
-  const swingKnown=entries.some(e=>e.window.swingUnits>0);
+  const swingKnown=entries.some(e=>e.window.swingUnits>0 || e.window.creation>=.5);
   const weights=[20,20,damageKnown?15:0,crossKnown?20:0,swingKnown?25:0];
   const available=weights.reduce((a,b)=>a+b,0);
   for(const e of entries){
     const w=e.window;
     const role=e.player?.positionConfidence==="low"?0:e.player?.pos??0;
-    const [assist,opening]=TEMPO_ROLES[role]??TEMPO_ROLES[0];
+    const opening=OPENING_WEIGHTS[role]??1;
     const survival=1/(1+w.d/period);
-    const base=(w.effectiveKills??w.k)+(assistsKnown?assist*period*Math.log1p((w.effectiveAssists??w.a)/period):0);
+    const base=(w.effectiveKills??w.k)+(assistsKnown?(w.effectiveAssists??ASSIST_BASE*w.a):0);
     const actions=crossKnown?Math.max(base,.75*actionCount(w)):base;
-    const kills=Math.min(1,actions/killScale)*survival;
-    w.rotationCredit=Math.round((kills-Math.min(1,base/killScale)*survival)*20*1000/available)/10;
+    const kills=Math.min(1,volume(actions)/killScale)*survival;
+    w.rotationCredit=Math.round((kills-Math.min(1,volume(base)/killScale)*survival)*20*1000/available)/10;
     const moves=actionCount(w)+opening*(w.openings??0)+(role===5?Math.min(period,w.saves??0):0);
     const cross=crossKnown?Math.min(1,moves/crossScale)*survival:0;
     const growth=.55*ratio(w.gpm,best.gpm)+.45*ratio(w.xpm,best.xpm);
     const damage=damageKnown?ratio(w.effectiveDamage,peakDamage):0;
-    const swing=Math.min(1,((w.swingUnits??0)+Math.min(.25*swingPeak,w.pushUnits??0))/swingPeak);
+    const conversion=((w.swingUnits??0)+Math.min(.25*swingPeak,w.pushUnits??0))/swingPeak;
+    const swing=Math.min(1,Math.max(w.creation??0,conversion));
     const values=[growth,kills,damage,cross,swing];
     const points=values.map((v,i)=>v*weights[i]*100/available);
     w.tempoWeights=weights.map(n=>Math.round(n*1000/available)/10);
