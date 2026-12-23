@@ -37,6 +37,14 @@ function openPlayerTab(tab){
 function act(t){
   const q = s => t.closest(s);
   let el;
+  if((el=q("[data-loss-role]"))){
+    const panels=el.closest(".loss-summary").querySelectorAll(".role-evidence details");
+    for(const panel of panels){
+      panel.open=panel.dataset.fold===el.dataset.lossRole && !panel.open;
+      if(panel.open) panel.querySelector("summary").focus({preventScroll:true});
+    }
+    return true;
+  }
   const origin=S.reviewOrigin;
   if(origin && S.tab==="pos" && (q("[data-return-review]") || q("[data-tab]")?.dataset.tab===origin.tab)){
     S.tab=origin.tab;
@@ -45,7 +53,9 @@ function act(t){
     const index=filtered().findIndex(r=>r.id===origin.id);
     if(S.tab==="matches") S.showN=Math.max(S.showN,index+1);
     render();
-    const source=document.querySelector(`[data-review="${origin.id}"],[data-locate="${origin.id}"]`);
+    const panel=origin.fold && Array.from(document.querySelectorAll(".report-evidence")).find(d=>d.dataset.fold===origin.fold);
+    if(panel) panel.open=true;
+    const source=panel?.querySelector(`[data-review="${origin.id}"]`) || document.querySelector(`[data-review="${origin.id}"],[data-locate="${origin.id}"]`);
     if(source){
       source.focus({preventScroll:true});
       const top=Math.min(Math.max(origin.top,100),window.innerHeight-60);
@@ -80,7 +90,7 @@ function act(t){
     if(index<0) return false;
     const review=el.hasAttribute("data-review") && tempoRows(rows).some(r=>r.id===id && r.m?.parsed);
     if(review){
-      S.reviewOrigin={id,tab:S.tab,time:S.T,top:el.getBoundingClientRect().top};
+      S.reviewOrigin={id,tab:S.tab,time:S.T,fold:el.closest(".report-evidence")?.dataset.fold,top:el.getBoundingClientRect().top};
       S.tempoMatch=id;
       S.tab="pos";
     }else{
