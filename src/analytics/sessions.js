@@ -1,6 +1,6 @@
 /* ---------- 状态：连输之后、一次打太多把、深夜 ----------
    「一次连打」：上一把结束到下一把开始不到 1 小时。连输、连赢只看同一次连打里的前两把。 */
-const RIB_N = 20, CAUSE_N = 20;   // 顶部胜负条、「输赢原因」各看最近几场
+const RIB_N = 20;   // 顶部胜负条
 const SESSION_GAP = 3600, TILT_RECENT = 2 * 3600;
 function sessions(rows){
   const A = rows.filter(r => r.start).slice().sort((a, b) => a.start - b.start), out = [];

@@ -160,7 +160,7 @@ function attributionHtml(row,frames,brief=false){
   }else if(a.swing){
     const {start,end,a:before,b,delta}=a.swing;
     const team=a.won?"己方":"敌方";
-    title=`${start}–${end}′ ${team}${before<0?"实现经济反超":before===0?"建立经济优势":"扩大经济优势"}`;
+    title=`${start}–${end} 分钟 ${team}${before<0?"实现经济反超":before===0?"建立经济优势":"扩大经济优势"}`;
     facts=[`${team}经济差从 ${sign(before)} 变为 ${sign(b)}，5 分钟净增 ${fmt(delta)}`];
   }else if(a.impact){
     target=a.impact.e;

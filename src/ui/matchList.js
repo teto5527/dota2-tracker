@@ -112,7 +112,7 @@ function matchWhy(r){
   if(!best) return [];
   const gap=(label,n)=>label+(n>0?"领先":n<0?"落后":"持平")+(n?" "+fmt(Math.abs(n)):"");
   const prefix=best.perHead?"人均":"";
-  const facts=[best.label+" "+(t===ALL?"全局":t+"′")+" "+V[best.verdict][0],
+  const facts=[best.label+" "+(t===ALL?"全局":t+" 分钟")+" "+V[best.verdict][0],
     gap(prefix+"经济",Math.round(best.diff))];
   if(Number.isFinite(best.xdiff)) facts.push(gap(prefix+"经验",Math.round(best.xdiff)));
   return [facts.join(" · ")];

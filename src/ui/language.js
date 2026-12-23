@@ -74,7 +74,7 @@
     if(!value) return;
     const record=source.get(node)||{};
     const raw=record[attr]?.display===value?record[attr].raw:value;
-    const display=picker.value==="en"?english(raw):raw;
+    const display=document.documentElement.lang==="en"?english(raw):raw;
     if(display===value) return;
     record[attr]={raw,display};
     source.set(node,record);
@@ -101,19 +101,49 @@
     }
     observer.takeRecords();
   });
+  function preferredLanguage(){
+    const nav=window.navigator;
+    const preferences=nav?.languages?.length ? nav.languages : [nav?.language];
+    for(const tag of preferences){
+      const base=String(tag).toLowerCase().split(/[-_]/)[0];
+      if(base==="zh") return "zh-CN";
+      if(base==="en") return "en";
+    }
+    return "en";
+  }
+  let mode="auto";
+  try{
+    const saved=localStorage.getItem("dota.language");
+    if(saved==="en" || saved==="zh-CN") mode=saved;
+  }catch{}
   function updateLanguage(){
+    const lang=mode==="auto"?preferredLanguage():mode;
+    // Preserve the language value consumed by existing review panels.
+    picker.value=lang;
+    for(const button of picker.querySelectorAll("[data-lang]")){
+      const key=button.dataset.lang;
+      button.setAttribute("aria-pressed",String(key==="auto"?mode==="auto":key===lang));
+    }
+    if(document.documentElement.lang===lang) return;
     observer.disconnect();
-    document.documentElement.lang=picker.value;
-    document.title=picker.value==="en"?"Dota 2 Tracker":"Dota 2 战绩追踪";
+    document.documentElement.lang=lang;
+    document.title=lang==="en"?"Dota 2 Tracker":"Dota 2 战绩追踪";
     visit(document.body);
-    if(picker.value==="en") observer.observe(document.body,{
+    if(lang==="en") observer.observe(document.body,{
       subtree:true,childList:true,characterData:true,attributeFilter:attrs
     });
+    picker.dispatchEvent(new Event("change"));
   }
-  try{if(localStorage.getItem("dota.language")==="en") picker.value="en";}catch{}
-  picker.addEventListener("change",()=>{
-    try{localStorage.setItem("dota.language",picker.value);}catch{}
+  picker.addEventListener("click",event=>{
+    const choice=event.target.closest("[data-lang]")?.dataset.lang;
+    if(!choice) return;
+    mode=choice;
+    try{
+      if(mode==="auto") localStorage.removeItem("dota.language");
+      else localStorage.setItem("dota.language",mode);
+    }catch{}
     updateLanguage();
   });
+  window.addEventListener("languagechange",()=>{if(mode==="auto") updateLanguage();});
   updateLanguage();
 })();

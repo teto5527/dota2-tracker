@@ -30,10 +30,6 @@
 <header class="mast">
   <div class="wrap">
     <div class="mast-in">
-      <select id="language" aria-label="语言 / Language" translate="no">
-        <option value="zh-CN">中文</option>
-        <option value="en">English</option>
-      </select>
       <div class="brand">
         <svg viewBox="-4 -4 108 108" aria-hidden="true"><rect x="1" y="1" width="98" height="98" rx="18" fill="#1d3240"/><path d="M2,14 C26,30 38,44 50,50 S74,70 98,86" stroke="#2b5c78" stroke-width="9" fill="none" stroke-linecap="round"/><g fill="none" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M14,86 L14,24 Q14,14 24,14 L86,14" stroke="#57c99f"/><path d="M17,83 L83,17" stroke="#dcaa4a"/><path d="M14,86 L76,86 Q86,86 86,76 L86,14" stroke="#e5654e"/></g><circle cx="14" cy="86" r="10" fill="#57c99f"/><circle cx="86" cy="14" r="10" fill="#e5654e"/></svg>
         <div><h1>Dota 2 战绩追踪</h1><p>三路对线、对位差距和前期表现</p></div>
@@ -67,6 +63,13 @@
         <button type="submit" class="btn" id="go">查询</button>
         <input type="file" id="demfile" accept=".dem,.bz2" multiple hidden>
       </form>
+      <div id="language" role="group" aria-label="语言 / Language" translate="no">
+        <button type="button" data-lang="auto" aria-label="跟随系统语言 / Use browser language" title="跟随系统语言 / Use browser language">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.3" ry="9.5"/><path d="M2.5 12h19"/></svg>
+        </button>
+        <button type="button" data-lang="zh-CN" lang="zh-CN">中文</button>
+        <button type="button" data-lang="en" lang="en">English</button>
+      </div>
     </div>
     <div id="recent"></div>
     <div class="whobar"><span id="whoName"></span><button type="button" class="lnk" id="editForm">更换玩家或设置</button><button type="button" class="btn sm" id="refresh">更新</button></div>
