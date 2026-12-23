@@ -1,4 +1,4 @@
-const RATING_VERSION=33;
+const RATING_VERSION=37;
 const rating10=value=>Number.isFinite(value)?value/10:null;
 const formatRating=value=>rating10(value)?.toFixed(1) ?? "—";
 
@@ -49,6 +49,7 @@ function rateMatch(match){
 
 // Only persist the compact display fields. Detailed evidence stays on demand.
 function applyMatchRatings(match){
+  reconcileRateConflicts(match);
   const result=rateMatch(match);
   match.players.forEach((player,i)=>{
     player.score=rating10(result.players[i].overall);

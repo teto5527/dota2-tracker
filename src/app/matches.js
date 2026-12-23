@@ -20,9 +20,23 @@ function readMatch(raw){
 }
 function rowFrom(summary){
   const id = summary.match_id;
-  const match = readMatch(cache[id]);
+  const raw=cache[id];
+  // IndexedDB compares object identity. Never mutate the saved snapshot.
+  const match=readMatch(Array.isArray(raw?.players) && raw.ratingVersion!==RATING_VERSION
+    ? {...raw,players:raw.players.map(p=>({...p}))} : raw);
   if(match) cache[id] = match;
   return adaptRow(summary,match);
+}
+function rowsFromCache(list){
+  let changed=false;
+  const rows=list.map(summary=>{
+    const before=cache[summary.match_id];
+    const row=rowFrom(summary);
+    if(cache[summary.match_id]!==before) changed=true;
+    return row;
+  });
+  if(changed) saveCache();
+  return rows;
 }
 const currentRules = () => ({win:S.win,stomp:S.stomp});
 const laneMode = () => S.T === 10;

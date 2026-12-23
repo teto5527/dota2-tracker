@@ -12,6 +12,21 @@ function matchProvenance(raw,source){
   return {sources,fields,verified,conflicts};
 }
 
+// Replay rates use a fractional game clock. A small difference is
+// compatible with the API rate, but does not establish exact agreement.
+function reconcileRateConflicts(match){
+  const meta=match.provenance;
+  if(!meta?.conflicts?.length) return;
+  const conflicts=meta.conflicts.filter(c=>{
+    if(c.source!=="replay" || !["gpm","xpm"].includes(c.field) ||
+       meta.fields?.[c.slot+"."+c.field]!=="opendota") return true;
+    const rate=match.players.find(p=>p.slot===c.slot)?.[c.field];
+    if(!(rate>0 && c.value>0)) return true;
+    return Math.abs(rate-c.value)>Math.min(5,Math.max(1,rate*.01));
+  });
+  if(conflicts.length!==meta.conflicts.length) match.provenance={...meta,conflicts};
+}
+
 function fieldQuality(match,p,key,minute){
   const path=p.slot+"."+key;
   const meta=match.provenance;
