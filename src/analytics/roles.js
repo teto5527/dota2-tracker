@@ -521,7 +521,7 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
       const recovery=full && (frame.leader===entry || (third || fourth) &&
         phases.some(x=>x.i>=2 && x.rating>=75 && x.weight>=10 && x.k>=3 && x.k/(1+x.d)>=2));
       const snowball=(penalty>=28 || (midCase?.collapse && penalty>=20)) && !recovery && (!full || (frame.ranked.slice(0,3).includes(rival) &&
-        v.score>=w.score+15));
+        (v.score>=w.score+15 || (midCase?.continued && v.score>=40 && w.score<=.8*v.score))));
       const coreGap=full && !recovery && !relieved && !snowball && !activity.idle && disruption<10 &&
         !recurring && !offlane && !previous && !strict && !wastedFarm && !deficit &&
         sustainedCoreGap(match,p,rival.player,metrics.features,phases,[early,mid,third,fourth]);
