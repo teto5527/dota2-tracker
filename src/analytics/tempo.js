@@ -32,27 +32,37 @@ function tempoPlayer(match, player, minute){
 }
 
 // Only compare metrics available to both players. Contributions are symmetric.
-function tempoPair(left,right){
+function tempoPair(left,right,entries=[],minute=10){
   if(!left || !right || ![left.gold,right.gold].every(Number.isFinite)) return;
-  const both = key => [left[key],right[key]].every(Number.isFinite);
-  const parts = [];
-  const add = (label,weight,delta) => parts.push({label,weight,delta:Math.max(-1,Math.min(1,delta))});
-  add("经济",30,(left.gold-right.gold)/Math.max(1,(left.gold+right.gold)*.2));
-  if(both("level")) add("等级",20,(left.level-right.level)/4);
-  if(both("k")) add("击杀",25,(left.k-right.k)/5);
-  if(both("d")) add("生存",15,(right.d-left.d)/5);
-  if(both("a")) add("助攻",10,(left.a-right.a)/8);
-  const weight = parts.reduce((s,p)=>s+p.weight,0);
-  const delta = parts.reduce((s,p)=>s+p.weight*p.delta,0)/weight;
+  const duration=Math.max(1,minute/10),scale=Math.sqrt(duration);
+  const parts=[];
+  // Use the other four players so an exceptional performance never subtracts itself.
+  function add(label,key,weight,spread,direction=1){
+    if(![left[key],right[key]].every(Number.isFinite)) return;
+    const peers=e=>entries.filter(q=>q.player!==e.player && q.player.rad===e.player.rad).map(q=>q[key]);
+    const a=peers(left),b=peers(right);
+    const team=a.length===4 && b.length===4 && [...a,...b].every(Number.isFinite)
+      ? (a.reduce((s,n)=>s+n,0)-b.reduce((s,n)=>s+n,0))/4 : 0;
+    const gap=left[key]-right[key];
+    const shared=gap*team>0?Math.sign(gap)*Math.min(Math.abs(gap),Math.abs(team)):0;
+    const delta=Math.tanh(direction*(gap-.6*shared)/spread);
+    parts.push({label,weight,delta});
+  }
+  add("经济","gold",30,Math.max(1200*scale,(left.gold+right.gold)*.18));
+  add("等级","level",20,2.5*scale);
+  add("击杀","k",25,3.5*scale);
+  add("生存","d",15,3.5*scale,-1);
+  add("助攻","a",10,5*scale);
+  const weight=parts.reduce((s,p)=>s+p.weight,0);
+  const delta=parts.reduce((s,p)=>s+p.weight*p.delta,0)/weight;
   for(const side of [left,right]){
-    const sign = side === left ? 1 : -1;
-    side.rating = Math.round(500+500*sign*delta)/100;
-    side.reasons = parts.filter(p=>sign*p.delta>0)
+    const sign=side===left?1:-1;
+    side.rating=Math.round(500+500*sign*delta)/100;
+    side.reasons=parts.filter(p=>sign*p.delta>0)
       .sort((a,b)=>Math.abs(b.weight*b.delta)-Math.abs(a.weight*a.delta))
       .map(p=>p.label).slice(0,2);
   }
 }
-
 const LATE = -1, AFTER20 = -2;
 
 // Only the opening review uses lane opponents. Keep cached role comparisons intact.
@@ -75,7 +85,7 @@ function openingDuels(pairs){
       const ally=bySlot.get(a?.slot),enemy=bySlot.get(b?.slot);
       const copy=e=>e?{...e,rating:null,reasons:[]}:null;
       const left=copy(ally),right=copy(enemy);
-      tempoPair(left,right);
+      tempoPair(left,right,entries,10);
       rows.push({lane:id,inferred,ally,enemy,left:left?.rating,right:right?.rating,ours:A,theirs:B});
     };
     for(const p of A) add(p,paired.get(p));
@@ -122,9 +132,11 @@ function tempoFrame(row,minute,previous){
       return player ? tempoPlayer(m,player,terminal?ALL:minute) : null;
     };
     const ally=side(row.rad), enemy=side(!row.rad);
-    tempoPair(ally,enemy);
+
     return {pos,ally,enemy};
   });
+  const roster=pairs.flatMap(({ally,enemy})=>[ally,enemy]).filter(Boolean);
+  for(const pair of pairs) tempoPair(pair.ally,pair.enemy,roster,end);
   const events=minute===ALL?ratingEvents(m):null;
   const frame = {minute,pairs,events,...rankTempo(m,pairs.flatMap(pair=>[pair.ally,pair.enemy]),minute,events)};
   if(frame.ranked){
@@ -305,6 +317,60 @@ function severeDeficits(entries,period){
   return candidates;
 }
 
+// The last completed minute establishes the stakes. Only completed samples
+// inside this review window may confirm a swing.
+function tempoStakes(match,rad,time,end){
+  const i=Math.ceil(time/60)-1,ga=match.ga;
+  if(i<0 || !Number.isFinite(ga?.[i]) || !impactClean(match,null,"ga")) return null;
+  const sign=rad?1:-1,lead=sign*ga[i],threshold=deficitThreshold(i);
+  const discount=1/(1+Math.pow(Math.max(0,lead)/threshold,2));
+  const after=ga[i+1],held=ga[i+2];
+  if(i+2>end || !Number.isFinite(after) || !Number.isFinite(held)) return {weight:discount,swing:null};
+  const gain=Math.min(after*sign-lead,held*sign-lead);
+  const swing=Math.min(1,Math.max(0,gain-800)/Math.max(1200,threshold*.5))*discount;
+  return {weight:discount+.5*swing,swing};
+}
+
+function tempoContext(match,entries,start,end){
+  // Some providers timestamp the final kill one second past the game clock.
+  const inside=t=>t>start*60 && t<=end*60+(Math.round(end*60)===match.dur?1:0);
+  const fights=(match.events?.fights??[]).filter(f=>f.start>=start*60 && inside(f.end) &&
+    f.players?.length===10 && f.players.every(q=>Number.isFinite(q.damage)));
+  for(const {player:p,window:w} of entries){
+    const stakes=t=>tempoStakes(match,p.rad,t,end);
+    const kills=(p.kl??[]).map(x=>x[0]).filter(inside);
+    const assists=(p.assistTimes??p.assistLog?.map(x=>x[0])??[]).filter(inside);
+    const weighted=(times,n)=>Number.isFinite(n) && times.length<=n ?
+      n-times.length+times.reduce((s,t)=>s+(stakes(t)?.weight??1),0):n;
+    w.effectiveKills=weighted(kills,w.k);
+    w.effectiveAssists=weighted(assists,w.a);
+    const plays=new Map();
+    const record=(time,credit)=>{
+      const value=stakes(time)?.swing;
+      if(value==null) return;
+      const index=Math.ceil(time/60);
+      plays.set(index,Math.max(plays.get(index)??0,value*credit));
+    };
+    if(kills.length<=w.k) for(const t of kills) record(t,1);
+    if(assists.length<=w.a) for(const t of assists) record(t,.8);
+    let damage=0,raw=0;
+    for(const f of fights){
+      const self=f.players.find(q=>q.slot===p.slot);
+      if(!self) continue;
+      const impact=stakes(f.start);
+      raw+=self.damage;
+      damage+=self.damage*(impact?.weight??1);
+      const peak=Math.max(...f.players.map(q=>q.damage));
+      if(peak>0 && self.damage>0) record(f.start,Math.sqrt(self.damage/peak));
+    }
+    if(Number.isFinite(w.heroDamage)) w.effectiveDamage=Math.max(0,w.heroDamage-raw)+damage;
+    else if(fights.length) w.effectiveDamage=damage;
+    const push=end===match.dur/60 && !start?siegeValue(p):null;
+    w.swingUnits=[...plays.values()].reduce((sum,n)=>sum+n,0);
+    w.pushUnits=push?Math.max(0,push.credit-push.unknown)/5000:0;
+  }
+}
+
 function rankTempo(match,players,minute,events){
   const entries = players.filter(Boolean);
   const {start,end,period}=tempoRange(match,minute);
@@ -319,18 +385,12 @@ function rankTempo(match,players,minute,events){
       for(const save of saves) if(save.t-last>=15){w.saves++;last=save.t;}
     }
   }
+  tempoContext(match,entries,start,end);
   return scoreTempoEntries(entries,period,events);
 }
 
-// GPM, XPM, combat, initiative, assist credit, opening credit.
-const TEMPO_ROLES=[
-  [25,20,35,20,0,1],
-  [28,20,37,15,.1,.7],
-  [20,20,35,25,.25,1],
-  [18,17,35,30,.4,1.35],
-  [12,13,35,40,.5,1.25],
-  [14,14,42,30,.45,1]
-];
+// Role-specific assist and opening credit within common scoring dimensions.
+const TEMPO_ROLES=[[0,1],[.1,.7],[.25,1],[.4,1.35],[.5,1.25],[.45,1]];
 function scoreTempoEntries(entries,period,events){
   const complete = key => entries.length===10 && entries.every(e=>Number.isFinite(e.window[key]));
   const best = {};
@@ -348,22 +408,31 @@ function scoreTempoEntries(entries,period,events){
   const actionCount=w=>(w.cross??0)*(w.gankImpact?.weight??1);
   const crossScale=Math.max(2*period,...entries.map(e=>actionCount(e.window)+(e.window.openings??0)));
   const assistsKnown=complete("a") && entries.every(e=>e.window.a>=0);
+  const damageKnown=complete("effectiveDamage") && entries.some(e=>e.window.effectiveDamage>0);
+  const peakDamage=damageKnown?Math.max(...entries.map(e=>e.window.effectiveDamage)):0;
+  const swingPeak=Math.max(period*.75,...entries.map(e=>e.window.swingUnits??0));
+  const swingKnown=entries.some(e=>e.window.swingUnits>0);
+  const weights=[20,20,damageKnown?15:0,crossKnown?20:0,swingKnown?25:0];
+  const available=weights.reduce((a,b)=>a+b,0);
   for(const e of entries){
     const w=e.window;
     const role=e.player?.positionConfidence==="low"?0:e.player?.pos??0;
-    const [farm,xp,combat,initiative,assist,opening]=TEMPO_ROLES[role]??TEMPO_ROLES[0];
+    const [assist,opening]=TEMPO_ROLES[role]??TEMPO_ROLES[0];
     const survival=1/(1+w.d/period);
-    // Diminishing returns keep passive assists from matching a run of solo kills.
-    const base=w.k+(assistsKnown?assist*period*Math.log1p(w.a/period):0);
+    const base=(w.effectiveKills??w.k)+(assistsKnown?assist*period*Math.log1p((w.effectiveAssists??w.a)/period):0);
     const actions=crossKnown?Math.max(base,.75*actionCount(w)):base;
     const kills=Math.min(1,actions/killScale)*survival;
-    w.rotationCredit=Math.round((kills-Math.min(1,base/killScale)*survival)*combat*10)/10;
+    w.rotationCredit=Math.round((kills-Math.min(1,base/killScale)*survival)*20*1000/available)/10;
     const moves=actionCount(w)+opening*(w.openings??0)+(role===5?Math.min(period,w.saves??0):0);
     const cross=crossKnown?Math.min(1,moves/crossScale)*survival:0;
-    const total=farm*ratio(w.gpm,best.gpm)+xp*ratio(w.xpm,best.xpm)+combat*kills+initiative*cross;
-    const available=crossKnown?100:100-initiative;
-    w.tempoWeights=[farm,xp,combat,crossKnown?initiative:0].map(n=>Math.round(n*1000/available)/10);
-    w.score=Math.round(total*1000/available)/10;
+    const growth=.55*ratio(w.gpm,best.gpm)+.45*ratio(w.xpm,best.xpm);
+    const damage=damageKnown?ratio(w.effectiveDamage,peakDamage):0;
+    const swing=Math.min(1,((w.swingUnits??0)+Math.min(.25*swingPeak,w.pushUnits??0))/swingPeak);
+    const values=[growth,kills,damage,cross,swing];
+    const points=values.map((v,i)=>v*weights[i]*100/available);
+    w.tempoWeights=weights.map(n=>Math.round(n*1000/available)/10);
+    w.tempoPoints=points.map(n=>Math.round(n*10)/10);
+    w.score=Math.round(points.reduce((a,b)=>a+b,0)*10)/10;
     if(events){
       w.baseTempo=w.score;
       w.score=roleClamp(w.score+eventTempo(events,e.player));

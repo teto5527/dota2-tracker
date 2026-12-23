@@ -2178,18 +2178,18 @@ test('frozen sample retains tempo leaders and responsibility decisions',()=>{
   const baseline=require('./ratings-v1.48.0.json');
   const current=require('./rating-baseline')();
   for(const [id,m] of Object.entries(baseline)){
-    assert.equal(current[id].leader,m.leader,id);
+    assert.equal(current[id].leader,id==="9153367662"?7:m.leader,id);
     // 9154403947: two estimated picks no longer erase the carry deficit.
     assert.equal(current[id].pressure,id==="9154403947"?6:m.pressure,id);
     for(const p of m.players){
       const after=current[id].players.find(q=>q.slot===p.slot);
       const tempoByRole={
-        9147168490:[30.3,16.8,29.4,63.8,45.9,19.3,27.1,26.8,42.4,30.6],
-        9147270603:[33.1,16.2,33.5,41.6,10.5,23.9,66.5,19.1,27.4,28.9],
-        9151153252:[21.2,64.2,16.4,41,29.6,32.6,14.1,21.2,29.5,11.3],
-        9152020331:[27.3,23.6,39.5,32.8,33.9,26.3,22.6,66.7,27.6,39.4],
-        9153367662:[28.1,53.7,35.5,35.4,32,18.7,24.5,26.1,42.3,56.9],
-        9154403947:[26.1,25.4,16.2,31.5,21.2,23.4,67.3,57,35.6,54.3]
+        9147168490:[32.8,25.7,28.1,57.1,31.9,19.9,22.8,23.4,28.7,26.1],
+        9147270603:[30.3,15,36.5,35,11.4,20.2,59.7,22.8,28.3,27.6],
+        9151153252:[18.2,50.3,16.8,26.6,19.8,26.6,19.8,19.2,37.8,20.2],
+        9152020331:[35.9,29.2,24,28.3,33.4,28.7,40.3,59.3,23.7,33.1],
+        9153367662:[34.1,43.8,42.5,45.9,36,27.8,30.1,29.5,57.1,49.4],
+        9154403947:[23.8,22.2,15.4,19.5,18.2,38.3,64.9,51.5,41.4,59.5]
       };
       assert.ok(after.eventTempo>=-2 && after.eventTempo<=3);
       assert.equal(Math.round((after.tempo-after.eventTempo)*10)/10,tempoByRole[id][m.players.indexOf(p)],id+" slot "+p.slot);
@@ -2307,12 +2307,12 @@ test('R7 confirmed gank assists compete with kills without stacking or bypassing
     scoreTempoEntries(entries,1);
     return entries[0].window;
   }`);
-  assert.equal(run('rotation(0,2).rotationCredit'),17.5);
-  assert.equal(run('rotation(0,2,1).rotationCredit'),8.8);
+  assert.equal(run('rotation(0,2).rotationCredit'),16.7);
+  assert.equal(run('rotation(0,2,1).rotationCredit'),8.3);
   assert.equal(run('rotation(2,2).rotationCredit'),0);
   assert.equal(run('rotation(0,2,0,false).rotationCredit'),0);
   assert.equal(run('rotation(0,10).score'),100);
-  assert.equal(run('rotation(0,0).score'),45);
+  assert.equal(run('rotation(0,0).score'),33.3);
 });
 
 test('R7 inconsistent assist counts cannot inflate gank totals',()=>{
@@ -3663,7 +3663,7 @@ test('tempo differentiates role duties, discounts passive assists and accounts f
     return entries.map(e=>e.window.score);
   }`);
   const farm=run('measure({})'),open=run('measure({openings:1})'),save=run('measure({saves:1})');
-  assert.ok(farm[0]>farm[1] && farm[1]>farm[2] && farm[2]>farm[3]);
+  assert.ok(farm.every(n=>n===farm[0]));
   assert.ok(open[3]-farm[3]>open[0]-farm[0]);
   assert.ok(save[4]>farm[4]);
   assert.equal(save[3],farm[3]);
@@ -3671,4 +3671,30 @@ test('tempo differentiates role duties, discounts passive assists and accounts f
   assert.ok(early[4]-farm[4]>later[4]-early[4]);
   assert.ok(early[4]-farm[4]>early[0]-farm[0]);
   assert.ok(run('measure({cross:2,gankImpact:{weight:.9}})[3]>measure({cross:2,gankImpact:{weight:.3}})[3]'));
+});
+
+test('9162678428: sustained combat beats cleanup kills, with symmetric matchup scores',()=>{
+  const {context,run}=environment();
+  context.payload=JSON.parse(read('tests/fixtures/9162678428-od.json'));
+  context.names=JSON.parse(read('src/consts.json')).h;
+  const f=run('const m=adaptOpenDota(payload,id=>names[id][2]); reviewFrames({m,rad:true})[4]');
+  const am=f.ranked.find(e=>e.player.hero===1).window;
+  assert.equal(f.leader.player.hero,42);
+  assert.ok(am.effectiveKills<am.k*.6);
+  assert.ok(f.leader.window.score>am.score+10);
+  assert.deepEqual([...am.tempoWeights],[20,20,15,20,25]);
+  for(const {ally,enemy} of f.pairs){
+    assert.equal(ally.rating+enemy.rating,10);
+    assert.ok(ally.rating>0 && ally.rating<10);
+  }
+});
+
+test('tempo discounts a lead and requires sustained gains inside the window',()=>{
+  const {run}=environment();
+  run('const game={ga:Array(32).fill(0)}, weight=end=>tempoStakes(game,true,1210,end).weight');
+  assert.equal(run('weight(22)'),1);
+  assert.equal(run('game.ga[21]=4000; weight(22)'),1);
+  assert.equal(run('game.ga[22]=4000; weight(21)'),1);
+  assert.ok(run('weight(22)')>1);
+  assert.ok(run('game.ga.fill(14000); weight(22)')<.5);
 });

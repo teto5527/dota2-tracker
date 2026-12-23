@@ -137,7 +137,7 @@ function posHtml(filteredRows){
     if(!r) return "";
     const title=["","核心发育与输出","中路节奏","压制敌方核心","对线与游走","保护核心"][p.player.pos];
     const facts=[title];
-    if(p.window.tempoWeights) facts.push("<span>节奏权重 · 经济 / 经验 / 战斗 / 主动贡献</span> "+p.window.tempoWeights.join(" / "));
+    if(p.window.tempoWeights) facts.push("<span>节奏得分 · 发育 / 击杀助攻 / 伤害 / 主动贡献 / 局势变化</span> "+p.window.tempoPoints.map((n,i)=>p.window.tempoWeights[i]?n+" / "+p.window.tempoWeights[i]:"—").join(" · "));
     if(p.window.saves) facts.push("<span>有效救援</span> × "+p.window.saves);
     if(p.window.gankImpact?.events.length){
       const labels={roshan:"己方击杀肉山",building:"摧毁敌方建筑",gold:"持续经济收益",pick:"未确认后续收益"};
@@ -151,7 +151,7 @@ function posHtml(filteredRows){
     }
     if(p.window.eventTempo) facts.push("关键事件节奏调整 "+(p.window.eventTempo>0?"+":"")+p.window.eventTempo);
     if(r.outputRelief) facts.push("主要输出与团战转化 · 责任分 −"+r.outputRelief);
-    if(p.window.rotationCredit>0) facts.push("Gank 助攻提升战斗分 +"+p.window.rotationCredit+" / "+p.window.tempoWeights[2]);
+    if(p.window.rotationCredit>0) facts.push("Gank 助攻提升战斗分 +"+p.window.rotationCredit+" / "+p.window.tempoWeights[1]);
     const trades=r.features?.trades;
     if(trades) facts.push("有利交换 · "+trades.exchanges.map(t=>dur(t.start)+" ("+t.kills+"–"+t.losses+")").join(" / ")+
       " · 生存项减计阵亡 "+trades.discount);
@@ -452,9 +452,9 @@ function posHtml(filteredRows){
     </section>
     <div class="review-section review-sources">${qualityReview(selected)}</div>
     <details data-fold="tempo-rules"><summary>评分规则与数据说明</summary>
-    同位置双方以 5 分为基准，经济占 30%、等级 20%、击杀 25%、少死 15%、助攻 10%。差距达到双方平均经济的 40%、4 级、5 次击杀、5 次死亡或 8 次助攻时，对应项计满。缺项按剩余权重计算，缺经济不评分。<br>
+    对位以 5 分为基准，经济占 30%、等级 20%、击杀 25%、少死 15%、助攻 10%。扣除部分团队共同优势，差距随比赛时长平滑折算。缺项按剩余权重计算，缺经济不评分。<br>
     全局节奏分按关键事件调整 −2 至 +3。借势发育只折减对应时段超出基准的发育分，最多 0.3 分。<br>
-    节奏分按位置调整经济、经验、战斗和主动贡献的权重。经济和经验与本阶段十人最高值比较。助攻收益递减，死亡降低战斗和主动贡献。三、四号位更重视开团，五号位计入有效救援。无法比较主动贡献时，其他项按比例折算。<br>
+    节奏分由发育 20、击杀助攻 20、伤害 15、主动贡献 20、局势变化 25 组成。大幅领先时的击杀、助攻和团战伤害折价。局势变化参考参与交战后连续两次采样保留的经济收益及有效推进。三、四号位侧重先手，五号位计入救援。缺项按比例折算。<br>
     最高分至少 35 且领先第二名至少 2 分才标出带节奏的英雄。<br>
     Gank 贡献结合目标当时的经济、近期击杀、双方交换、经济差变化和后续目标。连续抓人合并计算，重复贡献的减免逐渐减少，最多减免 12 分。<br>前 10 分钟按实际跨路击杀或助攻判断游走，缺少定位时参考分路。之后仅统计有多人配合的抓人，团战不算 Gank。录像按交战链判断开团，缺少交战记录时仅推算孤立击杀。<br>0–10 分钟含开局前击杀，10–20 分钟只统计第 10 分钟后新增数据，全局使用整场均值。STRATZ 分时使用净资产增速。<br>
     表现和对位分为十分制，节奏和责任为百分制。表现分按位置分别侧重核心发育与伤害转化、中单节奏、三号位压制、四号位对线或游走、五号位保护。同路优势为共享收益估计，只在开局分路一致时计入。没有视野、控制或救人数据时无法衡量对应贡献。<br>

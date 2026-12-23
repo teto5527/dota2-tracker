@@ -1,5 +1,5 @@
 {
-  "节奏权重 · 经济 / 经验 / 战斗 / 主动贡献": "Tempo weights \u00b7 Gold / XP / Combat / Initiative",
+  "节奏得分 · 发育 / 击杀助攻 / 伤害 / 主动贡献 / 局势变化": "Tempo points \u00b7 Growth / Takedowns / Damage / Initiative / Swing",
   "有效救援": "Confirmed saves",
   "己方击杀肉山": "Your team killed Roshan",
   "摧毁敌方建筑": "Enemy building destroyed",
@@ -752,8 +752,8 @@
   "星期日": "Sun",
   "OpenDota 解析完成后自动更新，请保持页面打开。录像通常保留约 14 天。缺少数据时，可在比赛页请求解析或导入录像，也可在设置中配置 STRATZ token。": "Keep this page open for automatic OpenDota updates. Replays usually expire after 14 days. Request a parse or import a replay under Matches, or add a STRATZ token in Settings.",
   "需满足职责失误条件、责任分至少 70，且领先下一候选人至少 8 分。": "Liability requires a role-specific shortfall, a score of at least 70 and an 8-point lead over the next candidate.",
-  "同位置双方以 5 分为基准，经济占 30%、等级 20%、击杀 25%、少死 15%、助攻 10%。差距达到双方平均经济的 40%、4 级、5 次击杀、5 次死亡或 8 次助攻时，对应项计满。缺项按剩余权重计算，缺经济不评分。": "Matchup scores start at 5. Gold, levels, kills, survival and assists are weighted against the opposing role. Missing stats are excluded and gold is required.",
-  "节奏分按位置调整经济、经验、战斗和主动贡献的权重。经济和经验与本阶段十人最高值比较。助攻收益递减，死亡降低战斗和主动贡献。三、四号位更重视开团，五号位计入有效救援。无法比较主动贡献时，其他项按比例折算。": "Tempo weights farm, XP, combat and initiative by role. Farm and XP are relative to the phase leaders. Assists have diminishing returns. Deaths reduce combat and initiative. Positions 3 and 4 emphasize initiation, and position 5 includes confirmed saves. Missing initiative is excluded and other weights rescaled.",
+  "对位以 5 分为基准，经济占 30%、等级 20%、击杀 25%、少死 15%、助攻 10%。扣除部分团队共同优势，差距随比赛时长平滑折算。缺项按剩余权重计算，缺经济不评分。": "Matchups start at 5. Gold counts for 30%, levels 20%, kills 25%, survival 15% and assists 10%. Shared team leads are partly discounted and gaps scale with game duration. Missing stats are excluded. Gold is required.",
+  "节奏分由发育 20、击杀助攻 20、伤害 15、主动贡献 20、局势变化 25 组成。大幅领先时的击杀、助攻和团战伤害折价。局势变化参考参与交战后连续两次采样保留的经济收益及有效推进。三、四号位侧重先手，五号位计入救援。缺项按比例折算。": "Tempo includes growth (20), takedowns (20), damage (15), initiative (20) and swing (25). Takedowns and fight damage with a large lead earn less. Swing reflects gold gains held across two samples after combat involvement and effective pushes. Positions 3 and 4 emphasize initiation. Position 5 includes saves. Missing dimensions are excluded and weights rescaled.",
   "最高分至少 35 且领先第二名至少 2 分才标出带节奏的英雄。": "The tempo leader must score at least 35 and lead by at least 2 points.",
   "前 10 分钟按实际跨路击杀或助攻判断游走，缺少定位时参考分路。之后仅统计有多人配合的抓人，团战不算 Gank。录像按交战链判断开团，缺少交战记录时仅推算孤立击杀。": "Through minute 10, rotations use replay positions or inferred lanes. Later ganks require a coordinated pickoff. Teamfight takedowns are excluded. Replay interactions identify initiations. Without contacts only isolated kills can be estimated.",
   "0–10 分钟含开局前击杀，10–20 分钟只统计第 10 分钟后新增数据，全局使用整场均值。STRATZ 分时使用净资产增速。": "The first phase includes pregame kills. Later phases count only new events. Full game uses match averages. STRATZ measures net worth growth.",
