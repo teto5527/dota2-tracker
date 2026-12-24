@@ -85,6 +85,24 @@ function carryContext(match,entry,entries){
   return {underPressure,limited,behind};
 }
 
+// Only reweight a lost lane when repeated deaths have no nearby team trade.
+// Missing logs, a successful rotation or a verified recovery leave the usual paths intact.
+function supportLaneLoss(entry,context){
+  const {player:p,window:w}=entry,{match,lane,plays}=context;
+  if(!context.opening || ![4,5].includes(p.pos) || p.positionConfidence==="low" ||
+    !Number.isFinite(lane.advantage) || lane.advantage>=45 || !(w.d>=2) ||
+    w.cross>0 || lane.visits?.some(v=>v.targets.length) || plays?.some(e=>e.recovery) ||
+    !p.hasDeaths || !Array.isArray(p.dl)) return null;
+  const deaths=p.dl.filter(t=>Number.isFinite(t) && t>=0 && t<=600);
+  const team=match.players.filter(q=>q.rad===p.rad);
+  if(deaths.length!==w.d || team.length!==5 ||
+    team.some(q=>!q.hasKills || q.kl?.length!==q.k)) return null;
+  const lost=deaths.filter(t=>!team.some(q=>q.kl.some(([at])=>Math.abs(at-t)<=12))).length;
+  if(lost<2) return null;
+  const severity=Math.min(1,(45-lane.advantage)/10)*Math.min(1,(lost-1)/2);
+  return {lost,severity};
+}
+
 function rolePerformance(entry,rival,frame,context){
   const {lane}=context,pos=entry.player.pos;
   const features=roleFeatures(entry,rival,frame,context);
@@ -99,6 +117,23 @@ function rolePerformance(entry,rival,frame,context){
     4:{supportPath:45,participation:25,supportOutput:20,survival:10},
     5:{laneResult:40,participation:30,supportOutput:15,survival:15}
   };
+  const loss=supportLaneLoss(entry,context);
+  if(loss && Number.isFinite(laneResult)){
+    features.laneLoss=loss;
+    // A single play must not replace the lane result. Keep some credit for the stronger path.
+    const shift=participation>laneResult ? (pos===4?12:8)*loss.severity : 0;
+    weights[pos].participation-=shift;
+    const pathShift=pos===4 && features.supportPath>laneResult ? 40*loss.severity : 0;
+    if(pathShift) weights[4].supportPath-=pathShift;
+    if(shift || pathShift) weights[pos].laneResult=(weights[pos].laneResult??0)+shift+pathShift;
+    // When the lane result itself masks poor survival, let existing survival evidence count more.
+    const from=pos===4?"supportPath":"laneResult";
+    if(features.survival<features[from]){
+      const risk=Math.min(weights[pos][from],(pos===4?5:3)*loss.severity);
+      weights[pos][from]-=risk;
+      weights[pos].survival+=risk;
+    }
+  }
   // When verified control leads, shift weight from raw output, never from KP.
   if(features.controlWeight){
     const shift=15*features.controlWeight;
@@ -116,10 +151,11 @@ function rolePerformance(entry,rival,frame,context){
   const eligible=breakdown.some(x=>x.key!=="survival" && Number.isFinite(x.value));
   // Do not let incomplete phase damage or event data inflate position 4 KP.
   const capKP=pos===4 && participation!=null && coverage>25 && coverage<100;
+  const kpShare=weights[pos].participation/100;
   let base=eligible?0:null;
   for(const x of breakdown){
     x.share=eligible && Number.isFinite(x.value)?x.weight/coverage:0;
-    if(capKP && x.share) x.share=x.key==="participation" ? .25:.75*x.weight/(coverage-25);
+    if(capKP && x.share) x.share=x.key==="participation" ? kpShare:(1-kpShare)*x.weight/(coverage-weights[pos].participation);
     x.points=x.share?x.value*x.share:0;
     if(eligible) base+=x.points;
   }
@@ -457,7 +493,7 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
       const range=tempoRange(match,minute);
       const plays=supportPlays(match,p,range.end*60).filter(e=>!range.start ||
         (e.type===1?e.t+10:e.value)>range.start*60);
-      const context={match,lane,period,final:full,carry,plays,start:range.start*60,end:range.end*60,
+      const context={match,lane,period,opening:minute===10,final:full,carry,plays,start:range.start*60,end:range.end*60,
         farmFactor:minute===10 ? 1-Math.max(.35*activity.ratio,p.pos<=3?lane.trading?.eased??0:0) : 1};
       const metrics=rolePerformance(entry,rival,frame,context);
       const weights=ROLE_PHASES[p.pos];
@@ -576,6 +612,7 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
       const signals=[
         [exposure,offlane?["fights",offlane.deaths,offlane.direct]:
           helper?["lane",lane.advantage]:["deaths",w.d/period]],
+        [roleClamp(20*(metrics.features.laneLoss?.lost??0)),["untraded",metrics.features.laneLoss?.lost]],
         [recurring?.exposure??0,["repeated",recurring?.deaths]],
         [earlyGap,["early",previous?.severity]],
         [deficit?Math.min(100,25*deficit.kills):0,["direct",deficit?.kills]]

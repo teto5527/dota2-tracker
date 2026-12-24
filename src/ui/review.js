@@ -191,10 +191,14 @@ function reviewGraph(row,frames,time){
     </section>`;
 }
 
-function mirrorStats(a,b,terminal,rateLabel,full=terminal,best){
+function mirrorStats(a,b,terminal,source,full=terminal,best){
   if(!a||!b) return "";
+  // STRATZ phase rates use net worth. Only the match average is actual GPM.
+  const goldRate=source==="stratz" && !full
+    ? ["GPM（全局）",a.player.gpm,b.player.gpm]
+    : ["GPM",a.window.gpm,b.window.gpm,best?.gpm];
   const rows=[["击杀",a.window.k,b.window.k],["死亡",a.window.d,b.window.d],["助攻",a.window.a,b.window.a],
-    [rateLabel,a.window.gpm,b.window.gpm,best?.gpm],["XPM",a.window.xpm,b.window.xpm,best?.xpm],[terminal?"净资产":"累计经济",a.gold,b.gold]];
+    goldRate,["XPM",a.window.xpm,b.window.xpm,best?.xpm],[terminal?"净资产":"累计经济",a.gold,b.gold]];
   const through=a.window.healingThrough ?? b.window.healingThrough;
   const healing=through==null ? "治疗量" : "治疗量 · ≤"+through+"′";
   for(const [label,key] of [["净资产变化","netWorthDelta"],["英雄伤害","heroDamage"],
@@ -219,6 +223,7 @@ function responsibilityBars(role,scale){
   const metric=(label,value)=>"<span>"+label+"</span> "+value;
   const number=n=>Number.isFinite(n)?Number(n.toFixed(1)):"—";
   const evidence={
+    untraded:["死亡",metric("阵亡前后12秒内己方无击杀",a)],
     deaths:["死亡",metric("每十分钟死亡",number(a))],
     lane:["核心对线劣势",metric("同路核心对线指数",number(a))+" / 100 · <span>低于 50 开始计分</span>"],
     fights:["团战阵亡",metric("相关团战争亡",a)+" · "+metric("被同位置对手击杀",b)],

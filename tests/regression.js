@@ -367,6 +367,30 @@ function roleFixture(){
   return f;
 }
 
+test('9162729788 pattern: one heal cannot replace a losing lane after repeated untraded deaths',()=>{
+  const {run,players}=roleFixture();
+  const p=players[3];
+  for(const q of players.slice(0,5)) Object.assign(q,{hasKills:true,kl:[[12],[209]]});
+  Object.assign(p,{hasDeaths:true,dl:[123,229,373]});
+  run(`const me={player:row.m.players[3],window:{d:3,cross:0}},
+    ctx={opening:true,match:row.m,lane:{advantage:37.43},plays:[{type:1,value:125}]};
+    roleFeatures=()=>({supportPath:200/3,laneResult:39.07,participation:200/3,survival:19});
+    const laneScore=()=>rolePerformance(me,null,null,ctx)`);
+  assert.equal(Math.round(run('laneScore().score')),44);
+  assert.equal(run('laneScore().features.laneLoss.lost'),3);
+  assert.equal(run('Math.round(laneScore().breakdown.reduce((n,x)=>n+x.share,0)*100)'),100);
+  assert.equal(run('ctx.opening=false;Math.round(laneScore().score)'),60);
+  assert.equal(run('ctx.opening=true;me.window.cross=1;Math.round(laneScore().score)'),60);
+  assert.equal(run('me.window.cross=0;ctx.plays[0].recovery=true;laneScore().features.laneLoss'),undefined);
+  run('ctx.plays=[]');
+  players[0].kl=[[120],[235]];
+  assert.equal(run('laneScore().features.laneLoss'),undefined);
+  players[0].kl=[[12],[209]];
+  p.pos=5;
+  assert.ok(run('laneScore().score')<run('ctx.opening=false;laneScore().score'));
+  assert.equal(run('ctx.opening=true;me.player.hasDeaths=false;laneScore().features.laneLoss'),undefined);
+});
+
 test('five shares a strong carry lane only when actually on the same lane',()=>{
   const {players,run}=roleFixture();
   const score=()=>run('tempoFrame(row,10).pairs[4].enemy.role');
@@ -1438,10 +1462,14 @@ test('review omits empty awards and preserves access to phase-leading rates',()=
   assert.match(html,/data-jump="3"/);
   assert.doesNotMatch(html,/背锅位|战场主宰/);
   run('const a={player:{hero:1},window:{gpm:620,xpm:580}},b={player:{hero:2},window:{gpm:590,xpm:650}}');
-  const mirror=run('mirrorStats(a,b,false,"GPM",false,{gpm:620,xpm:750})');
+  const mirror=run('mirrorStats(a,b,false,"opendota",false,{gpm:620,xpm:750})');
   assert.equal(mirror.match(/pace-first/g).length,1);
   assert.match(mirror,/GPM/);
   assert.match(mirror,/XPM/);
+  const fallback=run('a.player.gpm=521;b.player.gpm=457;mirrorStats(a,b,false,"stratz",false,{gpm:521})');
+  assert.match(fallback,/521<.*GPM（全局）.*457</);
+  assert.doesNotMatch(fallback,/净值|620|590|pace-first/);
+  assert.match(run('mirrorStats(a,b,true,"stratz",true)'),/<small>GPM<\/small>/);
 });
 
 test('match detail rates only the final snapshot and handles unavailable gold gaps',()=>{

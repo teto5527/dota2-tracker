@@ -396,7 +396,7 @@ function posHtml(filteredRows){
     return `${heading}<div class="tempo-duel">${playerCell(ally,theirs,lane,opening?left:ally?.rating)}
       <div class="tempo-gap"><b>${label}</b><span>${gap==null?"—":dv(gap)}</span></div>${playerCell(enemy,ours,lane,opening?right:enemy?.rating)}
       <details class="duel-more" data-fold="duel-${esc(selected.id)}-${key}"><summary aria-label="${label} 对位详情">对位详情</summary>
-      ${mirrorStats(ally,enemy,snapshot==="终局" || time===ALL,rateLabel,time===ALL,current.best)}
+      ${mirrorStats(ally,enemy,snapshot==="终局" || time===ALL,selected.m?.src,time===ALL,current.best)}
       <div class="duel-breakdown">${playerDetail(ally)}${playerDetail(enemy)}</div></details></div>`;
   });
   const picker=`<section class="pane tempo-board">
