@@ -76,7 +76,7 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
         return {n:rs.length, label:g.label, refN:g.n, same, pace:paceAt(r, 10), want:me.g[10] / g.g[10] - 1, med:median([3, 1, 2]), med2:median([4, 1, 3, 2])}; })()`);
       console.log('    （幽灵配速：' + JSON.stringify(gi) + '）');
       check('幽灵配速：有参照的比赛能算出和平时的差距', gi && gi.n > 5 && Math.abs(gi.pace - gi.want) < 1e-9 && gi.med === 2 && gi.med2 === 2.5, JSON.stringify(gi));
-      const pi = p.w.eval(`(() => { const rec = S.rows.filter(r => r.an).slice(0, 10).map(r => paceAt(r, 10)).filter(v => v != null); const md = median(rec); const it = insights(S.rows).find(o => /比平时/.test(o.h)); return {n:rec.length, md, h:it && it.h}; })()`);
+      const pi = p.w.eval(`(() => { const rec = overviewMatches(S.rows).filter(r => r.an).map(r => paceAt(r, 10)).filter(v => v != null); const md = median(rec); const it = insights(S.rows).find(o => /比平时/.test(o.h)); return {n:rec.length, md, h:it && it.h}; })()`);
       check('最近前期发育比平时慢时要点里会提示', pi.n < 6 || Math.abs(pi.md) < .07 || pi.h === (pi.md < 0 ? '最近前期发育比平时慢' : '最近前期发育比平时快'), JSON.stringify(pi));
       const tg = p.w.eval(`(() => { const d = document.createElement('div'); d.innerHTML = S.rows.slice(0, 40).map(r => cardHtml(r)).join(''); return [...d.querySelectorAll('.tag.pace')].map(e => e.textContent); })()`);
       check('卡片上标出比平时快或慢', tg.length > 0 && tg.every(t => /^比平时[快慢] \d+%$/.test(t)), JSON.stringify(tg.slice(0, 3)));
