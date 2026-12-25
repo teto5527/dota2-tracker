@@ -296,7 +296,15 @@ function posHtml(filteredRows){
       details.push(dur(Math.floor(e.t))+" · "+(e.type!==1
         ? (e.type===2?"先手控制 ":"跟进控制 ")+who+" · "+esc(hname(e.ally))+" 跟进 · "+(e.value-e.t).toFixed(1)+"s 后击杀"
         : "低血量治疗 "+who+" +"+fmt(e.value)+" · 存活至少 10 秒"));
+      if(e.statusKey) details.push("<span>有益状态</span> · "+esc(e.statusKey.replace(/_/g," "))+" · 同一救援事件");
       if(e.recovery) details.push(esc(hname(e.hero))+" · <span>治疗后 10 秒内参与击杀</span> "+esc(hname(e.recovery)));
+    }
+    const statuses=r.features.beneficialStatuses??[];
+    if(statuses.length){
+      const rows=statuses.map(e=>dur(Math.floor(e.t))+" · "+esc(hname(e.hero))+" · "+
+        esc(e.key.replace(/_/g," "))+" · "+(e.family==="offense"?"战斗转化证据":e.family==="death_prevention"?"极低生命值存活":"战斗存活证据"));
+      facts.push("<details><summary><span>有益状态</span> × "+rows.length+"</summary>"+
+        rows.join("<br>")+"<br><small>战斗结果为间接证据，不代表精确减伤或伤害增益</small></details>");
     }
     if(details.length){
       const summary=["","低血量治疗","先手控制","跟进控制"].map((label,i)=>{
@@ -305,7 +313,7 @@ function posHtml(filteredRows){
       }).filter(Boolean).join(" · ");
       facts.push("<details><summary>"+summary+"</summary>"+details.join("<br>")+"</details>");
     }
-    if(r.teamwork) facts.push((r.playCredit>r.participationCredit?"控制与救援":"参战率 "+Math.round(100*r.kp)+"%")+" · 协作 +"+formatRating(r.teamwork));
+    if(r.teamwork) facts.push((r.playCredit>r.participationCredit?"控制与救援":p.player.pos<=3 && (r.features.statusUnits>0 || plays.some(e=>e.statusKey))?"有益状态":"参战率 "+Math.round(100*r.kp)+"%")+" · 协作 +"+formatRating(r.teamwork));
     if(p.player.pos<=3 && r.comeback?.kills){
       const c=r.comeback,g=c.best;
       facts.push('<span class="comeback-note"><span>逆风击杀</span> '+c.kills+' · <span>追分窗口内击杀</span> '+c.converted+
@@ -438,7 +446,7 @@ function posHtml(filteredRows){
       if(!entry) return "";
       const r=entry.role;
       const why=entry===current.helper
-        ? (r.playCredit>r.participationCredit || (entry.player.pos===4 && r.features.playUnits>=2) ? r.features.counterProtection?"控制与救援":"控制与救援 × "+r.features.plays.length : r.teamwork || (entry.window.a>=8 && r.kp>=.55) ? "参战率 "+(100*r.kp).toFixed(1)+"% · "+entry.window.a+" 助攻" : r.shared>=2 ? "同路 "+esc(hname(r.lane.core))+" 取得优势" : "参与 Gank "+entry.window.cross+" 次")
+        ? (r.playCredit>r.participationCredit || (entry.player.pos===4 && r.features.playUnits>=2) ? r.features.counterProtection?"控制与救援":"控制与救援 × "+(r.features.plays.length+(r.features.beneficialStatuses?.length??0)) : r.teamwork || (entry.window.a>=8 && r.kp>=.55) ? "参战率 "+(100*r.kp).toFixed(1)+"% · "+entry.window.a+" 助攻" : r.shared>=2 ? "同路 "+esc(hname(r.lane.core))+" 取得优势" : "参与 Gank "+entry.window.cross+" 次")
         : "战场分 "+r.battle+" · 英雄伤害 "+fmt(entry.player.hd)+" · 建筑伤害 "+(entry.player.td==null?"—":fmt(entry.player.td));
       return `<details class="role-award"><summary><b>${title}</b>　${team(entry)} · ${name(entry)}</summary>${why} · 表现 ${formatRating(r.performance)}</details>`;
     }).join("")}</div>

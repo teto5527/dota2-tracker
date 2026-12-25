@@ -4,6 +4,41 @@ const MATCH_SCHEMA = 1;
 const numeric = value => Number.isFinite(value) ? value : null;
 const series = values => Array.isArray(values) ? Array.from(values,numeric) : [];
 
+// Status registry describes effects, never score overrides per skill.
+// Windows are conservative evidence horizons, not patch-specific durations.
+const BENEFICIAL_STATUS = Object.freeze({
+  dazzle_shallow_grave:["death_prevention",5,["modifier_dazzle_shallow_grave"]],
+  oracle_false_promise:["protection",5,["modifier_oracle_false_promise"]],
+  abaddon_aphotic_shield:["protection",5,["modifier_abaddon_aphotic_shield"]],
+  lich_frost_shield:["protection",5,["modifier_lich_frost_shield"]],
+  omniknight_repel:["protection",5,["modifier_omniknight_repel"]],
+  treant_living_armor:["protection",5,["modifier_treant_living_armor"]],
+  item_glimmer_cape:["protection",4,["modifier_item_glimmer_cape_fade","modifier_item_glimmer_cape"]],
+  item_pipe:["protection",5,["modifier_item_pipe_barrier"]],
+  item_crimson_guard:["protection",5,["modifier_item_crimson_guard_extra"]],
+  item_force_staff:["escape",2,["modifier_item_forcestaff_active"]],
+  item_hurricane_pike:["escape",2,["modifier_item_hurricane_pike_force_staff"]],
+  ogre_magi_bloodlust:["offense",5,["modifier_ogre_magi_bloodlust"]],
+  magnataur_empower:["offense",5,["modifier_magnataur_empower"]],
+  legion_commander_press_the_attack:["offense",5,["modifier_legion_commander_press_the_attack"]],
+  item_lotus_orb:["unverified",5,["modifier_item_lotus_orb_active"]],
+  item_solar_crest:["protection",5,["modifier_item_solar_crest_armor_addition"]]
+});
+const BENEFICIAL_UNITS={death_prevention:1.5,protection:.5,escape:.5,offense:.5};
+function beneficialDefinition(key){
+  return Object.hasOwn(BENEFICIAL_STATUS,key)?BENEFICIAL_STATUS[key]:null;
+}
+// [application, verification, ally slot, ability/item, evidence, outcome time]
+function validBeneficialEvent(e){
+  if(!Array.isArray(e) || e.length!==6) return false;
+  const [t,end,slot,key,evidence,outcome]=e;
+  const def=beneficialDefinition(key);
+  return !!def && Object.hasOwn(BENEFICIAL_UNITS,def[0]) &&
+    [t,end,outcome].every(Number.isFinite) && t>=0 && end===outcome+10 && outcome>=t &&
+    outcome<=t+def[1] && end<=t+15 && Number.isInteger(slot) &&
+    evidence===(def[0]==="death_prevention"?"critical_hp":def[0]==="offense"?"modifier_conversion":"modifier_survival");
+}
+
 function canonicalTactics(raw){
   if(!raw) return null;
   const rows=(values,length)=>Array.isArray(values) ? values.filter(v=>
@@ -40,6 +75,7 @@ function canonicalPlayer(raw, fixed, heroKey){
       Object.values(raw.damage10).every(v=>Number.isFinite(v) && v>=0) ? {damage10:{...raw.damage10}} : {}),
     ...(Array.isArray(raw.laneHits)?{laneHits:raw.laneHits.filter(h=>Array.isArray(h) &&
       [1,3].includes(h[0]) && h[1]===raw.slot && Number.isInteger(h[2]) && Number.isFinite(h[3]) && h[3]>0 && Number.isInteger(h[4]) && h[4]>=0 && h[4]<5)}:{}),
+    ...(Array.isArray(raw.beneficialEvents)?{beneficialEvents:raw.beneficialEvents.filter(validBeneficialEvent).map(e=>e.slice())}:{}),
     ...(Array.isArray(raw.supportEvents)?{supportEvents:raw.supportEvents.filter(x=>Array.isArray(x) &&
       Number.isFinite(x[0]) && x[0]>=0 && [1,2,3].includes(x[1]) && Number.isInteger(x[2]) &&
       Number.isFinite(x[3]) && (x[1]===1 || Number.isInteger(x[4])))

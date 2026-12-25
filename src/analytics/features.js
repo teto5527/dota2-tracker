@@ -271,7 +271,7 @@ function frontlineImpact(match,p){
   return {events,wins,credit:wins>=2 ? Math.min(.35,.1*wins)*wins/events.length : 0};
 }
 
-function supportProtection(match,p,plays,start,end){
+function supportProtection(match,p,plays,start,end,statuses=[]){
   if(![4,5].includes(p.pos) || p.positionConfidence==="low" || !p.counters?.length) return null;
   const events=[];
   for(const [t,enemy,slot,stopped] of [...p.counters].sort((a,b)=>a[0]-b[0])){
@@ -284,7 +284,8 @@ function supportProtection(match,p,plays,start,end){
     if(!stopped && !killed) continue;
     const existing=plays.filter(e=>Math.abs(e.t-t)<10 &&
       (e.type===1 ? e.hero===core.hero : e.hero===attacker.hero));
-    const units=Math.max(0,(killed?.75:.25)-existing.reduce((n,e)=>n+supportPlayUnits(e),0));
+    const statusUnits=statuses.filter(e=>e.family!=="offense" && e.hero===core.hero && Math.abs(e.t-t)<10).reduce((n,e)=>n+e.units,0);
+    const units=Math.max(0,(killed?.75:.25)-existing.reduce((n,e)=>n+supportPlayUnits(e),0)-statusUnits);
     events.push({t,core:core.hero,attacker:attacker.hero,killed,units});
   }
   return events.length?{events,units:Math.min(2,events.reduce((n,e)=>n+e.units,0))}:null;
@@ -402,8 +403,10 @@ function roleFeatures(entry,rival,frame,context){
   const credited=lane.presence && rawLane>50 ? 50+(rawLane-50)*lane.presence.credit : rawLane;
   const laneTrade=context.opening && pos>=4 ? lane.trading?.score??null : null;
   const laneResult=credited==null?null:roleClamp(credited+(laneTrade==null?lane.trading?.adjustment??0:0));
-  const protection=final?supportProtection(context.match,entry.player,context.plays??[],0,context.end):null;
-  const playUnits=(context.plays??[]).reduce((n,e)=>n+supportPlayUnits(e),0)+(protection?.units??0);
+  const statuses=beneficialStatusPlays(context.match,entry.player,context.start,context.end,context.plays??[]);
+  const protection=final?supportProtection(context.match,entry.player,context.plays??[],0,context.end,statuses):null;
+  const statusUnits=statuses.reduce((n,e)=>n+e.units,0);
+  const playUnits=statusUnits+(context.plays??[]).reduce((n,e)=>n+supportPlayUnits(e),0)+(protection?.units??0);
   // Only the role path changes. Do not award the same control as damage.
   // Efficient damage can corroborate follow-up control, without unlocking
   // the path on damage or participation alone.
@@ -415,12 +418,15 @@ function roleFeatures(entry,rival,frame,context){
   const impact=outcomes ? 100*Math.min(1,outcomes.count/6)*
     (1-Math.exp(-(2+pressure)*outcomes.units/Math.max(1,period)))*Math.min(1,outcomes.score/65)*Math.min(1,outcomes.stages/3) : aggregate?.score??null;
   // A heal without subsequent combat evidence is weaker than an opening disable.
-  const units=(context.plays??[]).reduce((n,e)=>n+(e.type===1 && !e.recovery && !e.rescue ? .25 : supportPlayUnits(e)),0)+(protection?.units??0);
+  const baseUnits=(context.plays??[]).reduce((n,e)=>n+(e.type===1 && !e.recovery && !e.rescue ? Math.max(.25,e.statusUnits??0) : supportPlayUnits(e)),0)+(protection?.units??0);
+  const units=statusUnits+baseUnits;
   const actionScore=pos>=4 && units>0 && entry.player.positionConfidence!=="low"
     ? 100*units/(units+1.25*period) : null;
   // Sustained, verified setups are stronger evidence than estimated rotations.
   // A weak aggregate alone cannot dilute directly observed actions.
-  const direct=weighted([[roam,1],[actionScore,1]]);
+  const directWithStatus=weighted([[roam,1],[actionScore,1]]);
+  const directBeforeStatus=statusUnits>0 ? weighted([[roam,1],[baseUnits>0 && pos>=4 && entry.player.positionConfidence!=="low" ? 100*baseUnits/(baseUnits+1.25*period):null,1]]) : null;
+  const direct=directBeforeStatus==null?directWithStatus:Math.max(directBeforeStatus,directWithStatus??0);
   // On hard supports the aggregate stun count also informs utility. Only
   // extend action credit with evidence of positive teamfight conversions.
   const confirmation=pos===5 && aggregate ? Math.min(1,aggregate.converted/3) : 1;
@@ -462,7 +468,7 @@ function roleFeatures(entry,rival,frame,context){
   const controlWeight=pos!==4 || impact==null ? 0 : roleClamp((impact-75)*4)/100;
   const farmRelief=fights ? sharedFarmRelief(entry,rival,frame.ranked,rawFarm,fights) : 0;
   const farm=rawFarm==null ? null : rawFarm+farmRelief;
-  return {rawFarm,farmRelief,leverage,counterProtection:protection,frontline,rawParticipation,midConversion,baseInitiative,outcomes,aggregate,impact,damageShare:total>0?damageShare:null,controlWeight,controlPath:actionScore,phaseDamage,response,supportCare,careConfidence,effectiveHealing,playUnits,trades,fights,fightOutput:fights?.score??null,utility,laneTrade,initiative,farm,teamKills,killParticipation,participation,survival,roam,damage,tower,laneResult,supportPath,
+  return {rawFarm,farmRelief,leverage,counterProtection:protection,frontline,rawParticipation,midConversion,baseInitiative,outcomes,aggregate,impact,damageShare:total>0?damageShare:null,controlWeight,controlPath:actionScore,phaseDamage,response,supportCare,careConfidence,effectiveHealing,playUnits,statusUnits,beneficialStatuses:statuses,trades,fights,fightOutput:fights?.score??null,utility,laneTrade,initiative,farm,teamKills,killParticipation,participation,survival,roam,damage,tower,laneResult,supportPath,
     advantage:lane.advantage??null,denial:lane.denial??null,tempo:w.score,pressure:100-v.score};
 }
 
@@ -686,6 +692,33 @@ function recoveryTarget(match,target,t){
   return null;
 }
 
+function statusMatchesHeal(e,t,slot){
+  if(!validBeneficialEvent(e) || e[2]!==slot) return false;
+  const family=beneficialDefinition(e[3])[0];
+  return family==="death_prevention" ? e[0]<=t && t-e[0]<=5 && e[5]<=t :
+    family!=="offense" && Math.abs(t-e[5])<=5;
+}
+
+// Existing healing/control paths retain their shape. Status-only evidence
+// is separate so it cannot be mistaken for an enemy disable elsewhere.
+function beneficialStatusPlays(match,p,start,end,plays=[]){
+  const seen=new Set(),out=[];
+  for(const e of p.beneficialEvents??[]){
+    if(!validBeneficialEvent(e)) continue;
+    const [t,verified,slot,key,evidence,outcome]=e;
+    const target=match.players.find(q=>q.slot===slot);
+    if(!target || target===p || target.rad!==p.rad || verified>end || (start && verified<=start)) continue;
+    const family=beneficialDefinition(key)[0],id=slot+"/"+t+"/"+family;
+    if(seen.has(id)) continue;
+    seen.add(id);
+    // A recovery or rescue already credited in the healing path is not
+    // a second utility play for the same beneficiary and outcome.
+    if((p.supportEvents??[]).some(h=>h[1]===1 && h[3]>=100 && statusMatchesHeal(e,h[0],h[2]))) continue;
+    out.push({t,end:verified,hero:target.hero,key,family,evidence,units:BENEFICIAL_UNITS[family]});
+  }
+  return out;
+}
+
 function supportPlays(match,p,end){
   if(!Array.isArray(p.supportEvents)) return [];
   const seen=new Set(),plays=[];
@@ -698,8 +731,11 @@ function supportPlays(match,p,end){
     }else if(type!==1 || target.rad!==p.rad || value<100 || t+10>end) continue;
     seen.add(key);
     const recovery=type===1 ? recoveryTarget(match,target,t) : null;
-    const rescue=type===1 && Number.isFinite(grave) && grave<=t && t-grave<=5;
-    plays.push({t,type,hero:target.hero,value,ally:type!==1?follow.hero:null,...(recovery?{recovery}:{}),...(rescue?{rescue:"grave",cast:grave}:{})});
+    const status=type===1 ? (p.beneficialEvents??[]).find(e=>statusMatchesHeal(e,t,slot) && e[1]<=end):null;
+    const family=status?beneficialDefinition(status[3])[0]:null;
+    // Legacy caches encoded critical-HP rescue as a sixth heal field.
+    const rescue=type===1 && (family==="death_prevention" || (Number.isFinite(grave) && grave<=t && t-grave<=5));
+    plays.push({t,type,hero:target.hero,value,ally:type!==1?follow.hero:null,...(recovery?{recovery}:{}),...(rescue?{rescue:"death_prevention",cast:status?.[0]??grave}:{}),...(status?{statusKey:status[3],statusUnits:BENEFICIAL_UNITS[family]}:{})});
   }
   return plays;
 }

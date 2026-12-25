@@ -534,7 +534,10 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
         ? Math.min(2,Math.round(1+(kp-.55)*5)) : 0;
       const exchange=full && p.pos>=4 && p.positionConfidence!=="low" ? supportExchange(metrics.features) : null;
       if(exchange?.events.length) metrics.features.exchange=exchange;
-      const teamwork=Math.max(participationCredit,playCredit);
+      // Core players use the existing bounded teamwork adjustment; supports
+      // already receive status evidence through their utility/action path.
+      const statusCredit=full && p.pos<=3 && p.positionConfidence!=="low" ? Math.min(2,(metrics.features.statusUnits??0)+plays.reduce((n,e)=>n+(e.statusUnits??0),0)) : 0;
+      const teamwork=Math.max(participationCredit,playCredit,statusCredit);
       const phaseWeight=metrics.score==null?1:phaseScore==null?0:mix;
       const base=metrics.score==null ? phaseScore : phaseScore==null ? metrics.score :
         metrics.score*(1-mix)+phaseScore*mix;

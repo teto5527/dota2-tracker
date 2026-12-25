@@ -3983,7 +3983,7 @@ test('grave and observed healing form one rescue sequence, never self-healing or
     return supportPlays({players:ps},ps[0],1800);
   }`);
   assert.equal(run('rescue().length'),1);
-  assert.equal(run('rescue()[0].rescue'),'grave');
+  assert.equal(run('rescue()[0].rescue'),'death_prevention');
   assert.equal(run('rescue()[0].value'),111);
   assert.equal(run('supportPlayUnits(rescue()[0])'),1.5);
   assert.equal(run('rescue({cast:false})[0].rescue'),undefined);
@@ -4011,7 +4011,53 @@ test('local 9164779989 replay identifies Dazzle saving Legion at 12:56 once',t=>
     return supportPlays(m,m.players.find(p=>p.hero===50),m.dur)
       .filter(p=>p.hero===104 && p.t>=775 && p.t<780)})()`);
   assert.equal(plays.length,1);
-  assert.equal(plays[0].rescue,'grave');
+  assert.equal(plays[0].rescue,'death_prevention');
   assert.equal(plays[0].cast,775);
   assert.equal(plays[0].value,111);
+});
+
+test('beneficial status registry evaluates allied abilities and items using shared evidence rules',()=>{
+  const {run}=environment();
+  run(`function statusCase(key="item_glimmer_cape",modifier="modifier_item_glimmer_cape",options={}){
+    const ps=Array.from({length:10},(_,i)=>({pid:i,slot:i,rad:i<5,hero:i+1,d:0,dl:[]}));
+    const target=options.self?0:options.enemy?5:1;
+    if(options.death){ps[target].d=1;ps[target].dl=[108];}
+    const statuses=options.castOnly?[]:[[100,2,0,target,modifier],[100,2,0,target,modifier]];
+    if(options.removed) statuses.push([100.1,3,0,target,modifier]);
+    if(options.overlap) statuses.push([100,2,2,target,modifier]);
+    const exchanges=options.noPressure?[]:[[99,0,6,target,300,400],[101,0,6,target,350,50]];
+    if(options.heal) exchanges.push([101.1,1,0,target,150,200]);
+    if(options.offense){exchanges.push([102,0,target,5,200,10]);ps[5].d=1;ps[5].dl=[103];}
+    replaySupportEvents({players:ps,dur:1800,actions:[[100,0,key,target,key.startsWith("item_")?6:5]],statuses,exchanges,kills:[]},ps,new Map(ps.map(q=>[q.pid,q])));
+    const m={players:ps};
+    return {ps,events:ps[0].beneficialEvents??[],units:beneficialStatusPlays(m,ps[0],0,1800,supportPlays(m,ps[0],1800)),plays:supportPlays(m,ps[0],1800),early:beneficialStatusPlays(m,ps[0],0,105)};
+  }`);
+  assert.equal(run('statusCase().events.length'),1);
+  assert.equal(run('statusCase().units[0].units'),.5);
+  assert.equal(run('statusCase().early.length'),0);
+  assert.equal(run('statusCase("abaddon_aphotic_shield","modifier_abaddon_aphotic_shield").units[0].family'),'protection');
+  assert.equal(run('statusCase("ogre_magi_bloodlust","modifier_ogre_magi_bloodlust",{offense:true}).units[0].family'),'offense');
+  assert.equal(run('statusCase("ogre_magi_bloodlust","modifier_ogre_magi_bloodlust").events.length'),0);
+  for(const option of ['castOnly','noPressure','death','self','enemy','removed','overlap'])
+    assert.equal(run(`statusCase(undefined,undefined,{${option}:true}).events.length`),0,option);
+  assert.equal(run('statusCase("item_lotus_orb","modifier_item_lotus_orb_active").events.length'),0);
+  assert.equal(run('statusCase("unknown_item","modifier_unknown_item").events.length'),0);
+  assert.equal(run('statusCase(undefined,undefined,{heal:true}).units.length'),0);
+  assert.equal(run('statusCase(undefined,undefined,{heal:true}).plays[0].statusUnits'),.5);
+  assert.equal(run('validBeneficialEvent([100,111,1,"item_glimmer_cape","modifier_survival",101])'),true);
+  assert.equal(run('validBeneficialEvent([100,101,1,"item_glimmer_cape","modifier_survival",101])'),false);
+  assert.equal(run('validBeneficialEvent([100,111,1,"item_glimmer_cape","critical_hp",101])'),false);
+});
+
+test('beneficial status escape needs confirmed application and actual cessation of pressure',()=>{
+  const {run}=environment();
+  run(`function escapeCase(chased){
+    const ps=Array.from({length:10},(_,i)=>({pid:i,slot:i,rad:i<5,hero:i+1,d:0,dl:[]}));
+    const exchanges=[[99,0,5,1,300,150]];
+    if(chased) exchanges.push([103,0,5,1,100,50]);
+    replaySupportEvents({players:ps,dur:1800,actions:[],statuses:[[100,2,0,1,"modifier_item_forcestaff_active"]],exchanges,kills:[]},ps,new Map(ps.map(q=>[q.pid,q])));
+    return beneficialStatusPlays({players:ps},ps[0],0,1800);
+  }`);
+  assert.equal(run('escapeCase(false)[0].family'),'escape');
+  assert.equal(run('escapeCase(true).length'),0);
 });
