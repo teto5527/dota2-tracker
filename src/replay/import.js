@@ -247,7 +247,7 @@ function reconcileKills(events,players,states){
 async function parseDemo(file, onPct, detailed=false){
   const parser = new D.Parser();
   const history = [], per = new Map(), kills = [], ga = [], xa = [], actions=[];
-  const laneSamples=[],laneHits=[],exchanges=[],farmLog=[];
+  const laneSamples=[],laneHits=[],exchanges=[],farmLog=[],statuses=[];
   let nextAssist = -Infinity;
   let nextActivity = 30, nextCoach = 0, info = null, nextMin = 0, nextPos = 60, lastPct = -1;
   const P = pid => { if(!per.has(pid)) per.set(pid, { killWindows: [], assistWindows: [], kda: [], hdt: [], levels: [], g: [], x: [], lht: [], dnt: [], pos: { top: 0, mid: 0, bot: 0, jng: 0, base: 0 } }); return per.get(pid); };
@@ -417,9 +417,17 @@ async function parseDemo(file, onPct, detailed=false){
   parser.registerPostInterceptor(D.InterceptorStage.MESSAGE_PACKET, (dp, mp) => {
     if(!detailed && mp.is(D.MessagePacketType.DOTA_UM_COMBAT_LOG_DATA_HLTV)){
       const e=mp.data;
-      if(!e || ![0,1,2,4,5,6].includes(e.type) || !e.isAttackerHero || e.isAttackerIllusion) return;
+      if(!e || ![0,1,2,3,4,5,6].includes(e.type) || !e.isAttackerHero || e.isAttackerIllusion) return;
       const demo=parser.getDemo(),t=clock(demo);
       if(e.type===4 && !(Number.isFinite(t) && t>=0 && t<600 && !e.isTargetHero && e.attackerTeam!==e.targetTeam)) return;
+      if(e.type===2 || e.type===3){
+        const table=demo.stringTableContainer.getByType(D.StringTableType.COMBAT_LOG_NAMES);
+        const name=id=>Number.isInteger(id)?table?.getEntryById(id)?.key:null;
+        const actor=name(e.attackerName),target=name(e.targetName),modifier=name(e.inflictorName);
+        if(Number.isFinite(t) && t>=0 && e.isTargetHero && !e.isTargetIllusion && actor && target && actor!==target && modifier)
+          statuses.push([Math.round(t*100)/100,e.type,actor,target,modifier]);
+        if(e.type===3) return;
+      }
       if(e.type<=2 && !(Number.isFinite(t) && t>=0 && e.isTargetHero && !e.isTargetIllusion &&
         (e.type===2 ? e.stunDuration>0 : e.value>0) && !e.healFromRegen && !e.healFromLifesteal)) return;
       const table=demo.stringTableContainer.getByType(D.StringTableType.COMBAT_LOG_NAMES);
@@ -470,7 +478,7 @@ async function parseDemo(file, onPct, detailed=false){
       items, nt, nwt:o.nwt,tdt:o.tdt,healt:o.healt,heal:q.d?.m_fHealing, siege:o.siege, activity:o.activity, laneTrace:o.laneTrace, conduct:o.conduct, wardNear:o.wardNear, coach:o.coach, assistWindows:o.assistWindows, kda: o.kda, hdt:o.hdt, levels:o.levels, g: o.g, x: o.x, lht: o.lht, dnt: o.dnt, pos: o.pos });
   }
   reconcileKills(kills,out.players,per);
-  if(!detailed){ replayMovement(out.players,per,kills); out.actions=actions; out.laneSamples=laneSamples; out.laneHits=laneHits; out.exchanges=exchanges; out.farmLog=farmLog; }
+  if(!detailed){ replayMovement(out.players,per,kills); out.actions=actions; out.laneSamples=laneSamples; out.laneHits=laneHits; out.exchanges=exchanges; out.statuses=statuses; out.farmLog=farmLog; }
   await parser.dispose();
   return out;
 }`;

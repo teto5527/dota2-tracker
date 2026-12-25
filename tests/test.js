@@ -56,10 +56,8 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
     check('读取比赛列表', /共 40 场/.test(p.text('#status')), p.text('#status'));
     check('页面显示版本号', p.text('.verline').includes('v' + fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8').trim()));
     {
-      const pane = p.$$('section.pane').find(e => e.textContent.trim().startsWith('走势'));
-      check('概览有走势和对比', !!pane && pane.querySelectorAll('.tchip').length >= 2 && !!pane.querySelector('svg polyline'), pane ? pane.textContent.slice(0, 80) : '没有走势');
-      const wr = p.w.eval('(() => { const l = filtered().slice(0, 25); return Math.round(l.filter(r => r.win).length / l.length * 100); })()');
-      check('走势里的最近 25 场胜率正确', pane && pane.querySelector('.tchip b').textContent === wr + '%', wr);
+      check('No standalone trends/MMR pane', !p.$$('.pane .ph h3').some(e => /^(走势|Trends|MMR trend)$/.test(e.textContent.trim())) && !p.$('.mmr-import'));
+      check('Lane economic chart retained', p.$$('section.pane svg[aria-label]').some(e => e.getAttribute('aria-label').includes('经济差走势')));
     }
     check('概览小地图有沿路流动的能量和开场动画', p.$$('.mapwrap .map.big .flow').length >= 2 && !!p.$('.mapwrap .map.big .pulse'));
     check('大数字滚动结束后显示实际值', /^\d+%$/.test(p.text('.pf-stat b')) && p.text('.pf-stat b') === Math.round(p.w.eval('S.rows.filter(r => r.win).length / S.rows.length * 100')) + '%', p.text('.pf-stat b'));
@@ -78,7 +76,7 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
         return {n:rs.length, label:g.label, refN:g.n, same, pace:paceAt(r, 10), want:me.g[10] / g.g[10] - 1, med:median([3, 1, 2]), med2:median([4, 1, 3, 2])}; })()`);
       console.log('    （幽灵配速：' + JSON.stringify(gi) + '）');
       check('幽灵配速：有参照的比赛能算出和平时的差距', gi && gi.n > 5 && Math.abs(gi.pace - gi.want) < 1e-9 && gi.med === 2 && gi.med2 === 2.5, JSON.stringify(gi));
-      const pi = p.w.eval(`(() => { const rec = S.rows.filter(r => r.an).slice(0, 10).map(r => paceAt(r, 10)).filter(v => v != null); const md = median(rec); const it = insights(S.rows).find(o => /比平时/.test(o.h)); return {n:rec.length, md, h:it && it.h}; })()`);
+      const pi = p.w.eval(`(() => { const rec = overviewMatches(S.rows).filter(r => r.an).map(r => paceAt(r, 10)).filter(v => v != null); const md = median(rec); const it = insights(S.rows).find(o => /比平时/.test(o.h)); return {n:rec.length, md, h:it && it.h}; })()`);
       check('最近前期发育比平时慢时要点里会提示', pi.n < 6 || Math.abs(pi.md) < .07 || pi.h === (pi.md < 0 ? '最近前期发育比平时慢' : '最近前期发育比平时快'), JSON.stringify(pi));
       const tg = p.w.eval(`(() => { const d = document.createElement('div'); d.innerHTML = S.rows.slice(0, 40).map(r => cardHtml(r)).join(''); return [...d.querySelectorAll('.tag.pace')].map(e => e.textContent); })()`);
       check('卡片上标出比平时快或慢', tg.length > 0 && tg.every(t => /^比平时[快慢] \d+%$/.test(t)), JSON.stringify(tg.slice(0, 3)));
@@ -296,11 +294,17 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
     await ready(p);
     check('补充了 STRATZ 数据', p.w.eval('S.rows.filter(r => r.m && r.m.src === "stratz").length') > 0);
     await p.click('[data-tab="matches"]');
+    // Source badge is deliberately hidden in full-match mode; select opening view.
+    await p.click('[data-t="10"]');
+    check('Rank shows on match cards from summary without Steam login', p.$$('.match-rank[data-rank-source="average"]').some(e => e.dataset.rank === '73'));
     check('比赛行标出 STRATZ 来源', p.$$('.tag.src').some(e => e.textContent === 'STRATZ'));
     check('不支持的字段会自动退回', p.w.__sz.lhErr === 1, p.w.__sz.lhErr);
     const card = p.$$('.mr').find(c => c.querySelector('.tag.src'));
-    card.click(); await wait(30);
-    check('STRATZ 比赛详情没有异常数值', !p.broken(), p.broken());
+    if(card) card.click(); await wait(30);
+    check('STRATZ 比赛详情没有异常数值', !!card && !p.broken(), p.broken());
+    await p.click('[data-density]');
+    check('Compact list renders public rank medal', p.$$('.compact-game .match-rank[data-rank-source="average"]').some(e=>e.dataset.rank==='73'));
+    await p.click('[data-density]');
     check('没有脚本错误', p.errs.length === 0, p.errs.join('; '));
   }
   {

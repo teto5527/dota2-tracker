@@ -1,8 +1,61 @@
+// Average rank tier is a medal code, not an MMR value.
+function validAverageRank(v){return Number.isFinite(v) && v>=11 && v<=80?v:null;}
+function validMedal(v){return Number.isInteger(v) && (v===80 || (v>=11 && v<=75 && v%10>=1 && v%10<=5));}
+function matchMedal(row){
+  const match=row.m??row.scoreboard;
+  const average=validAverageRank(row.averageRank)??validAverageRank(match?.averageRank)??validAverageRank(row.scoreboard?.averageRank);
+  if(average!=null){
+    const codes=[80,...Array.from({length:7},(_,i)=>Array.from({length:5},(_,j)=>(i+1)*10+j+1)).flat()];
+    return {tier:codes.sort((a,b)=>Math.abs(a-average)-Math.abs(b-average)||a-b)[0],source:"average",count:null};
+  }
+  const knownPlayers=m=>(m?.players??[]).filter(p=>validMedal(p.rank));
+  const eligible=ps=>ps.length>=6 && [true,false].every(rad=>ps.filter(p=>p.rad===rad).length>=3);
+  const primary=knownPlayers(match), secondary=knownPlayers(row.scoreboard);
+  const known=eligible(primary)?primary:secondary;
+  if(!eligible(known)) return null;
+  const sorted=known.map(p=>p.rank).sort((a,b)=>a-b);
+  return {tier:sorted[Math.floor((sorted.length-1)/2)],source:"median",count:known.length};
+}
 // Persist the compact v1 field names used by existing exports.
 // Event absence is distinct from a present but empty event stream.
 const MATCH_SCHEMA = 1;
 const numeric = value => Number.isFinite(value) ? value : null;
 const series = values => Array.isArray(values) ? Array.from(values,numeric) : [];
+
+// Status registry describes effects, never score overrides per skill.
+// Windows are conservative evidence horizons, not patch-specific durations.
+const BENEFICIAL_STATUS = Object.freeze({
+  dazzle_shallow_grave:["death_prevention",5,["modifier_dazzle_shallow_grave"]],
+  oracle_false_promise:["protection",5,["modifier_oracle_false_promise"]],
+  abaddon_aphotic_shield:["protection",5,["modifier_abaddon_aphotic_shield"]],
+  lich_frost_shield:["protection",5,["modifier_lich_frost_shield"]],
+  omniknight_repel:["protection",5,["modifier_omniknight_repel"]],
+  treant_living_armor:["protection",5,["modifier_treant_living_armor"]],
+  item_glimmer_cape:["protection",4,["modifier_item_glimmer_cape_fade","modifier_item_glimmer_cape"]],
+  item_pipe:["protection",5,["modifier_item_pipe_barrier"]],
+  item_crimson_guard:["protection",5,["modifier_item_crimson_guard_extra"]],
+  item_force_staff:["escape",2,["modifier_item_forcestaff_active"]],
+  item_hurricane_pike:["escape",2,["modifier_item_hurricane_pike_force_staff"]],
+  ogre_magi_bloodlust:["offense",5,["modifier_ogre_magi_bloodlust"]],
+  magnataur_empower:["offense",5,["modifier_magnataur_empower"]],
+  legion_commander_press_the_attack:["offense",5,["modifier_legion_commander_press_the_attack"]],
+  item_lotus_orb:["unverified",5,["modifier_item_lotus_orb_active"]],
+  item_solar_crest:["protection",5,["modifier_item_solar_crest_armor_addition"]]
+});
+const BENEFICIAL_UNITS={death_prevention:1.5,protection:.5,escape:.5,offense:.5};
+function beneficialDefinition(key){
+  return Object.hasOwn(BENEFICIAL_STATUS,key)?BENEFICIAL_STATUS[key]:null;
+}
+// [application, verification, ally slot, ability/item, evidence, outcome time]
+function validBeneficialEvent(e){
+  if(!Array.isArray(e) || e.length!==6) return false;
+  const [t,end,slot,key,evidence,outcome]=e;
+  const def=beneficialDefinition(key);
+  return !!def && Object.hasOwn(BENEFICIAL_UNITS,def[0]) &&
+    [t,end,outcome].every(Number.isFinite) && t>=0 && end===outcome+10 && outcome>=t &&
+    outcome<=t+def[1] && end<=t+15 && Number.isInteger(slot) &&
+    evidence===(def[0]==="death_prevention"?"critical_hp":def[0]==="offense"?"modifier_conversion":"modifier_survival");
+}
 
 function canonicalTactics(raw){
   if(!raw) return null;
@@ -40,9 +93,11 @@ function canonicalPlayer(raw, fixed, heroKey){
       Object.values(raw.damage10).every(v=>Number.isFinite(v) && v>=0) ? {damage10:{...raw.damage10}} : {}),
     ...(Array.isArray(raw.laneHits)?{laneHits:raw.laneHits.filter(h=>Array.isArray(h) &&
       [1,3].includes(h[0]) && h[1]===raw.slot && Number.isInteger(h[2]) && Number.isFinite(h[3]) && h[3]>0 && Number.isInteger(h[4]) && h[4]>=0 && h[4]<5)}:{}),
+    ...(Array.isArray(raw.beneficialEvents)?{beneficialEvents:raw.beneficialEvents.filter(validBeneficialEvent).map(e=>e.slice())}:{}),
     ...(Array.isArray(raw.supportEvents)?{supportEvents:raw.supportEvents.filter(x=>Array.isArray(x) &&
       Number.isFinite(x[0]) && x[0]>=0 && [1,2,3].includes(x[1]) && Number.isInteger(x[2]) &&
-      Number.isFinite(x[3]) && (x[1]===1 || Number.isInteger(x[4])))}:{}),
+      Number.isFinite(x[3]) && (x[1]===1 || Number.isInteger(x[4])))
+      .map(x=>x[1]===1 && Number.isFinite(x[5]) && x[5]<=x[0] && x[0]-x[5]<=5 ? x.slice(0,6):x.slice(0,5))}:{}),
     ...(Array.isArray(raw.counters)?{counters:raw.counters.filter(x=>Array.isArray(x) && x.length===4 &&
       Number.isFinite(x[0]) && x[0]>=0 && Number.isInteger(x[1]) && Number.isInteger(x[2]) && typeof x[3]==="boolean")}:{}),
     ...(Array.isArray(raw.wardKills)?{wardKills:raw.wardKills.filter(x=>Array.isArray(x) && x.length===2 &&
@@ -90,6 +145,9 @@ function canonicalPlayer(raw, fixed, heroKey){
     g:series(raw.g), x:series(raw.x), lht:series(raw.lht), dnt:series(raw.dnt),
     hdt:series(raw.hdt), levels:series(raw.levels),
     phaseData:raw.phaseData===true,nwt:series(raw.nwt),tdt:series(raw.tdt),healt:series(raw.healt),heal:numeric(raw.heal),
+    ...(Number.isFinite(raw.allyHeal) && raw.allyHeal>=0 ? {allyHeal:raw.allyHeal}:{}),
+    ...(Number.isFinite(raw.reportedSelfHeal) && raw.reportedSelfHeal>=0 ? {reportedSelfHeal:raw.reportedSelfHeal}:{}),
+    ...(Number.isFinite(raw.reportedHeal) && raw.reportedHeal>=0 ? {reportedHeal:raw.reportedHeal}:{}),
     deathLoss:series(raw.deathLoss),
     lossTimes:Array.isArray(raw.lossTimes) && raw.lossTimes.every(Number.isFinite) ? [...raw.lossTimes] : null,
     assistTimes:Array.isArray(raw.assistTimes) && raw.assistTimes.length===raw.a &&
@@ -123,6 +181,7 @@ function canonicalMatch(raw, source, heroKey=()=>""){
     schemaVersion:MATCH_SCHEMA, src:source, id:raw.id, start:raw.start ?? null, dur:raw.dur ?? 0,
     mode:raw.mode ?? null, lobby:raw.lobby ?? null, rw:!!raw.rw, winnerKnown:raw.winnerKnown ?? (typeof raw.rw==="boolean"), parsed:!!raw.parsed,
     radiantScore:numeric(raw.radiantScore),direScore:numeric(raw.direScore),
+    averageRank:validAverageRank(raw.averageRank),
     ga:series(raw.ga), xa:series(raw.xa),
     players:raw.players.map(p=>canonicalPlayer(p,raw.fixedPos,heroKey))
   };

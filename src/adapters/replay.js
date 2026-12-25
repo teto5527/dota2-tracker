@@ -140,6 +140,90 @@ function adaptReplay(res, base, row, file, heroKey, itemId){
   return fuseMatches(replay,adaptOpenDota(base,heroKey)) ?? replay;
 }
 
+// A cast is not a contribution. Only specific, corroborated outcomes
+// qualify; missing telemetry stays missing rather than becoming zero output.
+function replayBeneficialStatuses(res,players,byName,targets){
+  const modifiers=new Map();
+  for(const [key,def] of Object.entries(BENEFICIAL_STATUS))
+    for(const modifier of def[2]) modifiers.set(modifier,key);
+  const apps=[],removals=new Map();
+  const add=(t,actor,target,key,observed)=>{
+    const p=byName.get(actor),ally=byName.get(target),def=beneficialDefinition(key);
+    if(!p || !ally || p===ally || p.rad!==ally.rad || !def ||
+       !Object.hasOwn(BENEFICIAL_UNITS,def[0]) || !Number.isFinite(t) || t<0 || t>res.dur) return;
+    apps.push({t,p,ally,key,def,observed});
+  };
+  for(const [t,type,actor,target,modifier] of res.statuses??[]){
+    const key=modifiers.get(modifier);
+    if(!key || !Number.isFinite(t)) continue;
+    if(type===2) add(t,actor,target,key,true);
+    if(type===3){
+      const id=[actor,target,key].join("/");
+      if(!removals.has(id)) removals.set(id,[]);
+      removals.get(id).push(t);
+    }
+  }
+  // Older replay exports have no modifiers. The critical-HP family
+  // can still be corroborated by a targeted cast and subsequent HP=1.
+  for(const [t,actor,key,target,type] of res.actions??[]){
+    if([5,6].includes(type) && beneficialDefinition(key)?.[0]==="death_prevention" &&
+       !apps.some(a=>a.p===byName.get(actor) && a.ally===byName.get(target) &&
+         a.key===key && Math.abs(a.t-t)<=.5)) add(t,actor,target,key,false);
+  }
+  const names=new Map([...byName].map(([name,p])=>[p,name]));
+  const candidates=[];
+  for(const a of apps){
+    const {t,p,ally,key,def,observed}=a, [family,horizon]=def;
+    const removed=(removals.get([names.get(p),names.get(ally),key].join("/"))??[])
+      .filter(x=>x>=t).sort((x,y)=>x-y)[0];
+    const until=Math.min(t+horizon,removed??Infinity);
+    const incoming=targets.get(ally).filter(h=>h.type===0);
+    const hits=incoming.filter(h=>h.t>=t && h.t<=until);
+    const threat=incoming.filter(h=>h.t>=t-3 && h.t<=until);
+    let outcome=null,evidence=null,end=null;
+    if(family==="death_prevention"){
+      outcome=hits.find(h=>h.hp===1)?.t;
+      evidence="critical_hp";
+    }else if(observed && (family==="protection" || family==="escape")){
+      const pressure=threat.reduce((n,h)=>n+h.value,0);
+      // Protection needs incoming combat while active. Escape needs
+      // pre-existing pressure and no further hits after application.
+      if(pressure>=250 && (family==="protection"?hits.length>0:
+          threat.some(h=>h.t<t) && !incoming.some(h=>h.t>t+1 && h.t<=t+5)))
+        outcome=family==="protection"?hits.at(-1).t:t;
+      evidence="modifier_survival";
+    }else if(observed && family==="offense"){
+      for(const foe of players.filter(q=>q.rad!==ally.rad)){
+        const damage=targets.get(foe).filter(h=>h.type===0 && h.a===ally && h.t>=t && h.t<=until);
+        const death=(foe.dl??[]).find(x=>x>=t && x<=until && damage.some(h=>h.t<=x));
+        if(Number.isFinite(death) && damage.reduce((n,h)=>n+h.value,0)>=150)
+          outcome=outcome==null?death:Math.min(death,outcome);
+      }
+      evidence="modifier_conversion";
+    }
+    if(!Number.isFinite(outcome)) continue;
+    end=outcome+10;
+    if(end>res.dur || !Array.isArray(ally.dl) || ally.dl.length!==ally.d ||
+       ally.missing?.includes("d") || ally.dl.some(x=>x>=t && x<=end)) continue;
+    candidates.push({...a,event:[t,end,ally.slot,key,evidence,outcome],units:BENEFICIAL_UNITS[family]});
+  }
+  // Same target/effect episode: never reward overlapping casts twice.
+  // Equal evidence from different players is ambiguous, so withhold it.
+  const groups=[];
+  for(const a of candidates.sort((x,y)=>x.t-y.t)){
+    let group=groups.find(g=>g.ally===a.ally && g.kind===(a.def[0]==="offense"?"offense":"defense") && a.t<g.until);
+    if(!group){group={ally:a.ally,kind:a.def[0]==="offense"?"offense":"defense",until:a.event[1],rows:[]};groups.push(group);}
+    group.rows.push(a);
+  }
+  for(const group of groups){
+    const max=Math.max(...group.rows.map(a=>a.units));
+    const best=group.rows.filter(a=>a.units===max);
+    if(new Set(best.map(a=>a.p)).size!==1) continue;
+    const a=best[0];
+    (a.p.beneficialEvents??=[]).push(a.event);
+  }
+}
+
 // Resolve identities once and persist only the evidence for qualifying sequences.
 function replaySupportEvents(res,players,byName){
   if(!Array.isArray(res.exchanges) || byName.size!==10 || ![...byName.values()].every(Boolean)) return;
@@ -201,15 +285,21 @@ function replaySupportEvents(res,players,byName){
   }
   for(const [victim,events] of targets){
     events.sort((a,b)=>a.t-b.t || b.type-a.type);
-    let lastContact=-Infinity,lastDamage=-Infinity,lastHeal=-Infinity;
+    let lastContact=-Infinity,lastDamage=-Infinity,lastHeal=-Infinity,lastHp=null;
     for(const [i,e] of events.entries()){
       if(e.type===1){
-        if(e.value>=100 && e.hp>=e.value && e.hp-e.value<=300 && e.t-lastDamage<=3 &&
+        // When a nearby HP observation exists, cap the logged heal to the
+        // observed gain. Older logs without HP retain the low-HP proxy.
+        const observed=lastHp && e.t-lastHp.t<=.25 && Number.isFinite(e.hp)
+          ? Math.max(0,Math.min(e.value,e.hp-lastHp.hp)) : null;
+        const amount=observed??e.value;
+        if(amount>=100 && e.hp>=e.value && e.hp-e.value<=300 && e.t-lastDamage<=3 &&
            e.t-lastHeal>=10 && e.t+10<=res.dur && victim.dl.length===victim.d &&
-           !victim.dl.some(t=>t>=e.t && t<=e.t+10)){
-          candidates.push({p:e.a,t:e.t,target:victim.slot,kind:1,value:e.value});
+           !victim.missing?.includes("d") && !victim.dl.some(t=>t>=e.t && t<=e.t+10)){
+          candidates.push({p:e.a,t:e.t,target:victim.slot,kind:1,value:amount});
           lastHeal=e.t;
         }
+        if(Number.isFinite(e.hp) && e.hp>0) lastHp={t:e.t,hp:e.hp};
         continue;
       }
       if(e.type===2 && e.value>=.5){
@@ -222,10 +312,14 @@ function replaySupportEvents(res,players,byName){
           if(follow) candidates.push({p:e.a,t:e.t,target:victim.slot,kind:opening?2:3,value:kill[0],ally:follow.a.slot});
         }
       }
-      if(e.type===0) lastDamage=e.t;
+      if(e.type===0){
+        lastDamage=e.t;
+        if(Number.isFinite(e.hp) && e.hp>0) lastHp={t:e.t,hp:e.hp};
+      }
       lastContact=e.t;
     }
   }
+  replayBeneficialStatuses(res,players,byName,targets);
   const last=new Map(),credited=new Set();
   for(const e of candidates.sort((a,b)=>a.t-b.t)){
     const id=[e.p.slot,e.target,e.value].join("/");

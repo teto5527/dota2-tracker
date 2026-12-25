@@ -2,6 +2,23 @@
 
 版本号以 `VERSION` 文件为准。以下按版本从新到旧排列，部分开发版本合并发布。
 
+## v1.93.0 - 辅助表现评分
+
+- Healing fusion distinguishes verified allied totals from reported scoreboard and self-target totals.
+- Replay rescue sequences join Shallow Grave, 1 HP combat evidence and subsequent healing; no separate cast bonus.
+- Rating schema version 43; early lane evidence improves role assignment; uncertain roles remain marked as estimates.
+- Match list and recent-game rows display a compact tier-coloured rank badge with stars from OpenDota average_rank, or a labelled player-rank median estimate. No Steam login required; unknown ranks stay unknown.
+- General allied beneficial-status evaluation feeds existing rating components.
+- Removed the standalone Overview Trends pane; actual MMR sync and trend are deferred, with no estimated or manual MMR in this release.
+- No global score spread adjustment after the frozen 500-match audit. Pos 5 phase weights retained.
+
+
+- 四、五号位只在前十分钟直接评价对线，后续阶段分别计算参战、游走与辅助行动、治疗、伤害和生存。
+- 降低单次治疗对辅助行动评分的影响。只有治疗记录时保留有限权重，缺少阶段输出时降低该阶段对全局评分的影响。
+- 五号位按阶段分配对线与中后期权重，持续控制参考团战交换，治疗收益递减。对线承伤需有反击证据，死亡由生存项评价。
+- 录像治疗量与 OpenDota 的队友治疗明细和完整分钟曲线一致时，融合保留队友治疗量，并单独记录原始总量。其余冲突保留。
+- 评分缓存更新至 41。
+
 ## v1.92.0 — 击杀与助攻贡献
 
 - 各位置共用助攻贡献规则。确认参与 Gank、先手、控制衔接或承担主要团战输出时，助攻按一次击杀计入贡献，保留原始 KDA。

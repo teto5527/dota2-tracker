@@ -106,19 +106,15 @@ function posHtml(filteredRows){
   }
   function scoreDetails(r){
     const names={fightOutput:"团战伤害转化",farm:"发育",damage:"伤害转化",tower:"推进",survival:"生存",participation:"参战",
-      initiative:"击杀助攻与游走",pressure:"对手节奏限制",denial:"压制",supportPath:"对线、游走或控制",laneResult:"对线表现",
+      initiative:"击杀助攻与游走",pressure:"对手节奏限制",denial:"压制",supportPath:"游走与辅助行动",supportCare:r.features.response!=null?"核心保护":"治疗量",laneTrade:"对线换血",laneResult:"对线表现",
       sharedFarm:"借势发育折减",fightback:"逆风反打",erosion:"优势流失",caught:"被先手后连续减员",
       lowReturn:"顺风团战转化不足",exchange:"关键支援",controlBalance:"控制权重校准",
       creation:"优势创造",conversion:"资源转化",closing:"终局交换",stacks:"囤野加分",teamwork:"协作",siege:"推进贡献",inactivity:"基地停留",conduct:"行为影响"};
     const pct=n=>(100*n).toFixed(1)+"%";
     const u=r.features.utility;
-    if(r.features.impact!=null && r.features.impact===r.features.supportPath){
-      names.supportPath=r.features.outcomes?"控制后交战收益":"持续控制贡献";
-    }
-    names.supportOutput=names.damage;
-    if(u && (r.damage==null || u.score>r.damage)){
+    if(u){
       const labels={stuns:"控制秒数",healing:"治疗量",dewards:"反眼",stacks:"囤野次数"};
-      names.supportOutput=u.terms.map(t=>labels[t.key]+" "+fmt(t.value)).join(" + ")+" · ";
+      names.supportCare=u.terms.map(t=>labels[t.key]+" "+fmt(t.value)).join(" + ")+" · ";
     }
     const parts=r.breakdown.map(x=>x.share
       ? names[x.key]+" "+formatRating(x.value)+" × "+pct(x.share)+" = "+formatRating(x.points)
@@ -300,7 +296,15 @@ function posHtml(filteredRows){
       details.push(dur(Math.floor(e.t))+" · "+(e.type!==1
         ? (e.type===2?"先手控制 ":"跟进控制 ")+who+" · "+esc(hname(e.ally))+" 跟进 · "+(e.value-e.t).toFixed(1)+"s 后击杀"
         : "低血量治疗 "+who+" +"+fmt(e.value)+" · 存活至少 10 秒"));
+      if(e.statusKey) details.push("<span>有益状态</span> · "+esc(e.statusKey.replace(/_/g," "))+" · 同一救援事件");
       if(e.recovery) details.push(esc(hname(e.hero))+" · <span>治疗后 10 秒内参与击杀</span> "+esc(hname(e.recovery)));
+    }
+    const statuses=r.features.beneficialStatuses??[];
+    if(statuses.length){
+      const rows=statuses.map(e=>dur(Math.floor(e.t))+" · "+esc(hname(e.hero))+" · "+
+        esc(e.key.replace(/_/g," "))+" · "+(e.family==="offense"?"战斗转化证据":e.family==="death_prevention"?"极低生命值存活":"战斗存活证据"));
+      facts.push("<details><summary><span>有益状态</span> × "+rows.length+"</summary>"+
+        rows.join("<br>")+"<br><small>战斗结果为间接证据，不代表精确减伤或伤害增益</small></details>");
     }
     if(details.length){
       const summary=["","低血量治疗","先手控制","跟进控制"].map((label,i)=>{
@@ -309,7 +313,7 @@ function posHtml(filteredRows){
       }).filter(Boolean).join(" · ");
       facts.push("<details><summary>"+summary+"</summary>"+details.join("<br>")+"</details>");
     }
-    if(r.teamwork) facts.push((r.playCredit>r.participationCredit?"控制与救援":"参战率 "+Math.round(100*r.kp)+"%")+" · 协作 +"+formatRating(r.teamwork));
+    if(r.teamwork) facts.push((r.playCredit>r.participationCredit?"控制与救援":p.player.pos<=3 && (r.features.statusUnits>0 || plays.some(e=>e.statusKey))?"有益状态":"参战率 "+Math.round(100*r.kp)+"%")+" · 协作 +"+formatRating(r.teamwork));
     if(p.player.pos<=3 && r.comeback?.kills){
       const c=r.comeback,g=c.best;
       facts.push('<span class="comeback-note"><span>逆风击杀</span> '+c.kills+' · <span>追分窗口内击杀</span> '+c.converted+
@@ -442,7 +446,7 @@ function posHtml(filteredRows){
       if(!entry) return "";
       const r=entry.role;
       const why=entry===current.helper
-        ? (r.playCredit>r.participationCredit || (entry.player.pos===4 && r.features.playUnits>=2) ? r.features.counterProtection?"控制与救援":"控制与救援 × "+r.features.plays.length : r.teamwork || (entry.window.a>=8 && r.kp>=.55) ? "参战率 "+(100*r.kp).toFixed(1)+"% · "+entry.window.a+" 助攻" : r.shared>=2 ? "同路 "+esc(hname(r.lane.core))+" 取得优势" : "参与 Gank "+entry.window.cross+" 次")
+        ? (r.playCredit>r.participationCredit || (entry.player.pos===4 && r.features.playUnits>=2) ? r.features.counterProtection?"控制与救援":"控制与救援 × "+(r.features.plays.length+(r.features.beneficialStatuses?.length??0)) : r.teamwork || (entry.window.a>=8 && r.kp>=.55) ? "参战率 "+(100*r.kp).toFixed(1)+"% · "+entry.window.a+" 助攻" : r.shared>=2 ? "同路 "+esc(hname(r.lane.core))+" 取得优势" : "参与 Gank "+entry.window.cross+" 次")
         : "战场分 "+r.battle+" · 英雄伤害 "+fmt(entry.player.hd)+" · 建筑伤害 "+(entry.player.td==null?"—":fmt(entry.player.td));
       return `<details class="role-award"><summary><b>${title}</b>　${team(entry)} · ${name(entry)}</summary>${why} · 表现 ${formatRating(r.performance)}</details>`;
     }).join("")}</div>

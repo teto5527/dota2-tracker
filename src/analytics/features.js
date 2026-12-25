@@ -104,7 +104,7 @@ function sustainedControl(match,p,damageShare){
   }
   if(fights<3) return null;
   const minutes=Math.max(20,match.dur/60);
-  const healing=match.provenance?.conflicts?.some(c=>c.slot===p.slot && c.field==="heal") ? 0 : p.heal??0;
+  const healing=match.provenance?.conflicts?.some(c=>c.slot===p.slot && c.field==="heal") ? 0 : (p.allyHeal??p.heal??0);
   const control=row.stuns/minutes;
   const breadth=Math.min(1,healing/(150*minutes))*Math.min(1,damageShare/.2);
   const score=roleClamp(40*control+40*breadth*Math.min(1,control/1.5))*Math.min(1,fights/6);
@@ -271,7 +271,7 @@ function frontlineImpact(match,p){
   return {events,wins,credit:wins>=2 ? Math.min(.35,.1*wins)*wins/events.length : 0};
 }
 
-function supportProtection(match,p,plays,start,end){
+function supportProtection(match,p,plays,start,end,statuses=[]){
   if(![4,5].includes(p.pos) || p.positionConfidence==="low" || !p.counters?.length) return null;
   const events=[];
   for(const [t,enemy,slot,stopped] of [...p.counters].sort((a,b)=>a[0]-b[0])){
@@ -284,7 +284,8 @@ function supportProtection(match,p,plays,start,end){
     if(!stopped && !killed) continue;
     const existing=plays.filter(e=>Math.abs(e.t-t)<10 &&
       (e.type===1 ? e.hero===core.hero : e.hero===attacker.hero));
-    const units=Math.max(0,(killed?.75:.25)-existing.reduce((n,e)=>n+supportPlayUnits(e),0));
+    const statusUnits=statuses.filter(e=>e.family!=="offense" && e.hero===core.hero && Math.abs(e.t-t)<10).reduce((n,e)=>n+e.units,0);
+    const units=Math.max(0,(killed?.75:.25)-existing.reduce((n,e)=>n+supportPlayUnits(e),0)-statusUnits);
     events.push({t,core:core.hero,attacker:attacker.hero,killed,units});
   }
   return events.length?{events,units:Math.min(2,events.reduce((n,e)=>n+e.units,0))}:null;
@@ -364,6 +365,15 @@ function sharedFarmRelief(entry,rival,ranked,farm,fights){
   return Math.min(15,(50-farm)/2,50*shared)*conversion;
 }
 
+// Evaluate phase output against the same window's resource share, never final wealth.
+function supportPhaseDamage(entry,team){
+  if(team.length!==5 || !team.every(({window:w})=>Number.isFinite(w.heroDamage) &&
+    w.heroDamage>=0 && Number.isFinite(w.gpm) && w.gpm>0)) return null;
+  const total=team.reduce((n,e)=>n+e.window.heroDamage,0);
+  const income=team.reduce((n,e)=>n+e.window.gpm,0);
+  return total>0 ? roleClamp(50*entry.window.heroDamage*income/(entry.window.gpm*total)) : null;
+}
+
 function roleFeatures(entry,rival,frame,context){
   const {lane,period,final}=context;
   const w=entry.window, v=rival.window, pos=entry.player.pos;
@@ -386,34 +396,63 @@ function roleFeatures(entry,rival,frame,context){
     pos===4 ? 100*proactive/(proactive+.75*period) : roleClamp(50*proactive/period);
   const damage=final ? conversion(entry,frame.ranked,"hd") : null;
   const utility=final?supportImpact(context.match,entry.player):null;
-  const outcomes=final && pos===4 && entry.player.positionConfidence!=="low"
+  const outcomes=final && pos>=4 && entry.player.positionConfidence!=="low"
     ? controlOutcomes(context.match,entry.player,context.plays,context.end) : null;
-  const supportOutput=utility && (damage==null || utility.score>damage) ? utility.score : damage;
   const tower=final ? conversion(entry,frame.ranked,"td") : null;
   const rawLane=weighted([[lane.advantage,1],[lane.denial,1]]);
   const credited=lane.presence && rawLane>50 ? 50+(rawLane-50)*lane.presence.credit : rawLane;
-  const laneResult=credited==null?null:roleClamp(credited+(lane.trading?.adjustment??0));
-  const protection=final?supportProtection(context.match,entry.player,context.plays??[],0,context.end):null;
-  const playUnits=(context.plays??[]).reduce((n,e)=>n+supportPlayUnits(e),0)+(protection?.units??0);
-  const controlPath=pos===4 && playUnits>0 && entry.player.positionConfidence!=="low"
-    ? 100*playUnits/(playUnits+.5*period) : null;
+  const laneTrade=context.opening && pos>=4 ? lane.trading?.score??null : null;
+  const laneResult=credited==null?null:roleClamp(credited+(laneTrade==null?lane.trading?.adjustment??0:0));
+  const statuses=beneficialStatusPlays(context.match,entry.player,context.start,context.end,context.plays??[]);
+  const protection=final?supportProtection(context.match,entry.player,context.plays??[],0,context.end,statuses):null;
+  const statusUnits=statuses.reduce((n,e)=>n+e.units,0);
+  const playUnits=statusUnits+(context.plays??[]).reduce((n,e)=>n+supportPlayUnits(e),0)+(protection?.units??0);
   // Only the role path changes. Do not award the same control as damage.
   // Efficient damage can corroborate follow-up control, without unlocking
   // the path on damage or participation alone.
   const team=frame.ranked.filter(e=>e.player.rad===entry.player.rad);
-  const total=pos===4 && team.length===5 && damage!=null ? team.reduce((s,e)=>s+e.player.hd,0) : 0;
+  const total=pos>=4 && team.length===5 && damage!=null ? team.reduce((s,e)=>s+e.player.hd,0) : 0;
   const damageShare=total>0 ? entry.player.hd/total : 0;
   const pressure=damage>=50 ? Math.min(1,Math.max(0,(damageShare-.15)/.1)):0;
-  const aggregate=pos===4 && final && !outcomes && !context.skipAggregate ? sustainedControl(context.match,entry.player,damageShare) : null;
+  const aggregate=pos>=4 && final && !outcomes && !context.skipAggregate ? sustainedControl(context.match,entry.player,damageShare) : null;
   const impact=outcomes ? 100*Math.min(1,outcomes.count/6)*
     (1-Math.exp(-(2+pressure)*outcomes.units/Math.max(1,period)))*Math.min(1,outcomes.score/65)*Math.min(1,outcomes.stages/3) : aggregate?.score??null;
-  const paths=[laneResult,roam,controlPath,impact].filter(Number.isFinite);
-  const strongest=paths.length?Math.max(...paths):null;
-  // For an isolated lane/rotation peak, keep half the margin above 60.
-  // Confirmed setups, sustained control or a second strong path restore it.
-  const corroboration=Math.max(60,controlPath??0,impact??0,Math.min(laneResult??0,roam??0));
-  const supportPath=pos===4 && strongest>corroboration
-    ? (strongest+corroboration)/2 : strongest;
+  // A heal without subsequent combat evidence is weaker than an opening disable.
+  const baseUnits=(context.plays??[]).reduce((n,e)=>n+(e.type===1 && !e.recovery && !e.rescue ? Math.max(.25,e.statusUnits??0) : supportPlayUnits(e)),0)+(protection?.units??0);
+  const units=statusUnits+baseUnits;
+  const actionScore=pos>=4 && units>0 && entry.player.positionConfidence!=="low"
+    ? 100*units/(units+1.25*period) : null;
+  // Sustained, verified setups are stronger evidence than estimated rotations.
+  // A weak aggregate alone cannot dilute directly observed actions.
+  const directWithStatus=weighted([[roam,1],[actionScore,1]]);
+  const directBeforeStatus=statusUnits>0 ? weighted([[roam,1],[baseUnits>0 && pos>=4 && entry.player.positionConfidence!=="low" ? 100*baseUnits/(baseUnits+1.25*period):null,1]]) : null;
+  const direct=directBeforeStatus==null?directWithStatus:Math.max(directBeforeStatus,directWithStatus??0);
+  // On hard supports the aggregate stun count also informs utility. Only
+  // extend action credit with evidence of positive teamfight conversions.
+  const confirmation=pos===5 && aggregate ? Math.min(1,aggregate.converted/3) : 1;
+  const evidence=impact==null ? 0 : Math.min(.95,impact/90)*confirmation;
+  const supportPath=evidence>0 && (direct==null || impact>direct)
+    ? weighted([[direct,1-evidence],[impact,evidence]]) : direct;
+  const phaseDamage=pos>=4 && !final ? supportPhaseDamage(entry,team) : null;
+  const minutes=w.healingThrough==null ? 10*period : w.healingThrough-context.start/60;
+  const phaseHealing=pos>=4 && !final && minutes>0 && w.healing>0
+    ? supportHealingScore(w.healing,Math.max(3,minutes)) : null;
+  const episodes=context.opening && pos>=4 ? lane.protection?.episodes : null;
+  // Responses and actual protection are separate evidence. A failed rescue
+  // deserves less credit than a response that kept the core alive.
+  const response=episodes?.length>=2 ? 100*episodes.reduce((sum,e)=>
+    sum+(e.responded ? .5 : 0)+(e.outcome===0 && (e.control || e.heal>=100) ? .5 : 0),0)/episodes.length : null;
+  // Small incidental heals provide little evidence of a healing role.
+  const healScore=final ? utility?.terms.find(t=>t.key==="healing")?.score : phaseHealing;
+  const healConfidence=Math.min(1,(healScore??0)/50);
+  const supportCare=final ? utility?.score??null : weighted([[response,2],[phaseHealing,healConfidence]]);
+  const careConfidence=final ? (utility?.single ? utility.confidence??healConfidence : 1) :
+    response==null && phaseHealing!=null ? healConfidence : 1;
+  // Healing proxy from qualifying combat sequences, not the full
+  // match healing statistic. No evidence means unknown, not zero.
+  const healingPlays=(context.plays??[]).filter(e=>e.type===1);
+  const effectiveHealing=healingPlays.length ? {amount:healingPlays.reduce((n,e)=>n+e.value,0),
+    rescues:healingPlays.filter(e=>e.rescue).length,events:healingPlays.length}:null;
   const killParticipation=Number.isFinite(w.a) && teamKills>0?Math.min(1,(w.k+w.a)/teamKills):null;
   // Count a takedown once. A confirmed rotation upgrades its value.
   const assistUnits=leverage?.assistUnits??w.assistUnits??ASSIST_BASE*(a??0);
@@ -426,11 +465,18 @@ function roleFeatures(entry,rival,frame,context){
   const midConversion=final && pos===2 && baseInitiative!=null ? midConversions(context.match,entry.player,w.moves) : null;
   const initiative=midConversion ? baseInitiative+(100-baseInitiative)*midConversion.credit : baseInitiative;
   const fights=final?coreFightOutput(context.match,entry.player):null;
-  const controlWeight=impact==null ? 0 : roleClamp((impact-75)*4)/100;
+  const controlWeight=pos!==4 || impact==null ? 0 : roleClamp((impact-75)*4)/100;
   const farmRelief=fights ? sharedFarmRelief(entry,rival,frame.ranked,rawFarm,fights) : 0;
   const farm=rawFarm==null ? null : rawFarm+farmRelief;
-  return {rawFarm,farmRelief,leverage,counterProtection:protection,frontline,rawParticipation,midConversion,baseInitiative,outcomes,aggregate,impact,damageShare:total>0?damageShare:null,controlWeight,controlPath,playUnits,trades,fights,fightOutput:fights?.score??null,utility,supportOutput,initiative,farm,teamKills,killParticipation,participation,survival,roam,damage,tower,laneResult,supportPath,
+  return {rawFarm,farmRelief,leverage,counterProtection:protection,frontline,rawParticipation,midConversion,baseInitiative,outcomes,aggregate,impact,damageShare:total>0?damageShare:null,controlWeight,controlPath:actionScore,phaseDamage,response,supportCare,careConfidence,effectiveHealing,playUnits,statusUnits,beneficialStatuses:statuses,trades,fights,fightOutput:fights?.score??null,utility,laneTrade,initiative,farm,teamKills,killParticipation,participation,survival,roam,damage,tower,laneResult,supportPath,
     advantage:lane.advantage??null,denial:lane.denial??null,tempo:w.score,pressure:100-v.score};
+}
+
+// 150 healing per minute earns 75. The last quarter takes another 150.
+// Use the same curve for complete minutes and the match total.
+function supportHealingScore(healing,minutes){
+  const rate=healing/minutes;
+  return roleClamp(Math.min(rate/2,50+rate/6));
 }
 
 // Stacks receive separate, capped credit and cannot unlock utility.
@@ -438,14 +484,22 @@ function supportImpact(match,p){
   if(!match || p.pos<4 || p.positionConfidence==="low" || !(match.dur>0)) return null;
   const s=match.events?.support?.find(row=>row.slot===p.slot);
   const scale=Math.max(1200,match.dur)/1800;
-  const targets={stuns:60,healing:5000,dewards:6};
-  const values={stuns:s?.stuns,healing:p.heal,dewards:s?.obs?.kills};
-  const terms=Object.keys(targets).filter(k=>Number.isFinite(values[k]) && values[k]>0 &&
+  const targets={stuns:60,dewards:6};
+  const values={stuns:s?.stuns,healing:p.allyHeal??p.heal,dewards:s?.obs?.kills};
+  const terms=Object.keys(values).filter(k=>Number.isFinite(values[k]) && values[k]>0 &&
     !match.provenance?.conflicts?.some(c=>c.slot===p.slot && c.field===(k==="healing"?"heal":k)))
-    .map(key=>({key,value:values[key],score:roleClamp(100*values[key]/(targets[key]*scale))}))
+    .map(key=>({key,value:values[key],score:key==="healing" ? supportHealingScore(values[key],30*scale) : roleClamp(100*values[key]/(targets[key]*scale))}))
     .sort((a,b)=>b.score-a.score).slice(0,2);
+  if(terms.length===1 && terms[0].key==="healing") return {terms,score:terms[0].score,single:true};
+  // A verified zero allied-heal total must not erase a measured stun/deward
+  // signal and suddenly increase KP weight. Keep the remaining observation at
+  // reduced confidence, without treating self healing as utility.
+  if(terms.length===1 && p.allyHeal===0) return {terms,score:terms[0].score,single:true,confidence:.75};
   if(terms.length<2) return null;
-  return {terms,score:(terms[0].score+terms[1].score)/2};
+  // Healers already have a standalone rating. Additional observed utility
+  // must not lower it. Other specialists retain credit for their primary skill.
+  const healing=terms.find(t=>t.key==="healing")?.score??0;
+  return {terms,score:Math.max(healing,.75*terms[0].score+.25*terms[1].score)};
 }
 
 // Compare damage share with the last pre-fight economic share, never end-game wealth.
@@ -582,7 +636,12 @@ function laneTrading(early,p,protection){
     ? Math.round(Math.max(protectedCore?0:-20,Math.min(active?15:0,15*output+8*cover-(quiet?5:0)))) : 0;
   // A single intervention cannot erase a whole lane of weak trading.
   const relief=protection?.credit ? Math.min(Math.max(0,-rawAdjustment),5,3*protection.held) : 0;
-  return {own,enemy,dealt,taken,eased,windows,relief,adjustment:rawAdjustment+relief,quiet:reliable && quiet};
+  // Deaths already reduce survival. Credited tanking still requires return damage.
+  const contested=dealt>=300 && dealt>=taken*.25 ? Math.min(taken,2*dealt) : 0;
+  const tradeCover=share(contested,own.coreTaken)-soak(enemy);
+  const score=reliable && rival?.lane===lane && rival.positionConfidence!=="low"
+    ? roleClamp(50+45*output+20*tradeCover-(quiet?10:0)+relief) : null;
+  return {own,enemy,dealt,taken,eased,windows,relief,score,adjustment:rawAdjustment+relief,quiet:reliable && quiet};
 }
 
 // Keep event evidence separate from participation. All counters use the
@@ -612,7 +671,7 @@ function supportExchange(features){
 }
 
 function supportPlayUnits(e){
-  return e.type===3 ? .5 : e.recovery ? 1.5 : 1;
+  return e.type===3 ? .5 : e.rescue ? 1.5 : e.recovery ? 1.5 : 1;
 }
 
 // A post-heal takedown is evidence of continued participation, not proof
@@ -633,11 +692,38 @@ function recoveryTarget(match,target,t){
   return null;
 }
 
+function statusMatchesHeal(e,t,slot){
+  if(!validBeneficialEvent(e) || e[2]!==slot) return false;
+  const family=beneficialDefinition(e[3])[0];
+  return family==="death_prevention" ? e[0]<=t && t-e[0]<=5 && e[5]<=t :
+    family!=="offense" && Math.abs(t-e[5])<=5;
+}
+
+// Existing healing/control paths retain their shape. Status-only evidence
+// is separate so it cannot be mistaken for an enemy disable elsewhere.
+function beneficialStatusPlays(match,p,start,end,plays=[]){
+  const seen=new Set(),out=[];
+  for(const e of p.beneficialEvents??[]){
+    if(!validBeneficialEvent(e)) continue;
+    const [t,verified,slot,key,evidence,outcome]=e;
+    const target=match.players.find(q=>q.slot===slot);
+    if(!target || target===p || target.rad!==p.rad || verified>end || (start && verified<=start)) continue;
+    const family=beneficialDefinition(key)[0],id=slot+"/"+t+"/"+family;
+    if(seen.has(id)) continue;
+    seen.add(id);
+    // A recovery or rescue already credited in the healing path is not
+    // a second utility play for the same beneficiary and outcome.
+    if((p.supportEvents??[]).some(h=>h[1]===1 && h[3]>=100 && statusMatchesHeal(e,h[0],h[2]))) continue;
+    out.push({t,end:verified,hero:target.hero,key,family,evidence,units:BENEFICIAL_UNITS[family]});
+  }
+  return out;
+}
+
 function supportPlays(match,p,end){
   if(!Array.isArray(p.supportEvents)) return [];
   const seen=new Set(),plays=[];
   const team=slot=>match.players.find(q=>q.slot===slot);
-  for(const [t,type,slot,value,ally] of p.supportEvents){
+  for(const [t,type,slot,value,ally,grave] of p.supportEvents){
     const target=team(slot),follow=team(ally),key=type+"/"+t+"/"+slot;
     if(!target || target===p || seen.has(key) || t<0) continue;
     if(type===2 || type===3){
@@ -645,7 +731,11 @@ function supportPlays(match,p,end){
     }else if(type!==1 || target.rad!==p.rad || value<100 || t+10>end) continue;
     seen.add(key);
     const recovery=type===1 ? recoveryTarget(match,target,t) : null;
-    plays.push({t,type,hero:target.hero,value,ally:type!==1?follow.hero:null,...(recovery?{recovery}:{})});
+    const status=type===1 ? (p.beneficialEvents??[]).find(e=>statusMatchesHeal(e,t,slot) && e[1]<=end):null;
+    const family=status?beneficialDefinition(status[3])[0]:null;
+    // Legacy caches encoded critical-HP rescue as a sixth heal field.
+    const rescue=type===1 && (family==="death_prevention" || (Number.isFinite(grave) && grave<=t && t-grave<=5));
+    plays.push({t,type,hero:target.hero,value,ally:type!==1?follow.hero:null,...(recovery?{recovery}:{}),...(rescue?{rescue:"death_prevention",cast:status?.[0]??grave}:{}),...(status?{statusKey:status[3],statusUnits:BENEFICIAL_UNITS[family]}:{})});
   }
   return plays;
 }
