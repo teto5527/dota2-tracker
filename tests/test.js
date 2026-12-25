@@ -57,9 +57,12 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
     check('页面显示版本号', p.text('.verline').includes('v' + fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8').trim()));
     {
       const pane = p.$$('section.pane').find(e => e.textContent.trim().startsWith('走势'));
-      check('概览有走势和对比', !!pane && pane.querySelectorAll('.tchip').length >= 2 && !!pane.querySelector('svg polyline'), pane ? pane.textContent.slice(0, 80) : '没有走势');
-      const wr = p.w.eval('(() => { const l = filtered().slice(0, 25); return Math.round(l.filter(r => r.win).length / l.length * 100); })()');
-      check('走势里的最近 25 场胜率正确', pane && pane.querySelector('.tchip b').textContent === wr + '%', wr);
+      check('MMR 走势不虚构缺失数据', !!pane && !!pane.querySelector('[data-mmr-save]') && pane.querySelector('.tchip b')?.textContent==='—');
+      const match=p.w.eval('S.rows.find(r=>r.lobby===7).id');
+      p.$('#mmr-input').value=match+',-27';
+      await p.click('[data-mmr-save]');
+      check('MMR 保存并显示实际值', p.text('.tchip b').includes('27'));
+
     }
     check('概览小地图有沿路流动的能量和开场动画', p.$$('.mapwrap .map.big .flow').length >= 2 && !!p.$('.mapwrap .map.big .pulse'));
     check('大数字滚动结束后显示实际值', /^\d+%$/.test(p.text('.pf-stat b')) && p.text('.pf-stat b') === Math.round(p.w.eval('S.rows.filter(r => r.win).length / S.rows.length * 100')) + '%', p.text('.pf-stat b'));

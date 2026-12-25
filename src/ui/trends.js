@@ -1,18 +1,60 @@
+// Only observed per-match changes are plotted. Unknown is never zero.
+function rankedMmrRows(rows,records){
+  return [...rows].filter(r=>(r.lobby??r.m?.lobby)===7).sort((a,b)=>b.start-a.start || b.id-a.id)
+    .filter((r,i,all)=>all.findIndex(q=>q.id===r.id)===i).slice(0,25).reverse()
+    .map(r=>{const v=records?.[r.id];return {...r,change:Number.isInteger(v?.change)?v.change:null};});
+}
+function parseMmrRecords(text,rows){
+  const out={},allowed=new Set(rows.filter(r=>(r.lobby??r.m?.lobby)===7).map(r=>String(r.id)));
+  const lines=String(text).trim().split(/\r?\n/).filter(x=>x.trim());
+  for(const line of lines){
+    if(/^match_id\s*,\s*mmr_change$/i.test(line.trim())) continue;
+    const m=/^(\d+)\s*[,\t ]\s*([+-]?\d+)\s*$/.exec(line.trim());
+    if(!m || !allowed.has(m[1]) || !Number.isSafeInteger(+m[2]) || Math.abs(+m[2])>1000 || Object.hasOwn(out,m[1])) return null;
+    out[m[1]]={change:+m[2]};
+  }
+  return Object.keys(out).length?out:null;
+}
+function mmrRecords(){return load(K.mmr,{})?.[String(S.acc)]??{};}
+function storeMmrRecords(text){
+  const parsed=parseMmrRecords(text,S.rows);
+  if(!parsed || !S.acc) return false;
+  const all=load(K.mmr,{})??{},key=String(S.acc);
+  return save(K.mmr,{...all,[key]:{...mmrRecords(),...parsed}});
+}
 function trendPane(F){
-  const list=overviewMatches(F,2).reverse(), n=list.length;
-  if(!n) return "";
-  const N=Math.min(n,OVERVIEW_WINDOW), recent=list.slice(-N);
-  const before=n===2*OVERVIEW_WINDOW ? list.slice(0,N) : [];
-  const chip=(label,now,prior,metric)=>{
-    const a=rate(now,metric), b=rate(prior,metric);
-    const d=a!=null && b!=null && Math.min(now.length,prior.length)>=Math.ceil(.8*OVERVIEW_WINDOW)
-      ? Math.round(a*100)-Math.round(b*100) : null;
-    const note=d==null?`<span>有效场次</span> ${now.length}/${N}`:`<span>对比此前 25 场</span> · ${pct100(b)}`;
-    return `<div class="tchip"><span class="l">${label}</span><b class="n">${pct100(a)}</b>${d==null?"":`<span class="d ${cls(d)}">${d?((d>0?"▲ ":"▼ ")+Math.abs(d)+" <span>百分点</span>"):"持平"}</span>`}<small>${note}</small></div>`;
-  };
-  const chips=chip(`最近 ${N} 场胜率`,recent.filter(knownResult),before.filter(knownResult),r=>r.win)+
-    (laneRs(recent).length>=3?chip(`最近 ${N} 场${MU()}占优`,laneRs(recent),laneRs(before),r=>GOODV(r.an.v)):"");
-  return `<section class="pane stackp"><header class="ph"><h3>走势</h3><span class="aside">${n>N?`最近 ${N} 场滚动 · `:""}${tl(S.T)}</span></header><div class="tchips">${chips}</div>${n>N?rollSvg(list,N):""}</section>`;
+  // A player's real ranked trajectory is independent of hero/role filters.
+  const list=rankedMmrRows(S.rows?.length?S.rows:F,mmrRecords()), known=list.filter(r=>r.change!=null);
+  const sum=known.reduce((n,r)=>n+r.change,0);
+  const importer='<details class="mmr-import"><summary>录入实际 MMR</summary><p class="mist">从 Dota 2 客户端战绩读取 Rank Change。每行填写比赛 ID 和实际加减分，用逗号分隔。再次录入同一比赛可更正记录。</p>'+
+    '<textarea id="mmr-input" rows="4" aria-label="比赛 ID 和实际 MMR 变化" placeholder="match_id,mmr_change"></textarea><button type="button" class="lnk" data-mmr-save>保存 MMR 记录</button><p id="mmr-feedback" role="status"></p></details>';
+  return '<section class="pane stackp"><header class="ph"><h3>走势 · MMR</h3><span class="aside">最近 25 场天梯</span></header>'+
+    (list.length?'<div class="tchips"><div class="tchip"><span class="l">已记录 MMR 净变化</span><b class="'+(known.length?cls(sum):'mist')+'">'+(known.length?sign(sum):'—')+'</b><small>实际记录 '+known.length+'/'+list.length+' 场</small></div></div>'+
+      mmrSvg(list)+(known.length===list.length && list.length>1?mmrCumulativeSvg(list):"")+(known.length<list.length?'<p class="mist">缺失比赛不计入净变化，不按胜负估算分数。</p>':''):'<p class="mist">暂无天梯比赛记录</p>')+importer+'</section>';
+}
+function mmrSvg(list){
+  if(!list.length) return '';
+  const W=wideW(), H=180, pl=42, pr=12, pt=12, pb=25, bw=(W-pl-pr)/list.length;
+  const max=Math.max(10,...list.filter(r=>r.change!=null).map(r=>Math.abs(r.change)));
+  const y=v=>pt+(max-v)/(2*max)*(H-pt-pb);
+  let s='<svg viewBox="0 0 '+W+' '+H+'" width="100%" class="chart" role="img" aria-label="逐场实际 MMR 变化">';
+  for(const v of [max,0,-max]) s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="'+(v?'#1f3442':'#405a6a')+'"/><text x="'+(pl-5)+'" y="'+(y(v)+4)+'" text-anchor="end">'+sign(v)+'</text>';
+  list.forEach((r,i)=>{
+    const x=pl+(i+.5)*bw,v=r.change, title=String(r.id)+' · '+(v==null?'缺失':sign(v)+' MMR');
+    if(v==null) s+='<circle cx="'+x+'" cy="'+y(0)+'" r="3" fill="none" stroke="#71838e"><title>'+esc(title)+'</title></circle>';
+    else s+='<rect x="'+(x-bw*.31)+'" y="'+Math.min(y(v),y(0))+'" width="'+Math.max(1,bw*.62)+'" height="'+Math.max(2,Math.abs(y(v)-y(0)))+'" rx="2" fill="'+(v>=0?'#57c99f':'#e5654e')+'"><title>'+esc(title)+'</title></rect>';
+  });
+  return s+'<text x="'+pl+'" y="'+(H-5)+'">较早</text><text x="'+(W-pr)+'" y="'+(H-5)+'" text-anchor="end">最新</text></svg><div class="legend"><span><i style="background:#57c99f"></i>加分</span><span><i style="background:#e5654e"></i>减分</span><span>○ 缺失</span></div>';
+}
+function mmrCumulativeSvg(list){
+  if(list.length<2 || list.some(r=>!Number.isInteger(r.change))) return "";
+  let total=0;const values=[0,...list.map(r=>total+=r.change)];
+  const W=wideW(),H=128,left=42,right=12,top=10,bottom=20;
+  const low=Math.min(-10,...values),high=Math.max(10,...values),x=i=>left+i*(W-left-right)/list.length;
+  const y=v=>top+(high-v)/(high-low)*(H-top-bottom);
+  return '<p class="mist">累计 MMR 变化（从样本起点计）</p><svg viewBox="0 0 '+W+' '+H+'" width="100%" class="chart" role="img" aria-label="累计 MMR 变化">'+
+    [low,0,high].map(v=>'<line x1="'+left+'" x2="'+(W-right)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="#405a6a"/><text x="'+(left-5)+'" y="'+(y(v)+4)+'" text-anchor="end">'+sign(v)+'</text>').join("")+
+    '<polyline fill="none" stroke="#62a8dc" stroke-width="2.2" points="'+values.map((v,i)=>x(i)+","+y(v)).join(" ")+'"/></svg>';
 }
 function rollSvg(list, N){
   const W = wideW(), H = narrow() ? 210 : 160, pl = 42, pr = 10, pt = 10, pb = 22, n = list.length;

@@ -210,7 +210,7 @@ function adaptOpenDota(m, heroKey=()=>""){
   const ps = m.players || [];
   const killIndex=odKillIndex(ps);
   return canonicalMatch({events:openDotaEvents(m,heroKey),id:m.match_id, start:m.start_time, dur:m.duration, mode:m.game_mode, lobby:m.lobby_type, rw:m.radiant_win,
-    radiantScore:m.radiant_score,direScore:m.dire_score,
+    radiantScore:m.radiant_score,direScore:m.dire_score,averageRank:validAverageRank(m.average_rank)??validAverageRank(m.avg_rank_tier),
     parsed:ps.some(p => Array.isArray(p.gold_t) && p.gold_t.length > 1),
     ga:m.radiant_gold_adv || [], xa:m.radiant_xp_adv || [],
     players:ps.map(p => ({slot:p.player_slot, rad:p.player_slot < 128, hero:p.hero_id, name:p.personaname || "", acc:p.account_id || null,
@@ -227,7 +227,7 @@ function adaptOpenDota(m, heroKey=()=>""){
 function adaptRow(x, match){
   const rad = x.player_slot < 128;
   return {id:x.match_id, slot:x.player_slot, rad, hero:x.hero_id, win:rad === !!x.radiant_win, k:x.kills | 0, d:x.deaths | 0, a:x.assists | 0,
-    start:x.start_time, dur:x.duration | 0, mode:x.game_mode, lobby:x.lobby_type, gpm:x.gold_per_min, xpm:x.xp_per_min, lh:x.last_hits, dn:x.denies,
+    start:x.start_time, averageRank:validAverageRank(x.average_rank)??validAverageRank(x.avg_rank_tier), dur:x.duration | 0, mode:x.game_mode, lobby:x.lobby_type, gpm:x.gold_per_min, xpm:x.xp_per_min, lh:x.last_hits, dn:x.denies,
     hd:x.hero_damage, td:x.tower_damage, items:[x.item_0, x.item_1, x.item_2, x.item_3, x.item_4, x.item_5], party:x.party_size,
     parsed:x.version === undefined ? undefined : x.version != null, m:match ?? null};
 }

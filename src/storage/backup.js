@@ -7,7 +7,7 @@ function cacheInfo(){
 }
 function exportData(){
   const data = {app:"dota2-tracker", format:1, version:VERSION, exported:new Date().toISOString(),
-    matches:cache, parseQueue:PQ, heroesExtra:EXTRA, lastList:load(K.snap, null), form:load(K.form, null)};
+    matches:cache, parseQueue:PQ, heroesExtra:EXTRA, lastList:load(K.snap, null), form:load(K.form, null), mmr:load(K.mmr,{})};
   const blob = new Blob([JSON.stringify(data)], {type:"application/json"}), d = new Date();
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
   a.download = `dota2-tracker-backup-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}.json`;
@@ -19,6 +19,8 @@ function validBackup(data){
   const numericKeys = v => record(v) && Object.keys(v).every(k => /^[0-9]+$/.test(k));
   if(data?.app !== "dota2-tracker" || (data.format ?? 1) !== 1 || !numericKeys(data.matches)) return false;
   if(![data.parseQueue, data.heroesExtra].every(v => v == null || numericKeys(v))) return false;
+  if(data.mmr!=null && (!numericKeys(data.mmr) || !Object.values(data.mmr).every(rows=>numericKeys(rows) &&
+    Object.values(rows).every(v=>record(v) && Number.isSafeInteger(v.change) && Math.abs(v.change)<=1000)))) return false;
   return Object.entries(data.matches).every(([id, match]) =>
     record(match) && [undefined,"opendota","stratz","replay"].includes(match.src) && (match.id == null || String(match.id) === id) &&
     Array.isArray(match.players) && match.players.length > 0 &&
@@ -43,6 +45,12 @@ async function importData(file){
      Object.keys(data.matches).some(id => !cache[id])){
     setStatus("备份未能完整保存，请保留原文件并检查存储空间。", true);
     return;
+  }
+  if(data.mmr){
+    const existing=load(K.mmr,{})??{};
+    const merged={...existing};
+    for(const [acc,records] of Object.entries(data.mmr)) merged[acc]={...records,...existing[acc]};
+    if(!save(K.mmr,merged)){setStatus("MMR 记录保存失败",true);return;}
   }
   if(!load(K.form, null) && data.form) save(K.form, data.form);
   const snap = load(K.snap, null), sn = data.lastList;

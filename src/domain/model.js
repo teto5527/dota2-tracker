@@ -1,3 +1,19 @@
+// Average rank tier is a medal code, not an MMR value.
+function validAverageRank(v){return Number.isFinite(v) && v>=10 && v<=80?v:null;}
+function validMedal(v){return Number.isInteger(v) && (v===80 || (v>=11 && v<=75 && v%10>=1 && v%10<=5));}
+function matchMedal(row){
+  const match=row.m??row.scoreboard;
+  const average=validAverageRank(match?.averageRank)??validAverageRank(row.averageRank);
+  if(average!=null){
+    const codes=[80,...Array.from({length:7},(_,i)=>Array.from({length:5},(_,j)=>(i+1)*10+j+1)).flat()];
+    return {tier:codes.sort((a,b)=>Math.abs(a-average)-Math.abs(b-average)||a-b)[0],source:"average",count:10};
+  }
+  const players=match?.players??[];
+  const known=players.filter(p=>validMedal(p.rank));
+  if(known.length<6 || [true,false].some(rad=>known.filter(p=>p.rad===rad).length<3)) return null;
+  const sorted=known.map(p=>p.rank).sort((a,b)=>a-b);
+  return {tier:sorted[Math.floor((sorted.length-1)/2)],source:"median",count:known.length};
+}
 // Persist the compact v1 field names used by existing exports.
 // Event absence is distinct from a present but empty event stream.
 const MATCH_SCHEMA = 1;
@@ -163,6 +179,7 @@ function canonicalMatch(raw, source, heroKey=()=>""){
     schemaVersion:MATCH_SCHEMA, src:source, id:raw.id, start:raw.start ?? null, dur:raw.dur ?? 0,
     mode:raw.mode ?? null, lobby:raw.lobby ?? null, rw:!!raw.rw, winnerKnown:raw.winnerKnown ?? (typeof raw.rw==="boolean"), parsed:!!raw.parsed,
     radiantScore:numeric(raw.radiantScore),direScore:numeric(raw.direScore),
+    averageRank:validAverageRank(raw.averageRank),
     ga:series(raw.ga), xa:series(raw.xa),
     players:raw.players.map(p=>canonicalPlayer(p,raw.fixedPos,heroKey))
   };

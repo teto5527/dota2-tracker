@@ -92,3 +92,24 @@ test('legacy cached derived positions are recalculated, explicit positions survi
   assert.equal(run('canonicalMatch(raw,"opendota").players[0].pos'),1);
   assert.equal(run('canonicalMatch({...raw,fixedPos:true},"stratz").players[0].pos'),5);
 });
+
+test('same-lane early farm distinguishes a kill-rich support from the core',()=>{
+  const {run,ctx}=isolated();
+  ctx.players=team();
+  ctx.players[2].lht[5]=14;ctx.players[2].lht[7]=25;ctx.players[2].lht[10]=30;
+  ctx.players[3].lht[5]=2;ctx.players[3].lht[7]=7;ctx.players[3].lht[10]=35;
+  ctx.players[3].g[10]=6500;
+  run('assignPositions(players)');
+  assert.equal(ctx.players[2].pos,3);assert.equal(ctx.players[3].pos,4);
+  ctx.players[3].declaredPosition=3;
+  run('assignPositions(players)');
+  assert.equal(ctx.players[3].pos,3);
+});
+test('similar duo farm is disclosed as low confidence rather than certain role assignment',()=>{
+  const {run,ctx}=isolated();
+  ctx.players=team();
+  ctx.players[2].lht=Array(11).fill(18);ctx.players[3].lht=Array(11).fill(16);
+  run('assignPositions(players)');
+  assert.equal(ctx.players[2].positionConfidence,'low');
+  assert.equal(ctx.players[3].positionConfidence,'low');
+});

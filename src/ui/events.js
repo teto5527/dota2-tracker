@@ -131,6 +131,14 @@ function act(t){
   if((el = q("[data-copy]"))){ shareReport(el); return true; }
   if((el = q("[data-poster]"))){ showPoster(el); return true; }
   if((el = q("[data-card]"))){ openPoster(el, drawCard, `dota2-${S.acc}-card.png`, "Dota 2 战绩 " + S.acc, () => `Dota 2 战绩：最近 ${S.rows.length} 场`); return true; }
+  if(q("[data-mmr-save]")){
+    const input=$("mmr-input"), feedback=$("mmr-feedback");
+    if(!input || !storeMmrRecords(input.value)){
+      if(feedback) feedback.textContent="保存失败：请核对比赛 ID、天梯模式及实际分数。";
+      return true;
+    }
+    render(); return true;
+  }
   if((el = q("[data-csv]"))){ csvExport(filtered()); return true; }
   if((el = q("[data-tip]"))){ const box = el.closest(".duo"), cap = box && box.querySelector(".kcap");
     if(cap){ box.querySelectorAll("[data-tip].on").forEach(e => e.classList.remove("on")); el.classList.add("on"); cap.textContent = el.dataset.tip; } return true; }

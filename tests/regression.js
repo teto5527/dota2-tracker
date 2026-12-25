@@ -3689,13 +3689,13 @@ test('overview uses two non-overlapping 25-match windows and never backfills mis
     const laneRs=()=>[], pct100=x=>Math.round(x*100)+"%",tl=()=>"Full";
     rollSvg=(list,N)=>[list.length,N,list[0].start,list.at(-1).start].join("/");
     rows[34].an={};rows[59].an={};`);
-  assert.match(run('trendPane(rows)'),/50\/25\/10\/59/);
-  assert.match(run('trendPane(rows)'),/100%/);
+  assert.deepEqual(Array.from(run('overviewMatches(rows,2).map(r=>r.start)')).slice(0,2),[59,58]);
+  assert.equal(run('overviewMatches(rows,2).length'),50);
   assert.equal(run('recentCauses(rows).ctx.n'),1);
   assert.equal(run('recentCauses(rows).ctx.total'),25);
   assert.equal(run('rows[59].m.winnerKnown=false;recentCauses(rows).ctx.n'),0);
-  assert.doesNotMatch(run('trendPane(rows.slice(-49))'),/对比此前/);
-  assert.doesNotMatch(run('trendPane(rows.slice(-25))'),/滚动/);
+  assert.equal(run('overviewMatches(rows.slice(-49),2).length'),49);
+  assert.equal(run('overviewMatches(rows.slice(-25),2).length'),25);
 });
 
 test('full match swing summary spells out minutes on both card and review',()=>{
@@ -4060,4 +4060,29 @@ test('beneficial status escape needs confirmed application and actual cessation 
   }`);
   assert.equal(run('escapeCase(false)[0].family'),'escape');
   assert.equal(run('escapeCase(true).length'),0);
+});
+
+test('ranked MMR import accepts exact changes and never invents missing values',()=>{
+  const {run}=environment();
+  run(read('src/ui/trends.js'));
+  run(`const rows=Array.from({length:32},(_,i)=>({id:1000+i,start:i,lobby:i===31?0:7,win:true}));
+    const records=parseMmrRecords("match_id,mmr_change\\n1030,+28\\n1029,-42\\n1028,0",rows);`);
+  assert.equal(run('records[1030].change'),28);
+  assert.equal(run('records[1029].change'),-42);
+  assert.equal(run('records[1028].change'),0);
+  assert.equal(run('rankedMmrRows(rows,records).length'),25);
+  assert.equal(run('rankedMmrRows(rows,records).at(-1).id'),1030);
+  assert.equal(run('rankedMmrRows(rows,records)[0].change'),null);
+  assert.equal(run('parseMmrRecords("1031,25",rows)'),null);
+  assert.equal(run('parseMmrRecords("1030,26\\n1030,27",rows)'),null);
+  assert.equal(run('parseMmrRecords("1030,3.5",rows)'),null);
+  assert.equal(run('parseMmrRecords("9999,25",rows)'),null);
+});
+
+test('match-level rank is preserved and sparse player ranks are not a match estimate',()=>{
+  const {run}=environment();
+  assert.equal(run('adaptRow({match_id:1,player_slot:0,average_rank:55.5},null).averageRank'),55.5);
+  assert.equal(run('matchMedal({averageRank:61}).tier'),61);
+  assert.equal(run('matchMedal({m:{players:[{rad:true,rank:80}]}})'),null);
+  assert.equal(run('matchMedal({m:{players:Array.from({length:6},(_,i)=>({rad:i<3,rank:51+i%3}))}}).source'),'median');
 });

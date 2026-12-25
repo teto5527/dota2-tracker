@@ -13,7 +13,7 @@ function readMatch(raw){
   if(!raw) return null;
   if(raw.schemaVersion===MATCH_SCHEMA && raw._v!==0){
     if(!raw.provenance) raw.provenance=matchProvenance(null,raw.src);
-    if(raw.ratingVersion!==RATING_VERSION) applyMatchRatings(raw);
+    if(raw.ratingVersion!==RATING_VERSION) prepareMatch(raw);
     return raw;
   }
   return canonicalMatch(raw,raw.src || "opendota",heroKeyFor);
