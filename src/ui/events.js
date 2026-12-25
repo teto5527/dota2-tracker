@@ -131,6 +131,14 @@ function act(t){
   if((el = q("[data-copy]"))){ shareReport(el); return true; }
   if((el = q("[data-poster]"))){ showPoster(el); return true; }
   if((el = q("[data-card]"))){ openPoster(el, drawCard, `dota2-${S.acc}-card.png`, "Dota 2 战绩 " + S.acc, () => `Dota 2 战绩：最近 ${S.rows.length} 场`); return true; }
+  if(q("[data-mmr-pair]")){
+    const token=$("mmr-pair")?.value.trim();
+    if(!/^[0-9a-f]{48}$/.test(token||"") || !save(MMR_PAIR,token)){
+      mmrSyncMessage="配对码无效";render();return true;
+    }
+    mmrSyncMessage="等待本地同步";render();syncMmrCompanion();return true;
+  }
+  if(q("[data-mmr-unpair]")){save(MMR_PAIR,"");mmrSyncMessage="尚未配对";render();return true;}
   if(q("[data-mmr-save]")){
     const input=$("mmr-input"), feedback=$("mmr-feedback");
     if(!input || !storeMmrRecords(input.value)){

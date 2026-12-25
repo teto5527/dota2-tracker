@@ -1,0 +1,8 @@
+{
+  "name": "dota2-tracker-mmr-sync",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {"node": ">=18"},
+  "scripts": {"start": "node companion.cjs", "test": "node --test sync.test.cjs"},
+  "dependencies": {"steam-user": "5.3.0", "steam-session": "1.9.4", "qrcode-terminal": "0.12.0"}
+}

@@ -4086,3 +4086,19 @@ test('match-level rank is preserved and sparse player ranks are not a match esti
   assert.equal(run('matchMedal({m:{players:[{rad:true,rank:80}]}})'),null);
   assert.equal(run('matchMedal({m:{players:Array.from({length:6},(_,i)=>({rad:i<3,rank:51+i%3}))}}).source'),'median');
 });
+
+test('GC MMR snapshots are account scoped, exact, and independent of loaded match filters',()=>{
+  const {run}=environment();
+  run(read('src/ui/trends.js'));
+  run(`const data={version:1,source:"steam-gc",account:42,status:"ready",updatedAt:1234,matches:[
+    {id:10,start:20,lobby:7,change:-30,before:4000},{id:11,start:30,lobby:7,change:null,before:null}]};
+    const gc=verifiedGcSnapshot(data,42);
+    const recent=actualRankedHistory([{id:9,start:10,lobby:7}],{10:{change:25}},gc);`);
+  assert.equal(run('verifiedGcSnapshot(data,43)'),null);
+  assert.equal(run('recent[1].change'),-30);
+  assert.equal(run('recent[2].change'),null);
+  assert.equal(run('recent[2].id'),11);
+  assert.equal(run('verifiedGcSnapshot({...data,matches:[{...data.matches[0],before:0}]},42)'),null);
+  assert.equal(run('verifiedGcSnapshot({...data,matches:[data.matches[0],data.matches[0]]},42)'),null);
+  assert.equal(run('mergeGcHistory(gc,{updatedAt:1235,matches:[{...gc.matches[0],change:null,before:null}]}).matches.find(m=>m.id===10).change'),-30);
+});

@@ -62,6 +62,20 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
       p.$('#mmr-input').value=match+',-27';
       await p.click('[data-mmr-save]');
       check('MMR 保存并显示实际值', p.text('.tchip b').includes('27'));
+      const oldFetch=p.w.fetch;
+      p.w.fetch=async(url,options)=>{
+        if(String(url).startsWith("http://127.0.0.1:8765/mmr/v1")){
+          if(options.headers.Authorization!=="Bearer "+"a".repeat(48))return {ok:false};
+          return {ok:true,json:async()=>({version:1,account:123456789,source:"steam-gc",status:"ready",
+            updatedAt:Date.now(),matches:[{id:match,start:Math.floor(Date.now()/1000),lobby:7,change:34,before:4200}]})};
+        }
+        return oldFetch(url,options);
+      };
+      p.$("#mmr-pair").value="a".repeat(48);
+      await p.click("[data-mmr-pair]",100);
+      check("Steam GC pairing and actual MMR refresh",p.text(".tchip b").includes("34") && p.w.eval("gcMmrHistory().matches[0].before")===4200);
+      await p.click("[data-mmr-unpair]");
+      p.w.localStorage.removeItem("d2t_mmr_gc_v1");p.w.fetch=oldFetch;p.w.eval("render()");
 
     }
     check('概览小地图有沿路流动的能量和开场动画', p.$$('.mapwrap .map.big .flow').length >= 2 && !!p.$('.mapwrap .map.big .pulse'));

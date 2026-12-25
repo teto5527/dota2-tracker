@@ -39,6 +39,8 @@ if(onWeb){
   document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") checkVersion(); });
 }
 recentBar();
+setInterval(syncMmrCompanion,30000);
+window.addEventListener("focus",syncMmrCompanion);
 $("recent").addEventListener("click", e => act(e.target));
 /* 装到主屏幕后没有浏览器的下拉刷新，这里补一个：在页面顶部往下拉，松手就更新 */
 if((window.matchMedia && matchMedia("(display-mode: standalone)").matches || navigator.standalone) && "ontouchstart" in window){

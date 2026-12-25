@@ -16,6 +16,64 @@ function parseMmrRecords(text,rows){
   return Object.keys(out).length?out:null;
 }
 function mmrRecords(){return load(K.mmr,{})?.[String(S.acc)]??{};}
+// The companion never gives the browser Steam credentials. Its read-only
+// pairing capability is separate from account-scoped history and backups.
+const MMR_PAIR="d2t_mmr_pair_v1", MMR_HISTORY="d2t_mmr_gc_v1";
+let mmrSyncBusy=false, mmrSyncMessage="";
+function verifiedGcSnapshot(data,account){
+  if(data?.version!==1 || data.source!=="steam-gc" || String(data.account)!==String(account) ||
+    !["waiting","syncing","ready","error"].includes(data.status) || !Array.isArray(data.matches) ||
+    data.matches.length>50 || !(data.updatedAt===null || Number.isSafeInteger(data.updatedAt)&&data.updatedAt>0)) return null;
+  if(data.updatedAt===null && data.matches.length) return null;
+  const seen=new Set(),matches=[];
+  for(const m of data.matches){
+    if(!Number.isSafeInteger(m.id)||m.id<=0||seen.has(m.id)||m.lobby!==7||!Number.isSafeInteger(m.start)||m.start<=0) return null;
+    seen.add(m.id);
+    if(m.change!==null && (!Number.isInteger(m.change)||Math.abs(m.change)>1000||!Number.isInteger(m.before)||m.before<=0||m.before>100000||m.before+m.change<=0)) return null;
+    matches.push({id:m.id,start:m.start,lobby:7,change:m.change,before:m.change===null?null:m.before});
+  }
+  return {updatedAt:data.updatedAt,matches};
+}
+function gcMmrHistory(){return load(MMR_HISTORY,{})?.[String(S.acc)]??null;}
+function mergeGcHistory(old,next){
+  const byId=new Map((old?.matches??[]).map(m=>[m.id,m]));
+  for(const m of next.matches){
+    const prior=byId.get(m.id);
+    byId.set(m.id,m.change===null && prior?.change!=null?{...m,change:prior.change,before:prior.before}:m);
+  }
+  return {updatedAt:next.updatedAt,matches:[...byId.values()].sort((a,b)=>b.start-a.start||b.id-a.id).slice(0,50)};
+}
+function actualRankedHistory(rows,manual,gc){
+  const byId=new Map(rows.map(r=>[r.id,r])), records={...manual};
+  for(const m of gc?.matches??[]){
+    byId.set(m.id,{...byId.get(m.id),id:m.id,start:m.start,lobby:7});
+    if(m.change!==null)records[m.id]={change:m.change,before:m.before};
+  }
+  return rankedMmrRows([...byId.values()],records);
+}
+async function syncMmrCompanion(){
+  const token=load(MMR_PAIR,""),account=S.acc;
+  if(!account || !/^[0-9a-f]{48}$/.test(token)||mmrSyncBusy)return;
+  mmrSyncBusy=true;
+  try{
+    const response=await fetch("http://127.0.0.1:8765/mmr/v1?account="+encodeURIComponent(account),
+      {headers:{Authorization:"Bearer "+token},credentials:"omit",cache:"no-store",signal:AbortSignal.timeout(5000)});
+    if(!response.ok)throw Error("unavailable");
+    const data=await response.json(),snapshot=verifiedGcSnapshot(data,account);
+    if(!snapshot || String(S.acc)!==String(account) || token!==load(MMR_PAIR,""))return;
+    const old=gcMmrHistory(), message=data.status==="ready"?"Steam MMR 已同步":data.status==="waiting"?"等待关闭 Dota 2":"Steam MMR 暂未更新";
+    let changed=false;
+    if(snapshot.updatedAt!==null && (!old || old.updatedAt<snapshot.updatedAt)){
+      changed=save(MMR_HISTORY,{...(load(MMR_HISTORY,{})??{}),[account]:mergeGcHistory(old,snapshot)});
+      if(!changed)throw Error("save failed");
+    }
+    if(mmrSyncMessage!==message||changed){mmrSyncMessage=message;if(S.tab==="overview")render();}
+  }catch{
+    if(String(S.acc)===String(account) && mmrSyncMessage!=="本地 MMR Companion 未连接"){
+      mmrSyncMessage="本地 MMR Companion 未连接";if(S.tab==="overview")render();
+    }
+  }finally{mmrSyncBusy=false;}
+}
 function storeMmrRecords(text){
   const parsed=parseMmrRecords(text,S.rows);
   if(!parsed || !S.acc) return false;
@@ -24,13 +82,18 @@ function storeMmrRecords(text){
 }
 function trendPane(F){
   // A player's real ranked trajectory is independent of hero/role filters.
-  const list=rankedMmrRows(S.rows?.length?S.rows:F,mmrRecords()), known=list.filter(r=>r.change!=null);
+  const list=actualRankedHistory(S.rows?.length?S.rows:F,mmrRecords(),gcMmrHistory()), known=list.filter(r=>r.change!=null);
   const sum=known.reduce((n,r)=>n+r.change,0);
+  const paired=/^[0-9a-f]{48}$/.test(load(MMR_PAIR,"")), snapshot=gcMmrHistory();
+  const pairing='<details class="mmr-import"><summary>Steam MMR 自动同步'+(snapshot?.updatedAt?' · '+esc(new Date(snapshot.updatedAt).toLocaleString()):'')+'</summary><p class="mist">运行本地 MMR Companion 并扫码授权，然后输入终端显示的配对码。无需输入 Steam 密码。</p>'+
+    '<input id="mmr-pair" type="password" autocomplete="off" aria-label="Companion 配对码" placeholder="Companion pairing code"><button type="button" class="lnk" data-mmr-pair>连接</button>'+
+    (paired?'<button type="button" class="lnk" data-mmr-unpair>断开连接</button>':'')+
+    '<p class="mist" role="status">'+esc(mmrSyncMessage||(paired?"等待本地同步":"尚未配对"))+'</p></details>';
   const importer='<details class="mmr-import"><summary>录入实际 MMR</summary><p class="mist">从 Dota 2 客户端战绩读取 Rank Change。每行填写比赛 ID 和实际加减分，用逗号分隔。再次录入同一比赛可更正记录。</p>'+
     '<textarea id="mmr-input" rows="4" aria-label="比赛 ID 和实际 MMR 变化" placeholder="match_id,mmr_change"></textarea><button type="button" class="lnk" data-mmr-save>保存 MMR 记录</button><p id="mmr-feedback" role="status"></p></details>';
   return '<section class="pane stackp"><header class="ph"><h3>走势 · MMR</h3><span class="aside">最近 25 场天梯</span></header>'+
     (list.length?'<div class="tchips"><div class="tchip"><span class="l">已记录 MMR 净变化</span><b class="'+(known.length?cls(sum):'mist')+'">'+(known.length?sign(sum):'—')+'</b><small>实际记录 '+known.length+'/'+list.length+' 场</small></div></div>'+
-      mmrSvg(list)+(known.length===list.length && list.length>1?mmrCumulativeSvg(list):"")+(known.length<list.length?'<p class="mist">缺失比赛不计入净变化，不按胜负估算分数。</p>':''):'<p class="mist">暂无天梯比赛记录</p>')+importer+'</section>';
+      mmrSvg(list)+(known.length===list.length && list.length>1?mmrCumulativeSvg(list):"")+(known.length<list.length?'<p class="mist">缺失比赛不计入净变化，不按胜负估算分数。</p>':''):'<p class="mist">暂无天梯比赛记录</p>')+pairing+importer+'</section>';
 }
 function mmrSvg(list){
   if(!list.length) return '';
