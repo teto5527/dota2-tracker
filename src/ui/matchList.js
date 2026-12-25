@@ -53,10 +53,13 @@ function tenMinuteHtml(r){
 function matchRankHtml(r){
   const medal=matchMedal(r);
   if(!medal && (r.lobby??r.m?.lobby)!==7) return "";
-  if(!medal) return '<span class="tag match-rank" title="缺少比赛段位数据">段位未知</span>';
-  const label=RANKS[Math.floor(medal.tier/10)] + (medal.tier!==80?" "+medal.tier%10+" 星":"");
-  const detail=medal.source==="average"?"比赛平均段位":"已知玩家段位中位数 ("+medal.count+"/10)";
-  return '<span class="tag match-rank" title="'+esc(detail)+'">'+esc(label)+'</span>';
+  if(!medal) return '<span class="tag match-rank rank-unknown" title="缺少比赛段位数据">段位未知</span>';
+  const tier=Math.floor(medal.tier/10), stars=medal.tier%10;
+  const label=RANKS[tier] + (tier<8?" "+stars:"");
+  const estimated=medal.source==="median";
+  const detail=estimated?"已知玩家段位中位数 ("+medal.count+"/10)":"比赛平均段位";
+  return `<span class="rank match-rank r${tier}" data-rank="${medal.tier}" data-rank-source="${medal.source}" title="${esc(detail)}">
+    <span class="match-rank-symbol" aria-hidden="true">◆</span><span class="match-rank-label">${estimated?"≈ ":""}${esc(label)}</span>${tier<8?`<span class="match-rank-stars" aria-hidden="true">${"★".repeat(stars)}</span>`:""}</span>`;
 }
 function gameLine(r,canReview){
   const score=S.tab==="matches" && S.T===10 ? tenMinuteStats(r) : r;
@@ -68,7 +71,7 @@ function gameLine(r,canReview){
     <span class="game-kda n">${fmt(score.k)}/${fmt(score.d)}/${fmt(score.a)}</span><span class="mist n">${dur(Math.floor(r.dur))}</span>`;
   const review=canReview && r.m?.parsed;
   return `<div class="game-line">
-    <div class="game-main">${summary}<span class="game-extra mist">${ago(r.start)}</span>${S.tab==="matches"?matchRankHtml(r):""}</div>
+    <div class="game-main">${summary}<span class="game-extra mist">${ago(r.start)}</span>${(S.tab==="matches"||matchMedal(r))?matchRankHtml(r):""}</div>
     ${review ? `<button class="game-action" type="button" data-review="${r.id}" aria-label="复盘 ${label} ${r.id}">复盘</button>`
       : `<button class="game-action" type="button" data-locate="${r.id}" aria-label="${r.m?.parsed?"详情":"未解析"}，查看比赛 ${r.id}">${r.m?.parsed?"详情":"未解析"}</button>`}
   </div>`;

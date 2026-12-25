@@ -294,11 +294,17 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
     await ready(p);
     check('补充了 STRATZ 数据', p.w.eval('S.rows.filter(r => r.m && r.m.src === "stratz").length') > 0);
     await p.click('[data-tab="matches"]');
+    // Source badge is deliberately hidden in full-match mode; select opening view.
+    await p.click('[data-t="10"]');
+    check('Rank shows on match cards from summary without Steam login', p.$$('.match-rank[data-rank-source="average"]').some(e => e.dataset.rank === '73'));
     check('比赛行标出 STRATZ 来源', p.$$('.tag.src').some(e => e.textContent === 'STRATZ'));
     check('不支持的字段会自动退回', p.w.__sz.lhErr === 1, p.w.__sz.lhErr);
     const card = p.$$('.mr').find(c => c.querySelector('.tag.src'));
-    card.click(); await wait(30);
-    check('STRATZ 比赛详情没有异常数值', !p.broken(), p.broken());
+    if(card) card.click(); await wait(30);
+    check('STRATZ 比赛详情没有异常数值', !!card && !p.broken(), p.broken());
+    await p.click('[data-density]');
+    check('Compact list renders public rank medal', p.$$('.compact-game .match-rank[data-rank-source="average"]').some(e=>e.dataset.rank==='73'));
+    await p.click('[data-density]');
     check('没有脚本错误', p.errs.length === 0, p.errs.join('; '));
   }
   {

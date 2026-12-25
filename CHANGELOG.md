@@ -7,7 +7,7 @@
 - Healing fusion distinguishes verified allied totals from reported scoreboard and self-target totals.
 - Replay rescue sequences join Shallow Grave, 1 HP combat evidence and subsequent healing; no separate cast bonus.
 - Rating schema version 43; early lane evidence improves role assignment; uncertain roles remain marked as estimates.
-- Match list displays source-provided average medal or a sufficiently supported player-rank median; unknown ranks stay unknown.
+- Match list and recent-game rows display a compact tier-coloured rank badge with stars from OpenDota average_rank, or a labelled player-rank median estimate. No Steam login required; unknown ranks stay unknown.
 - General allied beneficial-status evaluation feeds existing rating components.
 - Removed the standalone Overview Trends pane; actual MMR sync and trend are deferred, with no estimated or manual MMR in this release.
 - No global score spread adjustment after the frozen 500-match audit. Pos 5 phase weights retained.

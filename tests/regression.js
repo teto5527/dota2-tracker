@@ -4058,3 +4058,12 @@ test('match-level rank is preserved and sparse player ranks are not a match esti
   assert.equal(run('matchMedal({m:{players:[{rad:true,rank:80}]}})'),null);
   assert.equal(run('matchMedal({m:{players:Array.from({length:6},(_,i)=>({rad:i<3,rank:51+i%3}))}}).source'),'median');
 });
+
+test('match rank uses public summary before cached match estimates and does not invent coverage',()=>{
+  const {run}=environment();
+  assert.equal(run('matchMedal({averageRank:73,m:{averageRank:55}}).tier'),73);
+  assert.equal(run('matchMedal({averageRank:73}).count'),null);
+  assert.equal(run('matchMedal({averageRank:0,m:{players:[]}})'),null);
+  assert.equal(run('matchMedal({m:{players:[]},scoreboard:{players:Array.from({length:6},(_,i)=>({rad:i<3,rank:73}))}}).tier'),73);
+  assert.equal(run('matchMedal({m:{players:Array.from({length:6},(_,i)=>({rad:i<5,rank:73}))}})'),null);
+});

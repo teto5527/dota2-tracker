@@ -42,6 +42,9 @@
 .review-back:hover,.mr .card-review:hover{text-decoration:underline}
 @media(max-width:650px){.review-back,.mr .card-review{min-height:40px}}
 
-.match-rank{white-space:nowrap;font-size:11px;color:var(--gilt)}
-.compact-game .match-rank{flex-shrink:0}
-@media(max-width:650px){.compact-game .game-main{flex-wrap:wrap}.compact-game .match-rank{font-size:10px}}
+.match-rank{white-space:nowrap;display:inline-flex;align-items:center;gap:4px;font-size:11px;line-height:18px;padding:1px 6px;vertical-align:middle;font-weight:650}
+.match-rank-symbol{font-size:12px;line-height:1}
+.match-rank-stars{font-size:9px;letter-spacing:-1px;line-height:1}
+.match-rank.rank-unknown{color:var(--mist);font-weight:400}
+.game-main .match-rank{flex-shrink:0}
+@media(max-width:650px){.game-main{flex-wrap:wrap}.match-rank{font-size:10px;padding:0 4px}.match-rank-stars{font-size:8px}}

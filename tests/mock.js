@@ -38,7 +38,7 @@
       radiant_gold_adv: adv, radiant_xp_adv: adv.map(v => Math.round(v * 1.2)), players}; window.__pf = window.__pf || {}; window.__pf[id] = parsed;
     const me = players.find(p => p.player_slot === mySlot);
     list.push({match_id: id, player_slot: mySlot, radiant_win: rw, duration: dur, game_mode: matches[id].game_mode, lobby_type: matches[id].lobby_type, hero_id: me.hero_id,
-      start_time: matches[id].start_time, get version(){ return window.__pf[id] ? 21 : null; }, kills: me.kills, deaths: me.deaths, assists: me.assists, gold_per_min: me.gold_per_min, xp_per_min: me.xp_per_min,
+      start_time: matches[id].start_time, average_rank: i===3?73:i===1?61:null, get version(){ return window.__pf[id] ? 21 : null; }, kills: me.kills, deaths: me.deaths, assists: me.assists, gold_per_min: me.gold_per_min, xp_per_min: me.xp_per_min,
       last_hits: me.last_hits, denies: me.denies, hero_damage: me.hero_damage, tower_damage: me.tower_damage, item_0: me.item_0, item_1: me.item_1, item_2: me.item_2, item_3: me.item_3,
       item_4: me.item_4, item_5: me.item_5, party_size: i % 4 === 0 ? 2 : 1});
   }

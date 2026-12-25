@@ -1455,9 +1455,12 @@ details[open]>summary.support-row span:first-child:before{content:"▾ "}
 .review-back:hover,.mr .card-review:hover{text-decoration:underline}
 @media(max-width:650px){.review-back,.mr .card-review{min-height:40px}}
 
-.match-rank{white-space:nowrap;font-size:11px;color:var(--gilt)}
-.compact-game .match-rank{flex-shrink:0}
-@media(max-width:650px){.compact-game .game-main{flex-wrap:wrap}.compact-game .match-rank{font-size:10px}}
+.match-rank{white-space:nowrap;display:inline-flex;align-items:center;gap:4px;font-size:11px;line-height:18px;padding:1px 6px;vertical-align:middle;font-weight:650}
+.match-rank-symbol{font-size:12px;line-height:1}
+.match-rank-stars{font-size:9px;letter-spacing:-1px;line-height:1}
+.match-rank.rank-unknown{color:var(--mist);font-weight:400}
+.game-main .match-rank{flex-shrink:0}
+@media(max-width:650px){.game-main{flex-wrap:wrap}.match-rank{font-size:10px;padding:0 4px}.match-rank-stars{font-size:8px}}
 </style>
 
 <button type="button" id="totop" aria-label="回到顶部"><svg viewBox="0 0 12 12" width="14" height="14" aria-hidden="true"><path d="M2.5 7.5 6 4l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -2083,18 +2086,20 @@ function fuseMatches(a,b){
   return result;
 }
 // Average rank tier is a medal code, not an MMR value.
-function validAverageRank(v){return Number.isFinite(v) && v>=10 && v<=80?v:null;}
+function validAverageRank(v){return Number.isFinite(v) && v>=11 && v<=80?v:null;}
 function validMedal(v){return Number.isInteger(v) && (v===80 || (v>=11 && v<=75 && v%10>=1 && v%10<=5));}
 function matchMedal(row){
   const match=row.m??row.scoreboard;
-  const average=validAverageRank(match?.averageRank)??validAverageRank(row.averageRank);
+  const average=validAverageRank(row.averageRank)??validAverageRank(match?.averageRank)??validAverageRank(row.scoreboard?.averageRank);
   if(average!=null){
     const codes=[80,...Array.from({length:7},(_,i)=>Array.from({length:5},(_,j)=>(i+1)*10+j+1)).flat()];
-    return {tier:codes.sort((a,b)=>Math.abs(a-average)-Math.abs(b-average)||a-b)[0],source:"average",count:10};
+    return {tier:codes.sort((a,b)=>Math.abs(a-average)-Math.abs(b-average)||a-b)[0],source:"average",count:null};
   }
-  const players=match?.players??[];
-  const known=players.filter(p=>validMedal(p.rank));
-  if(known.length<6 || [true,false].some(rad=>known.filter(p=>p.rad===rad).length<3)) return null;
+  const knownPlayers=m=>(m?.players??[]).filter(p=>validMedal(p.rank));
+  const eligible=ps=>ps.length>=6 && [true,false].every(rad=>ps.filter(p=>p.rad===rad).length>=3);
+  const primary=knownPlayers(match), secondary=knownPlayers(row.scoreboard);
+  const known=eligible(primary)?primary:secondary;
+  if(!eligible(known)) return null;
   const sorted=known.map(p=>p.rank).sort((a,b)=>a-b);
   return {tier:sorted[Math.floor((sorted.length-1)/2)],source:"median",count:known.length};
 }
@@ -4980,10 +4985,13 @@ function tenMinuteHtml(r){
 function matchRankHtml(r){
   const medal=matchMedal(r);
   if(!medal && (r.lobby??r.m?.lobby)!==7) return "";
-  if(!medal) return '<span class="tag match-rank" title="缺少比赛段位数据">段位未知</span>';
-  const label=RANKS[Math.floor(medal.tier/10)] + (medal.tier!==80?" "+medal.tier%10+" 星":"");
-  const detail=medal.source==="average"?"比赛平均段位":"已知玩家段位中位数 ("+medal.count+"/10)";
-  return '<span class="tag match-rank" title="'+esc(detail)+'">'+esc(label)+'</span>';
+  if(!medal) return '<span class="tag match-rank rank-unknown" title="缺少比赛段位数据">段位未知</span>';
+  const tier=Math.floor(medal.tier/10), stars=medal.tier%10;
+  const label=RANKS[tier] + (tier<8?" "+stars:"");
+  const estimated=medal.source==="median";
+  const detail=estimated?"已知玩家段位中位数 ("+medal.count+"/10)":"比赛平均段位";
+  return `<span class="rank match-rank r${tier}" data-rank="${medal.tier}" data-rank-source="${medal.source}" title="${esc(detail)}">
+    <span class="match-rank-symbol" aria-hidden="true">◆</span><span class="match-rank-label">${estimated?"≈ ":""}${esc(label)}</span>${tier<8?`<span class="match-rank-stars" aria-hidden="true">${"★".repeat(stars)}</span>`:""}</span>`;
 }
 function gameLine(r,canReview){
   const score=S.tab==="matches" && S.T===10 ? tenMinuteStats(r) : r;
@@ -4995,7 +5003,7 @@ function gameLine(r,canReview){
     <span class="game-kda n">${fmt(score.k)}/${fmt(score.d)}/${fmt(score.a)}</span><span class="mist n">${dur(Math.floor(r.dur))}</span>`;
   const review=canReview && r.m?.parsed;
   return `<div class="game-line">
-    <div class="game-main">${summary}<span class="game-extra mist">${ago(r.start)}</span>${S.tab==="matches"?matchRankHtml(r):""}</div>
+    <div class="game-main">${summary}<span class="game-extra mist">${ago(r.start)}</span>${(S.tab==="matches"||matchMedal(r))?matchRankHtml(r):""}</div>
     ${review ? `<button class="game-action" type="button" data-review="${r.id}" aria-label="复盘 ${label} ${r.id}">复盘</button>`
       : `<button class="game-action" type="button" data-locate="${r.id}" aria-label="${r.m?.parsed?"详情":"未解析"}，查看比赛 ${r.id}">${r.m?.parsed?"详情":"未解析"}</button>`}
   </div>`;
