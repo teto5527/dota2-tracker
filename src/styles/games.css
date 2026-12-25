@@ -48,3 +48,7 @@
 .mmr-import{margin-top:10px}
 .mmr-import summary{cursor:pointer;color:var(--gilt)}
 .mmr-import textarea{display:block;width:100%;max-width:460px;box-sizing:border-box;margin:8px 0;padding:8px;background:var(--well);color:var(--sand);border:1px solid var(--ridge2);border-radius:6px;font:inherit}
+.mmr-connect{border-top:1px solid var(--line,#294555);padding-top:12px;display:grid;gap:6px}
+.mmr-connect-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mmr-connect-head b{margin-right:auto}
+.mmr-connect p{margin:0}

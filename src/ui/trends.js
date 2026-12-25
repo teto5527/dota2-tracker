@@ -19,7 +19,36 @@ function mmrRecords(){return load(K.mmr,{})?.[String(S.acc)]??{};}
 // The companion never gives the browser Steam credentials. Its read-only
 // pairing capability is separate from account-scoped history and backups.
 const MMR_PAIR="d2t_mmr_pair_v1", MMR_HISTORY="d2t_mmr_gc_v1";
-let mmrSyncBusy=false, mmrSyncMessage="";
+const MMR_LOCAL="http://127.0.0.1:8765";
+let mmrSyncBusy=false, mmrSyncMessage="",mmrConnectFlow=null;
+function openMmrConnect(){
+  const account=Number(S.acc);
+  if(!Number.isInteger(account)||account<=0)return;
+  const state=Array.from(window.crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,"0")).join("");
+  const url=MMR_LOCAL+"/connect?"+new URLSearchParams({account:String(account),origin:location.origin,state});
+  const popup=window.open(url,"d2t-steam-connect","popup,width=480,height=740");
+  if(!popup){mmrSyncMessage="请允许打开 Steam 连接窗口";render();return;}
+  mmrConnectFlow={popup,state,account};
+  mmrSyncMessage="请在 Steam 连接窗口完成扫码";render();
+}
+function acceptMmrConnection(event){
+  const flow=mmrConnectFlow,d=event.data;
+  if(!flow||event.origin!==MMR_LOCAL||event.source!==flow.popup||d?.type!=="d2t-mmr-connected"||
+    d.state!==flow.state||d.account!==flow.account||Number(S.acc)!==flow.account||! /^[a-f0-9]{48}$/.test(d.token||""))return false;
+  mmrConnectFlow=null;
+  if(!save(MMR_PAIR,d.token)){mmrSyncMessage="配对保存失败";render();return false;}
+  mmrSyncMessage="等待本地同步";render();syncMmrCompanion();return true;
+}
+async function disconnectMmrCompanion(){
+  const token=load(MMR_PAIR,""),account=S.acc;
+  mmrConnectFlow=null;save(MMR_PAIR,"");mmrSyncMessage="尚未配对";render();
+  if(!token||!account)return;
+  try{
+    const r=await fetch(MMR_LOCAL+"/mmr/v1/disconnect?account="+encodeURIComponent(account),
+      {method:"POST",headers:{Authorization:"Bearer "+token},credentials:"omit",cache:"no-store",signal:AbortSignal.timeout(5000)});
+    if(!r.ok)throw Error("unavailable");
+  }catch{if(!load(MMR_PAIR,"")){mmrSyncMessage="网页已断开；如需退出 Steam，请关闭本地 Companion";render();}}
+}
 function verifiedGcSnapshot(data,account){
   if(data?.version!==1 || data.source!=="steam-gc" || String(data.account)!==String(account) ||
     !["waiting","syncing","ready","error"].includes(data.status) || !Array.isArray(data.matches) ||
@@ -56,7 +85,7 @@ async function syncMmrCompanion(){
   if(!account || !/^[0-9a-f]{48}$/.test(token)||mmrSyncBusy)return;
   mmrSyncBusy=true;
   try{
-    const response=await fetch("http://127.0.0.1:8765/mmr/v1?account="+encodeURIComponent(account),
+    const response=await fetch(MMR_LOCAL+"/mmr/v1?account="+encodeURIComponent(account),
       {headers:{Authorization:"Bearer "+token},credentials:"omit",cache:"no-store",signal:AbortSignal.timeout(5000)});
     if(!response.ok)throw Error("unavailable");
     const data=await response.json(),snapshot=verifiedGcSnapshot(data,account);
@@ -85,10 +114,11 @@ function trendPane(F){
   const list=actualRankedHistory(S.rows?.length?S.rows:F,mmrRecords(),gcMmrHistory()), known=list.filter(r=>r.change!=null);
   const sum=known.reduce((n,r)=>n+r.change,0);
   const paired=/^[0-9a-f]{48}$/.test(load(MMR_PAIR,"")), snapshot=gcMmrHistory();
-  const pairing='<details class="mmr-import"><summary>Steam MMR 自动同步'+(snapshot?.updatedAt?' · '+esc(new Date(snapshot.updatedAt).toLocaleString()):'')+'</summary><p class="mist">运行本地 MMR Companion 并扫码授权，然后输入终端显示的配对码。无需输入 Steam 密码。</p>'+
-    '<input id="mmr-pair" type="password" autocomplete="off" aria-label="Companion 配对码" placeholder="Companion pairing code"><button type="button" class="lnk" data-mmr-pair>连接</button>'+
-    (paired?'<button type="button" class="lnk" data-mmr-unpair>断开连接</button>':'')+
-    '<p class="mist" role="status">'+esc(mmrSyncMessage||(paired?"等待本地同步":"尚未配对"))+'</p></details>';
+  const pairing='<div class="mmr-connect"><div class="mmr-connect-head"><b>Steam MMR 自动同步</b><button type="button" class="btn sm" data-mmr-pair>'+(paired?"重新连接 Steam":"连接 Steam")+'</button>'+
+    (paired?'<button type="button" class="lnk" data-mmr-unpair>断开连接</button>':'')+'</div>'+
+    '<p class="mist" role="status">'+esc(mmrSyncMessage||(paired?"等待本地同步":"尚未配对"))+
+    (snapshot?.updatedAt?' · '+esc(new Date(snapshot.updatedAt).toLocaleString()):'')+'</p>'+
+    '<a class="lnk" href="https://github.com/teto5527/dota2-tracker/tree/feature/effective-support-rating/tools/mmr-sync" target="_blank" rel="noopener">首次使用：安装或启动本地 MMR Companion</a></div>';
   const importer='<details class="mmr-import"><summary>录入实际 MMR</summary><p class="mist">从 Dota 2 客户端战绩读取 Rank Change。每行填写比赛 ID 和实际加减分，用逗号分隔。再次录入同一比赛可更正记录。</p>'+
     '<textarea id="mmr-input" rows="4" aria-label="比赛 ID 和实际 MMR 变化" placeholder="match_id,mmr_change"></textarea><button type="button" class="lnk" data-mmr-save>保存 MMR 记录</button><p id="mmr-feedback" role="status"></p></details>';
   return '<section class="pane stackp"><header class="ph"><h3>走势 · MMR</h3><span class="aside">最近 25 场天梯</span></header>'+

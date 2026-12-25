@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dota2 Tracker · Connect Steam</title>
+<style>
+  :root{color-scheme:dark;font:15px system-ui;background:#0c1721;color:#e8eff4}
+  body{margin:0;display:grid;min-height:100vh;place-items:center}
+  main{box-sizing:border-box;width:min(94%,440px);background:#132633;border:1px solid #294555;border-radius:16px;padding:28px}
+  h1{margin:0 0 12px;font-size:23px}p{color:#9fb5c3;line-height:1.5}
+  button{font:inherit;color:#082019;background:#61c9a4;border:0;border-radius:8px;padding:12px 18px;cursor:pointer;font-weight:650}
+  button:disabled{opacity:.5;cursor:default}img{display:block;margin:20px auto;max-width:100%;border-radius:9px}img[hidden],button[hidden]{display:none}
+  a{color:#90cce9}#status{min-height:48px}small{color:#9fb5c3}
+</style>
+<main>
+  <h1>Connect Steam / 连接 Steam</h1>
+  <p id="account"></p>
+  <p>Close Dota 2 before connecting. Scan the QR using the Steam mobile app, then approve the login you initiated. Your Steam credentials stay on this computer.</p>
+  <p>请关闭 Dota 2，使用 Steam 手机 App 扫描二维码。Steam 凭据不会离开本机。</p>
+  <button id="start" disabled>Show Steam QR / 显示二维码</button>
+  <img id="qr" width="280" height="280" alt="Steam sign-in QR code" hidden>
+  <p id="status" role="status">Preparing secure local connection…</p>
+  <button id="share" hidden>Allow MMR sync / 允许同步 MMR</button>
+  <small>Only match history and MMR are shared with the Tracker. 不会向 Tracker 分享 Steam 登录信息。</small>
+</main>
+<script src="/connect.js"></script>
+</html>

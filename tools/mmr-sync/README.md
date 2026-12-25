@@ -8,14 +8,17 @@ The GC is undocumented and may change. This is not a Valve product.
 ## Windows setup
 
 1. Install Node.js 18+ (prefer a supported LTS) and clone/download the tracker branch.
-2. Close Dota 2 before the first login. From this folder run `npm install`, then `npm start`.
-3. Scan the terminal QR with Steam Mobile. Check the login prompt is the session
-   you initiated. Never send the QR, refresh token, or pairing code to anyone.
-4. Open the local tracker URL printed in the terminal (or the deployed GitHub Pages
+2. From this folder run `npm install`, then `npm start`. This starts the
+   background service only; it does not log in to Steam.
+3. Open the local tracker URL printed in the terminal (or the deployed GitHub Pages
    tracker when it has the matching feature). Load your own Dota account.
-5. In Overview > Steam MMR sync, paste the **pairing code**, not a Steam login
-   credential. Allow browser local-network access if prompted. The local URL
-   is an alternative if the browser blocks cross-origin loopback requests.
+4. In Overview > Steam MMR sync, click **Connect Steam**. Close Dota 2 before
+   starting authorization. The local browser window displays Steam's QR; scan
+   with Steam Mobile. Check the login prompt is the session you initiated.
+5. Click **Allow MMR sync** after your account has been verified. The authorization
+   window returns to the Tracker automatically; there is no terminal pairing code.
+   Allow browser local-network access if prompted. The local URL is an alternative
+   if the browser blocks cross-origin loopback requests.
 6. Leave the Companion running. After Dota exits, it will attempt a sync.
    It checks for the local Dota process every 15 seconds and also checks Steam's
    game-blocked state. It does not use force or kick-playing-session. If a sync
@@ -24,9 +27,11 @@ The GC is undocumented and may change. This is not a Valve product.
 
 Closing the Companion releases its Steam session. QR authorization is required
 again for a new process; no Steam passwords or refresh tokens are stored to disk.
-The loopback server listens only on 127.0.0.1:8765 and accepts a random read-only
-pairing code, plus an account ID match and an origin allowlist. It does not expose
-Steam credentials, allow remote login, or persist personal match records in Git.
+The loopback server listens only on 127.0.0.1:8765. QR/authentication endpoints
+are local-origin only; the popup transfers a random read-only MMR capability
+with account, window, origin and state checks. It does not expose Steam credentials
+or allow remote login. Disconnect Steam in the Tracker revokes the local
+capability and releases the Steam session when the Companion is reachable.
 The tracker caches the recent rank records locally. Pairing is independent of
 ordinary manual records and isn't exported in backups.
 

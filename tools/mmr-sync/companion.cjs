@@ -1,8 +1,9 @@
-const {randomBytes,randomInt}=require("node:crypto");
+const {randomInt}=require("node:crypto");
 const {execFile}=require("node:child_process");
 const {promisify}=require("node:util");
 const path=require("node:path");
 const {makeServer}=require("./server.cjs");
+const {createSession}=require("./session.cjs");
 const {historyRequest,decodeHistory,hello}=require("./protocol.cjs");
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const run=promisify(execFile);
@@ -50,46 +51,20 @@ async function pullHistory(client,account,isBusy=gameRunning){
 }
 async function main(){
   if(process.platform!=="win32") throw Error("The current companion supports Windows only.");
-  if(await gameRunning()){console.error("Close Dota 2 before starting the Companion.");return;}
   const SteamUser=require("steam-user"), {LoginSession,EAuthTokenPlatformType}=require("steam-session");
-  const qr=require("qrcode-terminal");
-  const token=randomBytes(24).toString("hex");
-  let snapshot=null,client=null,stopping=false;
-  const server=makeServer({token,getSnapshot:()=>snapshot,root:path.resolve(__dirname,"../..")});
+  const qr=require("qrcode");
+  const session=createSession({
+    makeAuth:()=>{const a=new LoginSession(EAuthTokenPlatformType.SteamClient,{machineFriendlyName:"Dota2 Tracker MMR Sync"});a.loginTimeout=120000;return a;},
+    makeClient:()=>new SteamUser({dataDirectory:null,autoRelogin:false,renewRefreshTokens:false}),
+    renderQr:url=>qr.toDataURL(url,{width:280,margin:3,errorCorrectionLevel:"M"}),
+    waitEvent,pullHistory,isBusy:gameRunning
+  });
+  const server=makeServer({session,getSnapshot:session.snapshot,root:path.resolve(__dirname,"../..")});
   await new Promise((resolve,reject)=>{server.once("error",reject);server.listen(8765,"127.0.0.1",resolve);});
-  console.log("Tracker: http://127.0.0.1:8765/  (or the existing GitHub Pages site)");
-  console.log("MMR pairing code (do not share): "+token);
-  const stop=()=>{if(stopping)return;stopping=true;try{client?.gamesPlayed([]);client?.logOff();}catch{}server.close();};
+  console.log("Tracker: http://127.0.0.1:8765/  (or the deployed Tracker)");
+  console.log("Open Overview > Connect Steam. No Steam login is started from this terminal.");
+  const stop=()=>{session.close();server.close();};
   process.on("SIGINT",stop);process.on("SIGTERM",stop);
-  try{
-    const auth=new LoginSession(EAuthTokenPlatformType.SteamClient,{machineFriendlyName:"Dota2 Tracker MMR Sync"});auth.loginTimeout=120000;
-    const authenticated=new Promise((resolve,reject)=>{auth.once("authenticated",resolve);auth.once("timeout",()=>reject(Error("QR expired")));auth.once("error",()=>reject(Error("Steam QR authentication failed")));});
-    authenticated.catch(()=>{}); // startWithQR itself may fail before we await the event.
-    const challenge=await auth.startWithQR();
-    console.log("Scan with the Steam mobile app. Only approve if you initiated this session.");
-    qr.generate(challenge.qrChallengeUrl,{small:true});await authenticated;
-    client=new SteamUser({dataDirectory:null,autoRelogin:false,renewRefreshTokens:false});
-    client.on("error",()=>{console.error("Steam connection lost. Restart companion to sign in again.");stop();});
-    client.on("disconnected",()=>{if(!stopping)stop();});
-    await waitEvent(client,"loggedOn",()=>true,30000,()=>client.logOn({refreshToken:auth.refreshToken}));
-    const account=client.steamID.accountid;
-    if(!Number.isInteger(account)||account<=0) throw Error("Steam account identity missing");
-    console.log("Signed in. Dota account ID: "+account);
-    snapshot={version:1,account,source:"steam-gc",updatedAt:null,status:"waiting",matches:[]};
-    let wasBusy=true,last=0;
-    while(!stopping){
-      const busy=await gameRunning()||client.playingState?.blocked;
-      if(busy){wasBusy=true;snapshot={...snapshot,status:"waiting"};}
-      else if(wasBusy || Date.now()-last>=15*60000){
-        wasBusy=false;last=Date.now();snapshot={...snapshot,status:"syncing"};
-        try{const matches=await pullHistory(client,account);
-          snapshot={...snapshot,updatedAt:Date.now(),status:"ready",matches};
-          console.log("MMR sync complete: "+matches.length+" ranked matches, "+matches.filter(m=>m.change!==null).length+" exact changes.");
-        }catch{snapshot={...snapshot,status:"error"};console.warn("MMR sync unavailable; retained previous data. Will retry later.");}
-      }
-      await sleep(15000);
-    }
-  }finally{stop();}
 }
 if(require.main===module)main().catch(()=>{console.error("Companion could not start or authenticate. Check dependencies, network and Steam status.");process.exitCode=1;});
 module.exports={pullHistory,waitEvent,gameRunning};

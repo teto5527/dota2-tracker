@@ -17,7 +17,7 @@ self.addEventListener("fetch", e => {
   if(r.method !== "GET") return;
   const u = new URL(r.url);
   if(u.origin === location.origin){
-    if(u.pathname==="/mmr/v1" || u.pathname.endsWith("/VERSION") || u.pathname.endsWith("/sw.js")) return;
+    if(u.pathname.startsWith("/mmr/") || u.pathname==="/connect" || u.pathname==="/connect.js" || u.pathname.endsWith("/VERSION") || u.pathname.endsWith("/sw.js")) return;
     if(r.mode === "navigate" || /\/(index\.html)?$/.test(u.pathname)) e.respondWith(page(r, e));
     else e.respondWith(cached(r, C));
   }else if(u.hostname === "fonts.googleapis.com" || u.hostname === "fonts.gstatic.com") e.respondWith(cached(r, FONTS));

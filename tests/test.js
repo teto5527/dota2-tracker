@@ -71,8 +71,17 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
         }
         return oldFetch(url,options);
       };
-      p.$("#mmr-pair").value="a".repeat(48);
-      await p.click("[data-mmr-pair]",100);
+      const popup={};let destination="";
+      p.w.open=url=>{destination=String(url);return popup;};
+      await p.click("[data-mmr-pair]");
+      const state=new URL(destination).searchParams.get("state");
+      const msg={type:"d2t-mmr-connected",account:123456789,state,token:"a".repeat(48)};
+      p.w.dispatchEvent(new p.w.MessageEvent("message",{origin:"https://evil.example",source:popup,data:msg}));
+      check("Steam connection rejects unrelated origin",!p.w.eval("load(MMR_PAIR,'')"));
+      p.w.dispatchEvent(new p.w.MessageEvent("message",{origin:"http://127.0.0.1:8765",source:popup,data:{...msg,state:"wrong"}}));
+      check("Steam connection rejects mismatched state",!p.w.eval("load(MMR_PAIR,'')"));
+      p.w.dispatchEvent(new p.w.MessageEvent("message",{origin:"http://127.0.0.1:8765",source:popup,data:msg}));
+      await wait(100);
       check("Steam GC pairing and actual MMR refresh",p.text(".tchip b").includes("34") && p.w.eval("gcMmrHistory().matches[0].before")===4200);
       await p.click("[data-mmr-unpair]");
       p.w.localStorage.removeItem("d2t_mmr_gc_v1");p.w.fetch=oldFetch;p.w.eval("render()");
