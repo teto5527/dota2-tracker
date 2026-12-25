@@ -90,8 +90,27 @@ function fuseMatches(a,b){
       const other=fieldQuality(extra,q,key);
       if(!Number.isFinite(other.value)) continue;
       if(fieldQuality(main,p,key).status==="missing"){ copy(key); continue; }
-      if(fieldQuality(main,p,key).source===other.source) continue;
       const preferred=other.source==="opendota" && main.src==="replay";
+      // Resolve differing scopes only on three-way agreement: replay total,
+      // OpenDota allied targets and the complete per-minute healing series.
+      if(key==="heal" && preferred && Number.isFinite(q.allyHeal) && q.allyHeal<q.heal &&
+        other.status!=="conflicting"){
+        const prior=meta.conflicts.find(c=>c.slot===p.slot && c.field===key && c.source==="replay");
+        const replayTotal=fieldQuality(main,p,key).source==="replay" ? p.heal : prior?.value;
+        if(replayTotal===q.allyHeal){
+          out.heal=replayTotal;
+          out.allyHeal=replayTotal;
+          out.missing=out.missing.filter(k=>k!=="heal");
+          meta.fields[path("allyHeal")]=other.source;
+          out.reportedHeal=q.heal;
+          meta.fields[path(key)]="replay";
+          if(prior) meta.conflicts=meta.conflicts.filter(c=>c!==prior);
+          meta.fields[path("reportedHeal")]=other.source;
+          if(!meta.verified.includes(path(key))) meta.verified.push(path(key));
+          continue;
+        }
+      }
+      if(fieldQuality(main,p,key).source===other.source) continue;
       if(p[key]===q[key]){
         if(!meta.verified.includes(path(key))) meta.verified.push(path(key));
       }else{
@@ -102,6 +121,9 @@ function fuseMatches(a,b){
       }
       if(preferred) copy(key);
     }
+    if(Number.isFinite(q.allyHeal) && q.allyHeal>=0 &&
+       !meta.conflicts.some(c=>c.slot===p.slot && c.field==="heal")) copy("allyHeal");
+    if(Number.isFinite(q.reportedSelfHeal) && q.reportedSelfHeal>=0) copy("reportedSelfHeal");
     if(out.a!==p.a || p.missing?.includes("a")) out.hasAssists=!out.missing.includes("a");
     for(const key of ["name","acc","rank","bm","nt","lane","lr","declaredPosition","conduct","siege","activity","tactics"])
       if(!out[key] && q[key]) copy(key);

@@ -201,15 +201,26 @@ function replaySupportEvents(res,players,byName){
   }
   for(const [victim,events] of targets){
     events.sort((a,b)=>a.t-b.t || b.type-a.type);
-    let lastContact=-Infinity,lastDamage=-Infinity,lastHeal=-Infinity;
+    let lastContact=-Infinity,lastDamage=-Infinity,lastHeal=-Infinity,lastHp=null;
+    const graveCasts=(res.actions??[]).filter(([t,actor,key,target,type])=>
+      type===5 && key==="dazzle_shallow_grave" && byName.get(target)===victim &&
+      byName.get(actor)?.rad===victim.rad && byName.get(actor)!==victim && Number.isFinite(t));
     for(const [i,e] of events.entries()){
       if(e.type===1){
-        if(e.value>=100 && e.hp>=e.value && e.hp-e.value<=300 && e.t-lastDamage<=3 &&
+        // When a nearby HP observation exists, cap the logged heal to the
+        // observed gain. Older logs without HP retain the low-HP proxy.
+        const observed=lastHp && e.t-lastHp.t<=.25 && Number.isFinite(e.hp)
+          ? Math.max(0,Math.min(e.value,e.hp-lastHp.hp)) : null;
+        const amount=observed??e.value;
+        const grave=graveCasts.find(([t,actor])=>byName.get(actor)===e.a && t<=e.t && e.t-t<=5 &&
+          events.some(h=>h.type===0 && h.t>=t-.05 && h.t<=e.t && h.hp===1));
+        if(amount>=100 && e.hp>=e.value && e.hp-e.value<=300 && e.t-lastDamage<=3 &&
            e.t-lastHeal>=10 && e.t+10<=res.dur && victim.dl.length===victim.d &&
-           !victim.dl.some(t=>t>=e.t && t<=e.t+10)){
-          candidates.push({p:e.a,t:e.t,target:victim.slot,kind:1,value:e.value});
+           !victim.missing?.includes("d") && !victim.dl.some(t=>t>=e.t && t<=e.t+10)){
+          candidates.push({p:e.a,t:e.t,target:victim.slot,kind:1,value:amount,grave:grave?.[0]});
           lastHeal=e.t;
         }
+        if(Number.isFinite(e.hp) && e.hp>0) lastHp={t:e.t,hp:e.hp};
         continue;
       }
       if(e.type===2 && e.value>=.5){
@@ -222,7 +233,10 @@ function replaySupportEvents(res,players,byName){
           if(follow) candidates.push({p:e.a,t:e.t,target:victim.slot,kind:opening?2:3,value:kill[0],ally:follow.a.slot});
         }
       }
-      if(e.type===0) lastDamage=e.t;
+      if(e.type===0){
+        lastDamage=e.t;
+        if(Number.isFinite(e.hp) && e.hp>0) lastHp={t:e.t,hp:e.hp};
+      }
       lastContact=e.t;
     }
   }
@@ -233,7 +247,7 @@ function replaySupportEvents(res,players,byName){
     if(e.kind!==1) credited.add(id);
     if(e.kind===2 && e.t-(last.get(e.p.rad)??-Infinity)<10) continue;
     if(e.kind===2) last.set(e.p.rad,e.t);
-    (e.p.supportEvents??=[]).push([e.t,e.kind,e.target,e.value,e.ally??null]);
+    (e.p.supportEvents??=[]).push([e.t,e.kind,e.target,e.value,e.ally??null, ...(Number.isFinite(e.grave)?[e.grave]:[])]);
   }
 }
 

@@ -42,7 +42,8 @@ function canonicalPlayer(raw, fixed, heroKey){
       [1,3].includes(h[0]) && h[1]===raw.slot && Number.isInteger(h[2]) && Number.isFinite(h[3]) && h[3]>0 && Number.isInteger(h[4]) && h[4]>=0 && h[4]<5)}:{}),
     ...(Array.isArray(raw.supportEvents)?{supportEvents:raw.supportEvents.filter(x=>Array.isArray(x) &&
       Number.isFinite(x[0]) && x[0]>=0 && [1,2,3].includes(x[1]) && Number.isInteger(x[2]) &&
-      Number.isFinite(x[3]) && (x[1]===1 || Number.isInteger(x[4])))}:{}),
+      Number.isFinite(x[3]) && (x[1]===1 || Number.isInteger(x[4])))
+      .map(x=>x[1]===1 && Number.isFinite(x[5]) && x[5]<=x[0] && x[0]-x[5]<=5 ? x.slice(0,6):x.slice(0,5))}:{}),
     ...(Array.isArray(raw.counters)?{counters:raw.counters.filter(x=>Array.isArray(x) && x.length===4 &&
       Number.isFinite(x[0]) && x[0]>=0 && Number.isInteger(x[1]) && Number.isInteger(x[2]) && typeof x[3]==="boolean")}:{}),
     ...(Array.isArray(raw.wardKills)?{wardKills:raw.wardKills.filter(x=>Array.isArray(x) && x.length===2 &&
@@ -90,6 +91,9 @@ function canonicalPlayer(raw, fixed, heroKey){
     g:series(raw.g), x:series(raw.x), lht:series(raw.lht), dnt:series(raw.dnt),
     hdt:series(raw.hdt), levels:series(raw.levels),
     phaseData:raw.phaseData===true,nwt:series(raw.nwt),tdt:series(raw.tdt),healt:series(raw.healt),heal:numeric(raw.heal),
+    ...(Number.isFinite(raw.allyHeal) && raw.allyHeal>=0 ? {allyHeal:raw.allyHeal}:{}),
+    ...(Number.isFinite(raw.reportedSelfHeal) && raw.reportedSelfHeal>=0 ? {reportedSelfHeal:raw.reportedSelfHeal}:{}),
+    ...(Number.isFinite(raw.reportedHeal) && raw.reportedHeal>=0 ? {reportedHeal:raw.reportedHeal}:{}),
     deathLoss:series(raw.deathLoss),
     lossTimes:Array.isArray(raw.lossTimes) && raw.lossTimes.every(Number.isFinite) ? [...raw.lossTimes] : null,
     assistTimes:Array.isArray(raw.assistTimes) && raw.assistTimes.length===raw.a &&

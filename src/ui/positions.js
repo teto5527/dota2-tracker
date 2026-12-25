@@ -106,19 +106,15 @@ function posHtml(filteredRows){
   }
   function scoreDetails(r){
     const names={fightOutput:"团战伤害转化",farm:"发育",damage:"伤害转化",tower:"推进",survival:"生存",participation:"参战",
-      initiative:"击杀助攻与游走",pressure:"对手节奏限制",denial:"压制",supportPath:"对线、游走或控制",laneResult:"对线表现",
+      initiative:"击杀助攻与游走",pressure:"对手节奏限制",denial:"压制",supportPath:"游走与辅助行动",supportCare:r.features.response!=null?"核心保护":"治疗量",laneTrade:"对线换血",laneResult:"对线表现",
       sharedFarm:"借势发育折减",fightback:"逆风反打",erosion:"优势流失",caught:"被先手后连续减员",
       lowReturn:"顺风团战转化不足",exchange:"关键支援",controlBalance:"控制权重校准",
       creation:"优势创造",conversion:"资源转化",closing:"终局交换",stacks:"囤野加分",teamwork:"协作",siege:"推进贡献",inactivity:"基地停留",conduct:"行为影响"};
     const pct=n=>(100*n).toFixed(1)+"%";
     const u=r.features.utility;
-    if(r.features.impact!=null && r.features.impact===r.features.supportPath){
-      names.supportPath=r.features.outcomes?"控制后交战收益":"持续控制贡献";
-    }
-    names.supportOutput=names.damage;
-    if(u && (r.damage==null || u.score>r.damage)){
+    if(u){
       const labels={stuns:"控制秒数",healing:"治疗量",dewards:"反眼",stacks:"囤野次数"};
-      names.supportOutput=u.terms.map(t=>labels[t.key]+" "+fmt(t.value)).join(" + ")+" · ";
+      names.supportCare=u.terms.map(t=>labels[t.key]+" "+fmt(t.value)).join(" + ")+" · ";
     }
     const parts=r.breakdown.map(x=>x.share
       ? names[x.key]+" "+formatRating(x.value)+" × "+pct(x.share)+" = "+formatRating(x.points)

@@ -148,9 +148,37 @@ function odKillIndex(players){
   return index;
 }
 
+// The scoreboard can include healing that is absent from both the target
+// breakdown and the allied healing timeline. Keep the original for audit.
+function odAllyHealing(p,players,duration,heroKey,series){
+  const reported=p.hero_healing, byTarget=p.healing;
+  if(!(reported>0) || !Number.isFinite(reported) || !byTarget ||
+    !Object.keys(byTarget).length || players.length!==10 || !(duration>=60)) return {};
+  const names=players.map(q=>heroKey(q.hero_id));
+  if(names.some(n=>!n) || new Set(names).size!==10) return {};
+  const team=players.filter(q=>(q.player_slot<128)===(p.player_slot<128) && q.player_slot!==p.player_slot);
+  if(team.length!==4) return {};
+  const ownKey="npc_dota_hero_"+heroKey(p.hero_id);
+  if(!Object.hasOwn(byTarget,ownKey) && !team.some(q=>Object.hasOwn(byTarget,"npc_dota_hero_"+heroKey(q.hero_id)))) return {};
+  let total=0;
+  for(const ally of team){
+    const key="npc_dota_hero_"+heroKey(ally.hero_id);
+    if(!Object.hasOwn(byTarget,key)) continue;
+    const n=byTarget[key];
+    if(!Number.isFinite(n) || n<0) return {};
+    total+=n;
+  }
+  const last=Math.floor(duration/60);
+  if(total>=reported || series[last]!==total) return {};
+  for(let i=0;i<=last;i++) if(!Number.isFinite(series[i]) || (i && series[i]<series[i-1])) return {};
+  const self=byTarget[ownKey];
+  return {allyHeal:total,...(Number.isFinite(self) && self>=0?{reportedSelfHeal:self}:{})};
+}
+
 function odPhaseData(p,players,duration,heroKey,killIndex){
   const limit=duration>0 ? Math.min(360,Math.floor(duration/60)) : ROLE_MAX;
   const samples=values=>odMinutes(p,values,limit);
+  const healt=samples(p.hero_healing_t);
   const complete=(log,total)=>Array.isArray(log) && log.length===total &&
     log.every(e=>Number.isFinite(e?.time) && e.time<=duration);
   const deaths=complete(p.deaths_log,p.deaths) ? p.deaths_log : null;
@@ -170,7 +198,8 @@ function odPhaseData(p,players,duration,heroKey,killIndex){
     hasDeaths:Array.isArray(p.deaths_log) ? deaths!==null : undefined,
     smokeKills:(Array.isArray(p.kills_log)?p.kills_log:[]).filter(e=>e?.smoke===true).map(e=>[e.time,e.key]),
     phaseData:true,nwt:samples(p.networth_t),hdt:samples(p.hero_damage_t),
-    tdt:samples(p.tower_damage_t),healt:samples(p.hero_healing_t),heal:p.hero_healing,
+    tdt:samples(p.tower_damage_t),healt,heal:p.hero_healing,
+    ...odAllyHealing(p,players,duration,heroKey,healt),
     dl:deaths?.map(e=>e.time),deathLoss:deaths?.map(e=>e.gold_lost>=0 ? e.gold_lost : null),
     assistTimes:assists?.map(e=>e.time),assistLog:assists ? assistLog : null
   };

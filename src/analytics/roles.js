@@ -1,7 +1,7 @@
 // UI-independent role evaluation. Scores are heuristics, not win probabilities.
 const ROLE_PHASES = {
   1:[15,20,30,35], 2:[25,40,20,15], 3:[30,30,25,15],
-  4:[30,35,20,15], 5:[40,25,20,15]
+  4:[30,35,20,15], 5:[35,25,23,17]
 };
 const roleClamp = n => Math.max(0,Math.min(100,n));
 const roleEntry = (frame,player) => frame?.ranked?.find(e=>e.player===player);
@@ -114,31 +114,37 @@ function rolePerformance(entry,rival,frame,context){
       : {farm:45,damage:20,tower:15,survival:10,participation:10},
     2:{farm:20,initiative:50,pressure:20,survival:10},
     3:{denial:30,farm:15,participation:35,tower:10,survival:10},
-    4:{supportPath:45,participation:25,supportOutput:20,survival:10},
-    5:{laneResult:40,participation:30,supportOutput:15,survival:15}
+    4:context.opening
+      ? {laneResult:25,laneTrade:20,supportCare:10,supportPath:15,participation:15,survival:15}
+      : {participation:25,supportPath:30,supportCare:15,damage:15,survival:15},
+    5:context.opening
+      ? {laneResult:30,laneTrade:20,supportCare:20,supportPath:5,participation:10,survival:15}
+      : {participation:25,supportPath:15,supportCare:30,damage:10,survival:20}
   };
-  const loss=supportLaneLoss(entry,context);
-  if(loss && Number.isFinite(laneResult)){
-    features.laneLoss=loss;
-    // A single play must not replace the lane result. Keep some credit for the stronger path.
-    const shift=participation>laneResult ? (pos===4?12:8)*loss.severity : 0;
-    weights[pos].participation-=shift;
-    const pathShift=pos===4 && features.supportPath>laneResult ? 40*loss.severity : 0;
-    if(pathShift) weights[4].supportPath-=pathShift;
-    if(shift || pathShift) weights[pos].laneResult=(weights[pos].laneResult??0)+shift+pathShift;
-    // When the lane result itself masks poor survival, let existing survival evidence count more.
-    const from=pos===4?"supportPath":"laneResult";
-    if(features.survival<features[from]){
-      const risk=Math.min(weights[pos][from],(pos===4?5:3)*loss.severity);
-      weights[pos][from]-=risk;
-      weights[pos].survival+=risk;
+  if(pos>=4){
+    if(!context.final) features.damage=features.phaseDamage;
+    const w=weights[pos];
+    const loss=supportLaneLoss(entry,context);
+    if(loss && Number.isFinite(laneResult)){
+      features.laneLoss=loss;
+      const shift=participation>laneResult ? (pos===4?10:6)*loss.severity : 0;
+      w.participation-=shift;
+      w.laneResult+=shift;
+      if(features.survival<laneResult){
+        const risk=(pos===4?5:3)*loss.severity;
+        w.laneResult-=risk;
+        w.survival+=risk;
+      }
     }
-  }
-  // When verified control leads, shift weight from raw output, never from KP.
-  if(features.controlWeight){
-    const shift=15*features.controlWeight;
-    weights[4].supportPath+=shift;
-    weights[4].supportOutput-=shift;
+    if(context.opening && features.laneTrade==null){
+      w.laneResult+=w.laneTrade;
+      delete w.laneTrade;
+    }
+    if(features.controlWeight && context.final){
+      const shift=15*features.controlWeight;
+      w.supportPath+=shift;
+      w.damage-=shift;
+    }
   }
   const source=[null,"damage","initiative","participation"][pos];
   if(features.fights && Number.isFinite(features[source])){
@@ -147,19 +153,27 @@ function rolePerformance(entry,rival,frame,context){
     weights[pos].fightOutput=shift;
   }
   const breakdown=Object.entries(weights[pos]).map(([key,weight])=>({key,weight,value:features[key]}));
+  // Partial assist timelines make a low rotation rate unreliable. Keep raw weights
+  // for coverage, then redistribute only the uncertain share among known metrics.
+  const partialPath=pos>=4 && !context.opening && entry.window.partial &&
+    !features.playUnits && !features.controlWeight;
+  const effective=x=>x.weight*(x.key==="supportCare" ? features.careConfidence??1 :
+    partialPath && x.key==="supportPath" ? .25 : 1);
+  const available=breakdown.reduce((s,x)=>s+(Number.isFinite(x.value)?effective(x):0),0);
   const coverage=breakdown.reduce((n,x)=>n+(Number.isFinite(x.value)?x.weight:0),0);
   const eligible=breakdown.some(x=>x.key!=="survival" && Number.isFinite(x.value));
-  // Do not let incomplete phase damage or event data inflate position 4 KP.
-  const capKP=pos===4 && participation!=null && coverage>25 && coverage<100;
-  const kpShare=weights[pos].participation/100;
+  // Avoid giving participation the majority of the score when only survival is known.
+  const capKP=pos>=4 && participation!=null && available>weights[pos].participation &&
+    weights[pos].participation/available>.45;
+  const kpShare=.45;
   let base=eligible?0:null;
   for(const x of breakdown){
-    x.share=eligible && Number.isFinite(x.value)?x.weight/coverage:0;
-    if(capKP && x.share) x.share=x.key==="participation" ? kpShare:(1-kpShare)*x.weight/(coverage-weights[pos].participation);
+    x.share=eligible && Number.isFinite(x.value)?effective(x)/available:0;
+    if(capKP && x.share) x.share=x.key==="participation" ? kpShare:(1-kpShare)*effective(x)/(available-weights[pos].participation);
     x.points=x.share?x.value*x.share:0;
     if(eligible) base+=x.points;
   }
-  const shared=lane.trading?.quiet || entry.player.positionConfidence==="low" || !eligible || (pos===4 && features.supportPath>laneResult) ? 0 : Math.round(Math.min(2,(lane.shared || 0)/4)*(lane.presence?.credit??1));
+  const shared=lane.trading?.quiet || entry.player.positionConfidence==="low" || !eligible || (pos>=4 && !context.opening) ? 0 : Math.round(Math.min(2,(lane.shared || 0)/4)*(lane.presence?.credit??1));
   return {features,breakdown,coverage,base,shared,farm,damage,tower,participation,score:eligible?roleClamp(base+shared):null};
 }
 
@@ -505,7 +519,9 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
           const me=roleEntry(phase,p);
           if(!me || length<=0) continue;
           const rating=me.role?.performance;
-          if(Number.isFinite(rating)) phases.push({i,rating,base:me.role.base,shared:me.role.shared,coverage:me.role.coverage,breakdown:me.role.breakdown,k:me.window.k,d:me.window.d,weight:weights[i]*Math.min(1,length/10)});
+          // Thin post-lane windows can lack both phase damage and healing.
+          const thin=p.pos>=4 && i>0 && me.role?.features.phaseDamage==null && me.role?.features.supportCare==null;
+          if(Number.isFinite(rating)) phases.push({i,rating,base:me.role.base,shared:me.role.shared,coverage:me.role.coverage,breakdown:me.role.breakdown,k:me.window.k,d:me.window.d,weight:weights[i]*Math.min(1,length/10)*(thin?.65:1)});
         }
       }
       const phaseScore=weighted(phases.map(x=>[x.rating,x.weight]));
