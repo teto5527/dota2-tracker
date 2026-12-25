@@ -3687,15 +3687,14 @@ test('overview uses two non-overlapping 25-match windows and never backfills mis
   run(`const rows=Array.from({length:60},(_,start)=>({start,win:start>=35,m:{winnerKnown:true}}));
     const rate=(rs,f)=>rs.length?rs.filter(f).length/rs.length:null;
     const laneRs=()=>[], pct100=x=>Math.round(x*100)+"%",tl=()=>"Full";
-    rollSvg=(list,N)=>[list.length,N,list[0].start,list.at(-1).start].join("/");
     rows[34].an={};rows[59].an={};`);
-  assert.match(run('trendPane(rows)'),/50\/25\/10\/59/);
-  assert.match(run('trendPane(rows)'),/100%/);
+  assert.deepEqual(Array.from(run('overviewMatches(rows,2).map(r=>r.start)')).slice(0,2),[59,58]);
+  assert.equal(run('overviewMatches(rows,2).length'),50);
   assert.equal(run('recentCauses(rows).ctx.n'),1);
   assert.equal(run('recentCauses(rows).ctx.total'),25);
   assert.equal(run('rows[59].m.winnerKnown=false;recentCauses(rows).ctx.n'),0);
-  assert.doesNotMatch(run('trendPane(rows.slice(-49))'),/对比此前/);
-  assert.doesNotMatch(run('trendPane(rows.slice(-25))'),/滚动/);
+  assert.equal(run('overviewMatches(rows.slice(-49),2).length'),49);
+  assert.equal(run('overviewMatches(rows.slice(-25),2).length'),25);
 });
 
 test('full match swing summary spells out minutes on both card and review',()=>{
@@ -3703,16 +3702,6 @@ test('full match swing summary spells out minutes on both card and review',()=>{
   run('matchAttribution=()=>({known:true,won:true,swing:{start:30,end:35,a:100,b:3500,delta:3400},victory:[],absences:[],recoveries:[],leadLosses:[]})');
   assert.equal(run('attributionHtml(row,frames,true).result'),'30–35 分钟 己方扩大经济优势');
   assert.match(run('attributionHtml(row,frames)'),/30–35 分钟 己方扩大经济优势/);
-});
-
-test('rolling chart scales both rates around the 50% reference',()=>{
-  const {run}=environment();
-  run('const renderTrend=(()=>{const wideW=()=>800, narrow=()=>false, MU=()=>"对位", laneRs=rs=>rs, knownResult=()=>true, GOODV=v=>v, rate=(rs,f)=>f(rs[0]);'+read('src/ui/trends.js')+'\nreturn rollSvg;})()');
-  const chart=run('renderTrend(Array(4).fill({win:.64,an:{v:.28},start:0}),3)');
-  assert.match(chart,/>20%<.*>70%</);
-  assert.match(chart,/stroke-dasharray/);
-  assert.doesNotMatch(chart,/虚线是|>100%</);
-  assert.match(run('renderTrend(Array(4).fill({win:1,an:{v:0},start:0}),3)'),/>0%<.*>100%</);
 });
 
 test('opening review pairs actual lanes once and preserves cached role comparisons',()=>{
@@ -4060,4 +4049,12 @@ test('beneficial status escape needs confirmed application and actual cessation 
   }`);
   assert.equal(run('escapeCase(false)[0].family'),'escape');
   assert.equal(run('escapeCase(true).length'),0);
+});
+
+test('match-level rank is preserved and sparse player ranks are not a match estimate',()=>{
+  const {run}=environment();
+  assert.equal(run('adaptRow({match_id:1,player_slot:0,average_rank:55.5},null).averageRank'),55.5);
+  assert.equal(run('matchMedal({averageRank:61}).tier'),61);
+  assert.equal(run('matchMedal({m:{players:[{rad:true,rank:80}]}})'),null);
+  assert.equal(run('matchMedal({m:{players:Array.from({length:6},(_,i)=>({rad:i<3,rank:51+i%3}))}}).source'),'median');
 });

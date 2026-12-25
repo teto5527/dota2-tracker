@@ -41,3 +41,7 @@
 .review-back{background:transparent;border:0;padding:0 4px;margin-bottom:6px}
 .review-back:hover,.mr .card-review:hover{text-decoration:underline}
 @media(max-width:650px){.review-back,.mr .card-review{min-height:40px}}
+
+.match-rank{white-space:nowrap;font-size:11px;color:var(--gilt)}
+.compact-game .match-rank{flex-shrink:0}
+@media(max-width:650px){.compact-game .game-main{flex-wrap:wrap}.compact-game .match-rank{font-size:10px}}

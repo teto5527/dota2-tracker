@@ -57,7 +57,7 @@ function fuseMatches(a,b){
   const result={...main,provenance:meta};
   if(!main.dur && extra.dur){ result.dur=extra.dur; meta.fields.dur=extra.src; }
   const inherit=(field,source=extra.src)=>{meta.fields[field]=extra.provenance?.fields[field] ?? source;};
-  for(const key of ["start","mode","lobby","radiantScore","direScore"]){
+  for(const key of ["start","mode","lobby","radiantScore","direScore","averageRank"]){
     if(result[key]==null && extra[key]!=null){ result[key]=extra[key]; inherit(key); }
   }
   if(!main.winnerKnown && extra.winnerKnown){

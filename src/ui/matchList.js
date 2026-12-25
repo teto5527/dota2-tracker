@@ -50,6 +50,14 @@ function tenMinuteHtml(r){
       <div><span>伤害</span><b>${fmt(damage)}</b></div>
     </div>`;
 }
+function matchRankHtml(r){
+  const medal=matchMedal(r);
+  if(!medal && (r.lobby??r.m?.lobby)!==7) return "";
+  if(!medal) return '<span class="tag match-rank" title="缺少比赛段位数据">段位未知</span>';
+  const label=RANKS[Math.floor(medal.tier/10)] + (medal.tier!==80?" "+medal.tier%10+" 星":"");
+  const detail=medal.source==="average"?"比赛平均段位":"已知玩家段位中位数 ("+medal.count+"/10)";
+  return '<span class="tag match-rank" title="'+esc(detail)+'">'+esc(label)+'</span>';
+}
 function gameLine(r,canReview){
   const score=S.tab==="matches" && S.T===10 ? tenMinuteStats(r) : r;
   const unknown=r.m?.winnerKnown===false;
@@ -60,7 +68,7 @@ function gameLine(r,canReview){
     <span class="game-kda n">${fmt(score.k)}/${fmt(score.d)}/${fmt(score.a)}</span><span class="mist n">${dur(Math.floor(r.dur))}</span>`;
   const review=canReview && r.m?.parsed;
   return `<div class="game-line">
-    <div class="game-main">${summary}<span class="game-extra mist">${ago(r.start)}</span></div>
+    <div class="game-main">${summary}<span class="game-extra mist">${ago(r.start)}</span>${S.tab==="matches"?matchRankHtml(r):""}</div>
     ${review ? `<button class="game-action" type="button" data-review="${r.id}" aria-label="复盘 ${label} ${r.id}">复盘</button>`
       : `<button class="game-action" type="button" data-locate="${r.id}" aria-label="${r.m?.parsed?"详情":"未解析"}，查看比赛 ${r.id}">${r.m?.parsed?"详情":"未解析"}</button>`}
   </div>`;
@@ -166,7 +174,7 @@ function cardHtml(r,canReview=false){
       ps === "none" ? `<b>未解析</b><span>${btn("请求解析")}${imp}</span>` : "<span>正在读取详细数据…</span>"}</div>`; }
   const SRC = {stratz:"STRATZ", replay:"本地录像"};
   const pc = r.an ? paceAt(r, paceT()) : null;
-  const tags = (pc != null && Math.abs(pc) >= .08 ? `<span class="tag pace ${pc > 0 ? "up" : "down"}" title="${paceT()} 分钟经济和${esc((ghostOf(r) || {}).label || "平时")}相比">${paceWord(pc)}</span>` : "") + (r.lobby === 7 ? '<span class="tag">天梯</span>' : "") + (r.party > 1 ? `<span class="tag">${r.party} 人组排</span>` : "") + (T!==ALL && r.m && SRC[r.m.src] ? `<span class="tag src">${SRC[r.m.src]}</span>` : "");
+  const tags = (pc != null && Math.abs(pc) >= .08 ? `<span class="tag pace ${pc > 0 ? "up" : "down"}" title="${paceT()} 分钟经济和${esc((ghostOf(r) || {}).label || "平时")}相比">${paceWord(pc)}</span>` : "") + (r.lobby === 7 ? '<span class="tag">天梯</span>' : "") + matchRankHtml(r) + (r.party > 1 ? `<span class="tag">${r.party} 人组排</span>` : "") + (T!==ALL && r.m && SRC[r.m.src] ? `<span class="tag src">${SRC[r.m.src]}</span>` : "");
   const kp = an && an.kp != null;
   const why = an ? whyHtml(r,T===ALL ? cardBrief(r) : null) : "";
   const gp=myGap(r,T), gpShow=gp ? `<div class="gapl">${esc(gapText(gp,true))}</div>` : "";

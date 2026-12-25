@@ -6,7 +6,11 @@
 
 - Healing fusion distinguishes verified allied totals from reported scoreboard and self-target totals.
 - Replay rescue sequences join Shallow Grave, 1 HP combat evidence and subsequent healing; no separate cast bonus.
-- Rating schema version 42; no global score spread adjustment after the frozen 500-match audit.
+- Rating schema version 43; early lane evidence improves role assignment; uncertain roles remain marked as estimates.
+- Match list displays source-provided average medal or a sufficiently supported player-rank median; unknown ranks stay unknown.
+- General allied beneficial-status evaluation feeds existing rating components.
+- Removed the standalone Overview Trends pane; actual MMR sync and trend are deferred, with no estimated or manual MMR in this release.
+- No global score spread adjustment after the frozen 500-match audit. Pos 5 phase weights retained.
 
 
 - 四、五号位只在前十分钟直接评价对线，后续阶段分别计算参战、游走与辅助行动、治疗、伤害和生存。
