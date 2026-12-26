@@ -6,8 +6,8 @@ const MU = () => laneMode() ? "对线" : "对位";
 function gapText(g,short){
   if(!g) return "";
   const label=g.perHead?"人均经济差":"经济差";
-  return short ? `5–10′ ${label} ${sign(g.before)} → ${sign(g.after)}`
-    : `5′ ${sign(g.before)} → 10′ ${sign(g.after)}（变化 ${sign(g.change)}）`;
+  return short ? `5–10 分钟 ${label} ${sign(g.before)} → ${sign(g.after)}`
+    : `5 分钟 ${sign(g.before)} → 10 分钟 ${sign(g.after)}（变化 ${sign(g.change)}）`;
 }
 /* 我方视角：下路=天辉优势路/夜魇劣势路，上路相反 */
 const roleOf = (laneId, rad) => laneId === 2 ? "中路" : (laneId === 1) === rad ? "优势路" : "劣势路";

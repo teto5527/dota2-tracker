@@ -6,7 +6,7 @@ function kdEvents(m, p, limit = TMAX){
   const visible = events => events.filter(e=>e.t<=limit*60).sort((a,b)=>a.t-b.t);
   return {kills:visible(kills),deaths:visible(deaths)};
 }
-const mss = t => Math.floor(t / 60) + "′" + String(Math.floor(t % 60)).padStart(2, "0") + "″";
+const mss = t => Math.floor(t / 60) + " 分钟 " + String(Math.floor(t % 60)).padStart(2, "0") + " 秒";
 function kdTimeline(rows, n){
   const x = t => (Math.min(t / 60, n) / n * 100).toFixed(2) + "%";
   const ring = (a, b) => a && a === b ? " ring" : "";
@@ -23,7 +23,7 @@ function kdTimeline(rows, n){
     h += "</div></div>";
   });
   h += '<div class="kr ax"><span class="kl"></span><div class="kt">';
-  for(let t = 0; t <= n; t += 5) h += `<b style="left:${x(t * 60)}">${t}′</b>`;
+  for(let t = 0; t <= n; t += 5) h += `<b style="left:${x(t * 60)}">${t} 分钟</b>`;
   return h + `</div></div></div><div class="kkey"><span><i class="kd g"></i>击杀</span><span><i class="kx b"></i>阵亡</span><span><i class="kd g ring"></i>击杀对位或被对位击杀</span><span class="kcap"></span></div>`;
 }
 function duoCurves(r){
@@ -43,8 +43,8 @@ function duoCurves(r){
   const eM = kdEvents(m, me, n), eO = kdEvents(m, op, n);
   const iKill = eM.kills.filter(e => e.v === op.hero).length, iDie = eM.deaths.filter(e => e.by === op.hero).length;
   const parts = [];
-  if(gd[hi] > 0) parts.push(`经济最多领先 <b class="up n">${sign(gd[hi])}</b>（${hi}′）`);
-  if(gd[lo] < 0) parts.push(`最多落后 <b class="down n">${sign(gd[lo])}</b>（${lo}′）`);
+  if(gd[hi] > 0) parts.push(`经济最多领先 <b class="up n">${sign(gd[hi])}</b>（${hi} 分钟）`);
+  if(gd[lo] < 0) parts.push(`最多落后 <b class="down n">${sign(gd[lo])}</b>（${lo} 分钟）`);
   const kdLine = m.src === "stratz" ? "" : `我击杀对位 <b class="n">${iKill}</b> 次，被对位击杀 <b class="n">${iDie}</b> 次`;
   return `<div class="duo">
     <div class="duo-h"><h4>我 ${esc(hname(me.hero))} 对 ${posB(op.pos)} ${esc(hname(op.hero))}</h4><span class="mist">前 ${n} 分钟，向上为我领先</span></div>

@@ -21,7 +21,7 @@ function posHtml(filteredRows){
   const rateLabel = selected.m?.src==="stratz" && time!==ALL ? "净值/分" : "GPM";
   const team = entry => entry.player.rad===selected.rad ? "己方" : "敌方";
   const name = entry => esc(hname(entry.player.hero));
-  const shortPeriods=["0–10′","10–20′",merged || selected.dur<2100?"20′起":"20–35′","35′+","全局"];
+  const shortPeriods=["0–10 分钟","10–20 分钟",merged || selected.dur<2100?"20+ 分钟":"20–35 分钟","35+ 分钟","全局"];
   const cards = frames.map(({leader,note,pressure,ranked},i)=>{
     if(!ranked) note="基础统计";
     if(!available[i]) return "";
@@ -240,7 +240,7 @@ function posHtml(filteredRows){
         if(trade.quiet) facts.push("核心持续受压，辅助换血较少");
         if(trade.relief) facts.push("换血扣分减免 "+formatRating(trade.relief));
         if(trade.adjustment) facts.push("对线子项调整 "+(trade.adjustment>0?"+":"")+formatRating(trade.adjustment));
-      }else if(trade.windows.length) facts.push("受压时段 "+trade.windows.map(x=>x.start/60+"–"+(x.start/60+2)+"′").join(" / "));
+      }else if(trade.windows.length) facts.push("受压时段 "+trade.windows.map(x=>x.start/60+"–"+(x.start/60+2)+" 分钟").join(" / "));
     }
     if(r.lane.presence){
       const a=r.lane.presence;
@@ -250,7 +250,7 @@ function posHtml(filteredRows){
     if(r.lane.denial>=70) facts.push("限制敌方一号位");
     if(r.offlane){
       const o=r.offlane;
-      facts.push(`15–${o.minute}′ 正补 ${o.ownFarm} 对 ${o.rivalFarm}，${dur(o.start)}–${dur(o.end)} 击杀 ${o.kills} 对 ${o.rivalKills}`);
+      facts.push(`15–${o.minute} 分钟 正补 ${o.ownFarm} 对 ${o.rivalFarm}，${dur(o.start)}–${dur(o.end)} 击杀 ${o.kills} 对 ${o.rivalKills}`);
       facts.push(`被对方三号位击杀 ${o.direct} 次，期间团战伤害 ${fmt(o.damage)} 对 ${fmt(o.rivalDamage)}`);
     }
     if(r.midCase && r.components[4]===r.penalty){
@@ -319,7 +319,7 @@ function posHtml(filteredRows){
       facts.push('<span class="comeback-note"><span>逆风击杀</span> '+c.kills+' · <span>追分窗口内击杀</span> '+c.converted+
         (c.shutdowns?' · <span>其中击杀中期领跑者</span> '+c.shutdowns:'')+
         ' · <span>战场分加成</span> +'+c.bonus+'</span>');
-      if(g) facts.push('<span>追分前后经济差</span> '+g.start+'′ '+sign(g.before)+' → '+g.end+'′ '+sign(g.after)+' → '+(g.end+1)+'′ '+sign(g.held));
+      if(g) facts.push('<span>追分前后经济差</span> '+g.start+' 分钟 '+sign(g.before)+' → '+g.end+' 分钟 '+sign(g.after)+' → '+(g.end+1)+' 分钟 '+sign(g.held));
     }
     if(r.carry?.underPressure){
       facts.push("20 分钟后有 "+r.carry.behind+" 个整分钟达到逆风门槛，侧重伤害与参战");
@@ -327,7 +327,7 @@ function posHtml(filteredRows){
     }
     if(r.damage!=null) facts.push("伤害转化 "+(r.damage/50).toFixed(2)+"×"+(r.damage===100?" 以上":""));
     if(time===ALL && selected.dur>2100 && r.phases.length<4) facts.push("部分阶段未计分");
-    if(r.phases.length) facts.push(r.phases.map(x=>["0–10","10–20","20–35","35+"][x.i]+"′ "+formatRating(x.rating)).join(" · "));
+    if(r.phases.length) facts.push(r.phases.map(x=>["0–10","10–20","20–35","35+"][x.i]+" 分钟 "+formatRating(x.rating)).join(" · "));
     return `<ul>${facts.map(f=>`<li>${f}</li>`).join("")}</ul>${scoreDetails(r)}`;
   }
   const value = v=>Number.isFinite(v)?v:"—";

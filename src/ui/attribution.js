@@ -19,13 +19,13 @@ function attributionHtml(row,frames,brief=false){
   const when=t=>dur(Math.round(t));
   const team=o=>o.rad===row.rad?"己方":"敌方";
   const earlyNames={drivers:"优势创造",partners:"协同参战",growth:"借势发育"};
-  const timeRange=o=>o.start+"′–"+o.end+"′";
+  const timeRange=o=>o.start+"–"+o.end+" 分钟";
   function openingFact(r,key){
     const o=a.opening;
     const gap=r.gap==null?"":" · 同位置经济差 "+sign(r.gap);
     if(key==="growth"){
       const discount=get(r).role?.adjustments?.sharedFarm;
-      return "前期参战 "+(r.k+r.a)+"/"+o.kills+gap+" → "+o.later+"′ "+sign(r.next)+
+      return "前期参战 "+(r.k+r.a)+"/"+o.kills+gap+" → "+o.later+" 分钟 "+sign(r.next)+
         (r.dk!=null&&r.da!=null&&o.laterKills>0?" · 后续参战 "+(r.dk+r.da)+"/"+o.laterKills:"")+
         (discount?" · 借势发育折减 "+formatRating(discount):"");
     }
@@ -33,11 +33,11 @@ function attributionHtml(row,frames,brief=false){
   }
   function openingCards(o){
     if(!o) return "";
-    const lead=o.minute+"′ · "+team(o)+" · 领先 "+fmt(o.lead);
+    const lead=o.minute+" 分钟 · "+team(o)+" · 领先 "+fmt(o.lead);
     return Object.keys(earlyNames).map(key=>{
       const rows=o[key];
       if(!rows.length) return "";
-      return card(key,earlyNames[key],team(o)+" · "+who(rows[0])+" · "+o.minute+"′",
+      return card(key,earlyNames[key],team(o)+" · "+who(rows[0])+" · "+o.minute+" 分钟",
         [lead,...rows.map(r=>who(r)+" · "+openingFact(r,key))],get(rows[0]));
     }).join("");
   }
@@ -73,7 +73,7 @@ function attributionHtml(row,frames,brief=false){
     const labels=[];
     if(v.early){
       labels.push(earlyNames[v.early]);
-      facts.push(a.opening.minute+"′ · "+earlyNames[v.early]+" · "+openingFact(v.openingRecord,v.early));
+      facts.push(a.opening.minute+" 分钟 · "+earlyNames[v.early]+" · "+openingFact(v.openingRecord,v.early));
     }
     if(v.response){
       labels.push("逆风反打");
@@ -191,7 +191,7 @@ function attributionHtml(row,frames,brief=false){
     side(risk.entry)+name(risk.entry)+" · "+risk.reason,
     [`责任分 ${risk.responsibility}，同位置对手为${name(risk.rival)}`,
       ...(risk.entry.player.rad===row.m.rw && a.known?["该选手所在队伍最终获胜，责任分反映个人表现，不代表失利归因"]:[]),
-      ...(risk.entry.role.deficit ? ["0–10′ "+name(risk.rival)+" → "+name(risk.entry)+" × "+risk.entry.role.deficit.kills+" · HD "+fmt(risk.entry.player.hd)+" vs "+fmt(risk.rival.player.hd)+" · KP "+Math.round(risk.entry.role.kp*100)+"%"] : []),
+      ...(risk.entry.role.deficit ? ["0–10 分钟 "+name(risk.rival)+" → "+name(risk.entry)+" × "+risk.entry.role.deficit.kills+" · HD "+fmt(risk.entry.player.hd)+" vs "+fmt(risk.rival.player.hd)+" · KP "+Math.round(risk.entry.role.kp*100)+"%"] : []),
       ...(risk.entry.role.offlane ? offlaneFacts(risk.entry.role.offlane,name(risk.rival)) : []),
       ...(risk.comparison ? ["个人评分 "+formatRating(risk.entry.role.performance)+" · 其余队友均分 "+
         formatRating(risk.comparison.average)+" · 同位置对手 "+formatRating(risk.rival.role.performance),
@@ -201,7 +201,7 @@ function attributionHtml(row,frames,brief=false){
       ...((risk.comparison || risk.coreGap) ? [...(risk.comparison || risk.coreGap).gaps.map(g=>timeRange(g)+" · "+
         name(risk.entry)+" "+formatRating(g.rating)+" vs "+name(risk.rival)+" "+formatRating(g.other)),
         "HD "+fmt(risk.entry.player.hd)+" vs "+fmt(risk.rival.player.hd)] : []),
-      ...(risk.history?risk.history.map(({own,opp},i)=>`${i?"10–20":"0–10"}′ 节奏分 ${own.score.toFixed(1)} 对 ${opp.score.toFixed(1)}`):
+      ...(risk.history?risk.history.map(({own,opp},i)=>`${i?"10–20":"0–10"} 分钟 节奏分 ${own.score.toFixed(1)} 对 ${opp.score.toFixed(1)}`):
         [`全局 KDA ${kda(risk.entry.window)}，对手 ${kda(risk.rival.window)}`]),
       ...(risk.provisional && !risk.coreGap && !risk.comparison?["助攻记录或位置识别存在不确定性"]:[])],risk.entry)
     :card("risk","主要责任",full.pressureNote==="责任接近"?"多人责任接近":"无明确责任人",
@@ -220,7 +220,7 @@ function attributionHtml(row,frames,brief=false){
     });
     for(const window of signals.find(s=>s.kind==="fight")?.windows??[]){
       facts.push(dur(window.t)+" · 战前领先对位 "+fmt(window.lead)+" · "+window.start+"–"+window.end+
-        "′ 英雄伤害 "+fmt(window.damage)+" · 建筑伤害 "+fmt(window.tower));
+        " 分钟 英雄伤害 "+fmt(window.damage)+" · 建筑伤害 "+fmt(window.tower));
     }
     facts.push(penalty?"全局表现 -"+formatRating(penalty)+"，责任 +"+penalty+"（同类不叠加）":"仅列线索，未扣分");
     facts.push("录像不能确认主观意图，需结合分工、兵线与技能状态判断");

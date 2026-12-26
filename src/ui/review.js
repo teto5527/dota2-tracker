@@ -134,9 +134,9 @@ function timelineHtml(events,values,merged){
   const button=e=>{
     const i=e.minute, before=Math.max(0,i-1), after=Math.min(values.length-1,i+1);
     const gap=after>before && values.slice(before,after+1).every(Number.isFinite)
-      ? `<small>${before}′ ${sign(values[before])} → ${after}′ ${sign(values[after])}</small>`:"";
+      ? `<small>${before} 分钟 ${sign(values[before])} → ${after} 分钟 ${sign(values[after])}</small>`:"";
     return `<button type="button" data-minute="${i}" data-period="${eventPeriod(e.second,merged)}">
-      <b class="n">${i}′</b><span>${esc(e.label)}</span>${gap}</button>`;
+      <b class="n">${i} 分钟</b><span>${esc(e.label)}</span>${gap}</button>`;
   };
   return `<div class="review-timeline">${events.filter(e=>top.includes(e)).map(button).join("")}</div>`;
 }
@@ -146,7 +146,7 @@ function reviewGraph(row,frames,time){
   const {values,events,high,low}=reviewSeries(row,frames);
   const merged=frames[2]?.minute===AFTER20;
   const eventList=events.length?`<details data-fold="events-${esc(row.id)}"><summary>关键节点 · ${events.length}${values.some(Number.isFinite)?`　最大领先 ${fmt(high)} / 落后 ${fmt(Math.abs(low))}`:""}</summary>
-    <div class="gold-events">${events.map(e=>`<button type="button" data-minute="${e.minute}" data-period="${eventPeriod(e.second,merged)}">${e.minute}′ · ${esc(e.label)}</button>`).join("")}</div></details>`:"";
+    <div class="gold-events">${events.map(e=>`<button type="button" data-minute="${e.minute}" data-period="${eventPeriod(e.second,merged)}">${e.minute} 分钟 · ${esc(e.label)}</button>`).join("")}</div></details>`:"";
   if(values.filter(Number.isFinite).length<2){
     if(!events.length) return "";
     return `<section class="gold-review"><b>关键节点</b>${timelineHtml(events,values,merged)}${eventList}</section>`;
@@ -167,7 +167,7 @@ function reviewGraph(row,frames,time){
   }
   values.forEach((v,i)=>{ if(v==null)finish();else segment.push(x(i)+" "+y(v)); });
   finish();
-  const labels=values.map((v,i)=>i+"′ · "+(v==null?"缺少数据":v===0?"经济持平":(v>0?"领先 ":"落后 ")+fmt(Math.abs(v))));
+  const labels=values.map((v,i)=>i+" 分钟 · "+(v==null?"缺少数据":v===0?"经济持平":(v>0?"领先 ":"落后 ")+fmt(Math.abs(v))));
   const notes=values.map((_,i)=>events.filter(e=>e.minute===i).map(e=>e.label).join(" · "));
   const ticks=[0,10,20,35,end].filter((n,i)=>i===0||i===4||n<end*.92);
   return `<section class="gold-review">
@@ -184,7 +184,7 @@ function reviewGraph(row,frames,time){
       ${values.map((v,i)=>v!=null && (marked.has(i)||values[i-1]==null&&values[i+1]==null)?`<i style="left:${100*i/end}%;top:${y(v)/1.4}%"></i>`:"").join("")}
       <input type="range" data-cursor="${gradient}" min="0" max="${end}" value="${stop}" aria-label="查看每分钟经济差" aria-valuetext="${labels[stop]}" data-readings="${esc(JSON.stringify(labels))}" data-notes="${esc(JSON.stringify(notes))}">
     </div>
-    <div class="gold-ticks">${ticks.map(i=>`<span style="left:${100*i/end}%">${i}′</span>`).join("")}</div>
+    <div class="gold-ticks">${ticks.map(i=>`<span style="left:${100*i/end}%">${i} 分钟</span>`).join("")}</div>
     <div class="gold-note">${esc(notes[stop])}</div>
     ${timelineHtml(events,values,merged)}
     ${eventList}
@@ -200,7 +200,7 @@ function mirrorStats(a,b,terminal,source,full=terminal,best){
   const rows=[["击杀",a.window.k,b.window.k],["死亡",a.window.d,b.window.d],["助攻",a.window.a,b.window.a],
     goldRate,["XPM",a.window.xpm,b.window.xpm,best?.xpm],[terminal?"净资产":"累计经济",a.gold,b.gold]];
   const through=a.window.healingThrough ?? b.window.healingThrough;
-  const healing=through==null ? "治疗量" : "治疗量 · ≤"+through+"′";
+  const healing=through==null ? "治疗量" : "治疗量 · ≤"+through+" 分钟";
   for(const [label,key] of [["净资产变化","netWorthDelta"],["英雄伤害","heroDamage"],
     ["建筑伤害","towerDamage"],[healing,"healing"],["死亡经济损失","goldLost"]]){
     rows.push([label,a.window[key],b.window[key]]);

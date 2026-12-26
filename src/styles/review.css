@@ -23,7 +23,7 @@
 .gold-plot input::-webkit-slider-thumb{appearance:none;width:2px;height:126px;background:var(--bone)}
 .gold-plot input::-moz-range-thumb{width:2px;height:126px;border:0;background:var(--bone)}
 .gold-ticks{position:relative;height:18px;margin:0 8px;color:var(--mist);font-size:11px}
-.gold-ticks span{position:absolute;transform:translateX(-50%)}
+.gold-ticks span{white-space:nowrap;position:absolute;transform:translateX(-50%)}
 .gold-note{font-size:12px;min-height:1.5em;color:var(--sand)}
 .gold-review details{margin:0}
 .gold-events{flex-wrap:wrap;gap:6px}
