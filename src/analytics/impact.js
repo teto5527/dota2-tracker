@@ -297,6 +297,13 @@ function loneDeathWindows(match,p){
 
 // Compare after all ten roles have been scored. Keep the scoring and the
 // selection threshold independent of the observed frequency of labels.
+function comparisonRelief(gap,duel,count){
+  if(count<2 || duel<20) return null;
+  if(gap>=8) return 0;
+  if((gap>=6 && duel>=30) || (gap>=4 && duel>=40 && count>=3)) return 2*(8-gap);
+  return null;
+}
+
 function comparativePressure(match,frame,frames,entry,rival){
   const p=entry.player,q=rival.player,r=entry.role,v=rival.role;
   const team=frame.ranked.filter(e=>e!==entry&&e.player.rad===p.rad);
@@ -313,7 +320,7 @@ function comparativePressure(match,frame,frames,entry,rival){
     buildings>=.35*(p.td+team.reduce((sum,e)=>sum+e.player.td,0))) return null;
   const average=team.reduce((sum,e)=>sum+e.role.performance,0)/4;
   const gap=average-r.performance,duel=v.performance-r.performance;
-  if(gap<8||duel<20) return null;
+  if(gap<4||duel<20) return null;
   const deaths=entry.window.d/(entry.window.d+team.reduce((sum,e)=>sum+e.window.d,0));
   const support=p.pos>=4,lone=loneDeathWindows(match,p);
   if(r.damage>=75&&r.tower>=50&&!(support&&lone&&Number.isFinite(buildings)&&buildings>=0&&buildings<2000)) return null;
@@ -335,15 +342,16 @@ function comparativePressure(match,frame,frames,entry,rival){
     if(end-start>=6&&weight>0&&d>=1&&Number.isFinite(rating)&&rating<=45&&
       Number.isFinite(other)&&other-rating>=15) gaps.push({i,start,end,rating,other});
   }
-  if(gaps.length<2||(support&&!gaps.some(g=>g.i===0))) return null;
+  const gapRelief=comparisonRelief(gap,duel,gaps.length);
+  if(gapRelief==null||(support&&!gaps.some(g=>g.i===0))) return null;
   const deathShare=deaths/.3,lowParticipation=(.65-r.kp)/.45;
   const exposureEvidence=deathShare>=lowParticipation?["share",deaths]:["participation",r.kp];
   const components=[35*Math.min(1,(gap+50-r.performance)/40),25*Math.min(1,duel/40),
     gaps.length>=3?20:16,20*Math.min(1,Math.max(deathShare,lowParticipation)),
-    0,r.components[5]-outputRelief,r.components[6],r.components[7]??0];
+    0,r.components[5]-outputRelief-gapRelief,r.components[6],r.components[7]??0];
   const responsibility=Math.round(roleClamp(components.reduce((sum,n)=>sum+n,0)));
   const provisional=p.positionConfidence!=="high"||q.positionConfidence!=="high"||
     (gaps.length<3&&(gap<12||duel<25));
-  return {entry,rival,components,exposureEvidence,responsibility,provisional,comparison:{average,deaths,gaps,lone,outputRelief},
+  return {entry,rival,components,exposureEvidence,responsibility,provisional,comparison:{average,deaths,gaps,lone,outputRelief,gapRelief},
     reason:support?"对线受压，后续支援有限":"多阶段表现落后同位置对手"};
 }
