@@ -371,9 +371,11 @@ function tempoStakes(match,rad,time,end,history=[]){
   // still visible four minutes later or a sustained return to parity.
   let retention=1;
   if(lead<=-threshold && gain>0){
-    const later=i+4<=end?ga[i+4]:null;
+    // Use the last observed minute only when the game itself ends early.
+    const last=end===match.dur/60?Math.min(i+4,Math.floor(end)):i+4;
+    const later=last<=end?ga[last]:null;
     const kept=Number.isFinite(later)?Math.max(0,Math.min(1,(sign*later-lead)/gain)):0;
-    retention=gain>=-lead?1:.35+.65*kept;
+    retention=gain>=-lead?1:.25+.75*kept;
   }
   // Repeated smaller gains while building a lead can matter as much as
   // one large fight. Compare the two signals rather than adding them.
@@ -383,6 +385,31 @@ function tempoStakes(match,rad,time,end,history=[]){
   // for all ten players when the phase otherwise has no swing evidence.
   const swing=Math.min(1,Math.max(burst,extension>=.05?extension:0))*base*retention;
   return {weight:discount+.5*Math.min(1,burst)*base*retention,swing};
+}
+
+// Use a single attribution factor per fight. Missing evidence stays neutral.
+function fightCredit(match,p,w,f,plays){
+  const inside=t=>t>=f.start && t<=f.end;
+  const team=match.players.filter(q=>q.rad===p.rad);
+  const allies=f.players.filter(x=>team.some(q=>q.slot===x.slot));
+  const self=allies.find(x=>x.slot===p.slot);
+  if(!self || allies.length!==5) return 1;
+  const linked=w.assistEvidence.filter(e=>inside(e.time));
+  const kills=(p.kl??[]).filter(([t])=>inside(t));
+  const opened=w.moves?.some(x=>x.kind==="opening" && inside(x.time) &&
+    team.some(q=>q!==p && q.kl?.some(([t,key])=>inside(t) && t>=x.time && t-x.time<=12 &&
+      match.players.some(v=>v.slot===x.slot && key==="npc_dota_hero_"+v.heroKey))));
+  if(opened && f.players.every(x=>Number.isInteger(x.deaths)) &&
+     f.players.reduce((n,x)=>n+(allies.includes(x)?-1:1)*x.deaths,0)>0) return 1.10;
+  if(plays.some(x=>inside(x.t) && (x.type!==1 || x.recovery || x.rescue))) return 1.05;
+  const total=allies.reduce((n,x)=>n+x.damage,0);
+  if(!(total>0) || self.damage>=.05*total || !Array.isArray(p.supportEvents) || self.items?.length ||
+     !Array.isArray(self.abilities) || self.abilities.length || self.healing!==0) return 1;
+  if(!kills.length && linked.length) return .90;
+  if(kills.length===1 && !linked.length && kills[0][0]>=f.end-3 &&
+     team.filter(q=>q!==p).flatMap(q=>q.kl??[]).filter(([t])=>inside(t) && t<kills[0][0]-3).length>=3 &&
+     match.players.some(v=>v.rad!==p.rad && v.pos>=4 && kills[0][1]==="npc_dota_hero_"+v.heroKey)) return .85;
+  return 1;
 }
 
 function tempoContext(match,entries,start,end){
@@ -417,12 +444,25 @@ function tempoContext(match,entries,start,end){
       n-times.length+times.reduce((s,t)=>s+(stakes(t)?.weight??1),0):n;
     w.effectiveKills=weighted(kills,w.k);
     w.effectiveAssists=units(t=>stakes(t)?.weight??1);
+    const support=supportPlays(match,p,end*60);
+    // Replay-only data may have linked engagements without teamfight summaries.
+    const openings=(w.moves??[]).filter(x=>x.kind==="opening" && match.players.some(q=>
+      q!==p && q.rad===p.rad && q.kl?.some(([t,key])=>Math.abs(t-x.time)<=1 &&
+      match.players.some(v=>v.slot===x.slot && key==="npc_dota_hero_"+v.heroKey))));
+    const factors=fights.map(f=>fightCredit(match,p,w,f,support));
     const plays=new Map();
     const record=(time,credit)=>{
       const value=stakes(time)?.swing;
       if(value==null) return;
       const index=Math.ceil(time/60);
-      plays.set(index,Math.max(plays.get(index)??0,value*credit));
+      const fight=fights.findIndex(f=>time>=f.start && time<=f.end);
+      const factor=factors[fight]??(
+        openings.some(x=>Math.abs(x.time-time)<=1) && value>0 ? 1.10 :
+        support.some(x=>x.t>=start*60 && x.t<=time && time-x.t<=10 &&
+          (x.type!==1 || x.recovery || x.rescue)) ? 1.05 : 1);
+      // Don't discount a low-credit assist or damage share twice.
+      const adjusted=factor<1?Math.min(credit,factor):credit*factor;
+      plays.set(index,Math.max(plays.get(index)??0,value*adjusted));
     };
     if(kills.length<=w.k) for(const t of kills) record(t,1);
     for(const e of w.assistEvidence) record(e.time,e.credit);
@@ -489,7 +529,7 @@ function scoreTempoEntries(entries,period,events){
   const peakDamage=damageKnown?Math.max(...entries.map(e=>e.window.effectiveDamage)):0;
   const swingPeak=Math.max(period*.75,...entries.map(e=>e.window.swingUnits??0));
   const swingKnown=entries.some(e=>e.window.swingUnits>0 || e.window.creation>=.5);
-  const weights=[21,21,damageKnown?16:0,crossKnown?15:0,swingKnown?27:0];
+  const weights=[21,21,damageKnown?16:0,crossKnown?18:0,swingKnown?24:0];
   const available=weights.reduce((a,b)=>a+b,0);
   for(const e of entries){
     const w=e.window;

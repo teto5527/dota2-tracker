@@ -205,7 +205,7 @@ function attributionHtml(row,frames,brief=false){
         [`全局 KDA ${kda(risk.entry.window)}，对手 ${kda(risk.rival.window)}`]),
       ...(risk.provisional && !risk.coreGap && !risk.comparison?["助攻记录或位置识别存在不确定性"]:[])],risk.entry)
     :card("risk","主要责任",full.pressureNote==="责任接近"?"多人责任接近":"无明确责任人",
-      a.closing && full.pressureNote!=="责任接近"?["终局事件可以解释比赛如何结束，但没有单名选手达到主要责任判定标准"]:["需满足职责失误条件、责任分至少 70，且领先下一候选人至少 8 分"]);
+      a.closing && full.pressureNote!=="责任接近"?["终局事件可以解释比赛如何结束，但没有单名选手达到主要责任判定标准"]:["需满足职责失误条件、责任分至少 60，且领先下一候选人至少 8 分"]);
   const conductCards=full.ranked.filter(e=>e.role?.conduct).map(e=>{
     const {signals,penalty}=e.role.conduct;
     const facts=signals.map(({kind,times,hero,gold,wards})=>{

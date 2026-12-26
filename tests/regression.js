@@ -455,7 +455,7 @@ test('damage conversion affects carry and only final data is used for final scor
 });
 test('responsibility requires 70 and an eight point lead',()=>{
   const {run}=roleFixture();
-  assert.equal(run('selectResponsibility([{responsibility:69}]).pressure'),undefined);
+  assert.equal(run('selectResponsibility([{responsibility:59}]).pressure'),undefined);
   assert.equal(run('selectResponsibility([{responsibility:82},{responsibility:75}]).pressure'),undefined);
   assert.equal(run('selectResponsibility([{responsibility:82},{responsibility:74}]).pressure.responsibility'),82);
 });
@@ -2265,12 +2265,12 @@ test('frozen sample retains tempo leaders and responsibility decisions',()=>{
     for(const p of m.players){
       const after=current[id].players.find(q=>q.slot===p.slot);
       const tempoByRole={
-        9147168490:[46.4,39.5,42.3,73.8,42.2,23.7,23.6,24.3,30.7,28.7],
-        9147270603:[48.8,21.8,58.2,41.2,13.8,31,63.8,28.3,31.9,32.4],
-        9151153252:[22.8,59,25.7,32.5,27.4,25.3,20.5,21.5,33.6,17.4],
-        9152020331:[40.9,39.4,31.8,35.7,37.7,34.4,44.7,62.3,26.5,37.9],
-        9153367662:[36.8,47.6,42.1,47.2,38.8,31.6,40.1,38.2,61.9,55.1],
-        9154403947:[26.2,24.9,18,23,22.2,44.2,73.5,60.1,50.9,67.8]
+        9147168490:[44.8,37.8,41.7,72.3,41.8,24.3,25.8,27.2,33.1,31.7],
+        9147270603:[46.9,21.3,55.3,40.3,13.8,30.8,61.9,28.2,31.4,31.3],
+        9151153252:[22.8,58.2,25.5,32.4,27.2,24.3,19.8,21.5,32,16.4],
+        9152020331:[39.8,37.6,31.2,35,36.4,33.3,43.4,60.5,25.9,37],
+        9153367662:[35.2,46.6,41.2,45.5,37.4,30.6,38.4,37,59.4,53.1],
+        9154403947:[26.5,25.4,18.3,23.4,23.1,42.8,72.8,58.5,50.5,66.4]
       };
       assert.ok(after.eventTempo>=-2 && after.eventTempo<=3);
       assert.equal(Math.round((after.tempo-after.eventTempo)*10)/10,tempoByRole[id][m.players.indexOf(p)],id+" slot "+p.slot);
@@ -2389,12 +2389,12 @@ test('R7 confirmed gank assists compete with kills without stacking or bypassing
     scoreTempoEntries(entries,1);
     return entries[0].window;
   }`);
-  assert.equal(run('rotation(0,2).rotationCredit'),18.4);
-  assert.equal(run('rotation(0,2,1).rotationCredit'),9.2);
+  assert.equal(run('rotation(0,2).rotationCredit'),17.5);
+  assert.equal(run('rotation(0,2,1).rotationCredit'),8.8);
   assert.equal(run('rotation(2,2).rotationCredit'),0);
   assert.equal(run('rotation(0,2,0,false).rotationCredit'),0);
   assert.equal(run('rotation(0,10).score'),100);
-  assert.equal(run('rotation(0,0).score'),36.8);
+  assert.equal(run('rotation(0,0).score'),35);
 });
 
 test('R7 inconsistent assist counts cannot inflate gank totals',()=>{
@@ -3824,7 +3824,7 @@ test('9162678428: sustained combat beats cleanup kills, with symmetric matchup s
   assert.equal(f.leader.player.hero,42);
   assert.ok(am.effectiveKills<am.k*.6);
   assert.ok(f.leader.window.score>am.score+10);
-  assert.deepEqual([...am.tempoWeights],[21,21,16,15,27]);
+  assert.deepEqual([...am.tempoWeights],[21,21,16,18,24]);
   for(const {ally,enemy} of f.pairs){
     assert.equal(ally.rating+enemy.rating,10);
     assert.ok(ally.rating>0 && ally.rating<10);
@@ -4099,4 +4099,48 @@ test('matchup stats show level, K/D/A, and hero damage from the selected snapsho
 test('UI sources and localization no longer use prime characters for minutes',()=>{
   const files=fs.readdirSync(path.join(__dirname,'..','src','ui')).filter(f=>/\.(js|json)$/.test(f));
   for(const file of files) assert.doesNotMatch(read('src/ui/'+file),/[\u2032\u2033\u2018]/,file);
+});
+
+test('liability threshold and lead apply to all windows',()=>{
+  const {run}=environment();
+  assert.equal(run('selectResponsibility([{responsibility:60},{responsibility:52}]).pressure.responsibility'),60);
+  assert.equal(run('selectResponsibility([{responsibility:60},{responsibility:53}]).pressure'),undefined);
+  assert.equal(run('selectResponsibility([{responsibility:59}]).pressure'),undefined);
+});
+test('severe multi-phase deficits allow a smaller team gap with relief',()=>{
+  const {run}=environment();
+  for(const [gap,duel,count,value] of [[8,20,2,0],[6.75,47,3,2.5],[6,30,2,4],[6,29,3,null],
+    [4,40,3,8],[4,40,2,null],[5,39,3,null],[3.99,50,3,null],[8,20,1,null]]){
+    assert.equal(run('comparisonRelief('+[gap,duel,count]+')'),value);
+  }
+});
+test('phase floor uses elapsed time and cannot award full liability alone',()=>{
+  const {run}=environment();
+  run('const badPhase={length:10,i:1,liability:91,rating:9},late={length:15,i:2,rating:38},tail={length:4,i:3,rating:73}');
+  assert.equal(run('phaseFloor([badPhase,late,tail])'),58);
+  assert.equal(run('phaseFloor([badPhase,{...late,rating:75}])'),36);
+  assert.equal(run('phaseFloor([{...badPhase,length:7},late])'),0);
+  assert.equal(run('phaseFloor([{...badPhase,liability:74},late])'),0);
+  assert.equal(run('phaseFloor([badPhase])'),0);
+});
+test('swing attribution takes only the strongest supported action',()=>{
+  const {run}=environment();
+  run(`const players=Array.from({length:10},(_,slot)=>({slot,rad:slot<5,heroKey:'h'+slot,kl:[],pos:5}));
+    const match={players},p=players[0],w={moves:[],assistEvidence:[]};
+    const f={start:90,end:110,players:players.map(({slot})=>({slot,damage:100,deaths:slot===5?1:0}))};
+    const rescue=[{type:1,t:99,recovery:true}];`);
+  assert.equal(run('fightCredit(match,p,w,f,[])'),1);
+  assert.equal(run('fightCredit(match,p,w,f,rescue)'),1.05);
+  assert.equal(run('w.moves.push({kind:"opening",time:98,slot:5});players[1].kl=[[100,"npc_dota_hero_h5"]];fightCredit(match,p,w,f,rescue)'),1.1);
+  assert.equal(run('f.players[0].deaths=1;fightCredit(match,p,w,f,[])'),1);
+  assert.equal(run('Object.assign(f.players[0],{damage:1,abilities:[],healing:0});p.supportEvents=[];w.assistEvidence=[{time:100}];fightCredit(match,p,w,f,[])'),.9);
+  assert.equal(run('w.assistEvidence=[];p.kl=[[109,"npc_dota_hero_h6"]];players[1].kl.push([102,"x"],[103,"y"]);fightCredit(match,p,w,f,[])'),.85);
+});
+
+test('a temporary recovery retains a quarter, with shorter observation at game end',()=>{
+  const {run}=environment();
+  run('const recoveryMatch={dur:1440,ga:[...Array(21).fill(-20000),-10000,-10000,-10000,-20000]}');
+  assert.equal(run('tempoStakes(recoveryMatch,true,1210,24).swing'),.25);
+  assert.equal(run('tempoStakes({...recoveryMatch,dur:1380},true,1210,23).swing'),1);
+  assert.equal(run('tempoStakes(recoveryMatch,true,1210,21).swing'),null);
 });

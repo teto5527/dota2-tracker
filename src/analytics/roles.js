@@ -362,10 +362,27 @@ function persistentMidDeficit(match,p,opp,teamKills,kp){
   return {kills,damageRatio:Math.round(100*p.hd/opp.hd)};
 }
 
+const LIABILITY_MIN = 60;
+
+// A phase can explain residual responsibility, never qualify a player alone.
+function phaseFloor(phases){
+  let floor=0;
+  for(const phase of phases){
+    if(!(phase.length>=8 && phase.rating<=40 && phase.liability>=75)) continue;
+    const later=phases.filter(x=>x.i>phase.i && x.length>0);
+    if(!later.length) continue;
+    const score=weighted(later.map(x=>[x.rating,x.length]));
+    if(!Number.isFinite(score)) continue;
+    const factor=score>=75 ? .4 : score>=60 ? .55 : score>=45 ? .65 : .75;
+    floor=Math.max(floor,Math.round(phase.liability*factor));
+  }
+  return Math.min(LIABILITY_MIN-2,floor);
+}
+
 function selectResponsibility(candidates){
   candidates.sort((a,b)=>b.responsibility-a.responsibility);
   const [first,second]=candidates;
-  if(!first || first.responsibility<70) return {pressureNote:"无人符合条件"};
+  if(!first || first.responsibility<LIABILITY_MIN) return {pressureNote:"无人符合条件"};
   if(second && first.responsibility-second.responsibility<8) return {pressureNote:"责任接近"};
   return {pressure:first};
 }
@@ -521,7 +538,7 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
           const rating=me.role?.performance;
           // Thin post-lane windows can lack both phase damage and healing.
           const thin=p.pos>=4 && i>0 && me.role?.features.phaseDamage==null && me.role?.features.supportCare==null;
-          if(Number.isFinite(rating)) phases.push({i,rating,base:me.role.base,shared:me.role.shared,coverage:me.role.coverage,breakdown:me.role.breakdown,k:me.window.k,d:me.window.d,weight:weights[i]*Math.min(1,length/10)*(thin?.65:1)});
+          if(Number.isFinite(rating)) phases.push({i,length,liability:me.role.responsibility,rating,base:me.role.base,shared:me.role.shared,coverage:me.role.coverage,breakdown:me.role.breakdown,k:me.window.k,d:me.window.d,weight:weights[i]*Math.min(1,length/10)*(thin?.65:1)});
         }
       }
       const phaseScore=weighted(phases.map(x=>[x.rating,x.weight]));
@@ -655,15 +672,15 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
   }
   for(const {entry,rival} of comparisons){
     const existing=candidates.find(c=>c.entry===entry);
-    // A sub-threshold mid case must not hide independently sufficient
+    // A weaker mid case must not hide independently sufficient
     // multi-phase evidence. Select one breakdown, never add the two.
-    const fallback=existing && entry.role.midCase && existing.responsibility<70;
+    const fallback=existing && entry.role.midCase;
     if(existing && !fallback && !entry.role.recurring && !existing.coreGap) continue;
     const extra=comparativePressure(match,frame,[early,mid,third,fourth],entry,rival);
-    if(!extra || (fallback && extra.responsibility<70)) continue;
+    if(!extra || (fallback && (extra.responsibility<LIABILITY_MIN || extra.responsibility<=existing.responsibility))) continue;
     if(fallback) candidates.splice(candidates.indexOf(existing),1);
     if(existing && !fallback){
-      if(!extra.provisional && extra.responsibility>=70 && entry.window.a!=null){
+      if(!extra.provisional && extra.responsibility>=LIABILITY_MIN && entry.window.a!=null){
         existing.provisional=false;
         existing.comparison=extra.comparison;
       }
@@ -674,6 +691,18 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
     entry.role.outputRelief=extra.comparison.outputRelief;
     entry.role.responsibility=extra.responsibility;
     candidates.push(extra);
+  }
+  if(full) for(const entry of frame.ranked){
+    const r=entry.role;
+    if(!r || r.activity.ratio>0 || r.conflicts.length || entry.player.positionConfidence==="low" ||
+       frame.ranked.some(x=>x!==entry && x.player.rad===entry.player.rad && x.role?.conduct?.signals.some(s=>s.cost>0 && (s.hero===entry.player.hero || s.kind==="block")))) continue;
+    const floor=phaseFloor(r.phases);
+    if(floor<=r.responsibility) continue;
+    r.inherited=floor-r.responsibility;
+    r.components[8]=r.inherited;
+    r.responsibility=floor;
+    const candidate=candidates.find(c=>c.entry===entry);
+    if(candidate) candidate.responsibility=floor;
   }
   Object.assign(frame,selectResponsibility(candidates));
   const qualified=frame.ranked.filter(e=>e.role && e!==frame.pressure?.entry && e.role.performance>=65);

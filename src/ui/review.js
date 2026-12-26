@@ -236,6 +236,7 @@ function responsibilityBars(role,scale){
   const note=evidence && role.components[3]>=.05?
     '<small class="exposure-note">'+evidence[1]+' · <span>此项上限 20 分</span></small>':"";
   const labels=["职责缺口","对位差距","持续受压",evidence?.[0]??"失分依据","中路失控","贡献减免","参与与资源","关键事件"];
+  labels.push("阶段责任补差");
   return `<div class="risk-bars"><b>责任分 ${role.responsibility}</b>${role.components.map((n,i)=>Math.abs(n)>=.05?
     `<div><span>${labels[i]}</span><i class="${n>0?"cost":"credit"}" style="--points:${50*Math.abs(n)/scale}%"></i><span>${n>0?"+":""}${n.toFixed(1)}</span></div>${i===3?note:""}`:"").join("")}<small>合计限制在 0–100 分，四舍五入。</small></div>`;
 }
