@@ -42,7 +42,7 @@ function tenMinuteStats(r){
 }
 function tenMinuteHtml(r){
   const {k,d,a,lh,dn,gold,level,estimated,damage}=tenMinuteStats(r);
-  return `<div class="mr-kda"><div><div class="k n">${fmt(k)}<i>/</i><span class="d">${fmt(d)}</span><i>/</i>${fmt(a)}</div><small>10′ K/D/A</small></div></div>
+  return `<div class="mr-kda"><div><div class="k n">${fmt(k)}<i>/</i><span class="d">${fmt(d)}</span><i>/</i>${fmt(a)}</div><small>10 分钟 K/D/A</small></div></div>
     <div class="mr-stats minute-stats">
       <div><span>正/反补</span><b>${fmt(lh)}/${fmt(dn)}</b></div>
       <div><span>经济</span><b>${fmt(gold)}</b></div>

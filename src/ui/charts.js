@@ -1,6 +1,6 @@
 function lineSvg(series, o){
   o = o || {};
-  const W = o.W || (narrow() ? 330 : 560), H = o.H || 200, pl = 42, pr = 8, pt = 10, pb = 22;
+  const W = o.W || (narrow() ? 330 : 560), H = o.H || 200, pl = 42, pr = 25, pt = 10, pb = 22;
   const n = Math.max(...series.map(s => s.d.length)) - 1;
   if(n < 1 || !series.some(s=>s.d.some(Number.isFinite))) return '<p class="mist">数据不足</p>';
   const mx = Math.max(o.min || 500, ...series.flatMap(s => s.d.map(v => Number.isFinite(v)?Math.abs(v):0)));
@@ -8,7 +8,7 @@ function lineSvg(series, o){
   const id = "c" + (++svgId), step = n > 45 ? 10 : 5;
   let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" class="chart" role="img" aria-label="${esc(o.label || "")}">`;
   [-mx, -mx / 2, 0, mx / 2, mx].forEach(v => s += `<line x1="${pl}" x2="${W - pr}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="${v ? "#1f3442" : "#405a6a"}"${v && Math.abs(v) < mx ? ' stroke-dasharray="2 4"' : ""}/>${Math.abs(v) === mx || !v ? `<text x="${pl - 6}" y="${y(v) + 4}" text-anchor="end">${kf(v)}</text>` : ""}`);
-  for(let t = 0; t <= n; t += step) s += `<text x="${x(t)}" y="${H - 5}" text-anchor="middle">${t}′</text>`;
+  for(let t = 0; t <= n; t += step) s += `<text x="${x(t)}" y="${H - 5}" text-anchor="middle">${t} 分钟</text>`;
   if(o.band) s += `<rect x="${x(o.band[0]).toFixed(1)}" y="${pt}" width="${(x(o.band[1]) - x(o.band[0])).toFixed(1)}" height="${H - pt - pb}" fill="${o.band[2]}" fill-opacity=".13"/><line x1="${x(o.band[0]).toFixed(1)}" x2="${x(o.band[0]).toFixed(1)}" y1="${pt}" y2="${H - pb}" stroke="${o.band[2]}" stroke-opacity=".5"/><line x1="${x(o.band[1]).toFixed(1)}" x2="${x(o.band[1]).toFixed(1)}" y1="${pt}" y2="${H - pb}" stroke="${o.band[2]}" stroke-opacity=".5"/>`;
   if(o.v != null && o.v <= n) s += `<line x1="${x(o.v)}" x2="${x(o.v)}" y1="${pt}" y2="${H - pb}" stroke="#dcaa4a" stroke-opacity=".55" stroke-dasharray="3 3"/>`;
   if(o.fill && series.length === 1){

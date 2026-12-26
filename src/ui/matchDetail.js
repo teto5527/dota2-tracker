@@ -3,19 +3,32 @@ function detailHtml(r){
   const cur = tabs.some(([id])=>id===S.dtab[r.id]) ? S.dtab[r.id] : "lane";
   const body = {lane:laneMode() ? laneDetail : posDetail, board:boardDetail, curve:curveDetail}[cur](r);
   return `<div class="dtabs">${tabs.map(t => `<button type="button" data-dtab="${r.id}|${t[0]}" class="${cur === t[0] ? "on" : ""}">${t[1]}</button>`).join("")}
-    <span class="sp"></span><span class="mist" style="font-size:12px">来源 · ${({stratz:"STRATZ", replay:"本地录像"})[r.m.src] || "OpenDota"} · #${r.id}</span><a href="https://www.opendota.com/matches/${r.id}" target="_blank" rel="noopener">OpenDota</a><a href="https://stratz.com/matches/${r.id}" target="_blank" rel="noopener">STRATZ</a><button type="button" class="lnk cpy" data-poster="${r.id}">生成海报</button><button type="button" class="lnk cpy" data-copy="${r.id}">${S.copied === r.id ? "已复制" : canShare() ? "分享战报" : "复制战报"}</button></div>${S.T===10?"":`<div class="detail-rates n"><span>正补</span> ${fmt(r.lh)}${S.T===20 && r.an?.me && vLH(r.m,r.an.me,20)!=null?` · 20′ ${fmt(vLH(r.m,r.an.me,20))}`:""} · GPM ${fmt(r.gpm)} · XPM ${fmt(r.xpm)}</div>`}${body}`;
+    <span class="sp"></span><span class="mist" style="font-size:12px">来源 · ${({stratz:"STRATZ", replay:"本地录像"})[r.m.src] || "OpenDota"} · #${r.id}</span><a href="https://www.opendota.com/matches/${r.id}" target="_blank" rel="noopener">OpenDota</a><a href="https://stratz.com/matches/${r.id}" target="_blank" rel="noopener">STRATZ</a><button type="button" class="lnk cpy" data-poster="${r.id}">生成海报</button><button type="button" class="lnk cpy" data-copy="${r.id}">${S.copied === r.id ? "已复制" : canShare() ? "分享战报" : "复制战报"}</button></div>${S.T===10?"":`<div class="detail-rates n"><span>正补</span> ${fmt(r.lh)}${S.T===20 && r.an?.me && vLH(r.m,r.an.me,20)!=null?` · 20 分钟 ${fmt(vLH(r.m,r.an.me,20))}`:""} · GPM ${fmt(r.gpm)} · XPM ${fmt(r.xpm)}</div>`}${body}`;
 }
 function duelSide(r, p, right){
   if(!p) return `<div class="d-side ${right ? "r" : "l"} mist">无人</div>`;
   const who = p.slot === r.slot ? "<b style='color:var(--gilt)'>我</b>" : esc((p.name || "匿名").slice(0, 10));
   return `<div class="d-side ${right ? "r" : "l"}">${hcell(p.hero)}<span class="who">${posB(p.pos)}${who}</span></div>`;
 }
+function duelMetrics(m,p,T){
+  // Never substitute final damage or K/D/A for a missing phase sample.
+  if(T!==ALL && m.dur>0 && T*60>m.dur) return {k:null,d:null,a:null,level:null,estimated:false,damage:null};
+  const stats=tempoPlayer(m,p,T);
+  const damage=T===ALL?p.hd:sampleAt(m,p.hdt,T);
+  return {...stats,damage:Number.isFinite(damage)?damage:null};
+}
+function duelLevelGap(m,p,q,T){
+  const a=duelMetrics(m,p,T), b=duelMetrics(m,q,T);
+  const gap=difference(a.level,b.level);
+  return '<span class="mist">等级</span> <span class="'+(gap==null?"mist":cls(gap))+'">'+
+    (gap!=null && (a.estimated || b.estimated)?"≈":"")+sign(gap)+'</span>';
+}
 function duelStats(r, p, right){
   if(!p) return `<div class="d-stats ${right ? "r" : "l"}"></div>`;
-  const T = S.T, m = r.m, lh = vLH(m, p, T), dn = vDN(m, p, T), d = vD(m, p, T);
-  const cells = [[fmt(vG(m, p, T)), "经济"], [fmt(vX(m, p, T)), "经验"],
-    [T === ALL ? `${p.k}/${p.d}/${p.a}` : vK(m, p, T) + "/" + (d == null ? "?" : d), T === ALL ? "杀/死/助" : "杀/死"],
-    [lh == null ? "—" : lh + "/" + (dn == null ? "—" : dn), "正/反补"]];
+  const T = S.T, m = r.m, stats=duelMetrics(m,p,T);
+  const cells = [[fmt(vG(m,p,T)), "经济"], [(stats.level!=null && stats.estimated?"≈":"")+fmt(stats.level), "等级"],
+    [[stats.k,stats.d,stats.a].map(fmt).join("/"), "K/D/A"],
+    [fmt(stats.damage), "伤害量"]];
   const rating=T===ALL ? `<div class="duel-rating">${scB(p.score)}<small>评分</small></div>` : "";
   return `<div class="d-stats ${right ? "r" : "l"}">${rating}${cells.map(c => `<div><span class="n">${c[0]}</span><small>${c[1]}</small></div>`).join("")}</div>`;
 }
@@ -36,7 +49,7 @@ function posDetail(r){
     ${positionGaps(an.pc,an.me.pos)}`;
   for(let k = 1; k <= 5; k++){
     const c = an.pc[k], p = c.a, q = c.b;
-    const mid = p && q ? `<div class="d-mid">${vPill(c.verdict)}${tug(c.pct, .4)}<span class="n"><span class="mist">经济</span> <span class="${cls(Math.round(c.diff))}">${sign(c.diff)}</span>　<span class="mist">经验</span> <span class="${cls(Math.round(c.xdiff))}">${sign(c.xdiff)}</span></span></div>` : '<div class="d-mid mist">—</div>';
+    const mid = p && q ? `<div class="d-mid">${vPill(c.verdict)}${tug(c.pct, .4)}<span class="n"><span class="mist">经济</span> <span class="${cls(Math.round(c.diff))}">${sign(c.diff)}</span>　${duelLevelGap(r.m,p,q,T)}</span></div>` : '<div class="d-mid mist">—</div>';
     h += `<div class="duel${p && p.slot === r.slot ? " me" : ""}">${duelSide(r, p)}${duelStats(r, p)}${mid}${duelStats(r, q, true)}${duelSide(r, q, true)}</div>`;
   }
   return h + "</section>";
@@ -53,8 +66,8 @@ function laneDetail(r){
     if(gpL) h += `<p class="gapd"><b>${gpL.perHead?"人均经济差":"经济差"}</b>${esc(gapText(gpL))}</p>`;
     c.pairs.forEach(([p, q, extra]) => {
       const left=p && vG(r.m,p,T), right=q && vG(r.m,q,T);
-      const dg=difference(left,right), dx=p && q ? difference(vX(r.m,p,T),vX(r.m,q,T)) : null;
-      const mid = p && q ? `<div class="d-mid">${tug(rel(left,right), .4)}<span class="n"><span class="mist">经济</span> <span class="${cls(dg)}">${sign(dg)}</span>　<span class="mist">经验</span> <span class="${cls(dx)}">${sign(dx)}</span></span>${extra ? `<span class="mist" style="font-size:11px">和 ${esc(hname(p.hero))} 比</span>` : ""}</div>` : '<div class="d-mid mist">—</div>';
+      const dg=difference(left,right);
+      const mid = p && q ? `<div class="d-mid">${tug(rel(left,right), .4)}<span class="n"><span class="mist">经济</span> <span class="${cls(dg)}">${sign(dg)}</span>　${duelLevelGap(r.m,p,q,T)}</span>${extra ? `<span class="mist" style="font-size:11px">和 ${esc(hname(p.hero))} 比</span>` : ""}</div>` : '<div class="d-mid mist">—</div>';
       h += `<div class="duel${p && p.slot === r.slot && !extra ? " me" : ""}">${extra ? '<div class="d-extra">多出的对手</div>' : duelSide(r, p) + duelStats(r, p)}${mid}${duelStats(r, q, true)}${duelSide(r, q, true)}</div>`;
     });
     h += "</section>";

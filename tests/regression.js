@@ -1199,6 +1199,8 @@ test('language preference translates and restores text without replacing nodes',
     '50 matches · All parsed · Updated at 10:48','50 matches · 36 parsed · Updated at 10:48',
     'Matchups and results','Full match','Total last hits','Matchup win rate']);
   const detailLabels=[
+    ['10 分钟 K/D/A','10 min K/D/A'],['0–10 分钟','0–10 min'],['35+ 分钟','35+ min'],
+    ['12 分钟 03 秒','12 min 03 s'],['伤害量','Damage'],
     ['复制战报','Copy report'],['正 / 反补','LH / DN'],['身价','Net worth'],['装备','Items'],
     ['我 齐天大圣 对 ','You (Monkey King) vs '],
     ['前 20 分钟，向上为我领先','First 20 min · Above zero means you lead'],
@@ -4066,4 +4068,35 @@ test('match rank uses public summary before cached match estimates and does not 
   assert.equal(run('matchMedal({averageRank:0,m:{players:[]}})'),null);
   assert.equal(run('matchMedal({m:{players:[]},scoreboard:{players:Array.from({length:6},(_,i)=>({rad:i<3,rank:73}))}}).tier'),73);
   assert.equal(run('matchMedal({m:{players:Array.from({length:6},(_,i)=>({rad:i<5,rank:73}))}})'),null);
+});
+
+test('matchup stats show level, K/D/A, and hero damage from the selected snapshot',()=>{
+  const {run}=environment();
+  run(read('src/ui/maps.js'));
+  run(read('src/ui/matchDetail.js'));
+  run(`const p={k:12,d:4,a:20,level:26,nw:34200,hd:53920,xpm:700,score:7.3,lh:300,dn:12,
+    kda:[],levels:[],g:[],x:[],hdt:[]};
+    const q={...p,level:24}; const row={m:{src:"replay",dur:2400,players:[p,q]}};
+    p.kda[10]=[0,1,2];p.levels[10]=7;p.g[10]=3600;p.hdt[10]=4200;p.x[10]=5000;
+    S.T=ALL;`);
+  const h=()=>run('duelStats(row,p,false)');
+  assert.match(h(),/>26<.*<small>等级<\/small>/);
+  assert.match(h(),/>12\/4\/20<.*<small>K\/D\/A<\/small>/);
+  assert.match(h(),/>53,920<.*<small>伤害量<\/small>/);
+  assert.doesNotMatch(h(),/正\/反补|经验|杀\/死\/助/);
+  assert.match(run('duelLevelGap(row.m,p,q,ALL)'),/\+2/);
+  run('S.T=10');
+  assert.match(h(),/>7<.*<small>等级<\/small>/);
+  assert.match(h(),/>0\/1\/2<.*<small>K\/D\/A<\/small>/);
+  assert.match(h(),/>4,200<.*<small>伤害量<\/small>/);
+  run('p.hdt=[];p.kda=[];p.levels=[]');
+  assert.match(h(),/≈8/);
+  assert.match(h(),/>—<.*<small>伤害量<\/small>/);
+  assert.doesNotMatch(h(),/53,920|12\/4\/20/);
+  run('row.m.dur=500');
+  assert.match(h(),/>—<.*<small>等级<\/small>/);
+});
+test('UI sources and localization no longer use prime characters for minutes',()=>{
+  const files=fs.readdirSync(path.join(__dirname,'..','src','ui')).filter(f=>/\.(js|json)$/.test(f));
+  for(const file of files) assert.doesNotMatch(read('src/ui/'+file),/[\u2032\u2033\u2018]/,file);
 });

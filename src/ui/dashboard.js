@@ -1,6 +1,6 @@
 function personalReportHtml(rows){
   const metrics=personalReport(rows,currentRules());
-  const names=["胜率","平均评分","胜方 MVP","本人背锅","10′ 对线优势率"];
+  const names=["胜率","平均评分","胜方 MVP","本人背锅","10 分钟 对线优势率"];
   const compare=metrics.some(m=>m.delta!=null);
   return `<section class="personal-report pane"><header class="ph"><h3>个人表现</h3>
     <span class="aside"><span>最近场次</span> · ${Math.min(OVERVIEW_WINDOW,rows.length)}${compare?" · <span>对比此前 25 场</span>":""}</span></header>
