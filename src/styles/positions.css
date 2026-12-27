@@ -1,6 +1,9 @@
 .tempo-board{padding:var(--inset)}
 .tempo-picker,.tempo-caption{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0}
 .tempo-picker select{flex:1;min-width:0;width:0}
+.tempo-picker [data-result="win"]{color:var(--jade)}
+.tempo-picker [data-result="loss"]{color:var(--ember-t)}
+.tempo-picker [data-result="unknown"]{color:var(--bone)}
 .tempo-picker button,.tempo-cards button{background:var(--stone2);color:var(--bone);border:1px solid var(--ridge2);border-radius:var(--radius);padding:10px;cursor:pointer}
 .tempo-picker button:disabled{opacity:.38}
 .tempo-cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}

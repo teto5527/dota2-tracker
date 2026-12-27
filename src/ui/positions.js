@@ -1,3 +1,6 @@
+function reviewResult(row){
+  return row.m?.winnerKnown===false || typeof row.win!=="boolean" ? "unknown" : row.win ? "win" : "loss";
+}
 function posHtml(filteredRows){
   const rows = tempoRows(filteredRows);
   const selected = rows.find(r=>r.id===S.tempoMatch) || rows.find(r=>r.m?.parsed) || rows[0];
@@ -15,7 +18,10 @@ function posHtml(filteredRows){
   const current = frames[times.indexOf(time)];
   const options = rows.map((r,i)=>{
     const date = new Date(r.start*1000).toLocaleString("zh-CN",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"});
-    return `<option value="${i}" ${r===selected?"selected":""}>#${i+1} · ${date} · ${esc(hname(r.hero))} · ${r.m?.winnerKnown===false?"胜负未知":r.win?"胜":"负"} · ${dur(Math.round(r.dur))}${r.m?.parsed?"":" · 未解析"}</option>`;
+    const result=reviewResult(r);
+    const label=`#${i+1} · ${date} · ${hname(r.hero)} · ${dur(Math.round(r.dur))}${r.localReplay?" · DEM":r.m?.parsed?"":" · 未解析"}`;
+    const outcome={win:"胜",loss:"负",unknown:"胜负未知"}[result];
+    return `<option value="${i}" data-result="${result}" aria-label="${esc(label+" · "+outcome)}" ${r===selected?"selected":""}>${esc(label)}</option>`;
   });
   const periods = ["0–10 分钟","10–20 分钟",merged || selected.dur<2100?"20 分钟至结束":"20–35 分钟","35 分钟后","全局"];
   const rateLabel = selected.m?.src==="stratz" && time!==ALL ? "净值/分" : "GPM";
@@ -409,7 +415,7 @@ function posHtml(filteredRows){
     <details class="review-ai" data-fold="ai-${esc(selected.id)}"><summary>AI 复盘</summary>${coachPanel(selected)}</details>
     <div class="tempo-picker">
       <button type="button" data-move="1" title="更早的比赛" ${index===rows.length-1?"disabled":""}>上一场</button>
-      <select aria-label="选择比赛" id="tempo-list" data-match="${esc(selected.id)}">${options.join("")}</select>
+      <select aria-label="选择比赛" id="tempo-list" data-result="${reviewResult(selected)}" data-match="${esc(selected.id)}">${options.join("")}</select>
       <button type="button" data-move="-1" title="更新的比赛" ${index===0?"disabled":""}>下一场</button>
     </div></div>
     `;
@@ -479,7 +485,7 @@ function posHtml(filteredRows){
 }
 
 function changeTempoMatch(index){
-  const row = tempoRows(filtered())[index];
+  const row = tempoRows(reviewRows(filtered()))[index];
   if(!row) return;
   S.tempoMatch = row.id;
   render();

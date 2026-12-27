@@ -27,6 +27,30 @@ function rowFrom(summary){
   if(match) cache[id] = match;
   return adaptRow(summary,match);
 }
+// A public match list can lag behind a downloaded replay. Keep these rows
+// review-only so they never change the requested sample or trigger API jobs.
+function localReviewRow(m,account,mode,newest){
+  if(!m?.parsed || m.src!=="replay" || !account || !(m.id>newest) || !m.start ||
+     m.winnerKnown===false || !Array.isArray(m.players)) return null;
+  if((mode==="ranked" && m.lobby!==7) || (mode==="turbo" && m.mode!==23) ||
+     (mode==="all" && m.mode===23)) return null;
+  const mine=m.players.filter(p=>p.acc===Number(account));
+  if(mine.length!==1) return null;
+  const p=mine[0];
+  return {id:m.id,slot:p.slot,hero:p.hero,rad:p.rad,win:p.rad===m.rw,start:m.start,
+    dur:m.dur,mode:m.mode,lobby:m.lobby,k:p.k,d:p.d,a:p.a,lh:p.lh,dn:p.dn,
+    gpm:p.gpm,xpm:p.xpm,hd:p.hd,td:p.td,items:p.items,parsed:true,localReplay:true,m};
+}
+function reviewRows(filteredRows){
+  const newest=S.rows.reduce((n,r)=>Math.max(n,Number(r.id)),0);
+  const mode=$("mode").value, extra=[];
+  for(const raw of Object.values(cache)){
+    if(raw?.src!=="replay" || !(raw.id>newest)) continue;
+    const row=localReviewRow(readMatch(raw),S.acc,mode,newest);
+    if(row){ row.an=analyse(row); extra.push(row); }
+  }
+  return extra.length ? [...filterRows(extra,S.f),...filteredRows] : filteredRows;
+}
 function rowsFromCache(list){
   let changed=false;
   const rows=list.map(summary=>{

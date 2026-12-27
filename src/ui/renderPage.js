@@ -9,7 +9,7 @@ function render(){
   if(!S.rows.length){ out.innerHTML = S.acc ? loadingHtml() : welcomeHtml(); return; }
   baselineCache.clear();
   S.rows.forEach(r => r.an = analyse(r));
-  const F = filtered();
+  const F = S.tab==="pos" ? reviewRows(filtered()) : filtered();
   const views = {overview:overviewHtml, matches:matchesHtml, heroes:heroesHtml, pos:posHtml, lane:laneHtml, draft:draftHtml, peers:peersHtml};
   let h = profileHtml() + navHtml(F);
   if(S.tab === "overview" || S.tab === "matches" || S.tab === "pos") h += parseBanner();

@@ -4144,3 +4144,17 @@ test('a temporary recovery retains a quarter, with shorter observation at game e
   assert.equal(run('tempoStakes({...recoveryMatch,dur:1380},true,1210,23).swing'),1);
   assert.equal(run('tempoStakes(recoveryMatch,true,1210,21).swing'),null);
 });
+
+test('review can supplement a delayed feed without importing other accounts or duplicates',()=>{
+  const {run}=environment();
+  run(`const delayed={src:"replay",parsed:true,id:9171784777,start:1798340296,dur:2320,
+    rw:true,winnerKnown:true,mode:22,players:[{acc:140621564,rad:true,slot:2,hero:47}]};
+    const local=(account=140621564,mode="all",latest=9170110192)=>localReviewRow(delayed,account,mode,latest)`);
+  assert.equal(run('local().win'),true);
+  assert.equal(run('local().hero'),47);
+  assert.equal(run('local(12)'),null);
+  assert.equal(run('local(undefined,"ranked")'),null);
+  assert.equal(run('local(undefined,"turbo")'),null);
+  assert.equal(run('local(undefined,"all",9171784777)'),null);
+  assert.equal(run('local(undefined,"all",9171784778)'),null);
+});
