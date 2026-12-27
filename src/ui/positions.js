@@ -108,7 +108,7 @@ function posHtml(filteredRows){
       <div><small>0${i+1}　${team(p)}</small><b>${name(p)}</b><span>${p.window.score.toFixed(1)}</span>
       <i style="--rate:${p.window.score}%;--side:var(--${p.player.rad===selected.rad?"jade":"ember"})"></i></div>`).join("")}</div>
     <small class="pace-hint">Gank 成功按参与击杀估算，击杀和助攻等权。≥ 表示部分助攻无法匹配目标，仅列出已识别次数。</small>
-    ${current.ranked && !current.crossKnown ? '<small class="pace-hint">本阶段 Gank 数据不完整，未计入节奏分。</small>' : ""}</details>`;
+    ${current.ranked?.some(e=>!e.window.initiativeKnown || e.window.partial) ? '<small class="pace-hint">本阶段部分 Gank 数据缺失，仅计入已确认的贡献。</small>' : ""}</details>`;
   }
   function scoreDetails(r){
     const names={fightOutput:"团战伤害转化",farm:"发育",damage:"伤害转化",tower:"推进",survival:"生存",participation:"参战",
@@ -139,7 +139,14 @@ function posHtml(filteredRows){
     if(!r) return "";
     const title=["","核心发育与输出","中路节奏","压制敌方核心","对线与游走","保护核心"][p.player.pos];
     const facts=[title];
-    if(p.window.tempoWeights) facts.push("<span>节奏得分 · 发育 / 击杀助攻 / 伤害 / 主动贡献 / 局势变化</span> "+p.window.tempoPoints.map((n,i)=>p.window.tempoWeights[i]?n+" / "+p.window.tempoWeights[i]:"—").join(" · "));
+    if(p.window.tempoWeights){
+      const label=p.window.tempoWeights.length===6 ? "节奏得分 · 发育 / 击杀助攻 / 战斗贡献 / 主动贡献 / 局势变化 / 参战奖励" : "节奏得分 · 发育 / 击杀助攻 / 伤害 / 主动贡献 / 局势变化";
+      facts.push("<span>"+label+"</span> "+p.window.tempoPoints.map((n,i)=>p.window.tempoWeights[i]?n+" / "+p.window.tempoWeights[i]:"—").join(" · "));
+      if(!p.window.assistsKnown) facts.push("助攻记录缺失，保留击杀和已确认的游走贡献");
+      if(p.window.confirmedFights) facts.push("<span>有参与证据的团战（不计入助攻）</span> × "+p.window.confirmedFights);
+      if(p.window.openings==null) facts.push("缺少先手记录");
+      if(p.window.tempoWeights.length===6 && p.window.saves==null) facts.push("缺少救援记录");
+    }
     const fullAssists=p.window.assistEvidence?.filter(e=>e.credit===1).length;
     if(fullAssists) facts.push("<span>按击杀计分的助攻</span> "+fullAssists+" / "+p.window.a);
     if(p.window.saves) facts.push("<span>有效救援</span> × "+p.window.saves);
@@ -349,7 +356,7 @@ function posHtml(filteredRows){
       ${w.gankKills!=null || w.gankAssists!=null?`<div>Gank 击杀 ${value(w.gankKills)} · 助攻 ${w.partial && w.gankAssists?"≥":""}${value(w.gankAssists)}</div>`:""}
       ${w.rotations?`<div>对线游走 ${w.rotations} · 录像定位 ${w.located} · 分路推算 ${w.rotations-w.located}</div>`:""}
       ${w.picks?`<div>抓人 ${w.picks} · 其中推算 ${w.estimated}</div>`:""}
-      ${w.fights || w.openings?`<div>团战击杀参与 ${w.fights} · 开团 ${w.openings}</div>`:""}
+      ${w.fights || w.openings?`<div>团战击杀参与 ${w.fights} · 开团 ${w.openings??"—"}</div>`:""}
       ${w.unknown?`<div>交战类型未确认 ${w.unknown}</div>`:""}
       ${w.victims.length ? `<div>目标 · ${gankTargets(w)}</div>` : ""}
       ${time===ALL?combatBreakdown(selected.m,selected.m.events?.combat?.find(q=>q.slot===p.player.slot),true):""}
@@ -467,7 +474,7 @@ function posHtml(filteredRows){
     <details data-fold="tempo-rules"><summary>评分规则与数据说明</summary>
     对位以 5 分为基准，经济占 30%、等级 20%、击杀 25%、少死 15%、助攻 10%。扣除部分团队共同优势，差距随比赛时长平滑折算。缺项按剩余权重计算，缺经济不评分。<br>
     全局节奏分按关键事件调整 −2 至 +3。借势发育只折减对应时段超出基准的发育分，最多 0.3 分。<br>
-    节奏分由发育 21、击杀助攻 21、伤害 16、主动贡献 18、局势变化 24 组成。领先时战斗收益折减，持续参与建立优势可减轻折减。全局取持续建立优势与局势转化两项中的较高值。逆风反击结合后续经济变化区分短暂止损与持续追回。各位置先手同分，主动贡献随死亡频率折减，五号位计入救援。缺项按比例折算。<br>
+    核心的发育、击杀助攻、伤害、主动贡献、局势变化权重为 21 / 21 / 16 / 18 / 24。四、五号位共用 14 / 24 / 14 / 19 / 24，另有 5 分参战奖励。团队至少击杀 5 次，参战率超过 50% 后按线性和平方各占一半计算，90% 得满分。辅助发育和伤害对比四名辅助，基准不低于全场最高值的 70% 和 50%。辅助的控制和队友治疗可替代部分伤害，救援计入主动贡献。辅助每 10 分钟死亡 1 次时，击杀助攻保留 70%，主动贡献保留 80%。每 10 分钟死亡 2 次及以上时，辅助按核心少死 1 次计算。缺项按个人折算。<br>
     最高分至少 35 且领先第二名至少 2 分才标出带节奏的英雄。<br>
     Gank 贡献结合目标当时的经济、近期击杀、双方交换、经济差变化和后续目标。连续抓人合并计算，重复贡献的减免逐渐减少，最多减免 12 分。<br>前 10 分钟按实际跨路击杀或助攻判断游走，缺少定位时参考分路。之后仅统计有多人配合的抓人，团战不算 Gank。录像按交战链判断开团，缺少交战记录时仅推算孤立击杀。<br>0–10 分钟含开局前击杀，10–20 分钟只统计第 10 分钟后新增数据，全局使用整场均值。STRATZ 分时使用净资产增速。<br>
     表现和对位分为十分制，节奏和责任为百分制。表现分按位置分别侧重核心发育与伤害转化、中单节奏、三号位压制、四号位对线或游走、五号位保护。同路优势为共享收益估计，只在开局分路一致时计入。没有视野、控制或救人数据时无法衡量对应贡献。<br>

@@ -2265,12 +2265,12 @@ test('frozen sample retains tempo leaders and responsibility decisions',()=>{
     for(const p of m.players){
       const after=current[id].players.find(q=>q.slot===p.slot);
       const tempoByRole={
-        9147168490:[44.8,37.8,41.7,72.3,41.8,24.3,25.8,27.2,33.1,31.7],
-        9147270603:[46.9,21.3,55.3,40.3,13.8,30.8,61.9,28.2,31.4,31.3],
-        9151153252:[22.8,58.2,25.5,32.4,27.2,24.3,19.8,21.5,32,16.4],
-        9152020331:[39.8,37.6,31.2,35,36.4,33.3,43.4,60.5,25.9,37],
-        9153367662:[35.2,46.6,41.2,45.5,37.4,30.6,38.4,37,59.4,53.1],
-        9154403947:[26.5,25.4,18.3,23.4,23.1,42.8,72.8,58.5,50.5,66.4]
+        9147168490:[44.8,45.3,53.1,72.3,41.8,33.6,25.8,27.2,33.1,43.5],
+        9147270603:[57.2,34.4,67.4,49.1,20.6,39.2,75.4,47,38.3,38.2],
+        9151153252:[37.8,58.2,43.7,32.4,33.2,29.6,33,26.3,39,26.4],
+        9152020331:[45.9,51.1,38,35,44.4,47.8,60.5,73.8,31.6,45.2],
+        9153367662:[43,56.8,41.2,55.5,45.6,36.6,46.8,37,72.4,64.8],
+        9154403947:[26.5,25.4,25.9,23.4,33.8,51.6,72.8,58.5,65.1,66.4]
       };
       assert.ok(after.eventTempo>=-2 && after.eventTempo<=3);
       assert.equal(Math.round((after.tempo-after.eventTempo)*10)/10,tempoByRole[id][m.players.indexOf(p)],id+" slot "+p.slot);
@@ -2392,7 +2392,7 @@ test('R7 confirmed gank assists compete with kills without stacking or bypassing
   assert.equal(run('rotation(0,2).rotationCredit'),17.5);
   assert.equal(run('rotation(0,2,1).rotationCredit'),8.8);
   assert.equal(run('rotation(2,2).rotationCredit'),0);
-  assert.equal(run('rotation(0,2,0,false).rotationCredit'),0);
+  assert.equal(run('rotation(0,2,0,false).rotationCredit'),17.5);
   assert.equal(run('rotation(0,10).score'),100);
   assert.equal(run('rotation(0,0).score'),35);
 });
@@ -3805,13 +3805,14 @@ test('tempo counts openings equally, discounts passive assists and accounts for 
     return entries.map(e=>e.window.score);
   }`);
   const farm=run('measure({})'),open=run('measure({openings:1})'),save=run('measure({saves:1})');
-  assert.ok(farm.every(n=>n===farm[0]));
-  assert.ok(open.every(n=>n===open[0]));
+  assert.equal(farm[3],farm[4]);
+  assert.ok(open.every((n,i)=>n>farm[i]));
   assert.ok(save[4]>farm[4]);
-  assert.equal(save[3],farm[3]);
+  assert.equal(save[3],save[4]);
+  assert.equal(save[2],farm[2]);
   const early=run('measure({a:2})'),later=run('measure({a:4})');
   assert.ok(early[4]-farm[4]>later[4]-early[4]);
-  assert.equal(early[4]-farm[4],early[0]-farm[0]);
+  assert.equal(early[4]-farm[4],early[3]-farm[3]);
   assert.ok(run('measure({cross:2,gankImpact:{weight:.9}})[3]>measure({cross:2,gankImpact:{weight:.3}})[3]'));
 });
 
@@ -4157,4 +4158,59 @@ test('review can supplement a delayed feed without importing other accounts or d
   assert.equal(run('local(undefined,"turbo")'),null);
   assert.equal(run('local(undefined,"all",9171784777)'),null);
   assert.equal(run('local(undefined,"all",9171784778)'),null);
+});
+
+test('support tempo shares weights, caps participation and preserves all roles death discount',()=>{
+  const {run}=environment();
+  run(`function sample94(d=0,missing=-1,a=6){
+    const entries=Array.from({length:10},(_,i)=>({player:{pos:i%5+1,rad:i<5},
+      window:{gpm:400,xpm:500,k:2,a:i===missing?null:a,d,cross:1,effectiveDamage:100,swingUnits:1}}));
+    scoreTempoEntries(entries,1);
+    return entries.map(e=>e.window);
+  }`);
+  assert.deepEqual([...run('sample94()[3].tempoWeights')],[14,24,14,19,24,5]);
+  assert.equal(run('sample94()[3].score'),run('sample94()[4].score'));
+  assert.equal(run('sample94(0,-1,3)[4].tempoPoints[5]'),0);
+  assert.equal(run('sample94(0,-1,4)[4].tempoPoints[5]'),.8);
+  assert.equal(run('sample94()[4].tempoPoints[5]'),3.3);
+  assert.equal(run('sample94(0,-1,8)[3].tempoPoints[5]'),5);
+  assert.ok(run('sample94(1).every((w,i)=>w.score<sample94()[i].score)'));
+  assert.equal(run('sample94(0,2)[3].score'),run('sample94()[3].score'));
+  assert.equal(run('sample94(0,4)[4].tempoWeights[5]'),0);
+  assert.equal(run('sample94(0,4)[4].a'),null);
+});
+test('fallback fight evidence requires an enemy death and never stacks with known assists or own kills',()=>{
+  const {run}=environment();
+  run(`const team94=Array.from({length:10},(_,i)=>({slot:i<5?i:i+123,damage:200,deaths:i===5?1:0}));
+    const f94={start:80,end:100,players:team94}, p94={slot:0,rad:true,k:1,kl:[[90,"x"]]};
+    const check94=w=>tempoFightEvidence({},p94,w,[f94,f94],[])`);
+  assert.equal(run('check94({k:1,a:null})'),0);
+  assert.equal(run('p94.kl=[];check94({k:0,a:0})'),0);
+  assert.equal(run('check94({k:0,a:null})'),1);
+  assert.equal(run('team94[5].deaths=0;check94({k:0,a:null})'),0);
+});
+
+test('support death relief is continuous, monotone and shifts the core curve by one death per ten',()=>{
+  const {run}=environment();
+  for(const initiative of [false,true]){
+    const keep=(d,support)=>run('tempoRetention('+[d,support,initiative]+')');
+    assert.equal(keep(0,true),1);
+    assert.equal(keep(1,true),initiative?.8:.7);
+    for(const d of [0,.5,1,1.5,2,2.5,3,4,5,6,7]){
+      assert.equal(keep(d,false),1/(1+d*(initiative?.65:1)));
+      if(d>=2) assert.equal(keep(d,true),keep(d-1,false));
+      if(d>0 && d<2) assert.ok(keep(d,true)>keep(d,false));
+    }
+    for(const d of [1,2]){
+      assert.ok(keep(d-.001,true)>keep(d,true) && keep(d,true)>keep(d+.001,true));
+      assert.ok(keep(d-.001,true)-keep(d+.001,true)<.001);
+    }
+  }
+  assert.equal(run('initiativeRatio(2,2,1,true)'),.8);
+  assert.equal(run('initiativeRatio(2,2,2,true)'),run('initiativeRatio(2,2,1,false)'));
+});
+test('participation grows gently above half and caps at five',()=>{
+  const {run}=environment();
+  for(const [rate,points] of [[.4,0],[.5,0],[.6,.78125],[.7,1.875],[.75,2.5390625],[.8,3.28125],[.9,5],[.95,5],[1,5]])
+    assert.ok(Math.abs(run('5*participationCurve('+rate+')')-points)<1e-8);
 });

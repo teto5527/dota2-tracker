@@ -282,7 +282,7 @@ function windowStats(m,side,minute){
   const gankAssists = assisted || !partial ? assisted : null;
   const cross=kills==null || (counts.unknown && !kills && !assisted && end<=10) ? null : kills+assisted;
   const located=cross==null?null:counts.located;
-  const openings=m.players.reduce((n,q)=>n+(q.engagements?.filter(row=>row[1]===2 &&
+  const openings=!m.players.some(q=>Array.isArray(q.engagements)) ? null : m.players.reduce((n,q)=>n+(q.engagements?.filter(row=>row[1]===2 &&
     row[2]===p.slot && q.rad!==p.rad && inWindow(row)).length??0),0);
   if(openings) for(const q of m.players) for(const row of q.engagements??[]){
     if(q.rad!==p.rad && row[1]===2 && row[2]===p.slot && inWindow(row))
@@ -412,6 +412,24 @@ function fightCredit(match,p,w,f,plays){
   return 1;
 }
 
+// One conservative signal per fight with an enemy death, never an inferred assist.
+function tempoFightEvidence(match,p,w,fights,support){
+  if(Number.isFinite(w.a) || (w.k>0 && p.kl?.length!==p.k)) return 0;
+  let count=0,last=-Infinity;
+  for(const f of fights){
+    if(f.start<=last || (p.kl??[]).some(([t])=>t>=f.start && t<=f.end)) continue;
+    const self=f.players.find(q=>q.slot===p.slot);
+    const team=f.players.filter(q=>(q.slot<128)===p.rad);
+    if(!self || team.length!==5 || !f.players.some(q=>(q.slot<128)!==p.rad && q.deaths>0)) continue;
+    const damage=team.reduce((n,q)=>n+q.damage,0);
+    const control=support.some(x=>x.t>=f.start && x.t<=f.end && (x.type!==1 || x.recovery || x.rescue));
+    if(!(self.damage>=Math.max(150,.1*damage) || self.healing>=200 || control)) continue;
+    count++;
+    last=f.end;
+  }
+  return count;
+}
+
 function tempoContext(match,entries,start,end){
   // Some providers timestamp the final kill one second past the game clock.
   const inside=t=>t>start*60 && t<=end*60+(Math.round(end*60)===match.dur?1:0);
@@ -449,6 +467,7 @@ function tempoContext(match,entries,start,end){
     const openings=(w.moves??[]).filter(x=>x.kind==="opening" && match.players.some(q=>
       q!==p && q.rad===p.rad && q.kl?.some(([t,key])=>Math.abs(t-x.time)<=1 &&
       match.players.some(v=>v.slot===x.slot && key==="npc_dota_hero_"+v.heroKey))));
+    w.confirmedFights=tempoFightEvidence(match,p,w,fights,support);
     const factors=fights.map(f=>fightCredit(match,p,w,f,support));
     const plays=new Map();
     const record=(time,credit)=>{
@@ -484,27 +503,62 @@ function tempoContext(match,entries,start,end){
   }
 }
 
+// Use verified outcomes, never impute a save or opener from a teamfight assist.
+function tempoSupport(match,p,w,start,end){
+  const plays=supportPlays(match,p,end*60).filter(x=>!start || x.t>start*60);
+  const statuses=beneficialStatusPlays(match,p,start*60,end*60,plays);
+  const saves=plays.filter(x=>x.type===1 && (x.recovery || x.rescue)).map(x=>x.t)
+    .concat(statuses.map(x=>x.end)).sort((a,b)=>a-b);
+  w.saves=Array.isArray(p.supportEvents)||Array.isArray(p.beneficialEvents) ? 0 : null;
+  let last=-Infinity;
+  for(const time of saves) if(time-last>=15){w.saves++;last=time;}
+  const minutes=end-start;
+  const controls=plays.filter(x=>x.type!==1 && !w.moves.some(m=>m.kind==="opening" &&
+    m.time>=x.t && m.time-x.t<=12)).reduce((n,x)=>n+supportPlayUnits(x),0);
+  const terms=[];
+  if(controls>0) terms.push(controls*5/minutes);
+  // Match totals must never leak into a phase. Only count verified allied healing.
+  if(!start && end===match.dur/60){
+    const stuns=match.events?.support?.find(x=>x.slot===p.slot)?.stuns;
+    const clean=field=>!match.provenance?.conflicts?.some(c=>c.slot===p.slot && c.field===field);
+    if(Number.isFinite(stuns) && clean("stuns")) terms.push(stuns/(2*Math.max(20,minutes)));
+    if(Number.isFinite(p.allyHeal) && clean("heal")) terms.push(supportHealingScore(p.allyHeal,Math.max(20,minutes))/100);
+  }
+  w.utility=terms.length?Math.min(1,Math.max(0,...terms)):null;
+}
+
+function participationCurve(rate){
+  const x=Math.max(0,Math.min(1,(rate-.5)/.4));
+  return (x+x*x)/2;
+}
+
+// Interpolate through the first support death, then use the core curve
+// shifted by one death per ten minutes from the second death onward.
+function tempoRetention(deathsPerTen,support,initiative=false){
+  const slope=initiative ? .65 : 1;
+  if(!support) return 1/(1+slope*deathsPerTen);
+  if(deathsPerTen>=2) return 1/(1+slope*(deathsPerTen-1));
+  const first=initiative ? .8 : .7;
+  if(deathsPerTen<=1) return 1-(1-first)*deathsPerTen;
+  return first+(deathsPerTen-1)*(1/(1+slope)-first);
+}
+
 function rankTempo(match,players,minute,events){
   const entries = players.filter(Boolean);
   const {start,end,period}=tempoRange(match,minute);
   for(const entry of entries){
     const w=entry.window=windowStats(match,entry,minute);
-    if(entry.player.pos===5 && entry.player.positionConfidence!=="low"){
-      const saves=supportPlays(match,entry.player,end*60)
-        .filter(e=>e.type===1 && e.recovery && e.t>=start*60).sort((a,b)=>a.t-b.t);
-      let last=-Infinity;
-      w.saves=0;
-      for(const save of saves) if(save.t-last>=15){w.saves++;last=save.t;}
-    }
+    if([4,5].includes(entry.player.pos) && entry.player.positionConfidence!=="low")
+      tempoSupport(match,entry.player,w,start,end);
   }
   tempoContext(match,entries,start,end);
   return scoreTempoEntries(entries,period,events);
 }
 
 // Give the first effective moves more credit without changing the saturation point.
-function initiativeRatio(moves,scale,deathsPerTen){
+function initiativeRatio(moves,scale,deathsPerTen,support=false){
   const share=Math.min(1,moves/scale);
-  return (2*share/(1+share))/(1+.65*deathsPerTen);
+  return (2*share/(1+share))*tempoRetention(deathsPerTen,support,true);
 }
 function scoreTempoEntries(entries,period,events){
   const complete = key => entries.length===10 && entries.every(e=>Number.isFinite(e.window[key]));
@@ -512,7 +566,8 @@ function scoreTempoEntries(entries,period,events){
   for(const key of ["gpm","xpm"]){
     if(complete(key)) best[key] = Math.max(...entries.map(e=>e.window[key]));
   }
-  const crossKnown = complete("cross") && (entries.some(e=>e.window.cross>0 || e.window.openings>0 || e.window.saves>0) ||
+  const active=w=>w.cross>0 || w.openings>0 || w.saves>0;
+  const crossKnown=complete("cross") && (entries.some(e=>active(e.window)) ||
     !entries.some(e=>e.window.unknown>0));
   if(!complete("k") || !complete("d") || entries.some(e=>e.window.k<0 || e.window.d<0)
      || !complete("gpm") || !complete("xpm")){
@@ -522,32 +577,60 @@ function scoreTempoEntries(entries,period,events){
 
   const actionCount=w=>(w.cross??0)*(w.gankImpact?.weight??1);
   const crossScale=Math.max(2*period,...entries.map(e=>actionCount(e.window)+(e.window.openings??0)));
-  const assistsKnown=complete("a") && entries.every(e=>e.window.a>=0);
-  const volume=n=>assistsKnown ? Math.log1p(n/(3*period)) : n;
-  const killScale=volume(Math.max(3*period,...entries.map(({window:w})=>w.k+(assistsKnown?w.a:0))));
-  const damageKnown=complete("effectiveDamage") && entries.some(e=>e.window.effectiveDamage>0);
-  const peakDamage=damageKnown?Math.max(...entries.map(e=>e.window.effectiveDamage)):0;
+  // Separate scales preserve everyone else's assists when one log is incomplete.
+  const hasAssists=w=>Number.isInteger(w.a) && w.a>=0;
+  const killPeak=Math.max(3*period,...entries.map(e=>e.window.k));
+  const takedownPeak=Math.max(killPeak,...entries.map(({window:w})=>hasAssists(w)?w.k+w.a:0));
+  const teamKills=[false,true].map(rad=>entries.filter(e=>e.player?.rad===rad).reduce((n,e)=>n+e.window.k,0));
+  const damageKnown=entries.some(e=>e.window.effectiveDamage>0);
+  const peakDamage=damageKnown?Math.max(...entries.map(e=>e.window.effectiveDamage).filter(Number.isFinite)):0;
+  // Use one comparison group for both supports. Retain global floors in
+  // resource-starved games and fall back to global peaks if roles are uncertain.
+  const supports=entries.filter(e=>[4,5].includes(e.player?.pos) && e.player.positionConfidence!=="low");
+  const benchmark=(key,peak,floor)=>supports.length===4 && supports.every(e=>Number.isFinite(e.window[key]))
+    ? Math.max(peak*floor,...supports.map(e=>e.window[key])) : peak;
+  const supportGold=benchmark("gpm",best.gpm,.7),supportXp=benchmark("xpm",best.xpm,.7);
+  const supportDamage=benchmark("effectiveDamage",peakDamage,.5);
   const swingPeak=Math.max(period*.75,...entries.map(e=>e.window.swingUnits??0));
   const swingKnown=entries.some(e=>e.window.swingUnits>0 || e.window.creation>=.5);
-  const weights=[21,21,damageKnown?16:0,crossKnown?18:0,swingKnown?24:0];
-  const available=weights.reduce((a,b)=>a+b,0);
   for(const e of entries){
     const w=e.window;
     const role=e.player?.positionConfidence==="low"?0:e.player?.pos??0;
-    const survival=1/(1+w.d/period);
-    const base=(w.effectiveKills??w.k)+(assistsKnown?(w.effectiveAssists??ASSIST_BASE*w.a):0);
-    const actions=crossKnown?Math.max(base,.75*actionCount(w)):base;
+    const support=role===4 || role===5;
+    const assistsKnown=hasAssists(w);
+    const volume=n=>assistsKnown ? Math.log1p(n/(3*period)) : n;
+    const killScale=volume(assistsKnown?takedownPeak:killPeak);
+    const total=teamKills[Number(e.player?.rad)];
+    const kp=support && assistsKnown && total>=5 && w.k+w.a<=total ? (w.k+w.a)/total : null;
+    const initiativeKnown=active(w) || (Number.isFinite(w.cross) && !w.unknown && !w.partial);
+    const measured=damageKnown && Number.isFinite(w.effectiveDamage);
+    const weights=support ? [14,24,measured?14:0,initiativeKnown?19:0,swingKnown?24:0,kp==null?0:5]
+      : [21,21,measured?16:0,initiativeKnown?18:0,swingKnown?24:0];
+    // Keep the participation award within five points even with missing dimensions.
+    const available=weights.slice(0,5).reduce((a,b)=>a+b,0);
+    const scale=(100-(weights[5]??0))/available;
+    w.tempoParticipation=kp;
+    w.assistsKnown=assistsKnown;
+    w.initiativeKnown=initiativeKnown;
+    const survival=tempoRetention(w.d/period,support);
+    const base=(w.effectiveKills??w.k)+(assistsKnown ? (w.effectiveAssists??ASSIST_BASE*w.a)
+      : Math.min(period,.5*(w.confirmedFights??0)));
+    const actions=initiativeKnown?Math.max(base,.75*actionCount(w)):base;
     const kills=Math.min(1,volume(actions)/killScale)*survival;
-    w.rotationCredit=Math.round((kills-Math.min(1,volume(base)/killScale)*survival)*weights[1]*1000/available)/10;
-    const moves=actionCount(w)+(w.openings??0)+(role===5?Math.min(period,w.saves??0):0);
-    const cross=crossKnown?initiativeRatio(moves,crossScale,w.d/period):0;
-    const growth=.55*ratio(w.gpm,best.gpm)+.45*ratio(w.xpm,best.xpm);
-    const damage=damageKnown?ratio(w.effectiveDamage,peakDamage):0;
+    w.rotationCredit=Math.round((kills-Math.min(1,volume(base)/killScale)*survival)*weights[1]*scale*10)/10;
+    const moves=actionCount(w)+(w.openings??0)+(support?Math.min(period,w.saves??0):0);
+    const cross=initiativeKnown?initiativeRatio(moves,crossScale,w.d/period,support):0;
+    const growth=.55*ratio(w.gpm,support?supportGold:best.gpm)+.45*ratio(w.xpm,support?supportXp:best.xpm);
+    const rawDamage=measured?ratio(w.effectiveDamage,support?supportDamage:peakDamage):0;
+    const damage=support && measured && Number.isFinite(w.utility)
+      ? rawDamage+.4*Math.max(0,w.utility-rawDamage) : rawDamage;
     const conversion=((w.swingUnits??0)+Math.min(.25*swingPeak,w.pushUnits??0))/swingPeak;
     const swing=Math.min(1,Math.max(w.creation??0,conversion));
     const values=[growth,kills,damage,cross,swing];
-    const points=values.map((v,i)=>v*weights[i]*100/available);
-    w.tempoWeights=weights.map(n=>Math.round(n*1000/available)/10);
+    if(support) values.push(kp==null?0:participationCurve(kp));
+    const scaled=weights.map((n,i)=>i===5?n:n*scale);
+    const points=values.map((v,i)=>v*scaled[i]);
+    w.tempoWeights=scaled.map(n=>Math.round(n*10)/10);
     w.tempoPoints=points.map(n=>Math.round(n*10)/10);
     w.score=Math.round(points.reduce((a,b)=>a+b,0)*10)/10;
     if(events){
