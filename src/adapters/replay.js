@@ -134,7 +134,10 @@ function adaptReplay(res, base, row, file, heroKey, itemId){
   }
   replayTactics(res,players,heroKey);
   const fullGa = res.ga || [];
-  const replay=canonicalMatch({id:+res.matchId, start:row?.start || Math.round(file.lastModified / 1000), dur:res.dur || 0,
+  const estimatedStart=Number.isFinite(res.endTime) && res.endTime>res.dur ?
+    Math.round(res.endTime-res.dur) : Math.round(file.lastModified / 1000);
+  const replay=canonicalMatch({id:+res.matchId, start:row?.start || estimatedStart, dur:res.dur || 0,
+    mode:row?.mode??res.gameMode, lobby:row?.lobby,
     rw:[2,3].includes(res.winner) ? res.winner === 2 : null, parsed:true, ga:fullGa, players}, "replay", heroKey);
   if(!base || base.match_id!==replay.id) return replay;
   return fuseMatches(replay,adaptOpenDota(base,heroKey)) ?? replay;

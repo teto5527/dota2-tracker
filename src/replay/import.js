@@ -466,6 +466,7 @@ async function parseDemo(file, onPct, detailed=false){
   const gi = info && info.gameInfo && info.gameInfo.dota;
   const rf = f => { try{ return rules ? rules.getField(f) : undefined; }catch(e){ return undefined; } };
   const out = { matchId: gi && gi.matchId != null && String(gi.matchId) !== "0" ? String(gi.matchId) : rf("m_pGameRules.m_unMatchID") != null ? String(rf("m_pGameRules.m_unMatchID")) : null,
+    endTime:gi?.endTime, gameMode:gi?.gameMode,
     winner: gi && gi.gameWinner ? gi.gameWinner : rf("m_pGameRules.m_nGameWinner"), dur: clock(demo), ga, xa, kills, players: [],
     info: gi && gi.playerInfo ? gi.playerInfo.map(p => ({ name: p.playerName, steam: p.steamid != null ? String(p.steamid) : null, team: p.gameTeam, hero: p.heroName })) : [] };
   for(const q of players(demo)){
@@ -533,7 +534,9 @@ async function useReplay(j, res){
   if(!await saveCache() || cache[m.id] !== m) throw new Error("录像未能持久保存，请保留原文件");
   const lanes = m.players.filter(p => p.lane >= 1 && p.lane <= 3).length;
   j.st = "ok"; j.mid = m.id;
-  j.msg = (row ? "已加入比赛列表" : "已保存，这场不在当前列表里") + (lanes < 8 ? `；只识别出 ${lanes} 名玩家的分路` : "");
+  const local=!row && localReviewRow(m,S.acc,$("mode").value,S.rows.reduce((n,r)=>Math.max(n,Number(r.id)),0));
+  if(local) S.tempoMatch=m.id;
+  j.msg = (row ? "已加入比赛列表" : local ? "已加入复盘，线上列表尚未收录" : "已保存，这场不在当前列表里") + (lanes < 8 ? `；只识别出 ${lanes} 名玩家的分路` : "");
   const uncredited = (res.kills || []).filter(([,killer])=>killer===null).length;
   if(uncredited) j.msg += " · "+uncredited+" 次死亡未归入个人击杀";
   setStatus(parseSummary());
