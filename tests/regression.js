@@ -804,15 +804,20 @@ test('compact games show final rating and only earned team MVP marks',()=>{
   assert.match(win,/compact-score[^>]*>.*data-rating="green"[^>]*>8\.3/);
   assert.match(win,/compact-mvp winning">胜方 MVP/);
   assert.ok(win.indexOf('compact-mvp') < win.indexOf('compact-score'));
-  assert.ok(win.indexOf('compact-score') < win.indexOf('<b class="up">胜</b>'));
+  assert.ok(win.indexOf('compact-score') < win.indexOf('<b class="up compact-result">胜</b>'));
+  assert.match(win,/class="compact-main"|class="game-main compact-main"/);
+  assert.match(win,/class="compact-rank"/);
   const loss=run('gameLine({...row,win:false,an:{score:6.7,mvp:"败方MVP"}},true,true)');
   assert.match(loss,/compact-mvp losing">败方MVP/);
   const ordinary=run('gameLine({...row,an:{score:6.7}},true,true)');
   assert.match(ordinary,/data-rating="neutral"[^>]*>6\.7/);
   assert.doesNotMatch(ordinary,/compact-mvp/);
+  assert.match(ordinary,/<span class="compact-award-slot"><\/span><span class="compact-score"/);
   const missing=run('gameLine({...row,an:null},false,true)');
   assert.match(missing,/compact-score[^>]*><span class="mist">—/);
   assert.doesNotMatch(missing,/compact-mvp|NaN|undefined/);
+  assert.match(missing,/<span class="compact-award-slot"><\/span>/);
+  assert.match(missing,/<span class="compact-rank"><\/span>/);
   assert.doesNotMatch(run('gameLine(row,true)'),/compact-awards/);
 });
 

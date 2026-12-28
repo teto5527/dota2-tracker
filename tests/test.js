@@ -315,6 +315,7 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
     check('Compact list renders public rank medal', p.$$('.compact-game .match-rank[data-rank-source="average"]').some(e=>e.dataset.rank==='73'));
     check('Compact list displays final match ratings even in opening view', p.$$('.compact-game .compact-score .sc').some(e=>/^\d+\.\d$/.test(e.textContent)));
     check('Compact list shows score placeholders for every row', p.$$('.compact-game .compact-score').length === p.$$('.compact-game').length);
+    check('Compact columns reserve award and rank slots even when empty', p.$$('.compact-main').length>0 && p.$$('.compact-main').every(c=>c.querySelector('.compact-award-slot') && c.querySelector('.compact-score') && c.querySelector('.compact-result') && c.querySelector('.compact-rank')));
     await p.click('[data-density]');
     check('Compact switch returns to off', p.$('[data-density]').getAttribute('aria-checked')==='false');
     check('没有脚本错误', p.errs.length === 0, p.errs.join('; '));

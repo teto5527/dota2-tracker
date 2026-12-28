@@ -9,9 +9,39 @@
 .game-action,.mtool [data-density],.compact-game [data-expand]{border:1px solid var(--ridge2);border-radius:6px;background:var(--stone2);color:var(--sand);padding:0 10px;min-height:36px;cursor:pointer}
 .game-action:hover,.mtool [data-density][aria-checked=true],.compact-game [aria-expanded=true]{color:var(--gilt);border-color:var(--gilt)}
 .compact-game{background:var(--well);padding:6px 10px;border-bottom:1px solid var(--edge)}
-.compact-awards{display:inline-flex;align-items:center;gap:6px;flex-shrink:0;white-space:nowrap}
+/* Shared column widths, including an empty award and rank slot. */
+.compact-game .compact-main{display:grid;grid-template-columns:minmax(0,1fr) 90px 40px 46px 86px 62px 104px 118px;grid-template-areas:"hero award score result kda duration ago rank";gap:8px;align-items:center}
+.compact-hero{grid-area:hero;display:flex;align-items:center;gap:8px;min-width:0}
+.compact-hero .hs{flex-shrink:0}
+.compact-awards{display:contents}
+.compact-award-slot{grid-area:award;min-width:0;text-align:right}
+.compact-score{grid-area:score;text-align:center}
+.compact-result{grid-area:result;text-align:center;white-space:nowrap}
+.compact-main .game-kda{grid-area:kda}
+.compact-main .compact-duration{grid-area:duration}
+.compact-main .game-extra{grid-area:ago;min-width:0;text-align:center}
+.compact-rank{grid-area:rank;min-width:0;text-align:center}
+.compact-game .compact-main .n{min-width:0;white-space:nowrap}
+.compact-game .game-action{flex:0 0 88px;min-width:0;white-space:nowrap;padding:0 4px}
+.compact-game [data-expand]{flex:0 0 34px;min-width:0}
+@media(max-width:900px){
+ .compact-game .compact-main{grid-template-columns:minmax(0,1fr) 90px 40px 46px 82px 58px 118px;grid-template-areas:"hero award score result kda duration rank"}
+ .compact-main .game-extra{display:none}
+}
+@media(max-width:820px){
+ .compact-game .compact-main{grid-template-columns:minmax(0,1fr) 90px 40px 42px 80px 112px;grid-template-areas:"hero award score result kda rank";gap:5px}
+ .compact-main .compact-duration{display:none}
+}
+@media(max-width:740px){
+ .compact-game .compact-main{grid-template-columns:minmax(0,1fr) 36px 40px 68px;grid-template-areas:"hero hero rank rank" "award score result kda";row-gap:4px}
+ .compact-hero{gap:4px}
+ .compact-rank{text-align:right}
+ .compact-game .game-action{flex-basis:66px;font-size:11px}
+ .compact-game [data-expand]{flex-basis:28px}
+ .compact-award-slot .compact-mvp{display:inline-block;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+}
 .compact-score .sc{font-size:14px}
-.compact-mvp{font-size:11px;line-height:1.6;border-radius:4px}
+.compact-mvp{font-size:11px;line-height:1.6;border-radius:4px;white-space:nowrap;display:inline-block}
 .compact-mvp.losing{color:var(--negative);background:color-mix(in srgb,var(--negative) 12%,transparent)}
 .compact-game .mr-arrow{position:static;display:block;transform:none}
 .compact-game [aria-expanded=true] .mr-arrow{transform:rotate(180deg)}
