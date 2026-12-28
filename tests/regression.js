@@ -795,8 +795,28 @@ test('overview shows newest five filtered games and routes missing data to the m
   assert.doesNotMatch(run('gameLine(rows[0],false)'),/data-review/);
 });
 
+test('compact games show final rating and only earned team MVP marks',()=>{
+  const {run}=environment();
+  run(read('src/ui/maps.js'));
+  run(read('src/ui/matchList.js'));
+  run('S.tab="matches"; S.T=10; const row={id:1,hero:1,k:2,d:3,a:4,dur:1800,start:1,win:true,an:{score:8.26,mvp:"MVP"}}');
+  const win=run('gameLine(row,true,true)');
+  assert.match(win,/compact-score[^>]*>.*data-rating="green"[^>]*>8\.3/);
+  assert.match(win,/compact-mvp winning">胜方 MVP/);
+  const loss=run('gameLine({...row,win:false,an:{score:6.7,mvp:"败方MVP"}},true,true)');
+  assert.match(loss,/compact-mvp losing">败方MVP/);
+  const ordinary=run('gameLine({...row,an:{score:6.7}},true,true)');
+  assert.match(ordinary,/data-rating="neutral"[^>]*>6\.7/);
+  assert.doesNotMatch(ordinary,/compact-mvp/);
+  const missing=run('gameLine({...row,an:null},false,true)');
+  assert.match(missing,/compact-score[^>]*><span class="mist">—/);
+  assert.doesNotMatch(missing,/compact-mvp|NaN|undefined/);
+  assert.doesNotMatch(run('gameLine(row,true)'),/compact-awards/);
+});
+
 test('compact list defers pending cards until opened and preserves the parse controls',()=>{
   const {run}=environment();
+  run(read('src/ui/maps.js'));
   run(read('src/ui/matchList.js'));
   run('S.compactMatches=true; const pending=[{id:17,start:1,hero:1,k:2,d:3,a:4,dur:1800,win:true}]; cardHtml=()=>"<button data-parse>parse</button>"');
   const html=run('withDays(pending,1)');

@@ -61,7 +61,13 @@ function matchRankHtml(r){
   return `<span class="rank match-rank r${tier}" data-rank="${medal.tier}" data-rank-source="${medal.source}" title="${esc(detail)}">
     <span class="match-rank-symbol" aria-hidden="true">◆</span><span class="match-rank-label">${estimated?"≈ ":""}${esc(label)}</span>${tier<8?`<span class="match-rank-stars" aria-hidden="true">${"★".repeat(stars)}</span>`:""}</span>`;
 }
-function gameLine(r,canReview){
+// Compact rows reuse the final match rating and the existing team MVP award.
+function compactAwards(r){
+  const an=r.an;
+  const award=an?.mvp==="MVP"?"胜方 MVP":an?.mvp==="败方MVP"?"败方MVP":"";
+  return `<span class="compact-awards"><span class="compact-score" title="全场表现评分">${scB(an?.score)}</span>${award?`<span class="mvp compact-mvp ${an.mvp==="MVP"?"winning":"losing"}">${award}</span>`:""}</span>`;
+}
+function gameLine(r,canReview,compact=false){
   const score=S.tab==="matches" && S.T===10 ? tenMinuteStats(r) : r;
   const unknown=r.m?.winnerKnown===false;
   const result=unknown?"未知":r.win?"胜":"负";
@@ -71,7 +77,7 @@ function gameLine(r,canReview){
     <span class="game-kda n">${fmt(score.k)}/${fmt(score.d)}/${fmt(score.a)}</span><span class="mist n">${dur(Math.floor(r.dur))}</span>`;
   const review=canReview && r.m?.parsed;
   return `<div class="game-line">
-    <div class="game-main">${summary}<span class="game-extra mist">${ago(r.start)}</span>${(S.tab==="matches"||matchMedal(r))?matchRankHtml(r):""}</div>
+    <div class="game-main">${summary}${compact?compactAwards(r):""}<span class="game-extra mist">${ago(r.start)}</span>${(S.tab==="matches"||matchMedal(r))?matchRankHtml(r):""}</div>
     ${review ? `<button class="game-action" type="button" data-review="${r.id}" aria-label="复盘 ${label} ${r.id}">复盘</button>`
       : `<button class="game-action" type="button" data-locate="${r.id}" aria-label="${r.m?.parsed?"详情":"未解析"}，查看比赛 ${r.id}">${r.m?.parsed?"详情":"未解析"}</button>`}
   </div>`;
@@ -97,7 +103,7 @@ function withDays(F, n){
       const open=S.open.has(r.id);
       h += `<div class="compact-game">
         <button type="button" data-expand="${r.id}" aria-expanded="${open}" aria-label="${open?"收起":"展开"}比赛 ${r.id}">${CHEV}</button>
-        ${gameLine(r,eligible.has(r.id))}
+        ${gameLine(r,eligible.has(r.id),true)}
       </div>`;
       if(open) h += r.an ? `<div class="detail">${detailHtml(r)}</div>` : cardHtml(r);
     } });
