@@ -9,6 +9,10 @@
 .game-action,.mtool [data-density],.compact-game [data-expand]{border:1px solid var(--ridge2);border-radius:6px;background:var(--stone2);color:var(--sand);padding:0 10px;min-height:36px;cursor:pointer}
 .game-action:hover,.mtool [data-density][aria-pressed=true],.compact-game [aria-expanded=true]{color:var(--gilt);border-color:var(--gilt)}
 .compact-game{background:var(--well);padding:6px 10px;border-bottom:1px solid var(--edge)}
+.compact-awards{display:inline-flex;align-items:center;gap:6px;flex-shrink:0;white-space:nowrap}
+.compact-score .sc{font-size:14px}
+.compact-mvp{font-size:11px;line-height:1.6;border-radius:4px}
+.compact-mvp.losing{color:var(--negative);background:color-mix(in srgb,var(--negative) 12%,transparent)}
 .compact-game .mr-arrow{position:static;display:block;transform:none}
 .compact-game [aria-expanded=true] .mr-arrow{transform:rotate(180deg)}
 .game-extra{min-width:7em;text-align:right}

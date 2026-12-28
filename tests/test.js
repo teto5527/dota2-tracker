@@ -304,6 +304,8 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
     check('STRATZ 比赛详情没有异常数值', !!card && !p.broken(), p.broken());
     await p.click('[data-density]');
     check('Compact list renders public rank medal', p.$$('.compact-game .match-rank[data-rank-source="average"]').some(e=>e.dataset.rank==='73'));
+    check('Compact list displays final match ratings even in opening view', p.$$('.compact-game .compact-score .sc').some(e=>/^\d+\.\d$/.test(e.textContent)));
+    check('Compact list shows score placeholders for every row', p.$$('.compact-game .compact-score').length === p.$$('.compact-game').length);
     await p.click('[data-density]');
     check('没有脚本错误', p.errs.length === 0, p.errs.join('; '));
   }
