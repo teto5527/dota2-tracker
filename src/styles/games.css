@@ -7,7 +7,7 @@
 .game-line .hs{width:38px;height:24px;border-radius:4px;object-fit:cover}
 .game-main .n{min-width:5em;text-align:center}
 .game-action,.mtool [data-density],.compact-game [data-expand]{border:1px solid var(--ridge2);border-radius:6px;background:var(--stone2);color:var(--sand);padding:0 10px;min-height:36px;cursor:pointer}
-.game-action:hover,.mtool [data-density][aria-pressed=true],.compact-game [aria-expanded=true]{color:var(--gilt);border-color:var(--gilt)}
+.game-action:hover,.mtool [data-density][aria-checked=true],.compact-game [aria-expanded=true]{color:var(--gilt);border-color:var(--gilt)}
 .compact-game{background:var(--well);padding:6px 10px;border-bottom:1px solid var(--edge)}
 .compact-awards{display:inline-flex;align-items:center;gap:6px;flex-shrink:0;white-space:nowrap}
 .compact-score .sc{font-size:14px}
@@ -17,7 +17,13 @@
 .compact-game [aria-expanded=true] .mr-arrow{transform:rotate(180deg)}
 .game-extra{min-width:7em;text-align:right}
 .mtool{align-items:center;flex-wrap:wrap}
-.mtool [data-density]{margin-left:auto}
+/* Accessible, keyboard-operable compact-list switch. */
+.mtool [data-density]{margin-left:auto;display:inline-flex;align-items:center;gap:9px}
+.density-track{position:relative;display:inline-block;width:36px;height:20px;border-radius:999px;background:var(--well);border:1px solid var(--ridge2);flex-shrink:0;transition:background .15s,border-color .15s}
+.density-track::after{content:"";position:absolute;left:3px;top:3px;width:12px;height:12px;border-radius:50%;background:var(--mist);transition:transform .15s,background .15s}
+[data-density][aria-checked=true] .density-track{background:var(--jade);border-color:var(--jade)}
+[data-density][aria-checked=true] .density-track::after{transform:translateX(16px);background:var(--well)}
+@media(prefers-reduced-motion:reduce){.density-track,.density-track::after{transition:none}}
 @media(min-width:1001px){
  .recent-grid .game-line{display:grid;grid-template-columns:auto 1fr auto;background:var(--well);border-radius:8px;padding:10px;gap:6px}
  .recent-grid .game-main{display:contents}

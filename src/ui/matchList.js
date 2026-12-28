@@ -32,17 +32,17 @@ function dayLabel(t){
   const wd = "日一二三四五六"[d.getDay()];
   return (d.getFullYear() !== now.getFullYear() ? d.getFullYear() + " 年 " : "") + `${d.getMonth() + 1} 月 ${d.getDate()} 日，星期${wd}`;
 }
-function tenMinuteStats(r){
+function minuteStats(r,minute){
   const m=r.m,p=r.an?.me;
-  if(!p || !m || (m.dur>0 && m.dur<600)) return {};
-  const stats=tempoPlayer(m,p,10), level=sampleAt(m,p.levels,10);
+  if(!p || !m || (m.dur>0 && m.dur<minute*60)) return {};
+  const stats=tempoPlayer(m,p,minute), level=sampleAt(m,p.levels,minute);
   const exact=Number.isInteger(level) && level>0 && level<=30;
-  return {...stats,lh:vLH(m,p,10),dn:vDN(m,p,10),damage:sampleAt(m,p.hdt,10),
+  return {...stats,lh:vLH(m,p,minute),dn:vDN(m,p,minute),damage:sampleAt(m,p.hdt,minute),
     level:exact?level:stats.level,estimated:!exact && stats.level!=null};
 }
-function tenMinuteHtml(r){
-  const {k,d,a,lh,dn,gold,level,estimated,damage}=tenMinuteStats(r);
-  return `<div class="mr-kda"><div><div class="k n">${fmt(k)}<i>/</i><span class="d">${fmt(d)}</span><i>/</i>${fmt(a)}</div><small>10 分钟 K/D/A</small></div></div>
+function minuteHtml(r,minute){
+  const {k,d,a,lh,dn,gold,level,estimated,damage}=minuteStats(r,minute);
+  return `<div class="mr-kda"><div><div class="k n">${fmt(k)}<i>/</i><span class="d">${fmt(d)}</span><i>/</i>${fmt(a)}</div><small>${minute} 分钟 K/D/A</small></div></div>
     <div class="mr-stats minute-stats">
       <div><span>正/反补</span><b>${fmt(lh)}/${fmt(dn)}</b></div>
       <div><span>经济</span><b>${fmt(gold)}</b></div>
@@ -65,19 +65,19 @@ function matchRankHtml(r){
 function compactAwards(r){
   const an=r.an;
   const award=an?.mvp==="MVP"?"胜方 MVP":an?.mvp==="败方MVP"?"败方MVP":"";
-  return `<span class="compact-awards"><span class="compact-score" title="全场表现评分">${scB(an?.score)}</span>${award?`<span class="mvp compact-mvp ${an.mvp==="MVP"?"winning":"losing"}">${award}</span>`:""}</span>`;
+  return `<span class="compact-awards">${award?`<span class="mvp compact-mvp ${an.mvp==="MVP"?"winning":"losing"}">${award}</span>`:""}<span class="compact-score" title="全场表现评分">${scB(an?.score)}</span></span>`;
 }
 function gameLine(r,canReview,compact=false){
-  const score=S.tab==="matches" && S.T===10 ? tenMinuteStats(r) : r;
+  const score=compact && S.T!==ALL ? minuteStats(r,S.T) : r;
   const unknown=r.m?.winnerKnown===false;
   const result=unknown?"未知":r.win?"胜":"负";
   const tone=unknown?"mist":r.win?"up":"down";
   const label=esc(hname(r.hero));
-  const summary=`${himg(r.hero,"hs")}<b class="game-name">${label}</b><b class="${tone}">${result}</b>
+  const summary=`${himg(r.hero,"hs")}<b class="game-name">${label}</b>${compact?compactAwards(r):""}<b class="${tone}">${result}</b>
     <span class="game-kda n">${fmt(score.k)}/${fmt(score.d)}/${fmt(score.a)}</span><span class="mist n">${dur(Math.floor(r.dur))}</span>`;
   const review=canReview && r.m?.parsed;
   return `<div class="game-line">
-    <div class="game-main">${summary}${compact?compactAwards(r):""}<span class="game-extra mist">${ago(r.start)}</span>${(S.tab==="matches"||matchMedal(r))?matchRankHtml(r):""}</div>
+    <div class="game-main">${summary}<span class="game-extra mist">${ago(r.start)}</span>${(S.tab==="matches"||matchMedal(r))?matchRankHtml(r):""}</div>
     ${review ? `<button class="game-action" type="button" data-review="${r.id}" aria-label="复盘 ${label} ${r.id}">复盘</button>`
       : `<button class="game-action" type="button" data-locate="${r.id}" aria-label="${r.m?.parsed?"详情":"未解析"}，查看比赛 ${r.id}">${r.m?.parsed?"详情":"未解析"}</button>`}
   </div>`;
@@ -111,7 +111,7 @@ function withDays(F, n){
 }
 function matchesHtml(F){
   const n = Math.min(F.length, S.showN), rest = F.length - n;
-  return `<div class="mtool"><span class="mist">${F.length < S.rows.length ? `已筛选 ${F.length}/${S.rows.length} 场` : `共 ${F.length} 场`}</span><button type="button" data-density aria-pressed="${!!S.compactMatches}">紧凑列表</button><button type="button" class="lnk" data-csv="1">导出 CSV</button></div>` + withDays(F, n) + (rest > 0 ? `<button type="button" class="more" data-more="1">加载更多 · 剩余 ${rest} 场</button>` : "");
+  return `<div class="mtool"><span class="mist">${F.length < S.rows.length ? `已筛选 ${F.length}/${S.rows.length} 场` : `共 ${F.length} 场`}</span><button type="button" data-density role="switch" aria-checked="${!!S.compactMatches}"><span>紧凑列表</span><span class="density-track" aria-hidden="true"></span></button><button type="button" class="lnk" data-csv="1">导出 CSV</button></div>` + withDays(F, n) + (rest > 0 ? `<button type="button" class="more" data-more="1">加载更多 · 剩余 ${rest} 场</button>` : "");
 }
 const CHEV = '<svg class="mr-arrow" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 // Report recorded gaps independently of the final result.
@@ -187,13 +187,13 @@ function cardHtml(r,canReview=false){
   const kp = an && an.kp != null;
   const why = an ? whyHtml(r,T===ALL ? cardBrief(r) : null) : "";
   const gp=myGap(r,T), gpShow=gp ? `<div class="gapl">${esc(gapText(gp,true))}</div>` : "";
-  let h = `<article class="mr ${T===10?"at-ten":""} ${r.win ? "win" : "loss"}${open ? " open" : ""}${why ? " has-why" : ""}" data-id="${r.id}"${an ? ` tabindex="0" aria-expanded="${open}"` : ""}>
+  let h = `<article class="mr ${T!==ALL?"at-minute":""} ${r.win ? "win" : "loss"}${open ? " open" : ""}${why ? " has-why" : ""}" data-id="${r.id}"${an ? ` tabindex="0" aria-expanded="${open}"` : ""}>
     <div class="mr-art">${himg(r.hero, "art")}<div class="who"><b>${esc(hname(r.hero))}</b>${an ? posB(an.pos) : ""}</div></div>
     <div class="mr-res"><div class="l1"><span class="res">${r.win ? "胜" : "负"}</span><span class="n">${dur(Math.floor(r.dur))}</span></div><div class="md">${esc(modeName(r))}</div><div class="l3">${sideB(r.rad)}<span>${ago(r.start)}</span></div>${tags ? `<div class="tags">${tags}</div>` : ""}</div>
-    ${T===10 ? tenMinuteHtml(r) : `<div class="mr-kda">${an ? `<div class="rg">${ring(an.score)}<small>评分</small></div>` : ""}<div><div class="k n">${r.k}<i>/</i><span class="d">${r.d}</span><i>/</i>${r.a}</div>${an && an.mvp ? `<span class="mvp">${an.mvp}</span>` : ""}</div></div>
+    ${T!==ALL ? minuteHtml(r,T) : `<div class="mr-kda">${an ? `<div class="rg">${ring(an.score)}<small>评分</small></div>` : ""}<div><div class="k n">${r.k}<i>/</i><span class="d">${r.d}</span><i>/</i>${r.a}</div>${an && an.mvp ? `<span class="mvp">${an.mvp}</span>` : ""}</div></div>
     <div class="mr-stats"><div><span>KDA Ratio</span><b>${[r.k,r.d,r.a].every(Number.isFinite)?kdaR(r.k,r.d,r.a).toFixed(2):"—"}</b></div><div><span>GPM</span><b>${fmt(r.gpm)}</b>${T===ALL?"":`<i>XPM ${fmt(r.xpm)}</i>`}</div><div><span>${kp ? "参战" : "伤害"}</span><b>${kp ? Math.round(an.kp * 100) + "%" : kAbs(r.hd)}</b>${kp ? `<i>伤害 ${kAbs(r.hd)}</i>` : ""}</div></div>`}
     ${map}<div class="mr-lane">${lane}${gpShow}${canReview && an && r.m?.parsed ? `<button type="button" class="lnk card-review" data-review="${r.id}" aria-label="复盘 ${esc(hname(r.hero))} ${r.id}">复盘 ›</button>` : ""}</div>${why}
-    <div class="mr-items">${(me ? me.items : r.items).map(i => iimg(i)).join("")}${me && me.nt ? iimg(me.nt, true) : ""}</div>
+    <div class="mr-items"${T!==ALL?' title="全场最终装备"':""}>${(me ? me.items : r.items).map(i => iimg(i)).join("")}${me && me.nt ? iimg(me.nt, true) : ""}</div>
     ${an ? CHEV : ""}</article>`;
   if(open && an) h += `<div class="detail">${detailHtml(r)}</div>`;
   return h;

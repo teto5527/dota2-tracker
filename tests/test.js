@@ -125,6 +125,13 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
       }
       await p.click('[data-tab="matches"]');
       await p.click(`[data-t="${T}"]`);
+      if(T !== '99'){
+        check(`T=${T} card shows selected snapshot`, p.$$('.mr').every(c=>c.querySelector('.minute-stats') && c.querySelector('.mr-kda small')?.textContent===T+' 分钟 K/D/A'));
+        check(`T=${T} card KDA uses selected time`, p.$$('.mr[data-id]').every(c=>{
+          const expected=p.w.eval(`(() => {const r=S.rows.find(r=>String(r.id)===${JSON.stringify(c.dataset.id)});const x=minuteStats(r,S.T);return [x.k,x.d,x.a].map(fmt).join('/')})()`);
+          return c.querySelector('.mr-kda .k')?.textContent===expected;
+        }));
+      }else check('Full match cards retain final stats', !p.$('.minute-stats'));
       await p.click('.mr[tabindex]');
       for (const t of ['lane', 'board', 'curve']) {
         await p.click(`[data-dtab$="|${t}"]`);
@@ -302,11 +309,14 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
     const card = p.$$('.mr').find(c => c.querySelector('.tag.src'));
     if(card) card.click(); await wait(30);
     check('STRATZ 比赛详情没有异常数值', !!card && !p.broken(), p.broken());
+    check('Compact switch is off in card mode', p.$('[data-density]').getAttribute('aria-checked')==='false');
     await p.click('[data-density]');
+    check('Compact switch is on in list mode', p.$('[data-density]').getAttribute('aria-checked')==='true' && !!p.$('.density-track'));
     check('Compact list renders public rank medal', p.$$('.compact-game .match-rank[data-rank-source="average"]').some(e=>e.dataset.rank==='73'));
     check('Compact list displays final match ratings even in opening view', p.$$('.compact-game .compact-score .sc').some(e=>/^\d+\.\d$/.test(e.textContent)));
     check('Compact list shows score placeholders for every row', p.$$('.compact-game .compact-score').length === p.$$('.compact-game').length);
     await p.click('[data-density]');
+    check('Compact switch returns to off', p.$('[data-density]').getAttribute('aria-checked')==='false');
     check('没有脚本错误', p.errs.length === 0, p.errs.join('; '));
   }
   {

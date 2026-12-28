@@ -803,6 +803,8 @@ test('compact games show final rating and only earned team MVP marks',()=>{
   const win=run('gameLine(row,true,true)');
   assert.match(win,/compact-score[^>]*>.*data-rating="green"[^>]*>8\.3/);
   assert.match(win,/compact-mvp winning">胜方 MVP/);
+  assert.ok(win.indexOf('compact-mvp') < win.indexOf('compact-score'));
+  assert.ok(win.indexOf('compact-score') < win.indexOf('<b class="up">胜</b>'));
   const loss=run('gameLine({...row,win:false,an:{score:6.7,mvp:"败方MVP"}},true,true)');
   assert.match(loss,/compact-mvp losing">败方MVP/);
   const ordinary=run('gameLine({...row,an:{score:6.7}},true,true)');
@@ -1219,7 +1221,7 @@ test('language preference translates and restores text without replacing nodes',
     '50 matches · All parsed · Updated at 10:48','50 matches · 36 parsed · Updated at 10:48',
     'Matchups and results','Full match','Total last hits','Matchup win rate']);
   const detailLabels=[
-    ['10 分钟 K/D/A','10 min K/D/A'],['0–10 分钟','0–10 min'],['35+ 分钟','35+ min'],
+    ['10 分钟 K/D/A','10 min K/D/A'],['20 分钟 K/D/A','20 min K/D/A'],['0–10 分钟','0–10 min'],['35+ 分钟','35+ min'],
     ['12 分钟 03 秒','12 min 03 s'],['伤害量','Damage'],
     ['复制战报','Copy report'],['正 / 反补','LH / DN'],['身价','Net worth'],['装备','Items'],
     ['我 齐天大圣 对 ','You (Monkey King) vs '],
@@ -1511,14 +1513,27 @@ test('match detail rates only the final snapshot and handles unavailable gold ga
   assert.doesNotMatch(html,/NaN|undefined/);
 });
 
-test('ten-minute cards use replay samples, preserve zeroes and never substitute final totals',()=>{
+test('minute cards and compact rows use selected replay samples, never final totals',()=>{
   const {run,context}=environment();
   run(read('src/ui/matchList.js'));
   const p={k:11,d:4,a:16,hd:30000,level:23,kda:[],g:[],levels:[],x:[],hdt:[],lht:[],dnt:[]};
   context.row={m:{src:'replay',dur:2000},an:{me:p}};
   p.kda[10]=[0,2,3];p.g[10]=2163;p.levels[10]=6;p.hdt[10]=3261;
   p.lht[10]=24;p.dnt[10]=6;p.x[10]=3000;
-  const html=()=>run('tenMinuteHtml(row)');
+  p.kda[20]=[5,3,7];p.g[20]=8000;p.levels[20]=12;p.hdt[20]=10000;
+  p.lht[20]=95;p.dnt[20]=9;p.x[20]=10000;
+  const html=(minute=10)=>run('minuteHtml(row,'+minute+')');
+  for(const expected of ['20 分钟 K/D/A','5<i>/</i>','95/9','8,000','10,000','等级</span><b>12']) assert.ok(html(20).includes(expected));
+  assert.doesNotMatch(html(20),/30,000|>23<|>11</);
+  run(read('src/ui/maps.js'));
+  run('S.tab="matches"; S.T=20; Object.assign(row,{hero:1,id:1,start:1,win:true,dur:2000,k:11,d:4,a:16})');
+  assert.match(run('gameLine(row,false,true)'),/5\/3\/7/);
+  assert.doesNotMatch(run('gameLine(row,false,true)'),/11\/4\/16/);
+  run('S.T=ALL');
+  assert.match(run('gameLine(row,false,true)'),/11\/4\/16/);
+  context.row.m.dur=1199;
+  assert.doesNotMatch(html(20),/8,000|95\/9|10,000/);
+  context.row.m.dur=2000;
   for(const expected of ['0<i>/</i>','24/6','2,163','3,261','等级</span><b>6']) assert.ok(html().includes(expected));
   delete p.levels;delete p.hdt;delete p.kda;
   assert.match(html(),/≈6/);
