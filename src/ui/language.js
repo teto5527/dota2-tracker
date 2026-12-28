@@ -22,6 +22,7 @@
       .replace(/^和 (.+) 比$/,"vs $1")
       .replace(/^在野区或游走、没有算进三路的：/,"Jungling or roaming outside the lanes: ")
       .replace(/（(\d+) 分钟经济 ([\d,]+)）/g," ($2 gold at $1 min)")
+      .replace(/(\d+) 分钟 K\/D\/A/g,"$1 min K/D/A")
       .replace(/前 (\d+) 分钟，向上为我领先/g,"First $1 min · Above zero means you lead")
       .replace(/前 (\d+) 分钟击杀和阵亡时间轴/g,"Kills and deaths in the first $1 min")
       .replace(/我击杀对位 /g,"Kills vs opponent: ")
