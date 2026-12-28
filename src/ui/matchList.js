@@ -65,7 +65,7 @@ function matchRankHtml(r){
 function compactAwards(r){
   const an=r.an;
   const award=an?.mvp==="MVP"?"胜方 MVP":an?.mvp==="败方MVP"?"败方MVP":"";
-  return `<span class="compact-awards">${award?`<span class="mvp compact-mvp ${an.mvp==="MVP"?"winning":"losing"}">${award}</span>`:""}<span class="compact-score" title="全场表现评分">${scB(an?.score)}</span></span>`;
+  return `<span class="compact-awards"><span class="compact-award-slot">${award?`<span class="mvp compact-mvp ${an.mvp==="MVP"?"winning":"losing"}">${award}</span>`:""}</span><span class="compact-score" title="全场表现评分">${scB(an?.score)}</span></span>`;
 }
 function gameLine(r,canReview,compact=false){
   const score=compact && S.T!==ALL ? minuteStats(r,S.T) : r;
@@ -73,11 +73,13 @@ function gameLine(r,canReview,compact=false){
   const result=unknown?"未知":r.win?"胜":"负";
   const tone=unknown?"mist":r.win?"up":"down";
   const label=esc(hname(r.hero));
-  const summary=`${himg(r.hero,"hs")}<b class="game-name">${label}</b>${compact?compactAwards(r):""}<b class="${tone}">${result}</b>
-    <span class="game-kda n">${fmt(score.k)}/${fmt(score.d)}/${fmt(score.a)}</span><span class="mist n">${dur(Math.floor(r.dur))}</span>`;
+  const heroHtml=`${himg(r.hero,"hs")}<b class="game-name">${label}</b>`;
+  const rank=(S.tab==="matches"||matchMedal(r))?matchRankHtml(r):"";
+  const summary=`${compact?`<span class="compact-hero">${heroHtml}</span>`:heroHtml}${compact?compactAwards(r):""}<b class="${tone}${compact?" compact-result":""}">${result}</b>
+    <span class="game-kda n">${fmt(score.k)}/${fmt(score.d)}/${fmt(score.a)}</span><span class="mist n${compact?" compact-duration":""}">${dur(Math.floor(r.dur))}</span>`;
   const review=canReview && r.m?.parsed;
   return `<div class="game-line">
-    <div class="game-main">${summary}<span class="game-extra mist">${ago(r.start)}</span>${(S.tab==="matches"||matchMedal(r))?matchRankHtml(r):""}</div>
+    <div class="game-main${compact?" compact-main":""}">${summary}<span class="game-extra mist">${ago(r.start)}</span>${compact?`<span class="compact-rank">${rank}</span>`:rank}</div>
     ${review ? `<button class="game-action" type="button" data-review="${r.id}" aria-label="复盘 ${label} ${r.id}">复盘</button>`
       : `<button class="game-action" type="button" data-locate="${r.id}" aria-label="${r.m?.parsed?"详情":"未解析"}，查看比赛 ${r.id}">${r.m?.parsed?"详情":"未解析"}</button>`}
   </div>`;
