@@ -3882,6 +3882,25 @@ test('tempo discounts a lead and requires sustained gains inside the window',()=
   assert.ok(run('game.ga.fill(14000); weight(22)')<.5);
 });
 
+test('9177748619 regression: a missing side log cannot erase valid mid evidence',()=>{
+  const run=realFixture();
+  run(`// Model independent death logs as supplied by STRATZ.
+    for(const p of real.players.filter(p=>p.pos===2)){
+      p.dl=real.players.filter(q=>q.rad!==p.rad).flatMap(q=>q.kl)
+        .filter(([,victim])=>victim==="npc_dota_hero_"+p.heroKey).map(([time])=>time);
+      p.hasDeaths=true;
+    }
+    const before=reviewFrames(game), expected=before[4].pairs[1].ally.role.midCase;
+    const loseLog=p=>{ p.hasKills=false; p.kl=[]; };
+    loseLog(before[0].pairs[3].ally.player);
+    const partial=reviewFrames(game), midRole=partial[4].pairs[1].ally.role;`);
+  assert.ok(run('expected.candidate'));
+  assert.equal(run('partial[1].ranked'),undefined);
+  assert.equal(run('midRole.midCase?.penalty'),run('expected.penalty'));
+  assert.ok(run('midRole.midCase.candidate'));
+  assert.equal(run('loseLog(before[0].pairs[1].ally.player); reviewFrames(game)[4].pairs[1].ally.role.midCase'),null);
+});
+
 test('mid collapse ignores tempo ranks, leadership and score scale',()=>{
   const run=realFixture();
   run(`const stages=reviewFrames(game);

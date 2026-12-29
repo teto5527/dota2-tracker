@@ -212,18 +212,37 @@ function battleScore(e,entries){
 
 // Only compare actions both sources can report. One successful rotation
 // cannot cancel an entire window of sustained pressure.
-function midPressure(entry,rival,early,mid,full){
-  if(entry.player.pos!==2 || rival.player.pos!==2 || !early?.ranked || !mid?.ranked) return null;
-  const a=roleEntry(early,entry.player), b=roleEntry(early,rival.player);
-  const own=roleEntry(mid,entry.player), enemy=roleEntry(mid,rival.player);
-  if(!a || !b || !own || !enemy || a.player.lane!==2 || b.player.lane!==2) return null;
+function midPressure(entry,rival,early,mid,full,match){
+  if(entry.player.pos!==2 || rival.player.pos!==2) return null;
+  // A missing side-lane log prevents ranking, but both mids may still have
+  // complete windows. Never publish a partial roster as a tempo ranking.
+  const roster=frame=>frame?.ranked ?? frame?.pairs?.flatMap(pair=>[pair.ally,pair.enemy]).filter(Boolean) ?? [];
+  const first=roster(early), second=roster(mid);
+  const a=first.find(e=>e.player===entry.player), own=second.find(e=>e.player===entry.player);
+  let b=first.find(e=>e.player===rival.player), enemy=second.find(e=>e.player===rival.player);
+  // If only the opponent's kill log is missing, test each interval at
+  // its independent minimum. Do not put estimates on the scoreboard.
+  let upper20;
+  if(full && b && enemy && (b.window.k==null || enemy.window.k==null)){
+    const opening=stratzKillBounds(match,rival.player,0,10);
+    const middle=stratzKillBounds(match,rival.player,10,20);
+    const total=stratzKillBounds(match,rival.player,0,20);
+    if(!opening || !middle || !total || !middle.min) return null;
+    b={...b,window:{...b.window,k:opening.min}};
+    enemy={...enemy,window:{...enemy.window,k:middle.min}};
+    upper20=total.max;
+  }
+  if(![a,b,own,enemy].every(e=>["k","d","gpm","xpm"].every(key=>{
+    const value=e?.window?.[key];
+    return Number.isFinite(value) && (key==="gpm" || key==="xpm" || value>=0);
+  })) || a.player.lane!==2 || b.player.lane!==2) return null;
   const gold=b.gold>0 && Number.isFinite(a.gold) && a.gold<=b.gold*.75, levels=difference(b.level,a.level)>=2;
   // Pressure on other roles is independent of whether the kill was a pickoff.
   const sideKills=actor=>new Set((actor.player.kl||[]).filter(([t,key])=>t>600 && t<=1200 &&
-    mid.ranked.some(e=>e.player.rad!==actor.player.rad && [1,3].includes(e.player.lane) &&
+    second.some(e=>e.player.rad!==actor.player.rad && [1,3].includes(e.player.lane) &&
       e.player.heroKey && key==="npc_dota_hero_"+e.player.heroKey)).map(([t,key])=>t+key)).size;
   const sideTakedowns=actor=>sideKills(actor)+(actor.window.assistEvidence??[]).filter(e=>
-    mid.ranked.some(q=>q.player.rad!==actor.player.rad && q.player.slot===e.slot && [1,3].includes(q.player.lane))).length;
+    second.some(q=>q.player.rad!==actor.player.rad && q.player.slot===e.slot && [1,3].includes(q.player.lane))).length;
   const pressure=actor=>Math.max(actor.window.cross??0,sideTakedowns(actor),actor.window.openings??0);
   // Pressure describes where the lead spread. A rotation already counted
   // as a kill or assist must not also count as another takedown.
@@ -239,7 +258,7 @@ function midPressure(entry,rival,early,mid,full){
   const counter=Math.round(20*ratio);
   // Check direct lane kills even when another lane leads the early scoreboard.
   const target=a.player.heroKey;
-  const reliable=target && early.ranked.filter(e=>e.player.heroKey===target).length===1 &&
+  const reliable=target && first.filter(e=>e.player.heroKey===target).length===1 &&
     b.player.hasKills!==false && b.player.kl?.length===b.player.k;
   const laneKills=reliable ? new Set(b.player.kl.filter(([t,key])=>
     t<=600 && key==="npc_dota_hero_"+target).map(([t])=>t)).size : 0;
@@ -248,7 +267,8 @@ function midPressure(entry,rival,early,mid,full){
   const earlyLead=b.window.k>a.window.k && b.window.d===0 && a.window.d>=1 &&
     Number.isFinite(a.gold) && b.gold>=a.gold*1.5;
   const consecutive=(earlyLead || direct) && decisive;
-  const late=full ? midContinuation(entry,rival,own,enemy) : null;
+  // Subtract the largest possible pre-20 total to avoid overstating late kills.
+  const late=full ? midContinuation(entry,rival,own,upper20==null?enemy:{...enemy,k:upper20}) : null;
   const continued=late?.continued??false;
   const streak=consecutive ? (continued ? 20 : 10) : 0;
   const gap=enemy.gold>0 && Number.isFinite(own.gold) && own.gold<=enemy.gold*.5 ? 10 : 0;
@@ -256,7 +276,8 @@ function midPressure(entry,rival,early,mid,full){
     (spread && !collapse?10:0);
   // Continuity belongs to the 20-point persistence component only.
   const penalty=Math.max(0,Math.min(40,base+gap)-counter);
-  return {direct,laneKills,collapse,penalty,counter,streak,gap,continued,ratio,
+  if(upper20!=null && !continued) return null;
+  return {bounded:upper20!=null,missingOwnAssists:own.window.a==null,direct,laneKills,collapse,penalty,counter,streak,gap,continued,ratio,
     ownActions:actions(own),enemyActions:actions(enemy),spread,late,
     candidate:(penalty>=28 || (collapse && penalty>=20)) && (!full || continued)};
 }
@@ -601,7 +622,7 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
       Object.assign(adjustments,changes);
       const delta=Object.values(changes).reduce((n,x)=>n+x,0);
       const performance=Math.round(roleClamp(beforePenalty+impactDelta+delta-activity.penalty-disruption));
-      const midCase=midPressure(entry,rival,early,mid,full?frame:null);
+      const midCase=midPressure(entry,rival,early,mid,full?frame:null,match);
       const deficit=full && persistentMidDeficit(match,p,rival.player,teamKills,kp);
       const penalty=midCase?.penalty ?? 0;
       const source=deathSource(entry,frame,minute);
@@ -667,7 +688,7 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
       const reason=recurring?"\u591a\u9636\u6bb5\u53cd\u590d\u9635\u4ea1\uff0c\u53c2\u6218\u7387\u504f\u4f4e":activity.idle?"长时间停留基地，参与受限":disruption>=10?"资源分配或关键团战参与异常":deficit?"中路多次阵亡，后续贡献偏低":offlane?"三号位发育未转化为战斗优势":helper?"同路核心受压":snowball?(midCase.collapse?"中期失控":"中单对位失控"):wastedFarm?"经济未转化为输出":previous?"前中期持续受压":"发育与参战落后";
       candidates.push({...previous,entry,rival,coreGap,reason:coreGap?"核心连续受压，输出偏低":reason,responsibility,
         provisional:!!(coreGap || recurring || conflicts.length || disruption>=10 || previous?.provisional || w.a==null || p.positionConfidence==="low" ||
-          rival.player.positionConfidence==="low" || (snowball && roleEntry(mid,p).window.a==null))});
+          rival.player.positionConfidence==="low" || (snowball && midCase.missingOwnAssists))});
     }
   }
   for(const {entry,rival} of comparisons){
