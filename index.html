@@ -1530,9 +1530,9 @@ details[open]>summary.support-row span:first-child:before{content:"▾ "}
     <p><b>缓存与限流</b>：已解析的比赛缓存在本浏览器里，再次查询不会重复请求。免费接口大约每分钟 60 次，首次加载 100 场需要一两分钟；触发限流时会自动等待后继续。网址末尾加 #好友ID 可以直接打开某人的战绩。</p>
     <p><b>备份与换设备</b>：「设置 → 本机数据」可以导出备份文件，在另一台设备上导入，比如把电脑上解析的录像数据带到手机上。导入只会补充本机没有的比赛，不会覆盖已有数据。</p>
     <p><b>离线</b>：通过网址打开过一次之后，没有网络时也能打开页面，显示上次查到的比赛列表和已缓存的详细数据。有新版本时页面底部会提示，点「刷新」即可更新。</p>
-    <p class="ver">版本 1.94.3。<a href="https://github.com/teto5527/dota2-tracker/blob/main/CHANGELOG.md" target="_blank" rel="noopener">更新记录</a>，<a href="https://github.com/teto5527/dota2-tracker" target="_blank" rel="noopener">源代码</a></p>
+    <p class="ver">版本 1.94.4。<a href="https://github.com/teto5527/dota2-tracker/blob/main/CHANGELOG.md" target="_blank" rel="noopener">更新记录</a>，<a href="https://github.com/teto5527/dota2-tracker" target="_blank" rel="noopener">源代码</a></p>
   </details>
-  <p class="verline">Dota 2 战绩追踪 v1.94.3</p>
+  <p class="verline">Dota 2 战绩追踪 v1.94.4</p>
 </main>
 
 <script type="text/plain" id="deadem-src">/* @deademx/dota2, MIT License, https://github.com/Igor-Losev/deadem */
@@ -1549,7 +1549,7 @@ const W_SUP = {xp_per_min:.15, gold_per_min:.1, kills_per_min:.1, deaths_per_min
 function deficitThreshold(minute,floor=3000){
   return Math.max(floor,Math.min(12000,200*minute));
 }
-const VERSION = "1.94.3";
+const VERSION = "1.94.4";
 const API = "https://api.opendota.com/api";
 const CDN = "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/";
 const HEROES = {"1":["敌法师","Anti-Mage","antimage"],"2":["斧王","Axe","axe"],"3":["祸乱之源","Bane","bane"],"4":["血魔","Bloodseeker","bloodseeker"],"5":["水晶室女","Crystal Maiden","crystal_maiden"],"6":["卓尔游侠","Drow Ranger","drow_ranger"],"7":["撼地者","Earthshaker","earthshaker"],"8":["主宰","Juggernaut","juggernaut"],"9":["米拉娜","Mirana","mirana"],"10":["变体精灵","Morphling","morphling"],"11":["影魔","Shadow Fiend","nevermore"],"12":["幻影长矛手","Phantom Lancer","phantom_lancer"],"13":["帕克","Puck","puck"],"14":["帕吉","Pudge","pudge"],"15":["雷泽","Razor","razor"],"16":["沙王","Sand King","sand_king"],"17":["风暴之灵","Storm Spirit","storm_spirit"],"18":["斯温","Sven","sven"],"19":["小小","Tiny","tiny"],"20":["复仇之魂","Vengeful Spirit","vengefulspirit"],"21":["风行者","Windranger","windrunner"],"22":["宙斯","Zeus","zuus"],"23":["昆卡","Kunkka","kunkka"],"25":["莉娜","Lina","lina"],"26":["莱恩","Lion","lion"],"27":["暗影萨满","Shadow Shaman","shadow_shaman"],"28":["斯拉达","Slardar","slardar"],"29":["潮汐猎人","Tidehunter","tidehunter"],"30":["巫医","Witch Doctor","witch_doctor"],"31":["巫妖","Lich","lich"],"32":["力丸","Riki","riki"],"33":["谜团","Enigma","enigma"],"34":["修补匠","Tinker","tinker"],"35":["狙击手","Sniper","sniper"],"36":["瘟疫法师","Necrophos","necrolyte"],"37":["术士","Warlock","warlock"],"38":["兽王","Beastmaster","beastmaster"],"39":["痛苦女王","Queen of Pain","queenofpain"],"40":["剧毒术士","Venomancer","venomancer"],"41":["虚空假面","Faceless Void","faceless_void"],"42":["冥魂大帝","Wraith King","skeleton_king"],"43":["死亡先知","Death Prophet","death_prophet"],"44":["幻影刺客","Phantom Assassin","phantom_assassin"],"45":["帕格纳","Pugna","pugna"],"46":["圣堂刺客","Templar Assassin","templar_assassin"],"47":["冥界亚龙","Viper","viper"],"48":["露娜","Luna","luna"],"49":["龙骑士","Dragon Knight","dragon_knight"],"50":["戴泽","Dazzle","dazzle"],"51":["发条技师","Clockwerk","rattletrap"],"52":["拉席克","Leshrac","leshrac"],"53":["自然先知","Nature's Prophet","furion"],"54":["噬魂鬼","Lifestealer","life_stealer"],"55":["黑暗贤者","Dark Seer","dark_seer"],"56":["克林克兹","Clinkz","clinkz"],"57":["全能骑士","Omniknight","omniknight"],"58":["魅惑魔女","Enchantress","enchantress"],"59":["哈斯卡","Huskar","huskar"],"60":["暗夜魔王","Night Stalker","night_stalker"],"61":["育母蜘蛛","Broodmother","broodmother"],"62":["赏金猎人","Bounty Hunter","bounty_hunter"],"63":["编织者","Weaver","weaver"],"64":["杰奇洛","Jakiro","jakiro"],"65":["蝙蝠骑士","Batrider","batrider"],"66":["陈","Chen","chen"],"67":["幽鬼","Spectre","spectre"],"68":["远古冰魄","Ancient Apparition","ancient_apparition"],"69":["末日使者","Doom","doom_bringer"],"70":["熊战士","Ursa","ursa"],"71":["裂魂人","Spirit Breaker","spirit_breaker"],"72":["矮人直升机","Gyrocopter","gyrocopter"],"73":["炼金术士","Alchemist","alchemist"],"74":["祈求者","Invoker","invoker"],"75":["沉默术士","Silencer","silencer"],"76":["殁境神蚀者","Outworld Devourer","obsidian_destroyer"],"77":["狼人","Lycan","lycan"],"78":["酒仙","Brewmaster","brewmaster"],"79":["暗影恶魔","Shadow Demon","shadow_demon"],"80":["独行德鲁伊","Lone Druid","lone_druid"],"81":["混沌骑士","Chaos Knight","chaos_knight"],"82":["米波","Meepo","meepo"],"83":["树精卫士","Treant Protector","treant"],"84":["食人魔魔法师","Ogre Magi","ogre_magi"],"85":["不朽尸王","Undying","undying"],"86":["拉比克","Rubick","rubick"],"87":["干扰者","Disruptor","disruptor"],"88":["司夜刺客","Nyx Assassin","nyx_assassin"],"89":["娜迦海妖","Naga Siren","naga_siren"],"90":["光之守卫","Keeper of the Light","keeper_of_the_light"],"91":["艾欧","Io","wisp"],"92":["维萨吉","Visage","visage"],"93":["斯拉克","Slark","slark"],"94":["美杜莎","Medusa","medusa"],"95":["巨魔战将","Troll Warlord","troll_warlord"],"96":["半人马战行者","Centaur Warrunner","centaur"],"97":["马格纳斯","Magnus","magnataur"],"98":["伐木机","Timbersaw","shredder"],"99":["钢背兽","Bristleback","bristleback"],"100":["巨牙海民","Tusk","tusk"],"101":["天怒法师","Skywrath Mage","skywrath_mage"],"102":["亚巴顿","Abaddon","abaddon"],"103":["上古巨神","Elder Titan","elder_titan"],"104":["军团指挥官","Legion Commander","legion_commander"],"105":["工程师","Techies","techies"],"106":["灰烬之灵","Ember Spirit","ember_spirit"],"107":["大地之灵","Earth Spirit","earth_spirit"],"108":["孽主","Underlord","abyssal_underlord"],"109":["恐怖利刃","Terrorblade","terrorblade"],"110":["凤凰","Phoenix","phoenix"],"111":["神谕者","Oracle","oracle"],"112":["寒冬飞龙","Winter Wyvern","winter_wyvern"],"113":["天穹守望者","Arc Warden","arc_warden"],"114":["齐天大圣","Monkey King","monkey_king"],"119":["邪影芳灵","Dark Willow","dark_willow"],"120":["石鳞剑士","Pangolier","pangolier"],"121":["天涯墨客","Grimstroke","grimstroke"],"123":["森海飞霞","Hoodwink","hoodwink"],"126":["虚无之灵","Void Spirit","void_spirit"],"128":["电炎绝手","Snapfire","snapfire"],"129":["玛尔斯","Mars","mars"],"131":["百戏大王","Ring Master","ringmaster"],"135":["破晓辰星","Dawnbreaker","dawnbreaker"],"136":["玛西","Marci","marci"],"137":["兽","Primal Beast","primal_beast"],"138":["琼英碧灵","Muerta","muerta"],"145":["凯","Kez","kez"],"150":["贝格至友","Bex","bex"],"155":["朗戈","Largo","largo"]};
@@ -6892,18 +6892,37 @@ function battleScore(e,entries){
 
 // Only compare actions both sources can report. One successful rotation
 // cannot cancel an entire window of sustained pressure.
-function midPressure(entry,rival,early,mid,full){
-  if(entry.player.pos!==2 || rival.player.pos!==2 || !early?.ranked || !mid?.ranked) return null;
-  const a=roleEntry(early,entry.player), b=roleEntry(early,rival.player);
-  const own=roleEntry(mid,entry.player), enemy=roleEntry(mid,rival.player);
-  if(!a || !b || !own || !enemy || a.player.lane!==2 || b.player.lane!==2) return null;
+function midPressure(entry,rival,early,mid,full,match){
+  if(entry.player.pos!==2 || rival.player.pos!==2) return null;
+  // A missing side-lane log prevents ranking, but both mids may still have
+  // complete windows. Never publish a partial roster as a tempo ranking.
+  const roster=frame=>frame?.ranked ?? frame?.pairs?.flatMap(pair=>[pair.ally,pair.enemy]).filter(Boolean) ?? [];
+  const first=roster(early), second=roster(mid);
+  const a=first.find(e=>e.player===entry.player), own=second.find(e=>e.player===entry.player);
+  let b=first.find(e=>e.player===rival.player), enemy=second.find(e=>e.player===rival.player);
+  // If only the opponent's kill log is missing, test each interval at
+  // its independent minimum. Do not put estimates on the scoreboard.
+  let upper20;
+  if(full && b && enemy && (b.window.k==null || enemy.window.k==null)){
+    const opening=stratzKillBounds(match,rival.player,0,10);
+    const middle=stratzKillBounds(match,rival.player,10,20);
+    const total=stratzKillBounds(match,rival.player,0,20);
+    if(!opening || !middle || !total || !middle.min) return null;
+    b={...b,window:{...b.window,k:opening.min}};
+    enemy={...enemy,window:{...enemy.window,k:middle.min}};
+    upper20=total.max;
+  }
+  if(![a,b,own,enemy].every(e=>["k","d","gpm","xpm"].every(key=>{
+    const value=e?.window?.[key];
+    return Number.isFinite(value) && (key==="gpm" || key==="xpm" || value>=0);
+  })) || a.player.lane!==2 || b.player.lane!==2) return null;
   const gold=b.gold>0 && Number.isFinite(a.gold) && a.gold<=b.gold*.75, levels=difference(b.level,a.level)>=2;
   // Pressure on other roles is independent of whether the kill was a pickoff.
   const sideKills=actor=>new Set((actor.player.kl||[]).filter(([t,key])=>t>600 && t<=1200 &&
-    mid.ranked.some(e=>e.player.rad!==actor.player.rad && [1,3].includes(e.player.lane) &&
+    second.some(e=>e.player.rad!==actor.player.rad && [1,3].includes(e.player.lane) &&
       e.player.heroKey && key==="npc_dota_hero_"+e.player.heroKey)).map(([t,key])=>t+key)).size;
   const sideTakedowns=actor=>sideKills(actor)+(actor.window.assistEvidence??[]).filter(e=>
-    mid.ranked.some(q=>q.player.rad!==actor.player.rad && q.player.slot===e.slot && [1,3].includes(q.player.lane))).length;
+    second.some(q=>q.player.rad!==actor.player.rad && q.player.slot===e.slot && [1,3].includes(q.player.lane))).length;
   const pressure=actor=>Math.max(actor.window.cross??0,sideTakedowns(actor),actor.window.openings??0);
   // Pressure describes where the lead spread. A rotation already counted
   // as a kill or assist must not also count as another takedown.
@@ -6919,7 +6938,7 @@ function midPressure(entry,rival,early,mid,full){
   const counter=Math.round(20*ratio);
   // Check direct lane kills even when another lane leads the early scoreboard.
   const target=a.player.heroKey;
-  const reliable=target && early.ranked.filter(e=>e.player.heroKey===target).length===1 &&
+  const reliable=target && first.filter(e=>e.player.heroKey===target).length===1 &&
     b.player.hasKills!==false && b.player.kl?.length===b.player.k;
   const laneKills=reliable ? new Set(b.player.kl.filter(([t,key])=>
     t<=600 && key==="npc_dota_hero_"+target).map(([t])=>t)).size : 0;
@@ -6928,7 +6947,8 @@ function midPressure(entry,rival,early,mid,full){
   const earlyLead=b.window.k>a.window.k && b.window.d===0 && a.window.d>=1 &&
     Number.isFinite(a.gold) && b.gold>=a.gold*1.5;
   const consecutive=(earlyLead || direct) && decisive;
-  const late=full ? midContinuation(entry,rival,own,enemy) : null;
+  // Subtract the largest possible pre-20 total to avoid overstating late kills.
+  const late=full ? midContinuation(entry,rival,own,upper20==null?enemy:{...enemy,k:upper20}) : null;
   const continued=late?.continued??false;
   const streak=consecutive ? (continued ? 20 : 10) : 0;
   const gap=enemy.gold>0 && Number.isFinite(own.gold) && own.gold<=enemy.gold*.5 ? 10 : 0;
@@ -6936,7 +6956,8 @@ function midPressure(entry,rival,early,mid,full){
     (spread && !collapse?10:0);
   // Continuity belongs to the 20-point persistence component only.
   const penalty=Math.max(0,Math.min(40,base+gap)-counter);
-  return {direct,laneKills,collapse,penalty,counter,streak,gap,continued,ratio,
+  if(upper20!=null && !continued) return null;
+  return {bounded:upper20!=null,missingOwnAssists:own.window.a==null,direct,laneKills,collapse,penalty,counter,streak,gap,continued,ratio,
     ownActions:actions(own),enemyActions:actions(enemy),spread,late,
     candidate:(penalty>=28 || (collapse && penalty>=20)) && (!full || continued)};
 }
@@ -7281,7 +7302,7 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
       Object.assign(adjustments,changes);
       const delta=Object.values(changes).reduce((n,x)=>n+x,0);
       const performance=Math.round(roleClamp(beforePenalty+impactDelta+delta-activity.penalty-disruption));
-      const midCase=midPressure(entry,rival,early,mid,full?frame:null);
+      const midCase=midPressure(entry,rival,early,mid,full?frame:null,match);
       const deficit=full && persistentMidDeficit(match,p,rival.player,teamKills,kp);
       const penalty=midCase?.penalty ?? 0;
       const source=deathSource(entry,frame,minute);
@@ -7347,7 +7368,7 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
       const reason=recurring?"\u591a\u9636\u6bb5\u53cd\u590d\u9635\u4ea1\uff0c\u53c2\u6218\u7387\u504f\u4f4e":activity.idle?"长时间停留基地，参与受限":disruption>=10?"资源分配或关键团战参与异常":deficit?"中路多次阵亡，后续贡献偏低":offlane?"三号位发育未转化为战斗优势":helper?"同路核心受压":snowball?(midCase.collapse?"中期失控":"中单对位失控"):wastedFarm?"经济未转化为输出":previous?"前中期持续受压":"发育与参战落后";
       candidates.push({...previous,entry,rival,coreGap,reason:coreGap?"核心连续受压，输出偏低":reason,responsibility,
         provisional:!!(coreGap || recurring || conflicts.length || disruption>=10 || previous?.provisional || w.a==null || p.positionConfidence==="low" ||
-          rival.player.positionConfidence==="low" || (snowball && roleEntry(mid,p).window.a==null))});
+          rival.player.positionConfidence==="low" || (snowball && midCase.missingOwnAssists))});
     }
   }
   for(const {entry,rival} of comparisons){
@@ -7606,6 +7627,43 @@ function tempoRows(rows){
   return [...rows].sort((a,b) => b.start - a.start).slice(0,50);
 }
 
+// Recover counts only. A death can be a deny or neutral kill, and a
+// simultaneous assist may overlap a teammate's kill. Never infer targets.
+function stratzKillBounds(match,p,start,end){
+  if(match?.src!=="stratz" || p.hasKills!==false || p.missing?.includes("k") ||
+     !Number.isInteger(p.k) || p.k<0 ||
+     match.provenance?.conflicts?.some(c=>["k","d","a","kl","dl","assistTimes"].includes(c.field))) return;
+  if(!p.k) return {min:0,max:0};
+  const allies=match.players.filter(q=>q.rad===p.rad && q!==p);
+  const foes=match.players.filter(q=>q.rad!==p.rad);
+  if(allies.length!==4 || foes.length!==5) return;
+  const seconds=new Map();
+  function add(time,key){
+    if(!Number.isFinite(time) || time>match.dur) return false;
+    if(!seconds.has(time)) seconds.set(time,{deaths:0,kills:0,assists:0});
+    seconds.get(time)[key]++;
+    return true;
+  }
+  for(const q of foes){
+    if(!q.hasDeaths || q.missing?.includes("d") || q.dl?.length!==q.d ||
+       !q.dl.every(t=>add(t,"deaths"))) return;
+  }
+  for(const q of allies){
+    if(!q.hasKills || q.missing?.includes("k") || q.kl?.length!==q.k ||
+       !q.kl.every(([t])=>add(t,"kills"))) return;
+  }
+  if(p.assistTimes && !p.assistTimes.every(t=>add(t,"assists"))) return;
+  let inside=0,outside=0;
+  for(const [time,{deaths,kills,assists}] of seconds){
+    const possible=deaths-Math.max(kills,assists);
+    if(possible<0) return;
+    if((!start || time>start*60) && time<=end*60) inside+=possible;
+    else outside+=possible;
+  }
+  const min=Math.max(0,p.k-outside),max=Math.min(inside,p.k);
+  if(min<=max) return {min,max};
+}
+
 function tempoPlayer(match, player, minute){
   const end = minute === ALL;
   let k, d, a;
@@ -7620,6 +7678,10 @@ function tempoPlayer(match, player, minute){
   }else{
     if(player.assistTimes) a=player.assistTimes.filter(t=>t<=minute*60).length;
     if(player.hasKills !== false && Array.isArray(player.kl)) k = killsAt(player,minute);
+    else {
+      const bounds=stratzKillBounds(match,player,0,minute);
+      if(bounds && bounds.min===bounds.max) k=bounds.min;
+    }
     if(player.hasDeaths !== false && (player.dl || match.players.every(p => p.hasKills !== false && Array.isArray(p.kl)))){
       d = deathsAt(match,player,minute);
     }
@@ -8287,7 +8349,7 @@ function sustainedPressure(full,early,mid){
   }
   return candidates;
 }
-const RATING_VERSION=46;
+const RATING_VERSION=47;
 const rating10=value=>Number.isFinite(value)?value/10:null;
 const formatRating=value=>rating10(value)?.toFixed(1) ?? "—";
 

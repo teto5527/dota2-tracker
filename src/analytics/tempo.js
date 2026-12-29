@@ -6,6 +6,43 @@ function tempoRows(rows){
   return [...rows].sort((a,b) => b.start - a.start).slice(0,50);
 }
 
+// Recover counts only. A death can be a deny or neutral kill, and a
+// simultaneous assist may overlap a teammate's kill. Never infer targets.
+function stratzKillBounds(match,p,start,end){
+  if(match?.src!=="stratz" || p.hasKills!==false || p.missing?.includes("k") ||
+     !Number.isInteger(p.k) || p.k<0 ||
+     match.provenance?.conflicts?.some(c=>["k","d","a","kl","dl","assistTimes"].includes(c.field))) return;
+  if(!p.k) return {min:0,max:0};
+  const allies=match.players.filter(q=>q.rad===p.rad && q!==p);
+  const foes=match.players.filter(q=>q.rad!==p.rad);
+  if(allies.length!==4 || foes.length!==5) return;
+  const seconds=new Map();
+  function add(time,key){
+    if(!Number.isFinite(time) || time>match.dur) return false;
+    if(!seconds.has(time)) seconds.set(time,{deaths:0,kills:0,assists:0});
+    seconds.get(time)[key]++;
+    return true;
+  }
+  for(const q of foes){
+    if(!q.hasDeaths || q.missing?.includes("d") || q.dl?.length!==q.d ||
+       !q.dl.every(t=>add(t,"deaths"))) return;
+  }
+  for(const q of allies){
+    if(!q.hasKills || q.missing?.includes("k") || q.kl?.length!==q.k ||
+       !q.kl.every(([t])=>add(t,"kills"))) return;
+  }
+  if(p.assistTimes && !p.assistTimes.every(t=>add(t,"assists"))) return;
+  let inside=0,outside=0;
+  for(const [time,{deaths,kills,assists}] of seconds){
+    const possible=deaths-Math.max(kills,assists);
+    if(possible<0) return;
+    if((!start || time>start*60) && time<=end*60) inside+=possible;
+    else outside+=possible;
+  }
+  const min=Math.max(0,p.k-outside),max=Math.min(inside,p.k);
+  if(min<=max) return {min,max};
+}
+
 function tempoPlayer(match, player, minute){
   const end = minute === ALL;
   let k, d, a;
@@ -20,6 +57,10 @@ function tempoPlayer(match, player, minute){
   }else{
     if(player.assistTimes) a=player.assistTimes.filter(t=>t<=minute*60).length;
     if(player.hasKills !== false && Array.isArray(player.kl)) k = killsAt(player,minute);
+    else {
+      const bounds=stratzKillBounds(match,player,0,minute);
+      if(bounds && bounds.min===bounds.max) k=bounds.min;
+    }
     if(player.hasDeaths !== false && (player.dl || match.players.every(p => p.hasKills !== false && Array.isArray(p.kl)))){
       d = deathsAt(match,player,minute);
     }
