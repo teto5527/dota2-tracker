@@ -122,6 +122,11 @@ function open({ hash = '#123456789', stratz = null, szMode = 'ok', extra = '', i
       for (const tab of ['overview', 'matches', 'heroes', 'pos', 'lane', 'peers']) {
         await p.click(`[data-tab="${tab}"]`);
         const b = p.broken(); check(`T=${T} ${tab} 页没有异常数值`, !b, b);
+        if(tab==='heroes'){
+          await p.click(`[data-t="${T}"]`);
+          const want=T==='10'?['h','n','lh','gold','xp','og','lg','sc','last']:T==='20'?['h','n','kda','r','gold','xp','og','sc','last']:['h','n','w','kda','r','gpm','xpm','og','lg','sc','last'];
+          check(`T=${T} hero columns match selected snapshot`, p.$$('[data-sort^="heroes|"]').map(e=>e.dataset.sort.split('|')[1]).join(',')===want.join(','));
+        }
       }
       await p.click('[data-tab="matches"]');
       await p.click(`[data-t="${T}"]`);
