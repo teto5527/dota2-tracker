@@ -15,6 +15,45 @@ function aggregateRows(rows,T){
     oppG:avg(opp.map(r => r.an.oppG)), oppX:avg(opp.map(r => r.an.oppX)),
     lhT:avg(P.map(r => vLH(r.m, r.an.me, T))), gT:avg(P.map(r => vG(r.m, r.an.me, T))), xT:avg(P.map(r => vX(r.m, r.an.me, T)))};
 }
+// Hero history uses the selected snapshot, not the overview's full-match aggregates.
+// Cache only phase scores by canonical match identity, so re-rendering filters is cheap
+// and replacing a match with newer evidence naturally invalidates the cache.
+const heroPhaseCache=new WeakMap();
+function heroPhaseRating(row,T){
+  const m=row.m;
+  if(!m?.parsed || !row.an?.me || m.dur<T*60) return null;
+  let cache=heroPhaseCache.get(m);
+  if(!cache) heroPhaseCache.set(m,cache=new Map());
+  if(!cache.has(T)){
+    const frame=tempoFrame(row,T);
+    cache.set(T,new Map((frame.ranked??[]).map(e=>[e.player.slot,rating10(e.role?.performance)])));
+  }
+  return cache.get(T).get(row.an.me.slot)??null;
+}
+function heroAggregate(rows,T){
+  const full=T===ALL;
+  const valid=rows.filter(r=>r.an?.me && (full || r.m?.dur>=T*60));
+  const snapshots=full ? rows.map(r=>({k:r.k,d:r.d,a:r.a}))
+    : T===20 ? valid.map(r=>tempoPlayer(r.m,r.an.me,T)) : [];
+  const complete=snapshots.filter(r=>[r.k,r.d,r.a].every(Number.isFinite));
+  const sum=k=>complete.reduce((n,r)=>n+r[k],0);
+  const results=rows.filter(knownResult);
+  const verdicts=valid.filter(r=>r.an.v);
+  const mean=values=>avg(values.filter(Number.isFinite));
+  return {
+    n:rows.length,w:results.filter(r=>r.win).length,resultN:results.length,
+    k:mean(snapshots.map(r=>r.k)),d:mean(snapshots.map(r=>r.d)),a:mean(snapshots.map(r=>r.a)),
+    kda:complete.length?kdaR(sum("k"),sum("d"),sum("a")):null,
+    gpm:mean(rows.map(r=>r.gpm)),xpm:mean(rows.map(r=>r.xpm)),
+    lh:full?null:mean(valid.map(r=>vLH(r.m,r.an.me,T))),
+    dn:full?null:mean(valid.map(r=>vDN(r.m,r.an.me,T))),
+    gold:full?null:mean(valid.map(r=>vG(r.m,r.an.me,T))),
+    xp:full?null:mean(valid.map(r=>vX(r.m,r.an.me,T))),
+    oppG:mean(valid.map(r=>r.an.oppG)),
+    good:verdicts.length?verdicts.filter(r=>GOODV(r.an.v)).length/verdicts.length:null,
+    score:mean(valid.map(r=>full?r.an.score:heroPhaseRating(r,T)))
+  };
+}
 function roleAgg(P){
   const o = {}; ROLES.forEach(k => o[k] = {cs:[], my:[]});
   P.forEach(r => LANES.forEach(L => { const k = roleKey(L.id, r.rad), c = r.an.lanes[L.id]; if(c.verdict) o[k].cs.push(c); if(r.an.me.lane === L.id) o[k].my.push(r); }));

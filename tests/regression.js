@@ -623,6 +623,31 @@ test('reconcile kill counters without dropping deaths or guessing between simult
   assert.equal(unchanged[0][1],0);
 });
 
+test('hero history aggregates the selected minute and uses existing stage performance ratings',()=>{
+  const run=replayFixture();
+  run(read('src/analytics/aggregate.js'));
+  run('const me=m.players.find(p=>p.slot===game.slot); const row={...game,k:me.k,d:me.d,a:me.a,gpm:me.gpm,xpm:me.xpm,win:true,an:{me,score:9.9,oppG:321,v:"win"}}');
+  for(const T of [10,20]){
+    const a=run('heroAggregate([row],'+T+')');
+    assert.equal(a.gold,run('me.g['+T+']'));
+    assert.equal(a.xp,run('me.x['+T+']'));
+    assert.equal(a.score,run('rating10(roleEntry(tempoFrame(row,'+T+'),me).role.performance)'));
+    assert.equal(a.oppG,321);
+    if(T===10){
+      assert.equal(a.lh,run('me.lht[10]??null'));
+      assert.equal(a.dn,run('me.dnt[10]??null'));
+    }else{
+      const stats=run('tempoPlayer(m,me,20)');
+      assert.equal(a.k,stats.k??null); assert.equal(a.d,stats.d??null); assert.equal(a.a,stats.a??null);
+    }
+  }
+  const full=run('heroAggregate([row],ALL)');
+  assert.equal(full.score,9.9);assert.equal(full.k,run('me.k'));
+  const missing=run('heroAggregate([{...row,m:{...m,dur:1199}}],20)');
+  assert.equal(missing.n,1);assert.equal(missing.gold,null);assert.equal(missing.score,null);assert.equal(missing.kda,null);
+  const unparsed=run('heroAggregate([{...row,an:null,m:null}],20)');
+  assert.equal(unparsed.k,null);assert.equal(unparsed.oppG,null);
+});
 test('9147168490: preserve both uncredited deaths without personal kill credit',()=>{
   const run=replayFixture();
   assert.equal(run('m.players.reduce((n,p)=>n+p.dl.length,0)'),52);
