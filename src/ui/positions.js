@@ -113,10 +113,16 @@ function posHtml(filteredRows){
   function scoreDetails(r){
     const names={fightOutput:"团战伤害转化",farm:"发育",damage:"伤害转化",tower:"推进",survival:"生存",participation:"参战",
       initiative:"击杀助攻与游走",pressure:"对手节奏限制",denial:"压制",supportPath:"游走与辅助行动",supportCare:r.features.response!=null?"核心保护":"治疗量",laneTrade:"对线换血",laneResult:"对线表现",
-      sharedFarm:"借势发育折减",fightback:"逆风反打",erosion:"优势流失",caught:"被先手后连续减员",
+      resource:"资源转化效率",sharedFarm:"借势发育折减",fightback:"逆风反打",erosion:"优势流失",caught:"被先手后连续减员",
       lowReturn:"顺风团战转化不足",exchange:"关键支援",controlBalance:"控制权重校准",
       creation:"优势创造",conversion:"资源转化",closing:"终局交换",stacks:"囤野加分",teamwork:"协作",siege:"推进贡献",inactivity:"基地停留",conduct:"行为影响"};
     const pct=n=>(100*n).toFixed(1)+"%";
+    const e=r.features.resource;
+    const efficiency=e ? '<div>资源转化效率 · 实际 / 同位置参考<br>'+
+      (e.ambiguousFarm?'位置存疑，参战和伤害按一号位复核<br>':'')+
+      '队内经济占比 '+pct(e.share)+' / '+pct(e.ref.share)+
+      ' · 参战率 '+pct(e.kp)+' / '+pct(e.ref.kp)+
+      ' · 伤害转化分 '+formatRating(e.damage)+' / '+formatRating(e.ref.damage)+'</div>' : "";
     const u=r.features.utility;
     if(u){
       const labels={stuns:"控制秒数",healing:"治疗量",dewards:"反眼",stacks:"囤野次数"};
@@ -132,7 +138,7 @@ function posHtml(filteredRows){
     return '<details><summary>评分明细 · '+formatRating(r.performance)+'</summary>'+
       '<div>可用权重 '+r.coverage+'%'+(r.limited?' · 部分数据受限':'')+'</div>'+parts+
       (r.shared?'<div>同路加分 +'+formatRating(r.shared)+'</div>':'')+blend+
-      (changes.length?'<div>'+changes.join(' · ')+'</div>':'')+'</details>';
+      efficiency+(changes.length?'<div>'+changes.join(' · ')+'</div>':'')+'</details>';
   }
   function rolePanel(p){
     const r=p.role;

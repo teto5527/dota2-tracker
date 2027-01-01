@@ -4298,3 +4298,39 @@ test('participation grows gently above half and caps at five',()=>{
   for(const [rate,points] of [[.4,0],[.5,0],[.6,.78125],[.7,1.875],[.75,2.5390625],[.8,3.28125],[.9,5],[.95,5],[1,5]])
     assert.ok(Math.abs(run('5*participationCurve('+rate+')')-points)<1e-8);
 });
+
+test('resource efficiency requires simultaneous high investment, low KP and low output on supports',()=>{
+  const {run}=environment();
+  run(`const p={slot:0,pos:4,rad:true,nw:20000,hd:6000,td:50,heal:0,lh:80,positionConfidence:'high'};
+    const match={players:[p,...Array.from({length:4},()=>({rad:true,nw:20000,hd:30000}))],
+      events:{support:[{slot:0,stuns:10}]},dur:2100};
+    const raw={teamKills:30,killParticipation:.3,damage:15};
+    const check=(features={},adjustments={})=>resourceEfficiency(match,p,{...raw,...features},adjustments)?.points;`);
+  for(const pos of [4,5]){
+    assert.equal(run('p.pos='+pos+';check()'),-16);
+    for(const f of ['killParticipation:.75','damage:60','supportCare:80','playUnits:3','statusUnits:3','supportPath:75'])
+      assert.equal(run('check({'+f+'})'),0);
+    assert.equal(run('check({},{lowReturn:-3,sharedFarm:-2})'),-11);
+    assert.equal(run('p.nw=10000; check()'),0);
+    assert.equal(run('p.nw=20000; p.lh=260; check()'),-4);
+    assert.equal(run('p.lh=80; p.td=4000;check()'),0);
+    assert.equal(run('p.td=50;match.events.support[0].stuns=95;check()'),0);
+    assert.equal(run('match.events.support[0].stuns=null;check()'),0);
+    run('match.events.support[0].stuns=10');
+  }
+  assert.equal(run('check({killParticipation:null})'),undefined);
+  assert.equal(run('check({teamKills:4})'),undefined);
+  assert.equal(run('match.players[2].nw=null; check()'),undefined);
+});
+
+test('resource efficiency requires fight evidence for core upside and offsets existing awards',()=>{
+  const {run}=environment();
+  run(`const p={slot:0,pos:1,rad:true,nw:28000,hd:60000,td:2600};
+    const m={dur:2400,players:[p,...Array.from({length:4},()=>({rad:true,nw:18000,hd:18000}))]};
+    const f={teamKills:39,killParticipation:.9,damage:80,fightOutput:80};
+    const points=prior=>resourceEfficiency(m,p,f,prior)?.points;`);
+  assert.equal(run('points({})'),12);
+  assert.equal(run('points({fightback:2,conversion:3})'),7);
+  assert.equal(run('f.fightOutput=null;points({})'),0);
+  assert.equal(run('p.positionConfidence="low";points({})'),undefined);
+});
