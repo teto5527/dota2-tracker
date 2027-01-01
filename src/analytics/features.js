@@ -479,6 +479,64 @@ function supportHealingScore(healing,minutes){
   return roleClamp(Math.min(rate/2,50+rate/6));
 }
 
+// Approximate position medians from the frozen 500-match OpenDota sample.
+// Capital is final net worth, not total farm or time spent farming.
+const RESOURCE_REFERENCE=[null,
+  {share:.27,kp:.55,damage:43}, {share:.23,kp:.61,damage:54},
+  {share:.21,kp:.59,damage:47}, {share:.14,kp:.62,damage:53},
+  {share:.14,kp:.63,damage:52}
+];
+function resourceEfficiency(match,p,f,prior){
+  const ref=RESOURCE_REFERENCE[p.pos], support=p.pos>=4;
+  const team=match.players.filter(q=>q.rad===p.rad);
+  const kp=f.killParticipation, damage=f.damage;
+  if(!ref || !(match.dur>=1200) || team.length!==5 || p.positionConfidence==="low" ||
+     !(f.teamKills>=12) || !Number.isFinite(kp) || !Number.isFinite(damage) ||
+     team.some(q=>!Number.isFinite(q.nw) || !(q.nw>0) || !Number.isFinite(q.hd) || q.hd<0 ||
+       q.missing?.some(k=>["k","hd","nw"].includes(k))) ||
+     match.provenance?.conflicts?.some(c=>team.some(q=>q.slot===c.slot) &&
+       ["nw","hd","k","a","td","heal","stuns"].includes(c.field)) ||
+     match.events?.absences?.some(a=>a.end-a.start>=120) || prior.inactivity || prior.conduct) return null;
+  const share=p.nw/team.reduce((n,q)=>n+q.nw,0);
+  const unit=x=>Math.max(0,Math.min(1,x));
+  // When a second farmer was inferred as a support, only penalise a
+  // shortfall that also holds under carry participation/output targets.
+  const ambiguousFarm=support && p.positionConfidence!=="reported" &&
+    p.lh>=5*match.dur/60 && team.filter(q=>q.lh>p.lh).length<2;
+  const target=ambiguousFarm?RESOURCE_REFERENCE[1]:ref;
+  const evidence={share,kp,damage,ref:ambiguousFarm?{...target,share:ref.share}:ref,ambiguousFarm,points:0};
+  if(support && share<=ref.share && kp>ref.kp+.10 && f.playUnits>=2 && f.supportCare>=60){
+    const room=3-["teamwork","stacks","siege","exchange","fightback"]
+      .reduce((sum,key)=>sum+Math.max(0,prior[key]??0),0);
+    evidence.points=Math.max(0,Math.min(Math.floor(room),Math.round(3*unit((kp-ref.kp-.10)/.15))));
+    return evidence;
+  }
+  // Reward only simultaneous outliers. Damage alone overvalues low-cost poke.
+  const high=Math.min(unit((kp-ref.kp-.10)/.20),unit((damage-ref.damage-10)/22));
+  if(high>0 && !support && share>=ref.share*.75 && f.fightOutput>=60){
+    const earned=Math.round(12*high*unit((f.fightOutput-50)/25));
+    evidence.points=Math.max(0,earned-Math.max(0,prior.fightback??0)-Math.max(0,prior.conversion??0));
+    return evidence;
+  }
+  // Require excess wealth on supports. A low-resource support is never
+  // expected to compete with a carry for damage.
+  const capital=unit((share-ref.share+(support?-.015:.04))/.045);
+  const low=Math.min(unit((target.kp-.06-kp)/.16),unit((target.damage-8-damage)/18));
+  if(!capital || !low || !Number.isFinite(p.td)) return evidence;
+  const control=match.events?.support?.find(x=>x.slot===p.slot)?.stuns;
+  const healing=p.allyHeal??p.heal;
+  if(p.td>=2000 || (p.td>=800 && f.tower>=65) || prior.siege || prior.exchange ||
+     f.frontline?.credit>0 || f.fightOutput>=55 || f.supportCare>=60 ||
+     f.supportPath>=65 || f.playUnits>=2 || f.statusUnits>=2 ||
+     control>=match.dur/30 || healing>=match.dur*1.5 ||
+     (support && (!Number.isFinite(control) || !Number.isFinite(healing)))) return evidence;
+  const cost=Math.round((ambiguousFarm?4:p.pos===3?8:16)*capital*low);
+  const overlap=["lowReturn","sharedFarm","conversion","erosion","caught","closing"]
+    .reduce((sum,key)=>sum+Math.max(0,-(prior[key]??0)),0);
+  evidence.points=-Math.max(0,cost-overlap);
+  return evidence;
+}
+
 // Stacks receive separate, capped credit and cannot unlock utility.
 function supportImpact(match,p){
   if(!match || p.pos<4 || p.positionConfidence==="low" || !(match.dur>0)) return null;

@@ -318,8 +318,10 @@ function comparativePressure(match,frame,frames,entry,rival){
   const buildings=r.siege?.credit??p.td;
   if(buildings>=5000&&team.every(e=>Number.isFinite(e.player.td))&&
     buildings>=.35*(p.td+team.reduce((sum,e)=>sum+e.player.td,0))) return null;
-  const average=team.reduce((sum,e)=>sum+e.role.performance,0)/4;
-  const gap=average-r.performance,duel=v.performance-r.performance;
+  // A teammate's efficiency adjustment must not change another player's liability.
+  const reference=role=>role.features?.resource?.baseline??role.performance;
+  const average=team.reduce((sum,e)=>sum+reference(e.role),0)/4;
+  const gap=average-r.performance,duel=reference(v)-r.performance;
   if(gap<4||duel<20) return null;
   const deaths=entry.window.d/(entry.window.d+team.reduce((sum,e)=>sum+e.window.d,0));
   const support=p.pos>=4,lone=loneDeathWindows(match,p);

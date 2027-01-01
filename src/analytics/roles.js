@@ -619,9 +619,18 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
       const changes=events?eventAdjustments(events,p,metrics.features,adjustments):{};
       const discount=events?sharedFarmDiscount(events.opening,p,phases,phaseWeight,{...adjustments,...changes}):0;
       if(discount) changes.sharedFarm=-discount;
+      if(full){
+        const resource=resourceEfficiency(match,p,metrics.features,{...adjustments,...changes});
+        metrics.features.resource=resource;
+        if(resource?.points) changes.resource=resource.points;
+      }
       Object.assign(adjustments,changes);
       const delta=Object.values(changes).reduce((n,x)=>n+x,0);
       const performance=Math.round(roleClamp(beforePenalty+impactDelta+delta-activity.penalty-disruption));
+      if(metrics.features.resource){
+        metrics.features.resource.baseline=Math.round(roleClamp(beforePenalty+impactDelta+
+          (delta-(changes.resource??0))-activity.penalty-disruption));
+      }
       const midCase=midPressure(entry,rival,early,mid,full?frame:null,match);
       const deficit=full && persistentMidDeficit(match,p,rival.player,teamKills,kp);
       const penalty=midCase?.penalty ?? 0;
@@ -652,7 +661,7 @@ function evaluateRoles(match,frame,minute,early,mid,previousFrames){
       const xpGap=v.xpm>0 && Number.isFinite(w.xpm) ? roleClamp(100*(1-w.xpm/v.xpm)) : 0;
       const impact=midCase ? xpGap : offlane ? roleClamp(20*(offlane.rivalKills-offlane.kills)) : roleClamp(((v.baseTempo??v.score)-(w.baseTempo??w.score))*1.6);
       // Both flags already require farm without corresponding combat impact.
-      const failure=offlane || wastedFarm ? 100 : roleClamp((60-Math.round(beforePenalty))*2);
+      const failure=offlane || wastedFarm ? 100 : roleClamp((60-Math.round(beforePenalty+(changes.resource??0)))*2);
       const persistence=previous || recurring ? 100 : offlane ? roleClamp(35*offlane.losses) : coreGap ? Math.max(75,(midCase?.streak??0)*5) : midCase ? midCase.streak*5 :
         strict || supportFailure || wastedFarm ? 75 : 0;
       const exposure=offlane ? roleClamp(25*offlane.deaths) :
